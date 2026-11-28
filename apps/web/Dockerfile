@@ -23,6 +23,10 @@ ARG FK_API_ORIGIN=http://localhost:8000
 ARG FK_STORAGE_ORIGIN=
 # The team's help link behind the parent's Help button (B114); empty = no button.
 ARG NEXT_PUBLIC_SUPPORT_URL=
+# The build's memory cap, e.g. --max-old-space-size=2048 on the 4 GB production server (deploy/compose.prod.yml).
+# Only this build stage sees it; the running website does not.
+ARG NODE_OPTIONS=
+ENV NODE_OPTIONS=$NODE_OPTIONS
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_API_MODE=$NEXT_PUBLIC_API_MODE FK_API_ORIGIN=$FK_API_ORIGIN \
     FK_STORAGE_ORIGIN=$FK_STORAGE_ORIGIN NEXT_PUBLIC_SUPPORT_URL=$NEXT_PUBLIC_SUPPORT_URL
 COPY --from=deps /app/node_modules ./node_modules

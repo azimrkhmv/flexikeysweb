@@ -1,21 +1,31 @@
-# FlexiKeys production: one Linux server in Tashkent, everything behind Caddy with HTTPS (B111).
-#   cp .env.prod.example .env    # then put the real values in .env (never in git: this repository is public)
-#   ./deploy.sh                  # build, database changes, start; see README.md
-# Caddy gets the HTTPS certificates for DOMAIN, www., api. and files. by itself (Let's Encrypt) once DNS points here.
+# FlexiKeys production: one Linux server in Tashkent, everything behind Caddy with HTTPS (B111, Update 4 task 1).
+#   cp .env.prod.example .env.prod && chmod 600 .env.prod   # then put the real values in it (never in git: public repo)
+#   ./deploy.sh                                              # build, database changes, start; see README.md
+# Caddy gets the HTTPS certificates for FK_DOMAIN, www., api. and files. by itself (Let's Encrypt) once DNS points here.
 #
 # Only caddy publishes ports. Docker writes its own firewall rules for a published port, so a published port is open
 # to the internet whatever the server's firewall says: the other services must never get a `ports:` line.
+#
+# The server has 40 GB of disk: every service rotates its logs (3 files of 10 MB at most).
 
 name: flexikeys
 
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
 x-server: &server
   build: ../apps/api
-  env_file: .env
+  image: flexikeys-api
+  # deploy.sh refuses to run without .env.prod; "not required" only lets `compose config` check the example file.
+  env_file: [{ path: .env.prod, required: false }]
   environment:
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     REDIS_URL: redis://redis:6379/0
     S3_ENDPOINT: http://minio:9000
   restart: unless-stopped
+  <<: *logging
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -26,12 +36,14 @@ services:
     image: caddy:2.8.4-alpine
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
-      DOMAIN: ${DOMAIN}
+      FK_DOMAIN: ${FK_DOMAIN:-flexikeys.org}
+      FK_ACME_EMAIL: ${FK_ACME_EMAIL:-} # required: deploy.sh refuses to start without it
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data # the certificates: keep them, or Let's Encrypt's limits are hit on restarts
       - caddy_config:/config
     restart: unless-stopped
+    <<: *logging
     depends_on: [api, web]
 
   web:
@@ -39,12 +51,16 @@ services:
     build:
       context: ../apps/web
       args:
-        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+        NEXT_PUBLIC_SITE_URL: https://${FK_DOMAIN:-flexikeys.org}
         NEXT_PUBLIC_API_MODE: live
         NEXT_PUBLIC_SUPPORT_URL: ${NEXT_PUBLIC_SUPPORT_URL:-}
         FK_API_ORIGIN: http://api:8000
         FK_STORAGE_ORIGIN: ${FK_STORAGE_ORIGIN}
+        # The server has 4 GB of RAM: the Next.js build may use 2 GB at most (deploy.sh builds web and api in turn).
+        NODE_OPTIONS: --max-old-space-size=2048
+    image: flexikeys-web
     restart: unless-stopped
+    <<: *logging
     depends_on: [api]
 
   api:
@@ -78,6 +94,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes: [postgres:/var/lib/postgresql/data]
     restart: unless-stopped
+    <<: *logging
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 2s
@@ -88,6 +105,7 @@ services:
     command: ["redis-server", "--appendonly", "yes"] # sign-in codes and limits survive a restart
     volumes: [redis:/data]
     restart: unless-stopped
+    <<: *logging
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
@@ -100,12 +118,49 @@ services:
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
-      MINIO_DEFAULT_BUCKETS: ${S3_BUCKET} # made on the first start; deploy.sh keeps it private
-      # Browsers upload (PUT) and play (GET) files with signed links from the website only.
-      MINIO_API_CORS_ALLOW_ORIGIN: https://${DOMAIN}
+      # Browsers upload (PUT) and play (GET) files with signed links from the website only. MinIO has one CORS
+      # setting for the whole server and cannot limit it to PUT and GET; unsigned requests are refused anyway.
+      MINIO_API_CORS_ALLOW_ORIGIN: https://${FK_DOMAIN:-flexikeys.org}
       MINIO_BROWSER: "off" # no web console: nothing to sign in to from the internet
     volumes: [minio:/bitnami/minio/data]
     restart: unless-stopped
+    <<: *logging
+
+  # Not a running service: `docker compose run --rm minio-setup` (deploy.sh does it on every deploy) makes the bucket
+  # if it is missing and keeps it private. Safe to run again: it changes nothing when all is set up.
+  minio-setup:
+    image: bitnamilegacy/minio:2025.4.22 # the same image as minio: it has the `mc` client inside
+    profiles: [tools]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mc alias set fk http://minio:9000 "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" >/dev/null &&
+        mc mb --ignore-existing "fk/$$S3_BUCKET" &&
+        mc anonymous set none "fk/$$S3_BUCKET" &&
+        echo "bucket $$S3_BUCKET: private; CORS for https://$$FK_DOMAIN only"
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+      FK_DOMAIN: ${FK_DOMAIN:-flexikeys.org}
+    depends_on: [minio]
+    <<: *logging
+
+  # Not a running service: backup.sh uses it to copy the backups and the MinIO files to BACKUP_TARGET with rsync over
+  # SSH, so no full copy of the files is ever kept on this server (40 GB disk). It reads the deploy user's SSH key.
+  backup-copy:
+    build:
+      dockerfile_inline: |
+        FROM alpine:3.20
+        RUN apk add --no-cache rsync openssh-client
+    image: flexikeys-backup-copy
+    pull_policy: build
+    profiles: [tools]
+    volumes:
+      - minio:/minio:ro
+      - ${BACKUP_ROOT:-~/backups}:/backups:ro
+      - ${BACKUP_SSH_DIR:-~/.ssh}:/ssh:ro
+    <<: *logging
 
 volumes:
   caddy_data:

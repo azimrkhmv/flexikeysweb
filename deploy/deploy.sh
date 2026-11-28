@@ -1,33 +1,59 @@
 #!/usr/bin/env bash
-# Update the production server to the latest main (B111): pull, build, database changes once, start, health check.
-# Run on the server from the deploy/ folder: ./deploy.sh   (stops at the first error)
+# Update the production server to the latest main (B111, Update 4 task 1): pull, build, database changes once, start,
+# health check, remove old images. Run on the server from the deploy/ folder: ./deploy.sh
+# It stops at the first error and says which step failed; the old containers keep running until the new ones start.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-COMPOSE=(docker compose -f compose.prod.yml)
-[ -f .env ] || { echo "deploy/.env is missing: cp .env.prod.example .env and fill it in" >&2; exit 1; }
-set -a; . ./.env; set +a
+STEP="start"
+trap 'echo >&2; echo "FAILED at step: $STEP. Nothing after it was done. Look at the error above." >&2' ERR
+step() { STEP="$1"; echo; echo "== $1"; }
 
-echo "== git pull"
-git pull --ff-only
+COMPOSE=(docker compose -f compose.prod.yml --env-file .env.prod)
+if [ ! -f .env.prod ]; then
+  echo "deploy/.env.prod is missing. Make it first: cp .env.prod.example .env.prod && chmod 600 .env.prod" >&2
+  echo "then fill in every empty value (README.md, First start)." >&2
+  exit 1
+fi
+set -a; . ./.env.prod; set +a
+missing=()
+for name in FK_DOMAIN FK_ACME_EMAIL POSTGRES_PASSWORD S3_SECRET_KEY JWT_SECRET HEALTH_KEYS S3_PUBLIC_ENDPOINT \
+  FK_STORAGE_ORIGIN; do
+  [ -n "${!name:-}" ] || missing+=("$name")
+done
+if [ ${#missing[@]} -gt 0 ]; then
+  echo "deploy/.env.prod has empty values: ${missing[*]}. Fill them in first (README.md, First start)." >&2
+  exit 1
+fi
+
+step "git pull"
+if [ "${FK_SKIP_PULL:-}" = "1" ]; then echo "   skipped (FK_SKIP_PULL=1)"; else git pull --ff-only; fi
 echo "   now at $(git log --oneline -1)"
 
-echo "== build"
-"${COMPOSE[@]}" build
+# One after the other, not in parallel: the server has 4 GB of RAM and the website build alone needs about 2 GB.
+step "build the server (api)"
+"${COMPOSE[@]}" build api
+step "build the website (web)"
+"${COMPOSE[@]}" build web
 
-echo "== database changes (alembic upgrade head)"
+step "start the database, Redis and file storage"
 "${COMPOSE[@]}" up -d --wait postgres redis minio
+
+step "database changes (alembic upgrade head)"
 "${COMPOSE[@]}" run --rm --no-deps api alembic upgrade head
 
-echo "== file storage: bucket ${S3_BUCKET} exists and is private"
-"${COMPOSE[@]}" exec -T minio sh -c \
-  'mc alias set fk http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null &&
-   mc mb --ignore-existing "fk/$0" >/dev/null && mc anonymous set none "fk/$0"' "$S3_BUCKET"
+step "file storage: bucket ${S3_BUCKET} exists and is private"
+"${COMPOSE[@]}" run --rm --no-deps minio-setup
 
-echo "== start"
+step "start everything"
 "${COMPOSE[@]}" up -d --remove-orphans --wait
 
-echo "== health check"
+step "health check"
 "${COMPOSE[@]}" exec -T api python -c \
   "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/healthz').read().decode())"
-echo "Done. From outside: curl https://api.${DOMAIN}/healthz"
+
+step "remove old images (the disk is 40 GB)"
+docker image prune -f
+
+echo
+echo "Done. From outside: curl https://api.${FK_DOMAIN:-flexikeys.org}/healthz"
