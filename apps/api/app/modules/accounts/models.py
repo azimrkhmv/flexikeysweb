@@ -46,7 +46,12 @@ def enum_column(e: type[StrEnum]) -> Enum:
 class User(IdTimeMixin, Base):
     __tablename__ = "users"
 
-    phone: Mapped[str] = mapped_column(String(16), unique=True)  # E.164, for example +998901234567
+    # How the person signs in (B124): their email (lowercase, checked with a code sent there). Accounts made before
+    # B124 signed in by phone and have no email.
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)
+    # A phone checked by SMS (E.164, for example +998901234567): the sign-in of accounts made before B124, and again
+    # once a real SMS provider exists. Never a number someone only typed in: invites are matched on it.
+    phone: Mapped[str | None] = mapped_column(String(16), unique=True)
     role: Mapped[Role] = mapped_column(enum_column(Role))
     status: Mapped[UserStatus] = mapped_column(enum_column(UserStatus), default=UserStatus.active)
     lang: Mapped[Lang] = mapped_column(enum_column(Lang), default=Lang.uz)
@@ -87,11 +92,13 @@ class FamilyMember(IdTimeMixin, Base):
 
 
 class HelperInvite(IdTimeMixin, Base):
-    """The owner invites one second adult by phone (A8.4). The invite waits for whoever signs in with that number."""
+    """The owner invites one second adult by email (A8.4, B124; by phone before B124). The invite waits for whoever
+    signs in with that email."""
 
     __tablename__ = "helper_invites"
 
     family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id", ondelete="CASCADE"), index=True)
-    phone: Mapped[str] = mapped_column(String(16), index=True)
+    email: Mapped[str | None] = mapped_column(String(254), index=True)
+    phone: Mapped[str | None] = mapped_column(String(16), index=True)  # invites made before B124
     invited_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

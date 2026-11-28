@@ -44,7 +44,7 @@ async def send_due(db: AsyncSession, sms: SmsSender, now: datetime) -> int:
         soon = slot.starts_at - now <= SOON
         if not soon and b.reminded_day_at is not None:
             continue
-        if BY_SMS:
+        if BY_SMS and user.phone:  # accounts made by email (B124) have no checked phone
             text = TEXT[user.lang][1 if soon else 0]
             await sms.send(
                 user.phone, text.format(time=slot.starts_at.astimezone(TASHKENT).strftime("%H:%M"), place=place.name)

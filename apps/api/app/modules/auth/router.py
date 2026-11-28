@@ -18,9 +18,10 @@ from app.db import get_session
 from app.errors import AppError, problem
 from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, Role, User, UserStatus
 from app.modules.auth import otp, session, tokens, totp
+from app.modules.auth.mail import CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
 from app.modules.auth.otp import Check
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
-from app.modules.therapists.models import link_for_code, pending_for_phone
+from app.modules.therapists.models import link_for_code, pending_for
 from app.redis import get_redis
 from app.schemas import ApiModel
 from app.settings import settings
@@ -37,6 +38,18 @@ def normalize_phone(raw: str) -> str | None:
     digits = re.sub(r"\D", "", raw)
     local = digits[3:] if len(digits) == 12 and digits.startswith("998") else digits
     return f"+998{local}" if re.fullmatch(r"\d{9}", local) else None
+
+
+EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
+
+
+def normalize_email(raw: str) -> str | None:
+    """ " Name@Example.COM " -> "name@example.com"; None if it does not look like an email address (B124).
+
+    Same rule as the website (apps/web/src/lib/api/auth.ts normalizeEmail).
+    """
+    email = raw.strip().lower()
+    return email if len(email) <= 254 and EMAIL.match(email) else None
 
 
 LOADTEST_PREFIX = "+99800"  # reserved test numbers: "00" is no Uzbek operator code
@@ -75,6 +88,8 @@ async def phone_start(
     if _loadtest(request, phone):  # no limits and no SMS; the code comes back in the answer
         code = await otp.new_code(redis, phone, ip, limits=False)
         return PhoneStarted(phone=phone, resend_after_ms=otp.RESEND_AFTER * 1000, demo_code=code)
+    if sms.simulated and settings.env == "prod":  # B124: no SMS provider yet, so people sign in by email
+        raise AppError(403, "phone_sign_in_off")
     code = await otp.new_code(redis, phone, ip)
     try:
         await sms.send(phone, f"FlexiKeys: {code}")
@@ -84,6 +99,41 @@ async def phone_start(
     return PhoneStarted(phone=phone, resend_after_ms=otp.RESEND_AFTER * 1000, demo_code=code if sms.simulated else None)
 
 
+class EmailStart(ApiModel):
+    email: str = Field(max_length=320)
+    lang: Lang = Lang.uz  # the language of the email
+
+
+class EmailStarted(ApiModel):
+    email: str
+    resend_after_ms: int
+    demo_code: str | None = None  # only while email is simulated
+
+
+@router.post("/email/start", response_model_exclude_none=True)
+async def email_start(
+    body: EmailStart,
+    request: Request,
+    redis: Annotated[Redis, Depends(get_redis)],
+    mail: Annotated[MailSender, Depends(get_mail)],
+) -> EmailStarted:
+    """Send a 6-digit sign-in code by email (B124). 422 invalid_email, 429 code_too_soon / too_many_codes,
+    503 email_unavailable (the mail server failed; no code is shown)."""
+    email = normalize_email(body.email)
+    if not email:
+        raise AppError(422, "invalid_email")
+    ip = request.client.host if request.client else "unknown"
+    code = await otp.new_code(redis, f"email:{email}", ip)
+    try:
+        await mail.send(email, CODE_SUBJECT[body.lang], CODE_TEXT[body.lang].format(code=code))
+    except MailError as e:
+        log.error("sign-in email failed: %s", e)
+        raise AppError(503, "email_unavailable") from e
+    return EmailStarted(
+        email=email, resend_after_ms=otp.RESEND_AFTER * 1000, demo_code=code if mail.simulated else None
+    )
+
+
 class PhoneVerify(ApiModel):
     phone: str
     code: str
@@ -91,9 +141,17 @@ class PhoneVerify(ApiModel):
     invite_code: str | None = None  # a therapist opening a share link (A8.1)
 
 
+class EmailVerify(ApiModel):
+    email: str = Field(max_length=320)
+    code: str
+    lang: Lang = Lang.uz  # the language the person signs up in
+    invite_code: str | None = None  # a therapist opening a share link (A8.1)
+
+
 class UserOut(ApiModel):
     id: uuid.UUID
-    phone: str
+    email: str | None
+    phone: str | None
     role: Role
     status: UserStatus
     lang: Lang
@@ -118,20 +176,22 @@ class RefreshBody(ApiModel):
     refresh_token: str | None = None  # the app sends it here; the website's is in a cookie
 
 
-async def _new_account(db: AsyncSession, phone: str, lang: Lang, invite_code: str | None) -> User:
-    """First sign-in with an unknown number: a parent, their family, and the parent as its owner.
-    A number a parent invited as a therapist, or someone opening a therapist link, becomes a therapist instead
-    (no family); the phone invites then wait for them under /therapist/invites."""
-    invites = await pending_for_phone(db, phone)
+async def _new_account(
+    db: AsyncSession, lang: Lang, invite_code: str | None, *, email: str | None = None, phone: str | None = None
+) -> User:
+    """First sign-in with an unknown (checked) email or number: a parent, their family, and the parent as its owner.
+    An address a parent invited as a therapist, or someone opening a therapist link, becomes a therapist instead
+    (no family); the invites then wait for them under /therapist/invites."""
+    invites = await pending_for(db, email=email, phone=phone)
     if invites or (invite_code and await link_for_code(db, invite_code)):
-        user = User(phone=phone, role=Role.therapist, lang=lang)
+        user = User(email=email, phone=phone, role=Role.therapist, lang=lang)
         db.add(user)
         await db.flush()
         for link in invites:
             link.therapist_id = user.id
         await db.flush()
         return user
-    user, family = User(phone=phone, role=Role.parent, lang=lang), Family()
+    user, family = User(email=email, phone=phone, role=Role.parent, lang=lang), Family()
     db.add_all([user, family])
     await db.flush()
     db.add(FamilyMember(family_id=family.id, user_id=user.id, role=MemberRole.owner))
@@ -158,14 +218,48 @@ async def phone_verify(
     result = await otp.check_code(redis, phone, body.code)
     if result != Check.ok:
         raise AppError(_CODE_ERRORS[result], result.value)
-    user = (await db.execute(select(User).where(User.phone == phone))).scalar_one_or_none()
+    return await _sign_in(request, response, db, body.lang, body.invite_code, phone=phone)
+
+
+@router.post("/email/verify", response_model_exclude_none=True)
+async def email_verify(
+    body: EmailVerify,
+    request: Request,
+    response: Response,
+    redis: Annotated[Redis, Depends(get_redis)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> SignedIn:
+    """Sign in with the email code (B124). The first time an email is used, this creates a parent account (or a
+    therapist's, see `_new_account`). 422 invalid_email, 400 invalid_code / code_expired, 429 too_many_tries."""
+    email = normalize_email(body.email)
+    if not email:
+        raise AppError(422, "invalid_email")
+    result = await otp.check_code(redis, f"email:{email}", body.code)
+    if result != Check.ok:
+        raise AppError(_CODE_ERRORS[result], result.value)
+    return await _sign_in(request, response, db, body.lang, body.invite_code, email=email)
+
+
+async def _sign_in(
+    request: Request,
+    response: Response,
+    db: AsyncSession,
+    lang: Lang,
+    invite_code: str | None,
+    *,
+    email: str | None = None,
+    phone: str | None = None,
+) -> SignedIn:
+    """The account for a checked email or phone (made the first time), then the session."""
+    same = User.email == email if email else User.phone == phone
+    user = (await db.execute(select(User).where(same))).scalar_one_or_none()
     is_new = user is None
     if user is None:
         try:
-            user = await _new_account(db, phone, body.lang, body.invite_code)
-        except IntegrityError:  # the same number signed up a moment ago in another request
+            user = await _new_account(db, lang, invite_code, email=email, phone=phone)
+        except IntegrityError:  # the same address signed up a moment ago in another request
             await db.rollback()
-            user = (await db.execute(select(User).where(User.phone == phone))).scalar_one()
+            user = (await db.execute(select(User).where(same))).scalar_one()
             is_new = False
     if user.status != UserStatus.active:
         raise AppError(403, "account_disabled")

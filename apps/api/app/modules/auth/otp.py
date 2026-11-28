@@ -1,9 +1,9 @@
-"""One-time sign-in codes, kept in Redis.
+"""One-time sign-in codes, kept in Redis. `who` is where the code went: "email:<address>" (B124) or a phone number.
 
 Limits (the same numbers as the website demo, apps/web/src/lib/api/schema.ts):
-- a new code for the same phone at most every 60 seconds;
+- a new code for the same address at most every 60 seconds;
 - 5 wrong tries per code, then the code is dead;
-- at most 5 codes per phone and 20 codes per IP address per hour, against SMS abuse.
+- at most 5 codes per address and OTP_PER_IP_PER_HOUR codes per IP address per hour, against abuse.
 """
 
 import hashlib
@@ -20,11 +20,11 @@ from app.settings import settings
 CODE_TTL = 5 * 60
 RESEND_AFTER = 60
 MAX_TRIES = 5
-PER_PHONE_PER_HOUR = 5
+PER_WHO_PER_HOUR = 5
 
 
-def _hash(phone: str, code: str) -> str:
-    return hashlib.sha256(f"{phone}:{code}".encode()).hexdigest()
+def _hash(who: str, code: str) -> str:
+    return hashlib.sha256(f"{who}:{code}".encode()).hexdigest()
 
 
 async def _count(redis: Redis, key: str, limit: int) -> bool:
@@ -35,22 +35,22 @@ async def _count(redis: Redis, key: str, limit: int) -> bool:
     return int(n) <= limit
 
 
-async def new_code(redis: Redis, phone: str, ip: str, limits: bool = True) -> str:
+async def new_code(redis: Redis, who: str, ip: str, limits: bool = True) -> str:
     """Make and store a fresh 6-digit code, or raise 429 when a limit is hit. `limits=False` only for the load test's
     reserved numbers (auth/router.py `_loadtest`)."""
     if limits:
-        await _check_limits(redis, phone, ip)
+        await _check_limits(redis, who, ip)
     code = f"{secrets.randbelow(900_000) + 100_000}"
-    await redis.hset(f"otp:{phone}", mapping={"hash": _hash(phone, code), "tries": 0})
-    await redis.expire(f"otp:{phone}", CODE_TTL)
+    await redis.hset(f"otp:{who}", mapping={"hash": _hash(who, code), "tries": 0})
+    await redis.expire(f"otp:{who}", CODE_TTL)
     return code
 
 
-async def _check_limits(redis: Redis, phone: str, ip: str) -> None:
-    if not await redis.set(f"otp:cooldown:{phone}", 1, ex=RESEND_AFTER, nx=True):
-        wait = await redis.ttl(f"otp:cooldown:{phone}")
+async def _check_limits(redis: Redis, who: str, ip: str) -> None:
+    if not await redis.set(f"otp:cooldown:{who}", 1, ex=RESEND_AFTER, nx=True):
+        wait = await redis.ttl(f"otp:cooldown:{who}")
         raise AppError(429, "code_too_soon", retryAfterMs=max(wait, 1) * 1000)
-    if not await _count(redis, f"otp:hour:phone:{phone}", PER_PHONE_PER_HOUR):
+    if not await _count(redis, f"otp:hour:who:{who}", PER_WHO_PER_HOUR):
         raise AppError(429, "too_many_codes")
     if not await _count(redis, f"otp:hour:ip:{ip}", settings.otp_per_ip_per_hour):
         raise AppError(429, "too_many_codes")
@@ -63,15 +63,15 @@ class Check(StrEnum):
     code_expired = "code_expired"
 
 
-async def check_code(redis: Redis, phone: str, code: str) -> Check:
+async def check_code(redis: Redis, who: str, code: str) -> Check:
     """Used by sign-in (A1.3). A right code is used up; a wrong one counts as a try."""
-    key = f"otp:{phone}"
+    key = f"otp:{who}"
     stored = cast(dict[str, str], await redis.hgetall(key))  # decode_responses=True gives str
     if not stored:
         return Check.code_expired
     if int(stored["tries"]) >= MAX_TRIES:
         return Check.too_many_tries
-    if hmac.compare_digest(stored["hash"], _hash(phone, code.strip())):
+    if hmac.compare_digest(stored["hash"], _hash(who, code.strip())):
         await redis.delete(key)
         return Check.ok
     tries = await redis.hincrby(key, "tries", 1)

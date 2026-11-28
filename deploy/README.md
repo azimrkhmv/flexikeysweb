@@ -53,18 +53,18 @@ a phone.
    ```
    Fill every empty value. Each secret line says how to make it (`openssl rand -hex 32`). `HEALTH_KEYS` is different:
    make it as `docs/health-key.md` says and keep a copy **outside** the server (a password manager). Without it the
-   health answers in any backup can never be read again. `FK_SERVER_IP` is the server's address; `ESKIZ_EMAIL` and
-   `ESKIZ_PASSWORD` come from the Eskiz account (section "SMS (Eskiz)").
+   health answers in any backup can never be read again. `FK_SERVER_IP` is the server's address; `SMTP_PASSWORD` is
+   the Zoho app password (section "Email (Zoho)").
    Then wait for DNS: `./check-dns.sh` until all four lines say OK (`sudo apt -y install dnsutils` if it asks).
 5. **Start.** `./deploy.sh` (it runs `check-dns.sh` first and stops if DNS is not ready). The first build takes 10–15 minutes. It prints `== <step>` for each step and, at the
    end, the server's health check. Then open `https://flexikeys.org` in a browser: Caddy gets the certificates on the
    first visit (a few seconds).
 6. **The first admin account** and the content:
    ```bash
-   fk exec api python -m app.cli create-admin +998901234567   # your own number; it prints a key
+   fk exec api python -m app.cli create-admin you@example.com   # your own email; it prints a key
    ```
-   Put the printed key into an authenticator app (Google Authenticator, Aegis): admins sign in with the SMS code and
-   then the authenticator code. Lost phone: `fk exec api python -m app.cli reset-second-step +998…`.
+   Put the printed key into an authenticator app (Google Authenticator, Aegis): admins sign in with the email code and
+   then the authenticator code. Lost phone: `fk exec api python -m app.cli reset-second-step you@example.com`.
    Then load the exercise library, the daily questions and the Home Kit boxes:
    ```bash
    fk exec api python -m app.cli load-exercises
@@ -74,7 +74,7 @@ a phone.
 7. **Nightly backups** (below): set `BACKUP_TARGET`, then add the cron line.
 
 8. **Check on a phone:** open `https://flexikeys.org` on a phone (mobile data, not the office Wi-Fi), sign up with a
-   real number, get the SMS, add a child, upload a photo on My Voice, play one game.
+   real email, get the code by email, add a child, upload a photo on My Voice, play one game.
 
 ## DNS at ahost.uz
 
@@ -110,10 +110,33 @@ server's IPv4 address (the same as `FK_SERVER_IP`).
    few hours. Only then run `./deploy.sh` for the first time.
 7. **After it works,** raise the TTL to 3600 (fewer lookups; nothing else changes).
 
+## Email (Zoho)
+
+People sign in with their email and a 6-digit code sent there (B124), from the team mailbox `info@flexikeys.org` at
+Zoho Mail (`MAIL_PROVIDER=smtp`). With `ENV=prod` the server refuses the simulated email (it would show codes on
+screen to anyone). Helper and therapist invites go by email too.
+
+1. **Check that the Zoho plan allows SMTP.** `https://mailadmin.zoho.eu` → Subscription / Billing. The old "Forever
+   Free" plan has no SMTP; Mail Lite and up have it. Without it, use a sending service instead (Zoho ZeptoMail or
+   Brevo): set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` to what that service gives.
+2. **Make an app password** (the normal password does not work once two-factor sign-in is on, and should never sit on
+   the server): sign in to `https://accounts.zoho.eu` as `info@flexikeys.org` → Security → App passwords → Generate,
+   name it `flexikeys-server`. Zoho shows it once.
+3. **Type it on the server, never in a chat:** `nano ~/flexikeysweb/deploy/.env.prod`, set `MAIL_PROVIDER=smtp`,
+   `SMTP_USER=info@flexikeys.org`, `SMTP_PASSWORD=<the app password>`, save, then `./deploy.sh`.
+4. **Test:** sign in on `https://flexikeys.org` with your own email. The code arrives in a few seconds; look in Spam
+   the first time and mark it "Not spam". Nothing arrives: `fk logs api | grep -i mail` shows the reason
+   (`SMTPAuthenticationError` = wrong app password or SMTP not in the plan).
+5. **Delivery:** the Zoho SPF and DKIM records at ahost.uz (section "DNS at ahost.uz", step 5) make Gmail trust the
+   emails. Keep them.
+6. If sending fails, the person sees "We could not send the email. Please try again in a few minutes" and no code.
+   Revoking the app password in Zoho stops the server's sending at once.
+
 ## SMS (Eskiz)
 
-Parents sign in with their phone number and a 6-digit code by SMS, sent through Eskiz.uz (`SMS_PROVIDER=eskiz`).
-With `ENV=prod` the server refuses the simulated SMS (it would show codes on screen to anyone).
+Later, once the team can open an Eskiz account (it needs a YATT or a company). Until then `SMS_PROVIDER=fake`, and in
+production the phone sign-in is switched off (`phone_sign_in_off`): everyone signs in by email.
+With `SMS_PROVIDER=eskiz` the phone sign-in comes back, with the code by SMS through Eskiz.uz.
 
 1. Make an account at `https://my.eskiz.uz` with the team's email, and top up the balance.
 2. Eskiz only delivers texts it has approved. In the cabinet, send these texts for moderation (templates), `XXXXXX`

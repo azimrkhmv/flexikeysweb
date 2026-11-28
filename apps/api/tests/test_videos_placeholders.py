@@ -60,8 +60,9 @@ def test_a_family_watches_the_placeholder_on_a_test_server(client: TestClient, p
 def test_production_refuses_placeholders(
     client: TestClient, placeholders: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    headers = parent(client)  # signs in by phone first: production has no phone sign-in while SMS is simulated
     monkeypatch.setattr(settings, "env", "prod")
-    got = client.get(f"{API}/videos/finger_walk", headers=parent(client), params={"lang": "ru"})
+    got = client.get(f"{API}/videos/finger_walk", headers=headers, params={"lang": "ru"})
     assert title(got) == (404, "not_found")
     with pytest.raises(AppError) as e:
         run(client, load_placeholders)

@@ -23,22 +23,24 @@ from app.errors import AppError
 from app.modules.accounts.admin import create_staff
 from app.modules.accounts.models import Role, User
 from app.modules.auth import totp
-from app.modules.auth.router import normalize_phone
+from app.modules.auth.router import normalize_email, normalize_phone
 from app.modules.intake.models import IntakeAnswer
 from app.modules.kits.router import load_kits
 from app.modules.today.router import load_daily_questions
 from app.modules.videos.router import load_exercises, load_placeholders
 
 
-async def create_admin(phone: str) -> None:
+async def create_admin(who: str) -> None:
+    """`who`: the admin's email (B124), or a phone number for the older phone sign-in."""
     async with SessionLocal() as db:
         try:
-            user = await create_staff(db, phone, Role.admin)
+            user = await create_staff(db, who, Role.admin)
         except AppError as e:
             sys.exit(f"Not created: {e.code}")
         secret = await set_second_step(db, user)
-        print(f"Admin created: {user.phone}. Sign in on the website with this number.")
-        print_second_step(user.phone, secret)
+        label = user.email or user.phone or ""
+        print(f"Admin created: {label}. Sign in on the website with it.")
+        print_second_step(label, secret)
     await engine.dispose()
 
 
@@ -50,18 +52,19 @@ async def set_second_step(db: AsyncSession, user: User) -> str:
     return secret
 
 
-def print_second_step(phone: str, secret: str) -> None:
+def print_second_step(label: str, secret: str) -> None:
     # Shown only here, on the server's console: add it to the admin's authenticator app now.
     print(f"Second sign-in step: add this key to an authenticator app: {secret}")
-    print(f"  or open: {totp.uri(secret, phone)}")
+    print(f"  or open: {totp.uri(secret, label)}")
 
 
-async def reset_second_step(phone: str) -> None:
+async def reset_second_step(who: str) -> None:
     async with SessionLocal() as db:
-        user = await db.scalar(select(User).where(User.phone == normalize_phone(phone), User.role == Role.admin))
+        same = User.email == normalize_email(who) if "@" in who else User.phone == normalize_phone(who)
+        user = await db.scalar(select(User).where(same, User.role == Role.admin))
         if user is None:
-            sys.exit("No admin with this number.")
-        print_second_step(user.phone, await set_second_step(db, user))
+            sys.exit("No admin with this email or number.")
+        print_second_step(user.email or user.phone or "", await set_second_step(db, user))
     await engine.dispose()
 
 
@@ -112,10 +115,10 @@ async def placeholder_videos() -> None:
 
 if __name__ == "__main__":
     match sys.argv[1:]:
-        case ["create-admin", phone]:
-            asyncio.run(create_admin(phone))
-        case ["reset-second-step", phone]:
-            asyncio.run(reset_second_step(phone))
+        case ["create-admin", who]:
+            asyncio.run(create_admin(who))
+        case ["reset-second-step", who]:
+            asyncio.run(reset_second_step(who))
         case ["check-health-key"]:
             asyncio.run(check_health_key())
         case ["load-exercises"]:

@@ -56,7 +56,7 @@ async def test_60_second_wait_ends(redis: Redis) -> None:
 
 @pytest.mark.anyio
 async def test_at_most_5_codes_per_phone_per_hour(redis: Redis) -> None:
-    for _ in range(otp.PER_PHONE_PER_HOUR):
+    for _ in range(otp.PER_WHO_PER_HOUR):
         await otp.new_code(redis, "+998902222222", "2.2.2.2")
         await redis.delete("otp:cooldown:+998902222222")
     with pytest.raises(Exception, match="too_many_codes") as e:

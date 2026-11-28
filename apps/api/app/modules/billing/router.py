@@ -194,7 +194,8 @@ class FamilyBilling(ApiModel):
     family_id: uuid.UUID
     owner_id: uuid.UUID
     owner_name: str | None
-    owner_phone: str
+    owner_email: str | None  # B124
+    owner_phone: str | None
     signed_up_at: datetime | None  # the free month runs from here (apps/web src/content/offer.ts)
     plan: PlanStatus
     payments: list[ManualPaymentOut]  # newest first
@@ -222,6 +223,7 @@ async def _billing(db: AsyncSession, family_id: uuid.UUID | None = None) -> list
             family_id=f,
             owner_id=u.id,
             owner_name=u.name,
+            owner_email=u.email,
             owner_phone=u.phone,
             signed_up_at=u.consent_at,
             plan=status_of(plans.get(f)),

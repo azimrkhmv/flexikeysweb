@@ -121,7 +121,8 @@ class CenterCount(ApiModel):
 class QuietFamily(ApiModel):
     user_id: uuid.UUID
     name: str | None
-    phone: str
+    email: str | None  # B124: how the team reaches them
+    phone: str | None
     region: str | None
     district: str | None
     ref_code: str | None
@@ -177,6 +178,7 @@ async def pilot(_: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> 
         QuietFamily(
             user_id=u.id,
             name=u.name,
+            email=u.email,
             phone=u.phone,
             region=u.region,
             district=u.district,

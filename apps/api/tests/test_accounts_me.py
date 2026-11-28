@@ -21,6 +21,8 @@ TASHKENT = {"region": "tashkent_city", "district": "Chilonzor"}
 BEFORE_CONSENT = {
     ("POST", "/auth/phone/start"),
     ("POST", "/auth/phone/verify"),
+    ("POST", "/auth/email/start"),
+    ("POST", "/auth/email/verify"),
     ("POST", "/auth/refresh"),
     ("POST", "/auth/logout"),
     ("POST", "/auth/logout-all"),

@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     eskiz_email: str = ""
     eskiz_password: str = ""
     eskiz_from: str = "4546"
+    # Email (B124, app/modules/auth/mail.py): how sign-in codes and invites are sent. fake: the code on screen (dev,
+    # tests); smtp: a real email. Zoho Mail EU: smtppro.zoho.eu, port 465, the mailbox and an app password.
+    mail_provider: Literal["fake", "smtp"] = "fake"
+    smtp_host: str = "smtppro.zoho.eu"
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = "FlexiKeys <info@flexikeys.org>"
     site_url: str = "http://localhost:3000"  # the website, for links in SMS (deploy: https://<domain>)
     # Websites allowed to call the server from the browser at its own address (api.<domain>), comma-separated.
     # Empty = none. The website itself calls /api/v1 on its own domain, so it needs no CORS there.
@@ -72,17 +80,21 @@ class Settings(BaseSettings):
         """The server refuses to start in production with settings that are only safe on a developer's computer."""
         if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
             raise ValueError("SMS_PROVIDER=eskiz needs ESKIZ_EMAIL and ESKIZ_PASSWORD (the Eskiz.uz account).")
+        if self.mail_provider == "smtp" and not (self.smtp_user and self.smtp_password):
+            raise ValueError("MAIL_PROVIDER=smtp needs SMTP_USER and SMTP_PASSWORD (the mailbox and its app password).")
         if self.env != "prod":
             return self
         if self.fk_loadtest_secret and len(self.fk_loadtest_secret) < 32:
             raise ValueError(
                 "FK_LOADTEST_SECRET is too short to keep the load-test sign-in safe; use 32+ random characters."
             )
-        if self.sms_provider == "fake":
-            raise ValueError("SMS is simulated: sign-in codes would be shown to anyone. Set a real SMS_PROVIDER.")
+        # B124: people sign in by email. Simulated SMS is fine in production because the phone sign-in is then off
+        # (auth/router.py phone_start); simulated email is not.
+        if self.mail_provider == "fake":
+            raise ValueError("Email is simulated: sign-in codes would be shown to anyone. Set MAIL_PROVIDER=smtp.")
         if self.openrouter_api_key and not self.research_path:
             raise ValueError("The assistant would answer from the AI's own knowledge. Set RESEARCH_PATH (A9.8).")
-        if DEV_HEALTH_KEY in self.health_keys:  # reachable once a real SMS provider exists (after Q6)
+        if DEV_HEALTH_KEY in self.health_keys:
             raise ValueError("HEALTH_KEYS holds the public dev key from .env.example; see docs/health-key.md")
         return self
 

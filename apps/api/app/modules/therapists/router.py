@@ -23,7 +23,8 @@ from app.errors import AppError
 from app.modules.accounts.access import require_role
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.audit import models as audit
-from app.modules.auth.router import normalize_phone
+from app.modules.auth.mail import MailError, MailSender, get_mail
+from app.modules.auth.router import normalize_email, normalize_phone
 from app.modules.auth.session import CurrentUser
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.billing.router import is_pro, require_pro
@@ -48,18 +49,31 @@ INVITE_SMS = {
     Lang.ru: "FlexiKeys: вас пригласили как терапевта ребёнка. Войдите с этим номером: {url}",  # noqa: RUF001
     Lang.en: "FlexiKeys: a family invites you as their child's therapist. Sign in with this number: {url}",
 }
+# B124: the same invite by email (no child's name either).
+INVITE_SUBJECT = {
+    Lang.uz: "FlexiKeys: terapevt sifatida taklif",
+    Lang.ru: "FlexiKeys: приглашение для терапевта",
+    Lang.en: "FlexiKeys: an invite for a therapist",
+}
+INVITE_EMAIL = {
+    Lang.uz: "Sizni FlexiKeys'da bolaning terapevti sifatida taklif qilishdi. Shu email bilan kiring: {url}",
+    Lang.ru: "Вас пригласили в FlexiKeys как терапевта ребёнка. Войдите с этим email: {url}",  # noqa: RUF001
+    Lang.en: "A family invites you to FlexiKeys as their child's therapist. Sign in with this email: {url}",
+}
 
 
 # ---------------------------------------------------------------- the owner
 
 
 class TherapistInvite(ApiModel):
-    phone: str | None = None  # empty: a one-time link instead
+    email: str | None = None  # B124: an email invite
+    phone: str | None = None  # before B124. Neither: a one-time link instead
 
 
 class ShareOut(ApiModel):
     id: uuid.UUID
     status: ShareStatus
+    email: str | None  # the invited email, or the therapist's once they accepted (B124)
     phone: str | None  # the invited number, or the therapist's once they accepted
     therapist_name: str | None
     invited_at: datetime
@@ -73,6 +87,7 @@ async def _out(db: AsyncSession, link: CareLink) -> ShareOut:
     return ShareOut(
         id=link.id,
         status=link.status,
+        email=therapist.email if therapist and link.status == ShareStatus.active else link.email,
         phone=therapist.phone if therapist and link.status == ShareStatus.active else link.phone,
         therapist_name=therapist.name if therapist else None,
         invited_at=link.created_at,
@@ -88,9 +103,11 @@ async def invite(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_session)],
     sms: Annotated[SmsSender, Depends(get_sms)],
+    mail: Annotated[MailSender, Depends(get_mail)],
 ) -> ShareOut:
-    """Invite a therapist to see this child. Owner only; needs the `therapist_share` consent. A phone invite sends
-    the therapist an SMS with the sign-in link; a link invite sends nothing (the parent passes the link on)."""
+    """Invite a therapist to see this child. Owner only; needs the `therapist_share` consent. An email invite (B124)
+    sends the therapist an email with the sign-in link, a phone invite an SMS; a link invite sends nothing (the parent
+    passes the link on). 422 invalid_email / invalid_phone, 409 not_a_therapist, already_invited, too_many_shares."""
     child = await get_visible_child(db, user, child_id)
     await require_owner(db, user, child.family_id)
     await require_consent(db, child_id, ConsentKind.therapist_share)
@@ -100,7 +117,20 @@ async def invite(
         raise AppError(409, "too_many_shares", max=MAX_OPEN)
     link = CareLink(child_id=child_id, invited_by=user.id, expires_at=datetime.now(UTC) + INVITE_TTL)
     code = None
-    if body.phone is not None:
+    if body.email is not None:
+        email = normalize_email(body.email)
+        if not email:
+            raise AppError(422, "invalid_email")
+        person = await db.scalar(select(User).where(User.email == email))
+        if person is not None and person.role != Role.therapist:
+            raise AppError(409, "not_a_therapist")  # one account, one role; an admin can change the role
+        same = CareLink.email == email
+        if person is not None:
+            same |= CareLink.therapist_id == person.id
+        if await db.scalar(open_links.where(same)):
+            raise AppError(409, "already_invited")
+        link.email, link.therapist_id = email, person.id if person else None
+    elif body.phone is not None:
         phone = normalize_phone(body.phone)
         if not phone:
             raise AppError(422, "invalid_phone")
@@ -119,7 +149,12 @@ async def invite(
     db.add(link)
     await db.flush()
     audit.record(
-        db, user.id, "child.therapist_invited", child_id, link=str(link.id), by="phone" if code is None else "link"
+        db,
+        user.id,
+        "child.therapist_invited",
+        child_id,
+        link=str(link.id),
+        by="link" if code else "email" if link.email else "phone",
     )
     await db.commit()
     await db.refresh(link)
@@ -128,6 +163,12 @@ async def invite(
             await sms.send(link.phone, INVITE_SMS[user.lang].format(url=f"{settings.site_url}/login"))
         except SmsError as e:
             log.error("therapist invite SMS failed: %s", e)
+    if link.email:
+        try:  # the same: the invite stays if the email fails
+            text = INVITE_EMAIL[user.lang].format(url=f"{settings.site_url}/login")
+            await mail.send(link.email, INVITE_SUBJECT[user.lang], text)
+        except MailError as e:
+            log.error("therapist invite email failed: %s", e)
     return (await _out(db, link)).model_copy(update={"code": code})
 
 
@@ -235,7 +276,7 @@ async def _accept(db: AsyncSession, user: User, link: CareLink | None) -> Shared
 
 @therapist_router.get("/invites")
 async def my_invites(user: Therapist, db: Annotated[AsyncSession, Depends(get_session)]) -> list[InviteOut]:
-    """Phone invites waiting for this therapist."""
+    """Email and phone invites waiting for this therapist."""
     rows = await db.execute(
         select(CareLink, Child.name)
         .join(Child, Child.id == CareLink.child_id)
@@ -259,7 +300,7 @@ async def accept_link(body: Accept, user: Therapist, db: Annotated[AsyncSession,
 async def accept_phone(
     link_id: uuid.UUID, user: Therapist, db: Annotated[AsyncSession, Depends(get_session)]
 ) -> SharedChild:
-    """Accept a phone invite made for this therapist's number."""
+    """Accept an email or phone invite made for this therapist."""
     link = await db.get(CareLink, link_id)
     mine = link is not None and link.therapist_id == user.id and link.status == ShareStatus.invited
     return await _accept(db, user, link if mine else None)

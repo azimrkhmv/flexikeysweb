@@ -93,6 +93,48 @@
     }
    }
   },
+  "/api/v1/auth/email/start": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Email Start",
+    "description": "Send a 6-digit sign-in code by email (B124). 422 invalid_email, 429 code_too_soon / too_many_codes,\n503 email_unavailable (the mail server failed; no code is shown).",
+    "operationId": "email_start_api_v1_auth_email_start_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmailStarted"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/phone/verify": {
    "post": {
     "tags": [
@@ -106,6 +148,48 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/PhoneVerify"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignedIn"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/email/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Email Verify",
+    "description": "Sign in with the email code (B124). The first time an email is used, this creates a parent account (or a\ntherapist's, see `_new_account`). 422 invalid_email, 400 invalid_code / code_expired, 429 too_many_tries.",
+    "operationId": "email_verify_api_v1_auth_email_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailVerify"
        }
       }
      },
@@ -468,7 +552,7 @@
      "helpers"
     ],
     "summary": "Invite Helper",
-    "description": "Owner only. 409 too_many_helpers (the limit is a setting, 1 now), already_member, already_invited,\nnot_a_parent (staff and therapists cannot be helpers).",
+    "description": "Owner only. By email (B124: an email tells the person) or, for older accounts, by phone. 422 invalid_email /\ninvalid_phone; 409 too_many_helpers (the limit is a setting, 1 now), already_member, already_invited,\nnot_a_parent (staff and therapists cannot be helpers).",
     "operationId": "invite_helper_api_v1_family_helpers_post",
     "requestBody": {
      "content": {
@@ -583,7 +667,7 @@
      "helpers"
     ],
     "summary": "My Invites",
-    "description": "Invites to help in another family, made for this person's number.",
+    "description": "Invites to help in another family, made for this person's email (or number).",
     "operationId": "my_invites_api_v1_me_helper_invites_get",
     "responses": {
      "200": {
@@ -872,7 +956,7 @@
      "admin"
     ],
     "summary": "Add Staff",
-    "description": "Create a physiotherapist, clinic or admin account by phone number.",
+    "description": "Create a physiotherapist, clinic or admin account by email (B124) or phone. 422 invalid_email /\ninvalid_phone, 409 email_taken / phone_taken.",
     "operationId": "add_staff_api_v1_admin_users_post",
     "requestBody": {
      "required": true,
@@ -3957,7 +4041,7 @@
      "therapists"
     ],
     "summary": "Invite",
-    "description": "Invite a therapist to see this child. Owner only; needs the `therapist_share` consent. A phone invite sends\nthe therapist an SMS with the sign-in link; a link invite sends nothing (the parent passes the link on).",
+    "description": "Invite a therapist to see this child. Owner only; needs the `therapist_share` consent. An email invite (B124)\nsends the therapist an email with the sign-in link, a phone invite an SMS; a link invite sends nothing (the parent\npasses the link on). 422 invalid_email / invalid_phone, 409 not_a_therapist, already_invited, too_many_shares.",
     "operationId": "invite_api_v1_children__child_id__therapists_post",
     "parameters": [
      {
@@ -4104,7 +4188,7 @@
      "therapists"
     ],
     "summary": "My Invites",
-    "description": "Phone invites waiting for this therapist.",
+    "description": "Email and phone invites waiting for this therapist.",
     "operationId": "my_invites_api_v1_therapist_invites_get",
     "responses": {
      "200": {
@@ -4172,7 +4256,7 @@
      "therapists"
     ],
     "summary": "Accept Phone",
-    "description": "Accept a phone invite made for this therapist's number.",
+    "description": "Accept an email or phone invite made for this therapist.",
     "operationId": "accept_phone_api_v1_therapist_invites__link_id__accept_post",
     "parameters": [
      {
@@ -6058,8 +6142,26 @@
       "format": "uuid",
       "title": "Id"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "role": {
@@ -6113,6 +6215,7 @@
     "type": "object",
     "required": [
      "id",
+     "email",
      "phone",
      "role",
      "status",
@@ -7486,6 +7589,87 @@
     ],
     "title": "DoneOut"
    },
+   "EmailStart": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 320,
+      "title": "Email"
+     },
+     "lang": {
+      "$ref": "#/components/schemas/Lang",
+      "default": "uz"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email"
+    ],
+    "title": "EmailStart"
+   },
+   "EmailStarted": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "resendAfterMs": {
+      "type": "integer",
+      "title": "Resendafterms"
+     },
+     "demoCode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Democode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "resendAfterMs"
+    ],
+    "title": "EmailStarted"
+   },
+   "EmailVerify": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 320,
+      "title": "Email"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "lang": {
+      "$ref": "#/components/schemas/Lang",
+      "default": "uz"
+     },
+     "inviteCode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invitecode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "code"
+    ],
+    "title": "EmailVerify"
+   },
    "ExerciseItem": {
     "properties": {
      "exerciseId": {
@@ -7558,8 +7742,26 @@
       ],
       "title": "Ownername"
      },
+     "ownerEmail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owneremail"
+     },
      "ownerPhone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Ownerphone"
      },
      "signedUpAt": {
@@ -7590,6 +7792,7 @@
      "familyId",
      "ownerId",
      "ownerName",
+     "ownerEmail",
      "ownerPhone",
      "signedUpAt",
      "plan",
@@ -7659,6 +7862,17 @@
       "format": "uuid",
       "title": "Id"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
       "anyOf": [
        {
@@ -7698,6 +7912,7 @@
     "type": "object",
     "required": [
      "id",
+     "email",
      "phone",
      "name",
      "page",
@@ -7994,15 +8209,30 @@
    },
    "HelperIn": {
     "properties": {
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      }
     },
     "type": "object",
-    "required": [
-     "phone"
-    ],
     "title": "HelperIn"
    },
    "HelperOut": {
@@ -8023,8 +8253,26 @@
       ],
       "title": "Name"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "since": {
@@ -8037,6 +8285,7 @@
     "required": [
      "userId",
      "name",
+     "email",
      "phone",
      "since"
     ],
@@ -8518,8 +8767,26 @@
       "format": "uuid",
       "title": "Id"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "role": {
@@ -8600,6 +8867,7 @@
     "type": "object",
     "required": [
      "id",
+     "email",
      "phone",
      "role",
      "status",
@@ -8775,8 +9043,26 @@
    },
    "NewStaff": {
     "properties": {
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "role": {
@@ -8806,7 +9092,6 @@
     },
     "type": "object",
     "required": [
-     "phone",
      "role"
     ],
     "title": "NewStaff"
@@ -10351,8 +10636,26 @@
       ],
       "title": "Name"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "region": {
@@ -10410,6 +10713,7 @@
     "required": [
      "userId",
      "name",
+     "email",
      "phone",
      "region",
      "district",
@@ -11028,6 +11332,17 @@
      "status": {
       "$ref": "#/components/schemas/ShareStatus"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
       "anyOf": [
        {
@@ -11088,6 +11403,7 @@
     "required": [
      "id",
      "status",
+     "email",
      "phone",
      "therapistName",
      "invitedAt",
@@ -11440,6 +11756,17 @@
    },
    "TherapistInvite": {
     "properties": {
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
       "anyOf": [
        {
@@ -11808,8 +12135,26 @@
       "format": "uuid",
       "title": "Id"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "role": {
@@ -11847,6 +12192,7 @@
     "type": "object",
     "required": [
      "id",
+     "email",
      "phone",
      "role",
      "status",
@@ -12119,8 +12465,26 @@
       "format": "uuid",
       "title": "Id"
      },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
      },
      "expiresAt": {
@@ -12132,6 +12496,7 @@
     "type": "object",
     "required": [
      "id",
+     "email",
      "phone",
      "expiresAt"
     ],

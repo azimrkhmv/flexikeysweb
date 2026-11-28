@@ -166,7 +166,8 @@ class FeedbackIn(ApiModel):
 
 class FeedbackOut(ApiModel):
     id: uuid.UUID
-    phone: str | None  # who sent it; None once the account is deleted
+    email: str | None  # who sent it (B124); None once the account is deleted
+    phone: str | None
     name: str | None
     page: str
     text: str
@@ -187,12 +188,12 @@ async def send_feedback(
 async def feedback(_: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> list[FeedbackOut]:
     """Every message, newest first."""
     rows = await db.execute(
-        select(Feedback, User.phone, User.name)
+        select(Feedback, User.email, User.phone, User.name)
         .outerjoin(User, User.id == Feedback.user_id)
         .order_by(Feedback.created_at.desc())
         .limit(500)
     )
     return [
-        FeedbackOut(id=f.id, phone=phone, name=name, page=f.page, text=f.text, created_at=f.created_at)
-        for f, phone, name in rows
+        FeedbackOut(id=f.id, email=email, phone=phone, name=name, page=f.page, text=f.text, created_at=f.created_at)
+        for f, email, phone, name in rows
     ]

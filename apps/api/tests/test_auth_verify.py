@@ -78,7 +78,7 @@ async def _user(session: AsyncSession, phone: str) -> User:
 
 
 async def test_a_new_parent_owns_exactly_one_new_family(session: AsyncSession) -> None:
-    user = await _new_account(session, "+998911000005", Lang.uz, None)
+    user = await _new_account(session, Lang.uz, None, phone="+998911000005")
     rows = (await session.execute(select(FamilyMember).where(FamilyMember.user_id == user.id))).scalars().all()
     assert [r.role for r in rows] == [MemberRole.owner]
     await session.rollback()

@@ -1,5 +1,6 @@
-"""Sharing a child with a therapist (spec §6, P41). The owner invites by phone number or by a one-time link; the
-therapist accepts; the owner can stop the share at any time, and access ends with the next request."""
+"""Sharing a child with a therapist (spec §6, P41). The owner invites by email (B124; by phone before) or by a
+one-time link; the therapist accepts; the owner can stop the share at any time, and access ends with the next
+request."""
 
 import hashlib
 import uuid
@@ -26,9 +27,10 @@ class CareLink(IdTimeMixin, Base):
     __tablename__ = "care_links"
 
     child_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"), index=True)
-    # Empty while a phone invite waits for a number that has no account yet, and for a link nobody used yet.
+    # Empty while an email (or phone) invite waits for someone with no account yet, and for a link nobody used yet.
     therapist_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    phone: Mapped[str | None] = mapped_column(String(16), index=True)  # a phone invite
+    email: Mapped[str | None] = mapped_column(String(254), index=True)  # an email invite (B124)
+    phone: Mapped[str | None] = mapped_column(String(16), index=True)  # a phone invite (before B124)
     code_hash: Mapped[str | None] = mapped_column(String(64), unique=True)  # a link invite: sha256 of its code
     status: Mapped[ShareStatus] = mapped_column(enum_column(ShareStatus), default=ShareStatus.invited)
     invited_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -75,12 +77,14 @@ def code_hash(code: str) -> str:
     return hashlib.sha256(code.encode()).hexdigest()
 
 
-async def pending_for_phone(db: AsyncSession, phone: str) -> list[CareLink]:
-    """Phone invites still waiting for this number (used at the first sign-in, app/modules/auth/router.py)."""
+async def pending_for(db: AsyncSession, *, email: str | None = None, phone: str | None = None) -> list[CareLink]:
+    """Email (or phone) invites still waiting for this person (used at the first sign-in, app/modules/auth/router.py).
+    Only a checked email or phone may be passed: whoever signs in with it gets the invites."""
+    match = CareLink.email == email if email else CareLink.phone == phone if phone else None
+    if match is None:
+        return []
     rows = await db.scalars(
-        select(CareLink).where(
-            CareLink.phone == phone, CareLink.status == ShareStatus.invited, CareLink.expires_at > func.now()
-        )
+        select(CareLink).where(match, CareLink.status == ShareStatus.invited, CareLink.expires_at > func.now())
     )
     return list(rows)
 
