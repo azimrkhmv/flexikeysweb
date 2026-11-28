@@ -1,4 +1,5 @@
 import hmac
+import logging
 import re
 import time
 import uuid
@@ -18,13 +19,14 @@ from app.errors import AppError, problem
 from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, Role, User, UserStatus
 from app.modules.auth import otp, session, tokens, totp
 from app.modules.auth.otp import Check
-from app.modules.auth.sms import SmsSender, get_sms
+from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.therapists.models import link_for_code, pending_for_phone
 from app.redis import get_redis
 from app.schemas import ApiModel
 from app.settings import settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+log = logging.getLogger("app.auth")
 
 
 def normalize_phone(raw: str) -> str | None:
@@ -74,7 +76,11 @@ async def phone_start(
         code = await otp.new_code(redis, phone, ip, limits=False)
         return PhoneStarted(phone=phone, resend_after_ms=otp.RESEND_AFTER * 1000, demo_code=code)
     code = await otp.new_code(redis, phone, ip)
-    await sms.send(phone, f"FlexiKeys: {code}")
+    try:
+        await sms.send(phone, f"FlexiKeys: {code}")
+    except SmsError as e:  # B121: the provider failed; the parent sees "try again in a few minutes"
+        log.error("sign-in SMS failed: %s", e)
+        raise AppError(503, "sms_unavailable") from e
     return PhoneStarted(phone=phone, resend_after_ms=otp.RESEND_AFTER * 1000, demo_code=code if sms.simulated else None)
 
 

@@ -20,7 +20,12 @@ class Settings(BaseSettings):
     s3_secret_key: str
     s3_bucket: str = "flexikeys"
     jwt_secret: str  # signs access tokens; long and random outside dev
-    sms_provider: Literal["fake"] = "fake"  # a real provider is added after Q6
+    sms_provider: Literal["fake", "eskiz"] = "fake"  # fake: the code on screen (dev, tests); eskiz: real SMS (B121)
+    # Eskiz.uz (app/modules/auth/sms.py): the account's email and password, and the sender name ("4546" = Eskiz's own
+    # until a FlexiKeys name is approved). Never in git.
+    eskiz_email: str = ""
+    eskiz_password: str = ""
+    eskiz_from: str = "4546"
     site_url: str = "http://localhost:3000"  # the website, for links in SMS (deploy: https://<domain>)
     # Websites allowed to call the server from the browser at its own address (api.<domain>), comma-separated.
     # Empty = none. The website itself calls /api/v1 on its own domain, so it needs no CORS there.
@@ -65,6 +70,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def safe_in_production(self) -> Self:
         """The server refuses to start in production with settings that are only safe on a developer's computer."""
+        if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
+            raise ValueError("SMS_PROVIDER=eskiz needs ESKIZ_EMAIL and ESKIZ_PASSWORD (the Eskiz.uz account).")
         if self.env != "prod":
             return self
         if self.fk_loadtest_secret and len(self.fk_loadtest_secret) < 32:

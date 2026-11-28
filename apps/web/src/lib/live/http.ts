@@ -39,6 +39,7 @@ const BY_TITLE: Record<string, string> = {
     too_many_shares: "too_many_shares",
     code_too_soon: "code_too_soon",
     too_many_codes: "too_many_codes",
+    sms_unavailable: "sms_unavailable", // the SMS provider failed (B121)
     invalid_code: "invalid_code",
     code_expired: "code_expired",
     too_many_tries: "too_many_tries",

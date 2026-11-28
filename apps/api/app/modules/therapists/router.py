@@ -8,6 +8,7 @@ stay closed to them. Every request checks the share again, so stopping it, or ta
 once. Every time a therapist opens a child it goes into the audit log.
 """
 
+import logging
 import secrets
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -24,7 +25,7 @@ from app.modules.accounts.models import Lang, Role, User
 from app.modules.audit import models as audit
 from app.modules.auth.router import normalize_phone
 from app.modules.auth.session import CurrentUser
-from app.modules.auth.sms import SmsSender, get_sms
+from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.billing.router import is_pro, require_pro
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
 from app.modules.children.models import Child, Sex
@@ -36,6 +37,7 @@ from app.settings import settings
 router = APIRouter(prefix="/children", tags=["therapists"])
 therapist_router = APIRouter(prefix="/therapist", tags=["therapists"])
 Therapist = Annotated[User, Depends(require_role(Role.therapist))]
+log = logging.getLogger("app.therapists")
 
 INVITE_TTL = timedelta(days=7)
 MAX_OPEN = 5  # open invites and shares per child
@@ -122,7 +124,10 @@ async def invite(
     await db.commit()
     await db.refresh(link)
     if link.phone:
-        await sms.send(link.phone, INVITE_SMS[user.lang].format(url=f"{settings.site_url}/login"))
+        try:  # the invite stays even if the SMS fails: the family can tell the therapist themselves
+            await sms.send(link.phone, INVITE_SMS[user.lang].format(url=f"{settings.site_url}/login"))
+        except SmsError as e:
+            log.error("therapist invite SMS failed: %s", e)
     return (await _out(db, link)).model_copy(update={"code": code})
 
 
