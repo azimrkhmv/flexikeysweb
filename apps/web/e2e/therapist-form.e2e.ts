@@ -148,10 +148,10 @@ test("a therapist link signs a new number straight into the share", async ({ pag
   await expect(page.getByRole("link", { name: "Send by Telegram" })).toHaveAttribute("href", new RegExp(`login%3Finvite%3D${code}`));
 
   await page.goto(`/login?invite=${code}`);
-  await page.getByLabel("Phone number").fill("+998901234599");
+  await page.getByLabel("Email", { exact: true }).fill("t998901234599@example.com");
   await page.getByRole("button", { name: "Send the code" }).click();
   const sms = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(sms);
+  await page.getByLabel("Code from the email").fill(sms);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/therapist/);
   await expect(page.getByRole("link", { name: /Madina/ })).toBeVisible();

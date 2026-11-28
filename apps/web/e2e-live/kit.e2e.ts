@@ -20,7 +20,7 @@ test("a Home Kit order placed in the browser appears for the admin", async ({ pa
   await expect(page.getByRole("status").filter({ hasText: "Our team will call you" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: street })).toContainText("Ordered");
 
-  const adminPhone = `+99890${String(Date.now()).slice(-7)}`;
+  const adminPhone = `t90${String(Date.now()).slice(-7)}@example.com`;
   const key = createAdmin(adminPhone);
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, adminPhone);

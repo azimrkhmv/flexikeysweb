@@ -7,12 +7,12 @@ const pick = (page: Page, question: string | RegExp, option: string) => page.get
 const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
 const skip = (page: Page) => page.getByRole("button", { name: "Skip for now" }).click();
 
-async function signUpByPhone(page: Page, phone: string) {
+async function signUpByEmail(page: Page, phone: string) {
   await page.goto("/signup");
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByLabel("Email", { exact: true }).fill(phone);
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   // Basic consent + district are required before anything else.
   await page.getByLabel("City or region").selectOption("tashkent_city"); // B113: no region is preset
@@ -45,7 +45,7 @@ async function abilities(page: Page, step: string) {
 test("phone sign-up → intake with a restriction → 4-week plan without that exercise", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one full journey is enough");
   await setup(page);
-  await signUpByPhone(page, "+998 93 555 12 34");
+  await signUpByEmail(page, "t998935551234@example.com");
   await childStep(page, "Aziz");
 
   await page.getByRole("button", { name: "I agree — continue" }).click();
@@ -94,7 +94,7 @@ test("phone sign-up → intake with a restriction → 4-week plan without that e
 
 test("grey Next points at the question still open", async ({ page }) => {
   await setup(page);
-  await signUpByPhone(page, "+998 93 555 77 01");
+  await signUpByEmail(page, "t998935557701@example.com");
   await page.getByLabel("Child's first name").fill("Lola");
   await pick(page, "Boy or girl", "Girl");
   await next(page); // date of birth, relationship and who fills it in are still open
@@ -116,7 +116,7 @@ test("grey Next points at the question still open", async ({ page }) => {
 test("health consent is required: no Not now, only agree or go back (B67)", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop");
   await setup(page);
-  await signUpByPhone(page, "+998 93 555 98 76");
+  await signUpByEmail(page, "t998935559876@example.com");
   await childStep(page, "Malika");
   await expect(page.getByRole("button", { name: "I agree — continue" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Not now" })).toHaveCount(0);
@@ -261,7 +261,7 @@ test("three app languages, no Uzbek Cyrillic (founders, 2026-10-22)", async ({ p
   await page.goto("/signup");
   await page.evaluate(() => localStorage.setItem("fk_lang", JSON.stringify("uz_cyrl"))); // chosen before the change
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Telefon raqamingiz bilan kiring" })).toBeVisible(); // now Uzbek Latin
+  await expect(page.getByRole("heading", { name: "Email orqali kiring" })).toBeVisible(); // now Uzbek Latin
   await page.evaluate(() => localStorage.setItem("fk_lang", "null")); // nobody chose a language on this device yet
   await page.reload();
   await expect(page.getByRole("button", { name: /^(Oʻzbekcha|Русский|English)$/ })).toHaveCount(3);

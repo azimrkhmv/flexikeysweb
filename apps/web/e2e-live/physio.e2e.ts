@@ -5,12 +5,12 @@ import { adminBearerFor, API, createAdmin, newPhone, serverCommand, signIn } fro
 
 test("a physiotherapist watches a real video file and approves it", async ({ page }) => {
   // Setup the way the team does it: the first admin on the server, the library, a physiotherapist account, a file.
-  const adminPhone = `+99890${String(Date.now()).slice(-7)}`;
+  const adminPhone = `t90${String(Date.now()).slice(-7)}@example.com`;
   serverCommand("load-exercises");
   const admin = await adminBearerFor(adminPhone, createAdmin(adminPhone));
   const physioPhone = newPhone("97");
   const json = { ...admin, "Content-Type": "application/json" };
-  expect((await fetch(`${API}/api/v1/admin/users`, { method: "POST", headers: json, body: JSON.stringify({ phone: physioPhone, role: "physio" }) })).status).toBe(201);
+  expect((await fetch(`${API}/api/v1/admin/users`, { method: "POST", headers: json, body: JSON.stringify({ email: physioPhone, role: "physio" }) })).status).toBe(201);
   const file = { exerciseId: "finger_walk", lang: "en" };
   const link = await (await fetch(`${API}/api/v1/admin/videos/upload-link`, { method: "POST", headers: json, body: JSON.stringify(file) })).json();
   expect((await fetch(link.uploadUrl, { method: "PUT", body: new Uint8Array(4096).fill(7), headers: { "Content-Type": "video/mp4" } })).status).toBe(200);

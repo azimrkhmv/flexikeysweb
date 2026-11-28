@@ -45,7 +45,9 @@ export function lastActive(active: Iterable<Day>, today: Day): Day | null {
 export interface QuietFamily {
   userId: string;
   name: string | null;
-  phone: string;
+  /** B124: how the team reaches them (older accounts: the phone). */
+  email?: string | null;
+  phone: string | null;
   region: string | null;
   district: string | null;
   refCode: string | null;
@@ -109,7 +111,8 @@ export function pilotFromDb(db: DB, now = Date.now()): PilotNumbers {
       .map((r) => ({
         userId: r.u.id,
         name: r.u.name || null,
-        phone: r.u.phone ?? "",
+        email: r.u.email ?? null,
+        phone: r.u.phone ?? null,
         region: r.u.district?.region ?? null,
         district: r.u.district?.district || null,
         refCode: r.u.ref ?? null,

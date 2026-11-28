@@ -6,10 +6,10 @@ import { adminBearerFor, API, childStep, createAdmin, newPhone, signIn, signUp }
 test("a parent books a real free time and the clinic confirms it", async ({ page, browser }) => {
   test.setTimeout(120_000);
   // Setup the way our team does it: an admin makes the clinic account and links the clinic's place to it.
-  const adminPhone = `+99890${String(Date.now()).slice(-7)}`;
+  const adminPhone = `t90${String(Date.now()).slice(-7)}@example.com`;
   const admin = { ...(await adminBearerFor(adminPhone, createAdmin(adminPhone))), "Content-Type": "application/json" };
   const clinicPhone = newPhone("99");
-  const made = await fetch(`${API}/api/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ phone: clinicPhone, role: "clinic" }) });
+  const made = await fetch(`${API}/api/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email: clinicPhone, role: "clinic" }) });
   expect(made.status).toBe(201);
   const name = `Test centre ${Date.now()}`;
   const place = await fetch(`${API}/api/v1/admin/places`, {

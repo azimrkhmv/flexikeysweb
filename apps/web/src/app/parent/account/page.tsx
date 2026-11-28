@@ -10,7 +10,7 @@ import { Modal } from "@/components/overlays";
 import { CloudySwitch } from "@/features/parent/CloudyRoam";
 import { askForTour } from "@/features/parent/cloudyStore";
 import { api, sel, useDb } from "@/lib/api";
-import { normalizePhone } from "@/lib/api/auth";
+import { normalizeEmail, normalizePhone } from "@/lib/api/auth";
 import { LANGS, useLang, useT, type Lang } from "@/lib/i18n";
 
 export default function Account() {
@@ -40,7 +40,7 @@ export default function Account() {
             <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
           </Field>
           <Field label={t("parent.account.phone")}>
-            <Input value={me.phone ?? ""} readOnly disabled />
+            <Input value={me.email ?? me.phone ?? ""} readOnly disabled />
           </Field>
           <Field label={t("parent.account.uiLang")} hint={t("parent.account.uiLangHint")}>
             <Select
@@ -125,7 +125,7 @@ export default function Account() {
           </Button>
           <Button
             variant="danger"
-            disabled={!me.phone || normalizePhone(typed) !== me.phone}
+            disabled={me.email ? normalizeEmail(typed) !== me.email : !me.phone || normalizePhone(typed) !== me.phone}
             pending={del.pending}
             onClick={async () => {
               if ((await del.run()) !== undefined) router.replace("/");

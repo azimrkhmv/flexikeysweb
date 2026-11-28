@@ -173,7 +173,7 @@ export default function AdminPilot() {
                   `quiet-families-${n.today}.csv`,
                   toCsv(
                     [t("pilot.parent"), t("pilot.contact"), t("pilot.region"), t("pilot.centre"), t("pilot.signedUpOn"), t("pilot.lastActive")],
-                    n.quiet.map((q) => [q.name, q.phone, region(q.region), centre(q.refCode), q.signedUp, q.lastActive ?? t("pilot.never")]),
+                    n.quiet.map((q) => [q.name, q.email || q.phone, region(q.region), centre(q.refCode), q.signedUp, q.lastActive ?? t("pilot.never")]),
                   ),
                 )
               }
@@ -193,7 +193,7 @@ export default function AdminPilot() {
                     {n.quiet.map((q) => (
                       <tr key={q.userId}>
                         <td className={td}>{q.name || "—"}</td>
-                        <td className={`${td} whitespace-nowrap`}><a className="text-primary underline" href={`tel:${q.phone}`}>{q.phone}</a></td>
+                        <td className={`${td} whitespace-nowrap`}>{q.email ? <a className="text-primary underline" href={`mailto:${q.email}`}>{q.email}</a> : q.phone && <a className="text-primary underline" href={`tel:${q.phone}`}>{q.phone}</a>}</td>
                         <td className={td}>{region(q.region)}</td>
                         <td className={td}>{centre(q.refCode)}</td>
                         <td className={`${td} whitespace-nowrap`}>{fmtDate(q.signedUp, lang)}</td>

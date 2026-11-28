@@ -14,7 +14,9 @@ export interface User {
   role: Role;
   status: UserStatus;
   uiLang: Lang;
-  /** Sign-in is phone + SMS code (spec §4): +998XXXXXXXXX. */
+  /** Sign-in is email + a code sent there (B124), lowercase. */
+  email?: string;
+  /** A phone checked by SMS: the sign-in of older accounts (spec §4): +998XXXXXXXXX. */
   phone?: string;
   /** City/region and district ids from content/districts.ts (Find help, booking, Home Kit delivery). */
   district?: { region: string; district: string };
@@ -207,7 +209,8 @@ export interface CareLink {
   id: string;
   childId: string;
   kind: "therapist";
-  /** Invites by phone (spec P41). */
+  /** Invites by email (B124) or, older ones, by phone (spec P41). */
+  email?: string;
   phone?: string;
   professionalId?: string;
   /** Live mode: the child's name on a therapist's invite, and the therapist's name on the parent's list. */

@@ -20,7 +20,7 @@ export async function birthDate(page: Page, iso: string) {
 
 const HOME = { Parent: "/parent", Therapist: "/therapist", Admin: "/admin", "Video reviewer": "/physio", Clinic: "/clinic" };
 
-/** Signs in with one of the seeded demo accounts via the login page's demo buttons (phone sign-in, spec §4). */
+/** Signs in with one of the seeded demo accounts via the login page's demo buttons (email sign-in, B124). */
 export async function loginAs(page: Page, role: keyof typeof HOME) {
   await page.goto("/login");
   await page.getByRole("button", { name: `Log in: ${role}` }).click();

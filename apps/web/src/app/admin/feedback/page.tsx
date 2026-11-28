@@ -12,7 +12,7 @@ export default function AdminFeedback() {
   const [lang] = useLang();
   const { db } = useMe();
   const rows = sel.admin.feedback(db);
-  const who = (f: (typeof rows)[number]) => f.name || f.phone || (f.userId && sel.user(db, f.userId)?.phone) || "—";
+  const who = (f: (typeof rows)[number]) => f.name || f.email || f.phone || (f.userId && (sel.user(db, f.userId)?.email ?? sel.user(db, f.userId)?.phone)) || "—";
 
   return (
     <>

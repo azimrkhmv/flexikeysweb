@@ -10,9 +10,9 @@ test("a helper signs in with their own phone and sees the family's child", async
   await signUp(page, newPhone("98"));
   const child = await childStep(page, "Aziz");
   await page.goto("/parent");
-  await page.getByLabel("Their phone number").fill(helperPhone);
+  await page.getByLabel("Their email").fill(helperPhone);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
-  await expect(page.getByText(`+998${helperPhone} · waiting to accept`)).toBeVisible();
+  await expect(page.getByText(`${helperPhone} · waiting to accept`)).toBeVisible();
 
   const other = await browser.newContext();
   const helper = await other.newPage();

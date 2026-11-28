@@ -9,11 +9,11 @@ Offer: 30 free days from the end of sign-up, then 299 000 so'm for 3 months. Mar
 USER	PLAN	FREE MONTH ENDS	PRO UNTIL	PAYMENTS
 
 Dilnoza
-+998900000001
+parent@demo.flexikeys.org
 	Pro (trial)	—	Oct 1
 Record payment
 
 Aziza
-+998900000006
+parent2@demo.flexikeys.org
 	Free	—	—
 Record payment

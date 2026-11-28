@@ -6,7 +6,7 @@ import { read, write, net } from "./db";
 import { requireUser, requireChildAccess, audit, notify } from "./guards";
 import { ApiError, id, iso, makeCode } from "./schema";
 import { sel } from "./selectors";
-import { normalizePhone } from "./auth";
+import { normalizeEmail } from "./auth";
 import type { CareLink } from "../types";
 import { FREE } from "@/content/plans";
 import { FORM_IDS, REBUILDS, type Profession, type TherapistAnswers } from "@/content/therapist";
@@ -20,12 +20,12 @@ export const careApi = {
     const { user } = requireChildAccess(childId, ["owner"]);
     if (!sel.hasConsent(read(), childId, "therapist_sharing")) throw new ApiError("consent_required");
     if (!FREE.therapistSharing && !sel.isPro(read(), childId)) throw new ApiError("pro_only"); // A7.2
-    const phone = normalizePhone(contact); // spec P41: invite by phone number, or a link (no contact) to send
-    if (!phone && contact.trim()) throw new ApiError("invalid_phone");
-    const link: CareLink = { id: id(), childId, kind: "therapist", phone: phone ?? undefined, status: "invited", code: makeCode(), createdAt: iso() };
+    const email = normalizeEmail(contact); // spec P41, B124: invite by email, or a link (no contact) to send
+    if (!email && contact.trim()) throw new ApiError("invalid_email");
+    const link: CareLink = { id: id(), childId, kind: "therapist", email: email ?? undefined, status: "invited", code: makeCode(), createdAt: iso() };
     write((db) => {
       db.careLinks.push(link);
-      const pro = phone ? db.users.find((u) => u.phone === phone) : undefined;
+      const pro = email ? db.users.find((u) => u.email === email) : undefined;
       notify(db, pro?.id ?? null, "notif.care_invite", { name: sel.child(db, childId)?.name ?? "" });
       audit(db, user.id, "care_link.invite", childId);
     });

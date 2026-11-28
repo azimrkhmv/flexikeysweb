@@ -26,10 +26,10 @@ test("a section opens with its big title on open and going forward, never going 
   test.skip(info.project.name !== "desktop", "one journey is enough");
   await setup(page);
   await page.goto("/signup");
-  await page.getByLabel("Phone number").fill("+998 93 555 40 17");
+  await page.getByLabel("Email", { exact: true }).fill("t998935554017@example.com");
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("City or region").selectOption("tashkent_city"); // B113: no region is preset
   await page.getByLabel("District").selectOption("Yunusobod");
@@ -78,10 +78,10 @@ test("No difficulty skips a section; the Quick check starts filled in; details w
   test.setTimeout(120_000);
   await setup(page);
   await page.goto("/signup");
-  await page.getByLabel("Phone number").fill("+998 93 555 40 18");
+  await page.getByLabel("Email", { exact: true }).fill("t998935554018@example.com");
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("City or region").selectOption("tashkent_city"); // B113: no region is preset
   await page.getByLabel("District").selectOption("Yunusobod");
@@ -142,10 +142,10 @@ test("a parent answers the new questionnaire and gets a plan", async ({ page }, 
   test.setTimeout(120_000);
   await setup(page);
   await page.goto("/signup");
-  await page.getByLabel("Phone number").fill("+998 93 555 40 16");
+  await page.getByLabel("Email", { exact: true }).fill("t998935554016@example.com");
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("City or region").selectOption("tashkent_city"); // B113: no region is preset
   await page.getByLabel("District").selectOption("Yunusobod");
@@ -211,10 +211,10 @@ test("quick start: one question a screen, a first plan, then \"Answer more\" ope
   test.skip(info.project.name !== "desktop", "one journey is enough");
   await setup(page);
   await page.goto("/signup");
-  await page.getByLabel("Phone number").fill("+998 93 555 40 18");
+  await page.getByLabel("Email", { exact: true }).fill("t998935554018@example.com");
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("City or region").selectOption("tashkent_city"); // B113: no region is preset
   await page.getByLabel("District").selectOption("Yunusobod");

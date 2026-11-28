@@ -4,10 +4,10 @@ import { API, bearerFor, createAdmin, serverCommand, signIn, totpCode } from "./
 // B48: an admin uploads a finished video file in the browser; it waits in the physiotherapist's queue.
 
 test("an admin uploads a video file and it waits for the physiotherapist", async ({ page }) => {
-  const adminPhone = `+99890${String(Date.now()).slice(-7)}`;
+  const adminPhone = `t90${String(Date.now()).slice(-7)}@example.com`;
   serverCommand("load-exercises");
   const key = createAdmin(adminPhone);
-  const physioPhone = `+99897${String(Date.now() + 1).slice(-7)}`;
+  const physioPhone = `t97${String(Date.now() + 1).slice(-7)}@example.com`;
 
   await signIn(page, adminPhone);
   // A13.1: the SMS code alone is not enough for an admin; the authenticator code comes next.
@@ -17,7 +17,7 @@ test("an admin uploads a video file and it waits for the physiotherapist", async
   const made = await page.evaluate(async (phone) => {
     const csrf = document.cookie.split("; ").find((c) => c.startsWith("fk_csrf="))?.slice(8) ?? "";
     const headers = { "Content-Type": "application/json", "X-Auth-Transport": "cookie", "X-CSRF-Token": csrf };
-    return (await fetch("/api/v1/admin/users", { method: "POST", headers, body: JSON.stringify({ phone, role: "physio" }) })).status;
+    return (await fetch("/api/v1/admin/users", { method: "POST", headers, body: JSON.stringify({ email: phone, role: "physio" }) })).status;
   }, physioPhone);
   expect(made).toBe(201);
   await page.goto("/physio");

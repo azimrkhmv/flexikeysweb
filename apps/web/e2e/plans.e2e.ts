@@ -33,7 +33,7 @@ test("on Free: the first week of the plan, no therapist sharing; the trial opens
   await expect(page.getByText("Weeks 2 to 4 of the plan come with Pro.")).toBeVisible();
   await page.getByRole("tab", { name: "Sharing" }).click();
   await expect(page.getByText("Sharing with a therapist is part of Pro.")).toBeVisible();
-  await expect(page.getByLabel("Specialist's phone number")).toHaveCount(0);
+  await expect(page.getByLabel("Specialist's email")).toHaveCount(0);
 
   await page.getByRole("link", { name: "See Pro" }).click();
   await expect(page.getByText("Your family is on Free", { exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ test("on Free: the first week of the plan, no therapist sharing; the trial opens
   await expect(page.getByText(/Your family is trying Pro until/)).toBeVisible();
   await page.goto("/parent/child/ch_ali");
   await page.getByRole("tab", { name: "Sharing" }).click();
-  await expect(page.getByLabel("Specialist's phone number")).toBeVisible();
+  await expect(page.getByLabel("Specialist's email")).toBeVisible();
 });
 
 test("a helper sees the plan but no buttons", async ({ page }) => {
@@ -53,10 +53,10 @@ test("a helper sees the plan but no buttons", async ({ page }) => {
     localStorage.setItem("fk_db_v1", JSON.stringify(db));
   });
   await page.goto("/login");
-  await page.getByLabel("Phone number").fill("+998900000006"); // Aziza, now a helper in Dilnoza's family
+  await page.getByLabel("Email", { exact: true }).fill("parent2@demo.flexikeys.org"); // Aziza, now a helper in Dilnoza's family
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.goto("/parent/billing");
   await expect(page.getByText(/Your family is trying Pro until/)).toBeVisible();

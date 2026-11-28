@@ -9,7 +9,7 @@ import { DEFAULT_PROFILE } from "../adaptive";
 import { buildRoadmap } from "../roadmap";
 import { weekStart, type Area } from "../skill";
 import type { Lang } from "../i18n";
-import { CONSENT_VERSION, DEMO_PHONES, DAY, DB_VERSION, id, iso, localDate, type DB } from "./schema";
+import { CONSENT_VERSION, DEMO_EMAILS, DEMO_PHONES, DAY, DB_VERSION, id, iso, localDate, type DB } from "./schema";
 import type { AdaptationChange, Child, Consent, ConsentScope, IntakeValue, ProfileRecord, Role, User, UserStatus } from "../types";
 
 // ---------------------------------------------------------------- seed
@@ -26,8 +26,9 @@ function rng(seed: number) {
 export function seed(): DB {
   const r = rng(42);
   const now = Date.now();
+  // B124: everyone signs in by email; the demo people keep a phone on file too.
   const user = (uid: string, phone: string, name: string, role: Role, status: UserStatus = "active"): User => ({
-    id: uid, phone, name, role, status, uiLang: "uz", createdAt: iso(now - 40 * DAY),
+    id: uid, email: (DEMO_EMAILS as Record<string, string>)[uid.slice(2)] ?? `${uid.slice(2)}@demo.flexikeys.org`, phone, name, role, status, uiLang: "uz", createdAt: iso(now - 40 * DAY),
     district: { region: "tashkent_city", district: "Chilonzor" }, consentVersion: CONSENT_VERSION,
   });
   const kid = (cid: string, familyId: string, name: string, birthYear: number, avatar: string, learningLang: Lang = "uz", access: Child["access"] = "touch"): Child => ({
@@ -95,8 +96,8 @@ export function seed(): DB {
       { id: id(), kind: "therapist", byUserId: "u_therapist", childId: "ch_ali", levelId: "body", note: "Tana aʼzolari soʻzlari — kuniga 5 daqiqa", createdAt: iso(now - DAY) },
     ],
     careLinks: [
-      { id: "cl_link1", childId: "ch_ali", kind: "therapist", phone: DEMO_PHONES.therapist, professionalId: "u_therapist", status: "active", code: "TH4K9Q", createdAt: iso(now - 20 * DAY) },
-      { id: "cl_link2", childId: "ch_madina", kind: "therapist", phone: DEMO_PHONES.therapist, status: "invited", code: "MD7PX3", createdAt: iso(now - 1 * DAY) },
+      { id: "cl_link1", childId: "ch_ali", kind: "therapist", email: DEMO_EMAILS.therapist, professionalId: "u_therapist", status: "active", code: "TH4K9Q", createdAt: iso(now - 20 * DAY) },
+      { id: "cl_link2", childId: "ch_madina", kind: "therapist", email: DEMO_EMAILS.therapist, status: "invited", code: "MD7PX3", createdAt: iso(now - 1 * DAY) },
     ],
     notes: [
       { id: id(), childId: "ch_ali", authorId: "u_therapist", text: "Ali oʻng qoʻl bilan aniqroq bosmoqda. Kattaroq tugmalar yordam beryapti.", visibleToParent: true, createdAt: iso(now - 6 * DAY) },

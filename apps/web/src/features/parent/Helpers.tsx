@@ -6,8 +6,8 @@ import { api, sel, useDb } from "@/lib/api";
 import { MAX_HELPERS } from "@/lib/api/schema";
 import { useT } from "@/lib/i18n";
 
-// A8.4 / B27: one second adult (a helper) per family. The owner invites by phone and can remove them; a helper does
-// daily use only (TASKS.md section 3). Invites for this person's own number show here too, to accept.
+// A8.4 / B27: one second adult (a helper) per family. The owner invites by email (B124) and can remove them; a helper does
+// daily use only (TASKS.md section 3). Invites for this person's own email show here too, to accept.
 
 export function Helpers() {
   const t = useT();
@@ -15,8 +15,8 @@ export function Helpers() {
   const me = sel.me(db);
   const familyId = me ? sel.ownFamily(db, me.id) : null;
   const { helpers, invites } = sel.helpers(db, familyId);
-  const forMe = sel.helperInvitesFor(db, me?.phone);
-  const [phone, setPhone] = useState("");
+  const forMe = sel.helperInvitesFor(db, me ?? undefined);
+  const [email, setEmail] = useState("");
   const invite = useAction(api.inviteHelper);
   const remove = useAction(api.removeHelper);
   const cancel = useAction(api.cancelHelperInvite);
@@ -42,7 +42,7 @@ export function Helpers() {
             {helpers.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-3">
                 <span className="min-w-0 flex-1 font-bold text-ink">
-                  {h.name || h.phone} <span className="text-xs font-normal text-muted">{h.phone}</span>
+                  {h.name || h.email || h.phone} <span className="text-xs font-normal text-muted">{h.email ?? h.phone}</span>
                 </span>
                 <Button size="sm" variant="danger" pending={remove.pending} onClick={() => remove.run(h.id)}>
                   {t("parent.helpers.remove")}
@@ -52,7 +52,7 @@ export function Helpers() {
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-3">
                 <span className="min-w-0 flex-1 text-sm text-ink">
-                  {i.phone} · {t("parent.helpers.waiting")}
+                  {i.email ?? i.phone} · {t("parent.helpers.waiting")}
                 </span>
                 <Button size="sm" variant="ghost" pending={cancel.pending} onClick={() => cancel.run(i.id)}>
                   {t("parent.helpers.cancel")}
@@ -65,12 +65,12 @@ export function Helpers() {
               className="flex flex-wrap items-end gap-2"
               onSubmit={async (e) => {
                 e.preventDefault();
-                if ((await invite.run(phone)) !== undefined) setPhone("");
+                if ((await invite.run(email)) !== undefined) setEmail("");
               }}
             >
               <div className="min-w-48 flex-1">
-                <Field label={t("parent.helpers.phone")}>
-                  <Input type="tel" inputMode="tel" placeholder="+998" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Field label={t("parent.helpers.email")}>
+                  <Input type="email" inputMode="email" autoComplete="off" placeholder="name@gmail.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </Field>
               </div>
               <Button type="submit" pending={invite.pending}>

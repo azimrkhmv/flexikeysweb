@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LEVEL_BY_ID } from "@/content/levels";
 import { skillLevel } from "../skill";
 import { createTryLog } from "../tries";
-import { api, DEMO_PHONES, dbStore, sel } from "./index";
+import { api, DEMO_EMAILS, dbStore, sel } from "./index";
 
 async function asParent() {
-  const { demoCode } = await api.requestCode(DEMO_PHONES.parent);
-  await api.verifyCode(DEMO_PHONES.parent, demoCode, "en");
+  const { demoCode } = await api.requestCode(DEMO_EMAILS.parent);
+  await api.verifyCode(DEMO_EMAILS.parent, demoCode, "en");
 }
 /** Ali in child mode on the parent's device. */
 async function asAli() {

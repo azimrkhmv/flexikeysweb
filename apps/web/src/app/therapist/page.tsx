@@ -20,7 +20,7 @@ export default function TherapistHome() {
   const year = new Date(now).getFullYear();
   const weekAgo = new Date(now - 7 * DAY).toISOString();
   const kids = sel.therapistChildren(db, me.id);
-  const invites = sel.invitesFor(db, me.phone);
+  const invites = sel.invitesFor(db, me);
   const accept = useAction(api.acceptInvite);
   const [code, setCode] = useState("");
 

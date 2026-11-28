@@ -7,6 +7,7 @@ type Schemas = components["schemas"];
 export type Me = Schemas["Me"];
 export type UserOut = Schemas["UserOut"];
 export type PhoneStarted = Schemas["PhoneStarted"];
+export type EmailStarted = Schemas["EmailStarted"];
 export type SignedIn = Schemas["SignedIn"];
 export type ChildIn = Schemas["ChildIn"];
 export type ChildOut = Schemas["ChildOut"];
@@ -55,8 +56,8 @@ export type TherapistProgressOut = Schemas["TherapistProgressOut"];
 
 /** Every address the website calls (under /api/v1, which the website proxies). */
 export const ADDRESSES = [
-  "/api/v1/auth/phone/start",
-  "/api/v1/auth/phone/verify",
+  "/api/v1/auth/email/start",
+  "/api/v1/auth/email/verify",
   "/api/v1/auth/refresh",
   "/api/v1/auth/logout",
   "/api/v1/auth/logout-all",

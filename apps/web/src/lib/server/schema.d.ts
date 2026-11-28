@@ -64,6 +64,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/email/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Start
+         * @description Send a 6-digit sign-in code by email (B124). 422 invalid_email, 429 code_too_soon / too_many_codes,
+         *     503 email_unavailable (the mail server failed; no code is shown).
+         */
+        post: operations["email_start_api_v1_auth_email_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/phone/verify": {
         parameters: {
             query?: never;
@@ -79,6 +100,27 @@ export interface paths {
          *     see `_new_account`).
          */
         post: operations["phone_verify_api_v1_auth_phone_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Verify
+         * @description Sign in with the email code (B124). The first time an email is used, this creates a parent account (or a
+         *     therapist's, see `_new_account`). 422 invalid_email, 400 invalid_code / code_expired, 429 too_many_tries.
+         */
+        post: operations["email_verify_api_v1_auth_email_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -250,7 +292,8 @@ export interface paths {
         put?: never;
         /**
          * Invite Helper
-         * @description Owner only. 409 too_many_helpers (the limit is a setting, 1 now), already_member, already_invited,
+         * @description Owner only. By email (B124: an email tells the person) or, for older accounts, by phone. 422 invalid_email /
+         *     invalid_phone; 409 too_many_helpers (the limit is a setting, 1 now), already_member, already_invited,
          *     not_a_parent (staff and therapists cannot be helpers).
          */
         post: operations["invite_helper_api_v1_family_helpers_post"];
@@ -306,7 +349,7 @@ export interface paths {
         };
         /**
          * My Invites
-         * @description Invites to help in another family, made for this person's number.
+         * @description Invites to help in another family, made for this person's email (or number).
          */
         get: operations["my_invites_api_v1_me_helper_invites_get"];
         put?: never;
@@ -471,7 +514,8 @@ export interface paths {
         put?: never;
         /**
          * Add Staff
-         * @description Create a physiotherapist, clinic or admin account by phone number.
+         * @description Create a physiotherapist, clinic or admin account by email (B124) or phone. 422 invalid_email /
+         *     invalid_phone, 409 email_taken / phone_taken.
          */
         post: operations["add_staff_api_v1_admin_users_post"];
         delete?: never;
@@ -1580,8 +1624,9 @@ export interface paths {
         put?: never;
         /**
          * Invite
-         * @description Invite a therapist to see this child. Owner only; needs the `therapist_share` consent. A phone invite sends
-         *     the therapist an SMS with the sign-in link; a link invite sends nothing (the parent passes the link on).
+         * @description Invite a therapist to see this child. Owner only; needs the `therapist_share` consent. An email invite (B124)
+         *     sends the therapist an email with the sign-in link, a phone invite an SMS; a link invite sends nothing (the parent
+         *     passes the link on). 422 invalid_email / invalid_phone, 409 not_a_therapist, already_invited, too_many_shares.
          */
         post: operations["invite_api_v1_children__child_id__therapists_post"];
         delete?: never;
@@ -1619,7 +1664,7 @@ export interface paths {
         };
         /**
          * My Invites
-         * @description Phone invites waiting for this therapist.
+         * @description Email and phone invites waiting for this therapist.
          */
         get: operations["my_invites_api_v1_therapist_invites_get"];
         put?: never;
@@ -1661,7 +1706,7 @@ export interface paths {
         put?: never;
         /**
          * Accept Phone
-         * @description Accept a phone invite made for this therapist's number.
+         * @description Accept an email or phone invite made for this therapist.
          */
         post: operations["accept_phone_api_v1_therapist_invites__link_id__accept_post"];
         delete?: never;
@@ -2342,8 +2387,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Email */
+            email: string | null;
             /** Phone */
-            phone: string;
+            phone: string | null;
             role: components["schemas"]["Role"];
             status: components["schemas"]["UserStatus"];
             lang: components["schemas"]["Lang"];
@@ -2859,6 +2906,33 @@ export interface components {
             /** Level */
             level: number;
         };
+        /** EmailStart */
+        EmailStart: {
+            /** Email */
+            email: string;
+            /** @default uz */
+            lang: components["schemas"]["Lang"];
+        };
+        /** EmailStarted */
+        EmailStarted: {
+            /** Email */
+            email: string;
+            /** Resendafterms */
+            resendAfterMs: number;
+            /** Democode */
+            demoCode?: string | null;
+        };
+        /** EmailVerify */
+        EmailVerify: {
+            /** Email */
+            email: string;
+            /** Code */
+            code: string;
+            /** @default uz */
+            lang: components["schemas"]["Lang"];
+            /** Invitecode */
+            inviteCode?: string | null;
+        };
         /** ExerciseItem */
         ExerciseItem: {
             /** Exerciseid */
@@ -2887,8 +2961,10 @@ export interface components {
             ownerId: string;
             /** Ownername */
             ownerName: string | null;
+            /** Owneremail */
+            ownerEmail: string | null;
             /** Ownerphone */
-            ownerPhone: string;
+            ownerPhone: string | null;
             /** Signedupat */
             signedUpAt: string | null;
             plan: components["schemas"]["PlanStatus"];
@@ -2922,6 +2998,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Email */
+            email: string | null;
             /** Phone */
             phone: string | null;
             /** Name */
@@ -3061,8 +3139,10 @@ export interface components {
         };
         /** HelperIn */
         HelperIn: {
+            /** Email */
+            email?: string | null;
             /** Phone */
-            phone: string;
+            phone?: string | null;
         };
         /** HelperOut */
         HelperOut: {
@@ -3073,8 +3153,10 @@ export interface components {
             userId: string;
             /** Name */
             name: string | null;
+            /** Email */
+            email: string | null;
             /** Phone */
-            phone: string;
+            phone: string | null;
             /**
              * Since
              * Format: date-time
@@ -3280,8 +3362,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Email */
+            email: string | null;
             /** Phone */
-            phone: string;
+            phone: string | null;
             role: components["schemas"]["Role"];
             status: components["schemas"]["UserStatus"];
             lang: components["schemas"]["Lang"];
@@ -3364,8 +3448,10 @@ export interface components {
         Need: "speech" | "movement" | "learning" | "checkup";
         /** NewStaff */
         NewStaff: {
+            /** Email */
+            email?: string | null;
             /** Phone */
-            phone: string;
+            phone?: string | null;
             /**
              * Role
              * @enum {string}
@@ -3827,8 +3913,10 @@ export interface components {
             userId: string;
             /** Name */
             name: string | null;
+            /** Email */
+            email: string | null;
             /** Phone */
-            phone: string;
+            phone: string | null;
             /** Region */
             region: string | null;
             /** District */
@@ -4058,6 +4146,8 @@ export interface components {
              */
             id: string;
             status: components["schemas"]["ShareStatus"];
+            /** Email */
+            email: string | null;
             /** Phone */
             phone: string | null;
             /** Therapistname */
@@ -4213,6 +4303,8 @@ export interface components {
         };
         /** TherapistInvite */
         TherapistInvite: {
+            /** Email */
+            email?: string | null;
             /** Phone */
             phone?: string | null;
         };
@@ -4338,8 +4430,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Email */
+            email: string | null;
             /** Phone */
-            phone: string;
+            phone: string | null;
             role: components["schemas"]["Role"];
             status: components["schemas"]["UserStatus"];
             lang: components["schemas"]["Lang"];
@@ -4459,8 +4553,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Email */
+            email: string | null;
             /** Phone */
-            phone: string;
+            phone: string | null;
             /**
              * Expiresat
              * Format: date-time
@@ -4615,6 +4711,39 @@ export interface operations {
             };
         };
     };
+    email_start_api_v1_auth_email_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     phone_verify_api_v1_auth_phone_verify_post: {
         parameters: {
             query?: never;
@@ -4625,6 +4754,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PhoneVerify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    email_verify_api_v1_auth_email_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailVerify"];
             };
         };
         responses: {

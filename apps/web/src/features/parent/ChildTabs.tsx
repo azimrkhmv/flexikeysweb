@@ -386,9 +386,9 @@ export function SharingTab({ childId, goTab }: { childId: string; goTab: (t: Tab
           {links.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{l.therapistName || (l.professionalId && user(l.professionalId)) || l.phone}</p>
+                <p className="truncate font-bold">{l.therapistName || (l.professionalId && user(l.professionalId)) || l.email || l.phone}</p>
                 <p className="text-xs text-muted">
-                  {l.phone && `${l.phone} · `}{fmtDate(l.createdAt, lang)}
+                  {(l.email || l.phone) && `${l.email ?? l.phone} · `}{fmtDate(l.createdAt, lang)}
                   {l.status === "invited" && ` · ${t("parent.sharing.code")}: `}
                   {l.status === "invited" && <span className="font-mono font-bold text-ink">{l.code}</span>}
                 </p>
@@ -412,14 +412,14 @@ export function SharingTab({ childId, goTab }: { childId: string; goTab: (t: Tab
               e.preventDefault();
               const link = await invite.run(childId, phone);
               if (link) {
-                setNewCode(link.code || null); // a phone invite waits in the therapist's own list instead
+                setNewCode(link.code || null); // an email invite waits in the therapist's own list instead
                 setPhone("");
               }
             }}
           >
             <div className="min-w-48 flex-1">
               <Field label={t("parent.sharing.phone")} hint={t("parent.sharing.phoneHint")}>
-                <Input type="tel" inputMode="tel" placeholder="+998" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input type="email" inputMode="email" autoComplete="off" placeholder="name@gmail.com" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </Field>
             </div>
             <Button type="submit" pending={invite.pending}>

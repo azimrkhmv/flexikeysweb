@@ -18,10 +18,10 @@ test("offline halfway through the questionnaire: nothing is lost, and it is sent
   test.skip(info.project.name !== "desktop", "one journey is enough");
   await setup(page);
   await page.goto("/signup");
-  await page.getByLabel("Phone number").fill("+998 93 555 40 19");
+  await page.getByLabel("Email", { exact: true }).fill("t998935554019@example.com");
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("City or region").selectOption("tashkent_city");
   await page.getByLabel("District").selectOption("Yunusobod");

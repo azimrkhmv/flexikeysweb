@@ -7,13 +7,14 @@ import { homeFor } from "@/components/brand";
 import { Button, Checkbox, Field, Input, Select, useAction } from "@/components/ui";
 import { districtName, REGIONS, regionById, regionName } from "@/content/districts";
 import { AuthTitle, FormError, FormNote } from "@/features/auth/parts";
-import { api, DEMO_PHONES, sel, useDb } from "@/lib/api";
+import { api, DEMO_EMAILS, sel, useDb } from "@/lib/api";
 import { applyAccountLang, LANG_NAMES, LANGS, useLangChosen, useT, useLang } from "@/lib/i18n";
 import { readRef } from "@/lib/ref";
 import { useMounted } from "@/lib/store";
 import type { User } from "@/lib/types";
 
-// Spec §4: language first, then phone + SMS code (no passwords), then basic consent with city and district.
+// Spec §4: language first, then sign-in with a code (no passwords), then basic consent with city and district.
+// B124: the code goes by email (no SMS provider yet). The "phone" step names are kept from the SMS version.
 
 type Step = "lang" | "phone" | "code" | "details" | "second";
 
@@ -21,11 +22,11 @@ type Step = "lang" | "phone" | "code" | "details" | "second";
 export const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : null);
 
 const DEMOS = [
-  ["parent", DEMO_PHONES.parent],
-  ["therapist", DEMO_PHONES.therapist],
-  ["physio", DEMO_PHONES.physio],
-  ["clinic", DEMO_PHONES.clinic],
-  ["admin", DEMO_PHONES.admin],
+  ["parent", DEMO_EMAILS.parent],
+  ["therapist", DEMO_EMAILS.therapist],
+  ["physio", DEMO_EMAILS.physio],
+  ["clinic", DEMO_EMAILS.clinic],
+  ["admin", DEMO_EMAILS.admin],
 ] as const;
 
 export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
@@ -39,7 +40,7 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
   // Derived until the person moves on, so the saved language (read after hydration) decides the first screen.
   const [picked, setStep] = useState<Step | null>(null);
   const step: Step = picked ?? (me && sel.needsSignup(me) ? "details" : me?.needsSecondStep ? "second" : chosen ? "phone" : "lang");
-  const [phone, setPhone] = useState("+998 ");
+  const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [resendAt, setResendAt] = useState(0);
@@ -51,17 +52,7 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
   useEffect(() => {
     if (step !== "code") return;
     const iv = setInterval(() => setNow(Date.now()), 1000);
-    // Android Chrome reads the code from the SMS (WebOTP); the input's autocomplete covers iOS.
-    const ac = new AbortController();
-    if ("OTPCredential" in window)
-      navigator.credentials
-        .get({ otp: { transport: ["sms"] }, signal: ac.signal } as CredentialRequestOptions)
-        .then((c) => c && setCode((c as unknown as { code: string }).code))
-        .catch(() => {});
-    return () => {
-      clearInterval(iv);
-      ac.abort();
-    };
+    return () => clearInterval(iv);
   }, [step]);
 
   // A therapist's invite link (/login?invite=…, B30): signing in with it accepts the invite in the same step.
@@ -73,8 +64,8 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
     if (invite && u.role === "therapist") await api.acceptInvite(invite).catch(() => {}); // already accepted: fine
     router.replace(safeNext(new URLSearchParams(window.location.search).get("next")) ?? homeFor(u.role));
   };
-  const requestCode = async (p = phone) => {
-    const r = await send.run(p);
+  const requestCode = async (p = email) => {
+    const r = await send.run(p, lang);
     if (!r) return false;
     setDemoCode(r.demoCode);
     setResendAt(Date.now() + r.resendAfterMs);
@@ -145,7 +136,7 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
           }}
         >
           <Field label={t("auth.phone.number")}>
-            <Input type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="name@gmail.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <FormError>{send.error}</FormError>
           <Button type="submit" size="lg" className="w-full" pending={send.pending}>
@@ -157,12 +148,12 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const r = await verify.run(phone, code, lang, invite ?? undefined);
+            const r = await verify.run(email, code, lang, invite ?? undefined);
             if (r) await go(r.user);
           }}
         >
-          <p className="text-sm text-muted">{t("auth.phone.sentTo", { phone })}</p>
-          {demoCode && <FormNote>{t("auth.phone.demoCode", { code: demoCode })}</FormNote>}
+          <p className="text-sm text-muted">{t("auth.phone.sentTo", { phone: email.trim().toLowerCase() })}</p>
+          {demoCode ? <FormNote>{t("auth.phone.demoCode", { code: demoCode })}</FormNote> : <p className="text-xs text-muted">{t("auth.phone.spam")}</p>}
           <Field label={t("auth.phone.code")}>
             <Input
               inputMode="numeric"
@@ -198,11 +189,11 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
           <h2 id="demo-title" className="font-extrabold text-ink">{t("auth.demo.title")}</h2>
           <p className="mt-1 text-xs text-muted">{t("auth.phone.demoHint")}</p>
           <ul className="mt-3 space-y-2">
-            {DEMOS.map(([role, demoPhone]) => (
+            {DEMOS.map(([role, demoEmail]) => (
               <li key={role} className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-3 py-2">
                 <span className="min-w-0">
                   <span className="block text-sm font-bold text-ink">{t(`role.${role}`)}</span>
-                  <span className="block truncate text-xs text-muted">{demoPhone}</span>
+                  <span className="block truncate text-xs text-muted">{demoEmail}</span>
                 </span>
                 <Button
                   size="sm"
@@ -210,9 +201,9 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
                   disabled={busy}
                   aria-label={`${t("auth.demo.use")}: ${t(`role.${role}`)}`}
                   onClick={async () => {
-                    setPhone(demoPhone);
-                    const r = await send.run(demoPhone).catch(() => undefined);
-                    const v = r && (await verify.run(demoPhone, r.demoCode, lang));
+                    setEmail(demoEmail);
+                    const r = await send.run(demoEmail, lang).catch(() => undefined);
+                    const v = r && (await verify.run(demoEmail, r.demoCode, lang));
                     if (v) go(v.user);
                   }}
                 >

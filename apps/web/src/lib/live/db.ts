@@ -265,11 +265,11 @@ export function useLiveDb(): DB {
       for (const familyId of new Set((kids.data ?? []).map((k) => k.familyId)))
         if (familyId !== own) db.familyMembers.push({ familyId, userId: user!.id, role: "helper" });
       for (const h of family.data?.helpers ?? []) {
-        db.users.push({ ...user!, id: h.userId, name: h.name ?? "", phone: h.phone }); // only name and phone are shown
+        db.users.push({ ...user!, id: h.userId, name: h.name ?? "", email: h.email ?? undefined, phone: h.phone ?? undefined }); // only name and contact are shown
         if (own) db.familyMembers.push({ familyId: own, userId: h.userId, role: "helper" });
       }
-      if (own) db.helperInvites.push(...(family.data?.invites ?? []).map((i) => ({ id: i.id, familyId: own, phone: i.phone, at: i.expiresAt })));
-      db.helperInvites.push(...(helpInvites.data ?? []).map((i) => ({ id: i.id, familyId: `invite-${i.id}`, phone: user!.phone ?? "", at: i.expiresAt, ownerName: i.ownerName ?? "" })));
+      if (own) db.helperInvites.push(...(family.data?.invites ?? []).map((i) => ({ id: i.id, familyId: own, email: i.email ?? undefined, phone: i.phone ?? undefined, at: i.expiresAt })));
+      db.helperInvites.push(...(helpInvites.data ?? []).map((i) => ({ id: i.id, familyId: `invite-${i.id}`, email: user!.email, phone: user!.phone, at: i.expiresAt, ownerName: i.ownerName ?? "" })));
       ids.forEach((id, i) => {
         const consents = perChild(i, "consents") as Consents | undefined;
         const rounds = (perChild(i, "rounds") as RoundSummary[] | undefined) ?? [];
@@ -340,7 +340,7 @@ export function useLiveDb(): DB {
       db.users = ((at("users") as BUser[] | undefined) ?? []).map(userFrom);
       if (!db.users.some((u) => u.id === user.id)) db.users.push(user);
       db.audit = ((at("audit") as AuditOut[] | undefined) ?? []).map(auditFrom);
-      db.feedback = ((at("feedback") as FeedbackOut[] | undefined) ?? []).map((f) => ({ id: f.id, userId: null, phone: f.phone, name: f.name, page: f.page, text: f.text, at: f.createdAt }));
+      db.feedback = ((at("feedback") as FeedbackOut[] | undefined) ?? []).map((f) => ({ id: f.id, userId: null, email: f.email, phone: f.phone, name: f.name, page: f.page, text: f.text, at: f.createdAt }));
       db.flags = ((at("flagList") as FlagOut[] | undefined) ?? []).map((f) => ({ key: f.key, enabled: f.enabled, description: f.description }));
       db.kitOrders = ((at("kitOrders") as KitOrderOut[] | undefined) ?? []).map((o) => kitOrderFrom("", o));
       const ov = at("overview") as Overview | undefined;
@@ -353,7 +353,7 @@ export function useLiveDb(): DB {
 
     if (role === "therapist" && user) {
       for (const i of invites.data ?? [])
-        db.careLinks.push({ id: i.id, childId: "", childName: i.childName, kind: "therapist", phone: user.phone, status: "invited", code: i.id, createdAt: i.expiresAt });
+        db.careLinks.push({ id: i.id, childId: "", childName: i.childName, kind: "therapist", email: user.email, phone: user.phone, status: "invited", code: i.id, createdAt: i.expiresAt });
       if (tprofile.data) {
         db.therapistProfiles.push({ userId: user.id, profession: tprofile.data.profession, workplace: tprofile.data.workplace });
         user.name = tprofile.data.name;

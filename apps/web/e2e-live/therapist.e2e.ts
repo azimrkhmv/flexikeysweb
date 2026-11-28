@@ -6,7 +6,7 @@ import { abilities, childStep, goals, healthAndSafety, newPhone, signIn, signUp,
 
 test("a therapist's change in the browser changes the parent's plan", async ({ page, browser }) => {
   test.setTimeout(180_000);
-  const therapistPhone = `+99893${String(Date.now()).slice(-7)}`;
+  const therapistPhone = `t93${String(Date.now()).slice(-7)}@example.com`;
 
   await signUp(page, newPhone("98"));
   await startTrial(page); // sharing is Pro (A7.2)
@@ -71,10 +71,10 @@ test("a therapist link signs a new number straight into the share", async ({ pag
   await th.goto(`/login?invite=${encodeURIComponent(code)}`);
   const english = th.getByRole("button", { name: "English" });
   if (await english.isVisible()) await english.click();
-  await th.getByLabel("Phone number").fill(`+99893${String(Date.now()).slice(-7)}`);
+  await th.getByLabel("Email", { exact: true }).fill(`t93${String(Date.now()).slice(-7)}@example.com`);
   await th.getByRole("button", { name: "Send the code" }).click();
   const sms = (await th.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await th.getByLabel("Code from the SMS").fill(sms);
+  await th.getByLabel("Code from the email").fill(sms);
   await th.getByRole("button", { name: "Continue" }).click();
   await expect(th).toHaveURL(/\/therapist/);
   await expect(th.getByRole("link", { name: /Lola/ })).toBeVisible();

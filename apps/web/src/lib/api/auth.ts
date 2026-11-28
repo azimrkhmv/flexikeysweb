@@ -6,7 +6,7 @@ import type { Lang } from "../i18n";
 import { read, write, net } from "./db";
 import { requireUser, purgeChild } from "./guards";
 import { sel } from "./selectors";
-import { ApiError, DEMO_PHONES, PRIVACY_VERSION, id, iso, OTP_MAX_TRIES, OTP_RESEND_MS } from "./schema";
+import { ApiError, DEMO_EMAILS, PRIVACY_VERSION, id, iso, OTP_MAX_TRIES, OTP_RESEND_MS } from "./schema";
 import type { User } from "../types";
 
 /** "+998 90 123-45-67", "90 123 45 67" → "+998901234567"; null when it isn't an Uzbek mobile number. */
@@ -15,44 +15,49 @@ export function normalizePhone(raw: string): string | null {
   const local = d.length === 12 && d.startsWith("998") ? d.slice(3) : d;
   return /^\d{9}$/.test(local) ? `+998${local}` : null;
 }
+/** " Name@Example.COM " → "name@example.com"; null when it does not look like an email (same rule as the server). */
+export function normalizeEmail(raw: string): string | null {
+  const email = raw.trim().toLowerCase();
+  return email.length <= 254 && /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(email) ? email : null;
+}
 const OTP_TTL_MS = 5 * 60_000;
 
 export const authApi = {
-  /** POST /auth/phone/start — sends a 6-digit SMS code (spec §4). Mock: the code comes back so the demo can show it. */
-  async requestCode(rawPhone: string) {
-    const phone = normalizePhone(rawPhone);
-    if (!phone) throw new ApiError("invalid_phone");
-    const prev = read().otp.find((o) => o.phone === phone);
-    const demo = (Object.values(DEMO_PHONES) as string[]).includes(phone); // mock: demo buttons can sign in again at once
+  /** POST /auth/email/start — sends a 6-digit code by email (B124). Mock: the code comes back so the demo can show it. */
+  async requestCode(rawEmail: string, _uiLang?: Lang) {
+    const email = normalizeEmail(rawEmail);
+    if (!email) throw new ApiError("invalid_email");
+    const prev = read().otp.find((o) => o.to === email);
+    const demo = (Object.values(DEMO_EMAILS) as string[]).includes(email); // mock: demo buttons can sign in again at once
     if (prev && !demo && Date.now() - prev.sentAt < OTP_RESEND_MS) throw new ApiError("code_too_soon");
     const code = String(Math.floor(100000 + Math.random() * 900000));
     write((db) => {
-      db.otp = db.otp.filter((o) => o.phone !== phone).concat({ phone, code, sentAt: Date.now(), tries: 0 });
+      db.otp = db.otp.filter((o) => o.to !== email).concat({ to: email, code, sentAt: Date.now(), tries: 0 });
     });
-    return net({ phone, resendAfterMs: OTP_RESEND_MS, demoCode: code }, 300);
+    return net({ email, resendAfterMs: OTP_RESEND_MS, demoCode: code }, 300);
   },
-  /** POST /auth/phone/verify — signs in, or creates a parent account the first time this number is used. A new
-   * number a parent invited as a therapist, or one opening an unused therapist link (`invite`), becomes a therapist. */
-  async verifyCode(rawPhone: string, code: string, uiLang: Lang, invite?: string) {
-    const phone = normalizePhone(rawPhone);
-    const otp = read().otp.find((o) => o.phone === phone);
-    if (!phone || !otp) throw new ApiError("code_expired");
+  /** POST /auth/email/verify — signs in, or creates a parent account the first time this email is used. A new
+   * email a parent invited as a therapist, or one opening an unused therapist link (`invite`), becomes a therapist. */
+  async verifyCode(rawEmail: string, code: string, uiLang: Lang, invite?: string) {
+    const email = normalizeEmail(rawEmail);
+    const otp = read().otp.find((o) => o.to === email);
+    if (!email || !otp) throw new ApiError("code_expired");
     if (Date.now() - otp.sentAt > OTP_TTL_MS) throw new ApiError("code_expired");
     if (otp.tries >= OTP_MAX_TRIES) throw new ApiError("too_many_tries");
     if (otp.code !== code.trim()) {
       write((db) => {
-        db.otp.find((o) => o.phone === phone)!.tries++;
+        db.otp.find((o) => o.to === email)!.tries++;
       });
       throw await net(new ApiError("invalid_code"), 300);
     }
-    let user = read().users.find((u) => u.phone === phone);
+    let user = read().users.find((u) => u.email === email);
     if (user?.status === "disabled") throw new ApiError("account_disabled");
     const isNew = !user;
-    const invited = read().careLinks.some((l) => l.status === "invited" && (l.phone === phone || (!!invite && l.code === invite.trim().toUpperCase())));
-    user ??= { id: id(), name: "", role: invited ? "therapist" : "parent", status: "active", uiLang, phone, createdAt: iso() };
+    const invited = read().careLinks.some((l) => l.status === "invited" && (l.email === email || (!!invite && l.code === invite.trim().toUpperCase())));
+    user ??= { id: id(), name: "", role: invited ? "therapist" : "parent", status: "active", uiLang, email, createdAt: iso() };
     const u = user;
     write((db) => {
-      db.otp = db.otp.filter((o) => o.phone !== phone);
+      db.otp = db.otp.filter((o) => o.to !== email);
       if (isNew) {
         db.users.push(u);
       }

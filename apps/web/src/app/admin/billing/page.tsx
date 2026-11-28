@@ -48,7 +48,7 @@ function PaymentsDialog({ family, onClose }: { family: FamilyBilling; onClose: (
     }
   };
   return (
-    <Modal open onClose={onClose} title={t("pay.dialog.title", { who: family.ownerName || family.ownerPhone })}>
+    <Modal open onClose={onClose} title={t("pay.dialog.title", { who: family.ownerName || family.ownerEmail || family.ownerPhone || "" })}>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label={t("pay.amount")}>
           <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required pattern="[0-9 ]{1,13}" />
@@ -126,7 +126,7 @@ export default function AdminBilling() {
                   <tr key={f.familyId}>
                     <td className={td}>
                       <span className="block font-semibold text-ink">{f.ownerName || "—"}</span>
-                      <span className="block whitespace-nowrap text-xs text-muted">{f.ownerPhone}</span>
+                      <span className="block whitespace-nowrap text-xs text-muted">{f.ownerEmail ?? f.ownerPhone}</span>
                     </td>
                     <td className={td}>
                       <Chip tone={f.plan.plan === "pro" ? "leaf" : "gray"}>{t(f.plan.trial ? "admin.plan.trial" : `plans.col.${f.plan.plan}`)}</Chip>
@@ -134,7 +134,7 @@ export default function AdminBilling() {
                     <td className={`${td} whitespace-nowrap`}>{fmtDate(freeEndsAt(f.signedUpAt ?? undefined) ?? undefined, lang, "dayMonth")}</td>
                     <td className={`${td} whitespace-nowrap`}>{fmtDate(f.plan.trial ? (f.plan.trialEndsAt ?? undefined) : f.plan.plan === "pro" ? (f.plan.paidUntil ?? undefined) : undefined, lang, "dayMonth")}</td>
                     <td className={td}>
-                      <Button variant="outline" size="sm" onClick={() => setOpen(f.familyId)} aria-label={`${t("pay.record")}: ${f.ownerName || f.ownerPhone}`}>
+                      <Button variant="outline" size="sm" onClick={() => setOpen(f.familyId)} aria-label={`${t("pay.record")}: ${f.ownerName || f.ownerEmail || f.ownerPhone}`}>
                         <Banknote className="size-4" aria-hidden /> {f.payments.length ? `${fmtUzs(total)} ${t("pay.uzs")}` : t("pay.record")}
                       </Button>
                     </td>

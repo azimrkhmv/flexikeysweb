@@ -46,10 +46,10 @@ export interface DB {
   /** Payments the team took by hand (B114; live: GET /admin/billing). `paidUntil` is a day, YYYY-MM-DD. */
   manualPayments?: { id: string; familyId: string; amountUzs: number; method: string; paidUntil: string; note: string; at: string }[];
   /** The pilot's "Send feedback" box; admins read it (live: GET /admin/feedback). */
-  feedback?: { id: string; userId: string | null; phone?: string | null; name?: string | null; page: string; text: string; at: string }[];
+  feedback?: { id: string; userId: string | null; email?: string | null; phone?: string | null; name?: string | null; page: string; text: string; at: string }[];
   aiMessages: AiMessage[];
-  /** Spec 2026-10-06. MOCK ONLY: the last SMS code per phone (the server never returns it). */
-  otp: { phone: string; code: string; sentAt: number; tries: number }[];
+  /** MOCK ONLY: the last sign-in code per email (B124; the server never returns it). */
+  otp: { to: string; code: string; sentAt: number; tries: number }[];
   intakeAnswers: IntakeAnswer[];
   intakeRounds: IntakeRound[];
   videos: ExerciseVideo[];
@@ -85,7 +85,7 @@ export interface DB {
   feedbackClips: { id: string; childId: string; exerciseId: string; at: string }[];
   /** Live mode, parent: what the server says the therapists changed (GET /children/{id}/answers-in-use). */
   /** The owner's invites to a second adult (A8.4); accepted ones become a helper family member. */
-  helperInvites: { id: string; familyId: string; phone: string; at: string; ownerName?: string }[];
+  helperInvites: { id: string; familyId: string; email?: string; phone?: string; at: string; ownerName?: string }[];
   /** Free or Pro per family (A7.1, B21): the trial's start and the end of what was paid. No row = Free. */
   familyPlans: { familyId: string; trialStartedAt?: string; paidUntil?: string }[];
   /** Find help (B34): the checked places, and parents' reports of wrong information (one per person and place). */
@@ -116,7 +116,8 @@ export const CONSENT_VERSION = "2026-09-v1";
 export const PRIVACY_VERSION = "2026-11-22";
 /** Same limit as the server (MAX_CHILDREN_PER_FAMILY). */
 export const MAX_CHILDREN = 3;
-/** Demo sign-in numbers (mock: the SMS code is shown on screen). */
+/** Demo sign-in emails (B124; mock: the code is shown on screen), and the numbers the demo people have on file. */
+export const DEMO_EMAILS = { parent: "parent@demo.flexikeys.org", therapist: "therapist@demo.flexikeys.org", physio: "physio@demo.flexikeys.org", admin: "admin@demo.flexikeys.org", clinic: "clinic@demo.flexikeys.org" } as const;
 export const DEMO_PHONES = { parent: "+998900000001", therapist: "+998900000002", physio: "+998900000003", admin: "+998900000004", clinic: "+998900000007" } as const;
 export const PRICES: Record<Exclude<Plan, "free">, number> = { monthly: 49_000_00, yearly: 390_000_00 }; // tiyin
 export const AI_DAILY_QUOTA = 30;
@@ -133,6 +134,6 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L (SEC-5)
 export const makeCode = (n = 6) => Array.from({ length: n }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
 
 /** Bump when the DB shape changes: browsers holding an older shape are reseeded instead of crashing. */
-export const DB_VERSION = 21; // 21: B89, Ali's skill history in the demo
+export const DB_VERSION = 22; // 22: B124, sign-in by email
 /** Same limit as the server (MAX_HELPERS_PER_FAMILY). */
 export const MAX_HELPERS = 1;

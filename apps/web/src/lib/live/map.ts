@@ -39,7 +39,7 @@ export interface BGoal { id: string; child_id: string; author_id: string; text: 
 const lang = (x: string | null | undefined, fallback: Lang = "uz"): Lang => (x === "uz" || x === "ru" || x === "en" ? x : fallback);
 
 // ---------------------------------------------------------------- accounts & children
-/** The new server's person (GET /me, apps/api). Phone sign-in: there is no email or password. */
+/** The new server's person (GET /me, apps/api). Email sign-in (B124; older accounts: phone); no password. */
 export function userFrom(u: BUser): User {
   return {
     id: u.id,
@@ -47,7 +47,8 @@ export function userFrom(u: BUser): User {
     role: (["parent", "therapist", "physio", "clinic", "admin"].includes(u.role) ? u.role : "parent") as Role,
     status: u.status === "disabled" ? "disabled" : "active",
     uiLang: u.lang,
-    phone: u.phone,
+    email: u.email ?? undefined,
+    phone: u.phone ?? undefined,
     district: u.region ? { region: u.region, district: u.district ?? "" } : undefined, // B113: a region alone is kept
     consentVersion: u.consentVersion ?? undefined,
     signedUpAt: u.signedUpAt ?? undefined, // B114: the free month runs from here
@@ -345,7 +346,7 @@ export const sharedChildFrom = (c: SharedChild): Child => familyChildFrom({ ...c
 
 /** A share or invite of one child, as the parent's Sharing tab lists it. `code` is a link invite's code (once). */
 export const shareFrom = (childId: string, l: ShareOut): CareLink => ({
-  id: l.id, childId, kind: "therapist", phone: l.phone ?? undefined, therapistName: l.therapistName ?? undefined,
+  id: l.id, childId, kind: "therapist", email: l.email ?? undefined, phone: l.phone ?? undefined, therapistName: l.therapistName ?? undefined,
   professionalId: l.status === "active" ? `therapist-${l.id}` : undefined, status: l.status === "active" ? "active" : "invited",
   code: l.code ?? "", createdAt: l.invitedAt,
 });

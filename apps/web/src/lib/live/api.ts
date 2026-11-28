@@ -6,7 +6,7 @@ import { SHOP_BY_ID } from "@/content/shop";
 import { sessionStore } from "@/lib/session";
 import { STEPS, type Answers } from "@/content/intake";
 import { Q_BY_ID } from "@/content/questionnaire";
-import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, Consents, DoneOut, FormOut, PhoneStarted, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, ShareOut } from "@/lib/server/types";
+import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, Consents, DoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, ShareOut } from "@/lib/server/types";
 import type { Profession, TherapistAnswers } from "@/content/therapist";
 import type { Lang } from "@/lib/translate";
 import type { AacCustomCard, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
@@ -50,15 +50,15 @@ const refetchBookings = (childId: string) =>
 const sessionStart = new Map<string, number>();
 
 export const liveApi = {
-  // ------------------------------------------------------------ auth (phone + SMS code, spec §4)
-  /** POST /auth/phone/start — while SMS is simulated the server returns the code (shown on screen). */
-  async requestCode(rawPhone: string) {
-    const r = await http<PhoneStarted>("POST", "/auth/phone/start", { phone: rawPhone });
-    return { phone: r.phone, resendAfterMs: r.resendAfterMs, demoCode: r.demoCode ?? "" };
+  // ------------------------------------------------------------ auth (email + a code, B124)
+  /** POST /auth/email/start (B124) — while email is simulated the server returns the code (shown on screen). */
+  async requestCode(rawEmail: string, uiLang?: Lang) {
+    const r = await http<EmailStarted>("POST", "/auth/email/start", { email: rawEmail.trim(), lang: uiLang });
+    return { email: r.email, resendAfterMs: r.resendAfterMs, demoCode: r.demoCode ?? "" };
   },
-  /** POST /auth/phone/verify — sets the session cookies; a new number becomes a parent with a new family. */
-  async verifyCode(rawPhone: string, code: string, uiLang: Lang, invite?: string) {
-    const r = await http<{ isNew: boolean }>("POST", "/auth/phone/verify", { phone: rawPhone, code: code.trim(), lang: uiLang, inviteCode: invite || null });
+  /** POST /auth/email/verify — sets the session cookies; a new email becomes a parent with a new family. */
+  async verifyCode(rawEmail: string, code: string, uiLang: Lang, invite?: string) {
+    const r = await http<{ isNew: boolean }>("POST", "/auth/email/verify", { email: rawEmail.trim(), code: code.trim(), lang: uiLang, inviteCode: invite || null });
     return { user: await signedIn(), isNew: r.isNew };
   },
   /** POST /auth/second-step — an admin's code from the authenticator app (A13.1). */
@@ -300,10 +300,10 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ helpers (apps/api accounts/helpers.py)
-  async inviteHelper(phone: string) {
-    const i = await http<{ id: string; phone: string; expiresAt: string }>("POST", "/family/helpers", { phone: phone.trim() });
+  async inviteHelper(email: string) {
+    const i = await http<{ id: string; email?: string | null; phone?: string | null; expiresAt: string }>("POST", "/family/helpers", { email: email.trim() });
     await refetch();
-    return { id: i.id, familyId: "", phone: i.phone, at: i.expiresAt };
+    return { id: i.id, familyId: "", email: i.email ?? undefined, phone: i.phone ?? undefined, at: i.expiresAt };
   },
   async removeHelper(userId: string) {
     await http("DELETE", `/family/helpers/${userId}`);
@@ -322,10 +322,10 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ sharing (parent side, apps/api therapists/)
-  /** POST /children/{id}/therapists — by phone, or a one-time link when no phone is given (its code comes once). */
+  /** POST /children/{id}/therapists — by email (B124), or a one-time link when no email is given (its code comes once). */
   async inviteCare(childId: string, contact: string) {
-    const phone = contact.trim();
-    const l = await http<ShareOut>("POST", `/children/${childId}/therapists`, phone ? { phone } : {});
+    const email = contact.trim();
+    const l = await http<ShareOut>("POST", `/children/${childId}/therapists`, email ? { email } : {});
     await refetch();
     return shareFrom(childId, l);
   },
@@ -339,7 +339,7 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ therapist (/therapist/*)
-  /** A phone invite is accepted by its id (the therapist's invite list), a link by its code. */
+  /** An email invite is accepted by its id (the therapist's invite list), a link by its code. */
   async acceptInvite(code: string) {
     const c = code.trim();
     if (/^[0-9a-f-]{36}$/.test(c)) await http("POST", `/therapist/invites/${c}/accept`, {});

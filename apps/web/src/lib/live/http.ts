@@ -40,6 +40,10 @@ const BY_TITLE: Record<string, string> = {
     code_too_soon: "code_too_soon",
     too_many_codes: "too_many_codes",
     sms_unavailable: "sms_unavailable", // the SMS provider failed (B121)
+    email_unavailable: "email_unavailable", // the mail server failed (B124)
+    invalid_email: "invalid_email",
+    email_taken: "email_taken",
+    phone_sign_in_off: "phone_sign_in_off",
     invalid_code: "invalid_code",
     code_expired: "code_expired",
     too_many_tries: "too_many_tries",

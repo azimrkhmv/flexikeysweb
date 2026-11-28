@@ -144,7 +144,10 @@ export const sel = {
 
   me: (db: DB) => db.users.find((u) => u.id === db.auth.userId) ?? null,
   /** A parent who signed in by phone but has not given the basic consent and district yet. Staff skip it (A1.9). */
-  needsSignup: (u: Pick<User, "role" | "phone" | "consentVersion">) => u.role === "parent" && !!u.phone && !u.consentVersion,
+  needsSignup: (u: Pick<User, "role" | "email" | "phone" | "consentVersion">) => u.role === "parent" && !!(u.email || u.phone) && !u.consentVersion,
+  /** An invite made for this person: their email (B124), or the phone of an older account. Never matches on empty. */
+  isInvited: (i: { email?: string; phone?: string }, u?: Pick<User, "email" | "phone">) =>
+    !!u && ((!!u.email && i.email === u.email) || (!!u.phone && i.phone === u.phone)),
   /** Live mode: server data not loaded yet — show a spinner, don't conclude "signed out". */
   loading: (db: DB) => !!db.loading,
   childAuth: (db: DB) => (db.auth.child && db.auth.child.exp > Date.now() ? db.auth.child : null),
@@ -254,7 +257,7 @@ export const sel = {
   },
   therapistChildren: (db: DB, userId: string) =>
     db.careLinks.filter((l) => l.professionalId === userId && l.status === "active").map((l) => sel.child(db, l.childId)).filter((c): c is Child => !!c),
-  invitesFor: (db: DB, phone?: string) => db.careLinks.filter((l) => l.status === "invited" && !!phone && l.phone === phone),
+  invitesFor: (db: DB, who?: Pick<User, "email" | "phone">) => db.careLinks.filter((l) => l.status === "invited" && sel.isInvited(l, who)),
   therapistProfile: (db: DB, userId: string) => (db.therapistProfiles ?? []).find((p) => p.userId === userId) ?? null,
   therapistAnswers: (db: DB, childId: string, therapistId: string) =>
     (db.therapistAnswers ?? []).find((r) => r.childId === childId && r.therapistId === therapistId)?.answers ?? {},
@@ -397,8 +400,8 @@ export const sel = {
     invites: (db.helperInvites ?? []).filter((i) => i.familyId === familyId),
   }),
   /** Invites to help in another family, for this person's number. */
-  helperInvitesFor: (db: DB, phone?: string) =>
-    (db.helperInvites ?? []).filter((i) => !!phone && i.phone === phone).map((i) => ({ ...i, ownerName: i.ownerName ?? db.users.find((u) => u.id === sel.familyOwner(db, i.familyId))?.name ?? "" })),
+  helperInvitesFor: (db: DB, who?: Pick<User, "email" | "phone">) =>
+    (db.helperInvites ?? []).filter((i) => sel.isInvited(i, who)).map((i) => ({ ...i, ownerName: i.ownerName ?? db.users.find((u) => u.id === sel.familyOwner(db, i.familyId))?.name ?? "" })),
   careLinks: (db: DB, childId: string) => db.careLinks.filter((l) => l.childId === childId && l.status !== "revoked"),
   notifications: (db: DB, userId: string) => db.notifications.filter((n) => n.userId === userId).sort((a, b) => b.at.localeCompare(a.at)),
   aacStats(db: DB, childId: string) {
@@ -485,7 +488,8 @@ export const sel = {
           familyId: f.familyId,
           ownerId: f.ownerId,
           ownerName: owner?.name || null,
-          ownerPhone: owner?.phone ?? "",
+          ownerEmail: owner?.email ?? null,
+          ownerPhone: owner?.phone ?? null,
           signedUpAt: owner?.signedUpAt ?? null,
           plan: { plan: f.plan, trial: f.trial, trialEndsAt: f.trialEndsAt, paidUntil: f.paidUntil },
           payments: (db.manualPayments ?? [])

@@ -12,48 +12,48 @@ Admin
 USER	ROLE	STATUS	JOINED	ACTIONS
 
 Sardor Aliev
-+998900000005
+pending@demo.flexikeys.org
 	Therapist	Waiting for verification	Aug 20
 Verify
 
 
 «Soʻz» logopediya markazi
-+998900000007
+clinic@demo.flexikeys.org
 	Clinic	Active	Aug 20
 Disable
 
 
 Aziza
-+998900000006
+parent2@demo.flexikeys.org
 	Parent	Active	Aug 20
 Disable
 Give 30 days free
 
 
 Dilnoza
-+998900000001
+parent@demo.flexikeys.org
 	Parent	Active	Aug 20
 Disable
 Give 30 days free
 
 
 FlexiKeys Admin
-+998900000004
+admin@demo.flexikeys.org
 	Admin	Active	Aug 20
 
 Harakat terapiyasi klinikasi
-+998900000008
+clinic2@demo.flexikeys.org
 	Clinic	Active	Aug 20
 Disable
 
 
 Kamola Rashidova
-+998900000002
+therapist@demo.flexikeys.org
 	Therapist	Active	Aug 20
 Disable
 
 
 Rustam Yusupov
-+998900000003
+physio@demo.flexikeys.org
 	Video reviewer	Active	Aug 20
 Disable

@@ -4,8 +4,8 @@
 
 import { read, write, net } from "./db";
 import { requireUser, requireChildAccess, audit, childRows, purgeChild, FAMILY } from "./guards";
-import { ApiError, CONSENT_VERSION, DAY, id, iso, MAX_HELPERS } from "./schema";
-import { normalizePhone } from "./auth";
+import { ApiError, CONSENT_VERSION, DAY, id, iso, MAX_HELPERS, type DB } from "./schema";
+import { normalizeEmail } from "./auth";
 import { sel } from "./selectors";
 import { REPEAT_MS, type AccessSettings } from "../playcheck";
 import type { Child, ChildSupport, ConsentScope, Note } from "../types";
@@ -19,19 +19,19 @@ function ownFamilyOrThrow(userId: string) {
 
 export const childrenApi = {
   // ------------------------------------------------------------ helpers (A8.4): one second adult per family
-  /** POST /family/helpers — the owner invites a second adult by phone. */
+  /** POST /family/helpers — the owner invites a second adult by email (B124). */
   async inviteHelper(contact: string) {
     const user = requireUser(["parent"]);
     const familyId = ownFamilyOrThrow(user.id);
-    const phone = normalizePhone(contact);
-    if (!phone) throw new ApiError("invalid_phone");
+    const email = normalizeEmail(contact);
+    if (!email) throw new ApiError("invalid_email");
     const db = read();
     if (sel.helpers(db, familyId).helpers.length >= MAX_HELPERS) throw new ApiError("too_many_helpers");
-    const person = db.users.find((u) => u.phone === phone);
+    const person = db.users.find((u) => u.email === email);
     if (person && person.role !== "parent") throw new ApiError("not_a_parent");
     if (person && db.familyMembers.some((m) => m.familyId === familyId && m.userId === person.id)) throw new ApiError("already_member");
-    if (sel.helpers(db, familyId).invites.some((i) => i.phone === phone)) throw new ApiError("already_invited");
-    const invite = { id: id(), familyId, phone, at: iso(Date.now() + 7 * DAY) };
+    if (sel.helpers(db, familyId).invites.some((i) => i.email === email)) throw new ApiError("already_invited");
+    const invite: DB["helperInvites"][number] = { id: id(), familyId, email, at: iso(Date.now() + 7 * DAY) };
     write((d) => {
       d.helperInvites.push(invite);
       audit(d, user.id, "family.helper_invited", familyId);
@@ -59,7 +59,7 @@ export const childrenApi = {
   /** POST /me/helper-invites/{id}/accept — join the family as its helper. */
   async acceptHelperInvite(inviteId: string) {
     const user = requireUser(["parent"]);
-    const invite = read().helperInvites.find((i) => i.id === inviteId && i.phone === user.phone);
+    const invite = read().helperInvites.find((i) => i.id === inviteId && sel.isInvited(i, user));
     if (!invite) throw new ApiError("invite_invalid");
     if (sel.helpers(read(), invite.familyId).helpers.length >= MAX_HELPERS) throw new ApiError("too_many_helpers");
     write((d) => {

@@ -2,7 +2,7 @@
 
 import { PhoneFlow } from "@/features/auth/PhoneFlow";
 
-/** Spec §4: phone + SMS only (Q7: email sign-in is deleted). */
+/** B124: email + a 6-digit code (no SMS provider yet; Google sign-in after launch). */
 export default function LoginPage() {
   return <PhoneFlow showDemos />;
 }

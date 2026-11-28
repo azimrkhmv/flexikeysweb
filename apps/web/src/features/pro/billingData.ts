@@ -22,7 +22,8 @@ export interface FamilyBilling {
   familyId: string;
   ownerId: string;
   ownerName: string | null;
-  ownerPhone: string;
+  ownerEmail?: string | null; // B124
+  ownerPhone: string | null;
   signedUpAt: string | null;
   plan: { plan: "free" | "pro"; trial: boolean; trialEndsAt?: string | null; paidUntil?: string | null };
   payments: ManualPayment[];

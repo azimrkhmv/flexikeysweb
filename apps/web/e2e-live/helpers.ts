@@ -3,12 +3,13 @@ import { createHmac } from "node:crypto";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
-// Shared steps of the live browser tests (the real server, apps/api; the SMS is simulated: the code is on screen).
+// Shared steps of the live browser tests (the real server, apps/api; the email is simulated: the code is on screen).
 
 export const pick = (page: Page, question: string | RegExp, option: string) => page.getByRole("group", { name: question }).getByText(option, { exact: true }).click();
 export const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
 export const skip = (page: Page) => page.getByRole("button", { name: "Skip for now" }).click();
-export const newPhone = (prefix: string) => `${prefix}${String(Date.now()).slice(-7)}`;
+/** B124: a fresh sign-in email (the name is kept from the phone days). */
+export const newPhone = (prefix: string) => `t${prefix}${String(Date.now()).slice(-7)}@example.com`;
 
 /** The date of birth: its Day / Month / Year boxes (B60). */
 export async function birthDate(page: Page, iso: string) {
@@ -19,16 +20,16 @@ export async function birthDate(page: Page, iso: string) {
   await box.getByLabel("Year").fill(y);
 }
 
-/** Phone and code; a new number then gets the district and consent step. */
+/** Email and code; a new email then gets the district and consent step. */
 export async function signIn(page: Page, phone: string) {
   await page.addInitScript(() => localStorage.setItem("fk_lang", JSON.stringify("en")));
   await page.goto("/login");
   const english = page.getByRole("button", { name: "English" });
   if (await english.isVisible()) await english.click();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByLabel("Email", { exact: true }).fill(phone);
   await page.getByRole("button", { name: "Send the code" }).click();
   const code = (await page.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0];
-  await page.getByLabel("Code from the SMS").fill(code);
+  await page.getByLabel("Code from the email").fill(code);
   await page.getByRole("button", { name: "Continue" }).click();
 }
 
@@ -118,7 +119,7 @@ export function totpCode(key: string, at = Date.now()): string {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
-/** An admin signed in through the server: the SMS code, then the authenticator code. */
+/** An admin signed in through the server: the email code, then the authenticator code. */
 export async function adminBearerFor(phone: string, key: string) {
   const sms = await bearerFor(phone);
   const r = await fetch(`${API}/api/v1/auth/second-step`, { method: "POST", headers: { ...sms, "Content-Type": "application/json" }, body: JSON.stringify({ code: totpCode(key) }) });
@@ -126,7 +127,7 @@ export async function adminBearerFor(phone: string, key: string) {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-/** Signs a staff number in through the server's own addresses (app-style Bearer token). */
+/** Signs a staff email in through the server's own addresses (app-style Bearer token). */
 export async function bearerFor(phone: string) {
   const call = (path: string, body: unknown, token?: string) =>
     fetch(`${API}/api/v1${path}`, {
@@ -134,18 +135,18 @@ export async function bearerFor(phone: string) {
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     }).then((r) => r.json());
-  const { demoCode } = await call("/auth/phone/start", { phone });
-  const { accessToken } = await call("/auth/phone/verify", { phone, code: demoCode });
+  const { demoCode } = await call("/auth/email/start", { email: phone });
+  const { accessToken } = await call("/auth/email/verify", { email: phone, code: demoCode });
   return { Authorization: `Bearer ${accessToken}` };
 }
 
 /** Test setup: a fresh admin and physiotherapist, an uploaded file for this exercise and language, approved. */
 export async function approvedVideo(exerciseId: string, lang: "uz" | "ru" | "en") {
-  const adminPhone = `+99890${String(Date.now()).slice(-7)}`;
+  const adminPhone = `a90${String(Date.now()).slice(-7)}@example.com`;
   serverCommand("load-exercises");
   const admin = { ...(await adminBearerFor(adminPhone, createAdmin(adminPhone))), "Content-Type": "application/json" };
-  const physioPhone = `+99897${String(Date.now() + 1).slice(-7)}`;
-  await fetch(`${API}/api/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ phone: physioPhone, role: "physio" }) });
+  const physioPhone = `p97${String(Date.now() + 1).slice(-7)}@example.com`;
+  await fetch(`${API}/api/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email: physioPhone, role: "physio" }) });
   const file = { exerciseId, lang };
   const link = await (await fetch(`${API}/api/v1/admin/videos/upload-link`, { method: "POST", headers: admin, body: JSON.stringify(file) })).json();
   await fetch(link.uploadUrl, { method: "PUT", body: new Uint8Array(1024), headers: { "Content-Type": "video/mp4" } });
