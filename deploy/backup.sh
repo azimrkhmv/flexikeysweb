@@ -9,7 +9,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env.prod ] || { echo "deploy/.env.prod is missing" >&2; exit 1; }
-set -a; . ./.env.prod; set +a
+set -a # the server's own settings (not in git), exported for docker compose
+# shellcheck source=/dev/null
+. ./.env.prod
+set +a
 
 export BACKUP_ROOT="${BACKUP_ROOT:-$HOME/backups}"
 COMPOSE=(docker compose -f compose.prod.yml --env-file .env.prod)

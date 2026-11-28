@@ -31,11 +31,11 @@ Then `fk ps`, `fk logs api` and so on work from any folder.
 
 ## First start
 
-You need: the DNS records below pointing at the server, and the server's deploy key added to the GitHub repository.
+In this order: DNS (below) → `check-dns.sh` passes → the code on the server → `.env.prod` → `deploy.sh` → a check on
+a phone.
 
-1. **DNS.** Four A records to the server's IP address: `@` (flexikeys.org), `www`, `api`, `files`. Check from the
-   server: `getent hosts flexikeys.org api.flexikeys.org` must print the server's own address. Caddy can only get
-   certificates after this.
+1. **DNS at ahost.uz** (next section). Four A records to the server's IP address: `@` (flexikeys.org), `www`, `api`,
+   `files`. Caddy can only get certificates after this.
 2. **A key for GitHub** (once): `ssh-keygen -t ed25519 -C deploy@flexikeys -f ~/.ssh/github_flexikeys -N ""`, then
    add `~/.ssh/github_flexikeys.pub` in GitHub → the repository → Settings → Deploy keys (read only), and tell SSH to
    use it:
@@ -53,8 +53,10 @@ You need: the DNS records below pointing at the server, and the server's deploy 
    ```
    Fill every empty value. Each secret line says how to make it (`openssl rand -hex 32`). `HEALTH_KEYS` is different:
    make it as `docs/health-key.md` says and keep a copy **outside** the server (a password manager). Without it the
-   health answers in any backup can never be read again.
-5. **Start.** `./deploy.sh`. The first build takes 10–15 minutes. It prints `== <step>` for each step and, at the
+   health answers in any backup can never be read again. `FK_SERVER_IP` is the server's address; `ESKIZ_EMAIL` and
+   `ESKIZ_PASSWORD` come from the Eskiz account (section "SMS (Eskiz)").
+   Then wait for DNS: `./check-dns.sh` until all four lines say OK (`sudo apt -y install dnsutils` if it asks).
+5. **Start.** `./deploy.sh` (it runs `check-dns.sh` first and stops if DNS is not ready). The first build takes 10–15 minutes. It prints `== <step>` for each step and, at the
    end, the server's health check. Then open `https://flexikeys.org` in a browser: Caddy gets the certificates on the
    first visit (a few seconds).
 6. **The first admin account** and the content:
@@ -71,9 +73,64 @@ You need: the DNS records below pointing at the server, and the server's deploy 
    ```
 7. **Nightly backups** (below): set `BACKUP_TARGET`, then add the cron line.
 
-**Before real families: a real SMS provider (B121).** With `ENV=prod` the server refuses the simulated SMS (it would
-show sign-in codes on screen to anyone), so the server does not start in production until Eskiz is connected.
-`ENV=dev` starts it, but then anyone can sign in as any phone number: use it only for a test with no real families.
+8. **Check on a phone:** open `https://flexikeys.org` on a phone (mobile data, not the office Wi-Fi), sign up with a
+   real number, get the SMS, add a child, upload a photo on My Voice, play one game.
+
+## DNS at ahost.uz
+
+Done once, in the browser, after the server is ready and before the first `deploy.sh`. `SERVER_IP` below means the
+server's IPv4 address (the same as `FK_SERVER_IP`).
+
+1. **Check who answers for the domain:** `dig +short NS flexikeys.org`.
+   - `rdns1.ahost.uz`, `rdns2.ahost.uz`, `rdns3.ahost.uz` → the records are edited at ahost.uz (step 2). This was the
+     case on 28 Nov 2026.
+   - Anything else (for example Cloudflare or Vercel, set up earlier by someone) → edit the records **there** instead;
+     changes at ahost.uz would do nothing. Do not change the name servers unless there is no other way.
+2. **Open the DNS editor:** `https://clients.ahost.uz` → Domains (Домены) → `flexikeys.org` → **Управление**
+   (Manage) → the DNS page (usually «Управление DNS» / DNS Management). No DNS editor there: ask ahost.uz support to
+   add the records in the table below.
+3. **Remove old records first:** the parking-page **A** record for `@` (on 28 Nov 2026 it was `185.196.212.52`), any
+   **AAAA** record for `@` or `www`, and the old `www` **CNAME** (it pointed to `flexikeys.org`). One name must have
+   exactly one A record.
+4. **Add:**
+
+   | Type | Name (host) | Value | TTL |
+   |---|---|---|---|
+   | A | `@` (or empty) | `SERVER_IP` | 300 (or the lowest allowed) |
+   | A | `www` | `SERVER_IP` | 300 |
+   | A | `api` | `SERVER_IP` | 300 |
+   | A | `files` | `SERVER_IP` | 300 |
+   | CNAME | `demo` | the target Vercel shows after adding `demo.flexikeys.org` in the Vercel project → Settings → Domains | 300 |
+
+   Some panels want the full name (`api.flexikeys.org`) instead of `api`. If a saved record shows as
+   `api.flexikeys.org.flexikeys.org`, delete it and enter only `api`.
+5. **Leave the MX and TXT records alone.** They are the team's email (Zoho: `mx.zoho.eu`, `v=spf1 include:zohomail.eu`,
+   `zoho-verification`). Deleting them stops the email.
+6. **Wait and check:** on the server, `./check-dns.sh` until all four lines say OK. Usually 5–30 minutes, sometimes a
+   few hours. Only then run `./deploy.sh` for the first time.
+7. **After it works,** raise the TTL to 3600 (fewer lookups; nothing else changes).
+
+## SMS (Eskiz)
+
+Parents sign in with their phone number and a 6-digit code by SMS, sent through Eskiz.uz (`SMS_PROVIDER=eskiz`).
+With `ENV=prod` the server refuses the simulated SMS (it would show codes on screen to anyone).
+
+1. Make an account at `https://my.eskiz.uz` with the team's email, and top up the balance.
+2. Eskiz only delivers texts it has approved. In the cabinet, send these texts for moderation (templates), `XXXXXX`
+   being the code and `{url}` the link:
+   - `FlexiKeys: XXXXXX` (the sign-in code; the server sends exactly this)
+   - the three therapist invites in `apps/api/app/modules/therapists/router.py` (`INVITE_SMS`, uz / ru / en)
+   Until a template is approved, Eskiz only sends its own test text, and real codes do not arrive.
+3. Optional: ask Eskiz for the sender name `FlexiKeys` (needs company documents). Until then `ESKIZ_FROM=4546`.
+4. In `.env.prod`: `SMS_PROVIDER=eskiz`, `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, then `./deploy.sh`.
+5. If Eskiz fails (no balance, a text not approved, Eskiz down), the parent sees "We could not send the SMS. Please try
+   again in a few minutes" and the reason is in `fk logs api | grep -i sms`.
+
+## Domain renewal
+
+`flexikeys.org` is registered at ahost.uz and **expires on 25.10.2027** (renewal about 218,200 UZS). If it expires,
+the website, the API and file uploads all stop at once. Turn on **auto-renew** in the ahost.uz client area, or put a
+reminder in the calendar for **1 Oct 2027**, and agree who pays.
 
 ## Ship an update
 
@@ -164,8 +221,9 @@ If this server itself is gone, the database dumps are also at `<BACKUP_TARGET>/d
 
 Make a throw-away `.env.prod` from the example with `FK_DOMAIN=localhost`, `FK_ACME_EMAIL=test@example.com`,
 `SITE_URL=https://localhost`, `API_PUBLIC_URL=https://api.localhost`, `CORS_ORIGINS=https://localhost`,
-`S3_PUBLIC_ENDPOINT=https://files.localhost`, `FK_STORAGE_ORIGIN=https://files.localhost`, `ENV=dev` and random
-secrets, then `FK_SKIP_PULL=1 ./deploy.sh`. Caddy makes its own certificates for `localhost`; the browser warns once
+`S3_PUBLIC_ENDPOINT=https://files.localhost`, `FK_STORAGE_ORIGIN=https://files.localhost`, `ENV=dev`,
+`SMS_PROVIDER=fake` (the code shows on screen) and random secrets, then `FK_SKIP_PULL=1 ./deploy.sh` (it skips the
+DNS check for `localhost`). Caddy makes its own certificates for `localhost`; the browser warns once
 per address (open `https://files.localhost` once and accept, or uploads fail). Afterwards
 `docker compose -f compose.prod.yml --env-file .env.prod down -v` and delete `.env.prod`.
 

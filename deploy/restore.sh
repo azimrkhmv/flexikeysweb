@@ -8,7 +8,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env.prod ] || { echo "deploy/.env.prod is missing" >&2; exit 1; }
-set -a; . ./.env.prod; set +a
+set -a # the server's own settings (not in git), exported for docker compose
+# shellcheck source=/dev/null
+. ./.env.prod
+set +a
 
 DAY="${1:?usage: ./restore.sh <YYYY-MM-DD>}"
 [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "the date must look like 2026-11-28" >&2; exit 1; }

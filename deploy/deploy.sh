@@ -15,7 +15,10 @@ if [ ! -f .env.prod ]; then
   echo "then fill in every empty value (README.md, First start)." >&2
   exit 1
 fi
-set -a; . ./.env.prod; set +a
+set -a # the server's own settings (not in git), exported for docker compose
+# shellcheck source=/dev/null
+. ./.env.prod
+set +a
 missing=()
 for name in FK_DOMAIN FK_ACME_EMAIL POSTGRES_PASSWORD S3_SECRET_KEY JWT_SECRET HEALTH_KEYS S3_PUBLIC_ENDPOINT \
   FK_STORAGE_ORIGIN; do
@@ -24,6 +27,15 @@ done
 if [ ${#missing[@]} -gt 0 ]; then
   echo "deploy/.env.prod has empty values: ${missing[*]}. Fill them in first (README.md, First start)." >&2
   exit 1
+fi
+
+# DNS first: Caddy asks Let's Encrypt for certificates on start, and wrong DNS makes it fail again and again until
+# Let's Encrypt blocks the domain for hours. A test on your own computer (localhost) needs no DNS.
+step "DNS points at this server (check-dns.sh)"
+if [ "$FK_DOMAIN" = "localhost" ]; then
+  echo "   skipped: FK_DOMAIN=localhost"
+else
+  ./check-dns.sh
 fi
 
 step "git pull"
