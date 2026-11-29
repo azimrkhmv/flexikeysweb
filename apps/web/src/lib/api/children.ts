@@ -7,7 +7,7 @@ import { requireUser, requireChildAccess, audit, childRows, purgeChild, FAMILY }
 import { ApiError, CONSENT_VERSION, DAY, id, iso, MAX_HELPERS, type DB } from "./schema";
 import { normalizeEmail } from "./auth";
 import { sel } from "./selectors";
-import { REPEAT_MS, type AccessSettings } from "../playcheck";
+import { accessFromCheck, type AccessSettings } from "../playcheck";
 import type { Child, ChildSupport, ConsentScope, Note } from "../types";
 
 /** The family this person owns; 403 owner_only for anyone else (a helper too). */
@@ -97,13 +97,7 @@ export const childrenApi = {
     write((db) => {
       db.accessProfiles = [...db.accessProfiles.filter((a) => a.childId !== childId), { childId, ...s, helpedByAdult, at: iso() }];
       const child = db.children.find((c) => c.id === childId)!;
-      const floors = { ...child.support?.floors };
-      if (s.inputMode === "dwell") floors.dwellMs = s.dwellMs;
-      if (s.repeatLock) floors.debounceMs = Math.max(floors.debounceMs ?? 0, REPEAT_MS);
-      // ponytail: 20 mm is about the smallest button games draw (76 px); a bigger floor scales every button up.
-      if (s.minTargetMm > 20) floors.targetScale = Math.round((s.minTargetMm / 20) * 100) / 100;
-      child.access = s.inputMode === "dwell" ? "dwell" : s.inputMode === "switch" ? "scan" : "touch";
-      child.support = { ...child.support, floors };
+      Object.assign(child, accessFromCheck(s, child.support));
     });
     return net(true);
   },

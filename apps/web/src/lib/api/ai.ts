@@ -5,27 +5,18 @@
 import { answerLang } from "@/content/answerLang";
 import { isEmergency } from "@/content/emergency";
 import { topicsOf } from "@/content/topics";
+import { ownWordsHints } from "../hints";
 import { translate, type Lang } from "../i18n";
 import { read, write, net } from "./db";
 import { audit, requireUser, requireChildAccess, FAMILY } from "./guards";
 import { ApiError, AI_DAILY_QUOTA, id, iso, localDate, type DB } from "./schema";
 import { sel } from "./selectors";
 
-/** Keywords (en/uz/ru stems) → the hint they suggest. ponytail: keyword stub for the LLM extraction (spec P39). */
-const HINTS: [RegExp, string][] = [
-  [/left hand|chap qo|левой рук|левая рук/i, "stronger_left"],
-  [/right hand|o.ng qo|правой рук|правая рук/i, "stronger_right"],
-  [/tired|tires|charcha|устаёт|устает|устал/i, "tires"],
-  [/music|song|musiqa|qo.shiq|музык|песн/i, "loves_music"],
-  [/animal|cat|dog|hayvon|mushuk|живот|кошк|собак/i, "loves_animals"],
-  [/car\b|cars|mashina|машин/i, "loves_cars"],
-];
-
 export const aiApi = {
-  /** POST /ai/intake-hints — a few hints from "in your own words"; the parent confirms each one (spec P39). */
+  /** A few hints from "in your own words"; the parent confirms each one (spec P39). */
   async ownWordsHints(text: string) {
     requireUser(["parent"]);
-    return net(HINTS.filter(([re]) => re.test(text)).map(([, h]) => h), 200);
+    return net(ownWordsHints(text), 200);
   },
   // ------------------------------------------------------------ AI (/ai-assistant/*)
   /** POST /ai-assistant/chat — pseudonymized context, consent-gated, quota-limited (PRD §16). The family and a

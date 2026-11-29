@@ -4,13 +4,14 @@ Seeing a child: any member of its family (owner or helper); everyone else gets 4
 Adding, changing and deleting: the family's owner only (TASKS.md section 3, "Families").
 """
 
+import json
 import uuid
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import Field
-from sqlalchemy import func, select
+from pydantic import Field, field_validator
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
@@ -20,6 +21,8 @@ from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, 
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.children.models import Child, Sex
+from app.modules.plans.models import Plan
+from app.modules.play.models import AccessProfile
 from app.modules.privacy.models import StorageCleanup
 from app.schemas import ApiModel
 from app.settings import settings
@@ -27,6 +30,22 @@ from app.settings import settings
 router = APIRouter(prefix="/children", tags=["children"])
 
 Color = Literal["sky", "leaf", "sun", "lavender", "peach"]
+
+
+class ChildPrefs(ApiModel):
+    """B126: the website's child settings (Settings tab, support card). Display and play settings only."""
+
+    avatar: str | None = Field(default=None, max_length=16)
+    ui_lang: Lang | None = None  # the language of the play screens
+    access: Literal["touch", "dwell", "scan"] | None = None
+    support: dict[str, Any] | None = None  # apps/web ChildSupport, stored as given
+
+    @field_validator("support")
+    @classmethod
+    def _small(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        if v is not None and len(json.dumps(v)) > 4000:
+            raise ValueError("support too large")
+        return v
 
 
 class ChildIn(ApiModel):
@@ -43,6 +62,7 @@ class ChildChange(ApiModel):
     sex: Sex | None = None
     color: Color | None = None
     lang: Lang | None = None
+    prefs: ChildPrefs | None = None  # merged with what is stored: only the fields sent change
 
 
 class ChildOut(ApiModel):
@@ -53,10 +73,27 @@ class ChildOut(ApiModel):
     sex: Sex
     color: str | None
     lang: Lang
+    prefs: ChildPrefs
+    # B126: so the website asks for the plan and the access settings only when there are some (no 404 to retry)
+    has_plan: bool
+    has_access_settings: bool
 
 
-def _out(child: Child) -> ChildOut:
-    return ChildOut.model_validate(child, from_attributes=True)
+async def _out(db: AsyncSession, child: Child) -> ChildOut:
+    has_plan = await db.scalar(select(exists().where(Plan.child_id == child.id)))
+    has_access = await db.scalar(select(exists().where(AccessProfile.child_id == child.id)))
+    return ChildOut(
+        id=child.id,
+        family_id=child.family_id,
+        name=child.name,
+        birth_date=child.birth_date,
+        sex=child.sex,
+        color=child.color,
+        lang=child.lang,
+        prefs=ChildPrefs.model_validate(child.prefs or {}),
+        has_plan=bool(has_plan),
+        has_access_settings=bool(has_access),
+    )
 
 
 def _check_birth_date(d: date) -> None:
@@ -101,7 +138,7 @@ async def add_child(body: ChildIn, user: CurrentUser, db: Annotated[AsyncSession
     await db.flush()
     audit.record(db, user.id, "child.created", child.id)
     await db.commit()
-    return _out(child)
+    return await _out(db, child)
 
 
 @router.get("")
@@ -113,14 +150,14 @@ async def list_children(user: CurrentUser, db: Annotated[AsyncSession, Depends(g
         .where(FamilyMember.user_id == user.id)
         .order_by(Child.created_at)
     )
-    return [_out(c) for c in rows]
+    return [await _out(db, c) for c in rows.all()]
 
 
 @router.get("/{child_id}")
 async def get_child(
     child_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
 ) -> ChildOut:
-    return _out(await get_visible_child(db, user, child_id))
+    return await _out(db, await get_visible_child(db, user, child_id))
 
 
 @router.patch("/{child_id}")
@@ -129,13 +166,15 @@ async def change_child(
 ) -> ChildOut:
     child = await get_visible_child(db, user, child_id)
     await require_owner(db, user, child.family_id)
-    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    changes = body.model_dump(exclude_unset=True, exclude_none=True, exclude={"prefs"})
     if "birth_date" in changes:
         _check_birth_date(changes["birth_date"])
     for field, value in changes.items():
         setattr(child, field, value)
+    if body.prefs is not None:
+        child.prefs = {**(child.prefs or {}), **body.prefs.model_dump(mode="json", exclude_unset=True)}
     await db.commit()
-    return _out(child)
+    return await _out(db, child)
 
 
 @router.delete("/{child_id}", status_code=204)

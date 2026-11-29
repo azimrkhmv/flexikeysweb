@@ -9,7 +9,7 @@ import { Bars, Button, Card, Chip, Empty, Field, Input, Select, Stat, useAction 
 import { Modal, Toggle } from "@/components/overlays";
 import { AAC_CATEGORIES } from "@/content/aac";
 import { LEVELS } from "@/content/levels";
-import { api, sel, useDb } from "@/lib/api";
+import { api, LIVE, sel, useDb } from "@/lib/api";
 import { LANGS, useLang, useT, type Lang } from "@/lib/i18n";
 import type { AccessMode, Child, ConsentScope } from "@/lib/types";
 import { fmtDate } from "@/lib/format";
@@ -584,7 +584,8 @@ export function SettingsTab({ child }: { child: Child }) {
 }
 
 // ---------------------------------------------------------------- privacy
-const OPTIONAL: ConsentScope[] = ["health", "movement_videos", "ai_processing", "voice_recording", "therapist_sharing"];
+// B126: the live server has no separate AI consent (its assistant needs none), so live mode does not offer one.
+const OPTIONAL: ConsentScope[] = ["health", "movement_videos", ...(LIVE ? [] : (["ai_processing"] as const)), "voice_recording", "therapist_sharing"];
 
 /** Warns when this device can't speak a child's language (most devices have no Uzbek voice). */
 function VoiceNotice({ langs }: { langs: Lang[] }) {
@@ -700,7 +701,7 @@ export function PrivacyTab({ child }: { child: Child }) {
             <div key={s} className="flex items-start justify-between gap-3 rounded-2xl border border-line p-4">
               <div>
                 <p className="text-sm font-semibold">{t(`consent.${s}`)}</p>
-                {c && <p className="mt-1 text-xs text-muted">{t("parent.privacy.since", { date: fmtDate(c.grantedAt, lang), v: c.version })}</p>}
+                {c?.grantedAt && <p className="mt-1 text-xs text-muted">{t("parent.privacy.since", { date: fmtDate(c.grantedAt, lang), v: c.version })}</p>}
               </div>
               <Toggle checked={!!c} onChange={(v) => set.run(child.id, s, v)} label={t(`consent.${s}`)} />
             </div>

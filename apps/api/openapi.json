@@ -4956,7 +4956,7 @@
      "play"
     ],
     "summary": "Save Access",
-    "description": "Save what the play check found (or what an adult corrected). Every game reads them.",
+    "description": "Save what the play check found (or what an adult corrected). Every game reads them. The child's access mode\nin its settings follows (B126): the later of the check and the Settings tab is the one kept.",
     "operationId": "save_access_api_v1_children__child_id__access_put",
     "parameters": [
      {
@@ -6983,6 +6983,16 @@
         "type": "null"
        }
       ]
+     },
+     "prefs": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChildPrefs"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -7072,6 +7082,17 @@
      },
      "lang": {
       "$ref": "#/components/schemas/Lang"
+     },
+     "prefs": {
+      "$ref": "#/components/schemas/ChildPrefs"
+     },
+     "hasPlan": {
+      "type": "boolean",
+      "title": "Hasplan"
+     },
+     "hasAccessSettings": {
+      "type": "boolean",
+      "title": "Hasaccesssettings"
      }
     },
     "type": "object",
@@ -7082,9 +7103,69 @@
      "birthDate",
      "sex",
      "color",
-     "lang"
+     "lang",
+     "prefs",
+     "hasPlan",
+     "hasAccessSettings"
     ],
     "title": "ChildOut"
+   },
+   "ChildPrefs": {
+    "properties": {
+     "avatar": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avatar"
+     },
+     "uiLang": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Lang"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "touch",
+         "dwell",
+         "scan"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Access"
+     },
+     "support": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Support"
+     }
+    },
+    "type": "object",
+    "title": "ChildPrefs",
+    "description": "B126: the website's child settings (Settings tab, support card). Display and play settings only."
    },
    "ClinicBooking": {
     "properties": {

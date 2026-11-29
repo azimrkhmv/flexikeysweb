@@ -124,7 +124,8 @@ function refresh() {
 
 export async function http<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
   let res = await send(method, path, body);
-  if (res.status === 401 && !path.startsWith("/auth/") && (await refresh())) res = await send(method, path, body);
+  // No fk_csrf cookie = never signed in on this browser: nothing to refresh (B126: no 403 before sign-in).
+  if (res.status === 401 && !path.startsWith("/auth/") && csrf() && (await refresh())) res = await send(method, path, body);
   if (!res.ok) {
     let title = "";
     try {

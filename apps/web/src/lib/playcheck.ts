@@ -2,6 +2,8 @@
 // comes first because a child who misses a small button may understand perfectly. Pure rules, used by the screen
 // (features/play/PlayCheck.tsx) and tested on their own. Nothing here is ever shown to the parent as a score.
 
+import type { AccessMode, ChildSupport } from "./types";
+
 export type InputMode = "touch" | "dwell" | "switch" | "keyboard";
 
 /** The child's five access settings. Every game reads them. */
@@ -66,3 +68,16 @@ export const releaseOk = (extraTouchAfter: boolean[]) => extraTouchAfter.filter(
 
 /** CSS pixels for a size in mm (a CSS inch is 96 px). */
 export const mmToPx = (mm: number) => Math.round((mm * 96) / 25.4);
+
+/**
+ * What the play check's settings change in the child (spec §7), the same in mock and live mode (B126): the access mode,
+ * and floors for hold time, repeat guard and button size (adaptive.ts withFloors), so games never go below them.
+ */
+export function accessFromCheck(s: AccessSettings, support: ChildSupport | undefined): { access: AccessMode; support: ChildSupport } {
+  const floors = { ...support?.floors };
+  if (s.inputMode === "dwell") floors.dwellMs = s.dwellMs;
+  if (s.repeatLock) floors.debounceMs = Math.max(floors.debounceMs ?? 0, REPEAT_MS);
+  // ponytail: 20 mm is about the smallest button games draw (76 px); a bigger floor scales every button up.
+  if (s.minTargetMm > 20) floors.targetScale = Math.round((s.minTargetMm / 20) * 100) / 100;
+  return { access: s.inputMode === "dwell" ? "dwell" : s.inputMode === "switch" ? "scan" : "touch", support: { ...support, floors } };
+}

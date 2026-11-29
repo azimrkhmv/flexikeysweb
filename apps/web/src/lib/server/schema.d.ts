@@ -2660,6 +2660,7 @@ export interface components {
             /** Color */
             color?: ("sky" | "leaf" | "sun" | "lavender" | "peach") | null;
             lang?: components["schemas"]["Lang"] | null;
+            prefs?: components["schemas"]["ChildPrefs"] | null;
         };
         /** ChildIn */
         ChildIn: {
@@ -2699,6 +2700,26 @@ export interface components {
             /** Color */
             color: string | null;
             lang: components["schemas"]["Lang"];
+            prefs: components["schemas"]["ChildPrefs"];
+            /** Hasplan */
+            hasPlan: boolean;
+            /** Hasaccesssettings */
+            hasAccessSettings: boolean;
+        };
+        /**
+         * ChildPrefs
+         * @description B126: the website's child settings (Settings tab, support card). Display and play settings only.
+         */
+        ChildPrefs: {
+            /** Avatar */
+            avatar?: string | null;
+            uiLang?: components["schemas"]["Lang"] | null;
+            /** Access */
+            access?: ("touch" | "dwell" | "scan") | null;
+            /** Support */
+            support?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ClinicBooking */
         ClinicBooking: {

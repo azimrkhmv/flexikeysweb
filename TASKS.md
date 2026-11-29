@@ -1290,6 +1290,36 @@ a rehab center), the white-warm look and the UI libraries. Order: B111 to B120, 
   - Done when: a name counts as WRONG only if it is wrong on two tries a few seconds apart (one public DNS node kept the old parking address for `@` and stopped two deploys, while every other answer was right), and `deploy.sh` after the first start can go on with a warning once the certificates exist
   - Needs: —
 
+### Founders' test fixes (29 Nov 2026)
+
+On 29 Nov the founders tried the site as a parent and could not test it (plan days do nothing, no videos, no games
+after the touch check, an error on the child page). Spec: `FlexiKeys_Founder_Test_Fixes_29_Nov_for_Claude_Code.md`.
+
+- [x] **Bekzod** — `B126` Live-mode stubs removed, touch check saves (spec 1)
+  - Done when: the list of stubs is in the note; a fresh child in live mode goes questionnaire → touch check → Save → plan with today's games; a test fails if a live page can show "not connected to the server"
+  - Needs: —
+  - Note (29 Nov 2026):
+    - **Cause.** The live website still called the old server for child play, and six calls had no live version at all; each of those answered "Bu qism hali serverga ulanmagan" (`err.not_available`). The touch check's Save was one of them, so nothing was saved.
+    - **Stubs found** (`lib/api/index.ts` answers `not_available` for any call without a live version): `saveAccessSettings` (touch check Save), `saveTries` and `addPlayTime` (every game), `ownWordsHints` (questionnaire P39), `deleteAssignment` (therapist), `setConsent("ai_processing")` (Privacy tab). Calls to addresses the new server does not have: child play `POST /children/{id}/session`, `GET /children/session`, `/sessions`, `/sessions/{id}/events`, `/activities/complete`, `/activities/progress`, `/activities/tasks`, `/rewards/*`, `/adaptive/profile`, `/aac/cards`, `/aac/events`, `/aac/compose-sentence`; the bell `GET /notifications` and `POST /notifications/read` (a 404 on every page); the therapist's notes, goals and recommendations (B131). And two that were silently lost: `updateChild` and `updateSupport` sent the old server's field names.
+    - **Built.** Child play in live mode runs on the signed-in parent's session (the new server has no child sign-in): tries → `POST /children/{id}/tries`, game time → `/children/{id}/game-sessions`, the step to play from `GET /children/{id}/skills`; the theme world's coins, stars and cloud-shop stickers stay on the device (`lib/live/device.ts`, only for fun). Touch check Save → `PUT /children/{id}/access` plus a finished play-check run with "I helped" (`POST`/`PATCH /children/{id}/play-check`), then straight to the plan. The access settings set the access mode and the games' floors as in the demo (`accessFromCheck`, `lib/playcheck.ts`). Child settings and support → new `prefs` on the child (migration 0048, `PATCH /children/{id}` `{prefs: {avatar, uiLang, access, support}}`, merged). Own-words hints use the same keyword rule in both modes (`lib/hints.ts`). The bell stays empty in live mode (the server has no notifications yet). Live mode does not offer the AI consent (the server's assistant needs none).
+    - **Fewer errors in the browser.** `GET /children` now says `hasPlan` and `hasAccessSettings`, so the website no longer asks for a plan or access settings that do not exist (a 404 each time). A new parent before the sign-up step and a signed-out browser no longer fire requests the server must refuse.
+    - **Tests.** `src/lib/live/connected.test.ts`: every api call has a live version (except `resetDemo` and `deleteAssignment`, which no live page reaches), the live code never answers `not_available`, and every address the website calls exists in `apps/api/openapi.json` (only B131's four are listed as missing). Server: `tests/test_children_prefs.py`. `e2e/playcheck.e2e.ts` expects the plan after Save. Checked in live mode on this laptop: sign-up → questions → touch check → Save → plan; Play now → a game; the tries reached the server.
+- [ ] **Bekzod** — `B127` Child page error (spec 2)
+  - Done when: the cause is in the note; both children open; a test covers a child with no touch check and a child with no plan yet
+  - Needs: B126
+- [ ] **Bekzod** — `B128` Day page, dates, why-no-exercises card (spec 3)
+  - Done when: every day card opens its day; games play and return to the day; ticks persist; the right "why no exercises" card shows; dates are in words in all three languages; no overflow; works in mock and live mode
+  - Needs: B126
+- [ ] **Bekzod** — `B129` Exercises page, admin upload, Cloudy overlap (spec 4)
+  - Done when: Mashqlar always shows the cards; an uploaded and approved video plays there and in a plan; `docs/how-to-add-an-exercise-video.md` exists; Cloudy never covers content (every parent page at 360 px and 1366 px)
+  - Needs: —
+- [ ] **Bekzod** — `B130` End-to-end tests and phone check (spec 5)
+  - Done when: `npm run e2e` and `npm run e2e:live` both pass with zero failures and zero skips; the phone check is in the report
+  - Needs: B126–B129
+- [ ] **Bekzod** — `B131` The therapist's notes, goals and recommendations on the new server (found during B126, 29 Nov 2026)
+  - Done when: a linked therapist can add a note (shown to the parent or not), a goal (and tick it) and a recommended game in live mode, and remove a recommendation; `NOT_ON_SERVER_YET` in `src/lib/live/connected.test.ts` is empty
+  - Needs: —
+
 ### Hosting (31 Oct 2026)
 
 - [x] **Bekzod** — Website demo on Vercel (mock mode, no server)

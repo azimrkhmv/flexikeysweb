@@ -48,7 +48,7 @@ test("a child who touches easily: touch, the smallest buttons, their own hold ti
   expect(Date.now() - started).toBeLessThan(120_000); // well within the spec's 2 minutes, at a child's pace
   await expect(page.getByText("Choosing with a normal touch.")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("link", { name: "Back to Ali's page" })).toBeVisible();
+  await expect(page).toHaveURL(/\/parent\/plan/); // B126: straight to the plan
   const { profile, access } = await saved(page);
   expect(profile).toMatchObject({ inputMode: "touch", minTargetMm: 12, dwellMs: 1200, repeatLock: false, releaseOk: true, helpedByAdult: false });
   expect(access).toBe("touch");
@@ -65,7 +65,7 @@ test("a child for whom touching and holding are hard gets switch scanning", asyn
   await expect(page.getByText("Choosing with a switch: the buttons light up one by one.")).toBeVisible();
   await page.getByText("I helped during the check").click();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("link", { name: "Back to Ali's page" })).toBeVisible();
+  await expect(page).toHaveURL(/\/parent\/plan/); // B126: straight to the plan
   const { profile, access } = await saved(page);
   expect(profile).toMatchObject({ inputMode: "switch", helpedByAdult: true });
   expect(access).toBe("scan"); // every game now scans

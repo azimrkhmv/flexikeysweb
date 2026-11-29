@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Mascot } from "@/components/Mascot";
 import { Button, Checkbox, useAction } from "@/components/ui";
@@ -209,6 +210,13 @@ function Done({ child, settings }: { child: Child; settings: AccessSettings }) {
   const [helped, setHelped] = useState(false);
   const save = useAction(api.saveAccessSettings);
   const [saved, setSaved] = useState(false);
+  const router = useRouter();
+  // B126: saved, the parent goes straight to the plan, where today's games are.
+  const store = async () => {
+    if ((await save.run(child.id, settings, helped)) === undefined) return;
+    setSaved(true);
+    router.push(`/parent/plan#plan-${child.id}`);
+  };
   return (
     <Panel>
       <Mascot mood="celebrate" size={160} />
@@ -227,7 +235,7 @@ function Done({ child, settings }: { child: Child; settings: AccessSettings }) {
       ) : (
         <>
           <Checkbox checked={helped} onChange={setHelped} label={t("check.helped")} />
-          <Button size="lg" pending={save.pending} onClick={async () => setSaved((await save.run(child.id, settings, helped)) !== undefined)}>
+          <Button size="lg" pending={save.pending} onClick={store}>
             {t("check.save")}
           </Button>
           {save.error && <p role="alert" className="text-sm font-semibold text-primary">{save.error}</p>}

@@ -8,6 +8,7 @@ import { TRIAL_DAYS } from "@/content/plans";
 import type { MessageOut, AdminUser, AuditOut, BookingOut, KitOrderOut, CardOut, ChildOut, ClinicBooking, ClinicSlot, ClipOut, ConsentKind, Consents, DailyOut, FreeSlot, InUse, Me, MyPlace, PlaceView, PlanOut, PlanStatus, ReviewItem, ApprovedVideo, RoundOut, ShareOut, SharedChild, UserOut } from "@/lib/server/types";
 import type { DB } from "@/lib/api/schema";
 import type { Lang } from "@/lib/translate";
+import { accessFromCheck, type AccessSettings } from "@/lib/playcheck";
 import type { ChildSupport, AgeBand, GameKind, BodyArea, DailyAnswer, ExerciseVideo, FnLevel, GoalKey, IntakeAnswer, IntakeValue, L10n, PausedDay, Restriction, Roadmap, TaskDone,
   AacCustomCard, AacEvent, KitOrder, Booking, Place, PlaceNeed, Slot, AccessMode, AuditLog, AdaptationChange, AdaptiveProfile, Assignment, CareLink, Child, Consent, ConsentScope, Goal,
   InteractionEvent, LearningSession, LevelProgress, Note, Notification, ParamKey, Role, SkillMastery, User,
@@ -59,12 +60,18 @@ export function userFrom(u: BUser): User {
 
 // ---------------------------------------------------------------- the new server (apps/api)
 
-/** A child of the family (GET /children). */
-export function familyChildFrom(c: ChildOut): Child {
-  const lang = c.lang;
+/** A child of the family (GET /children), with its settings (B126 prefs) and what the play check found. */
+export function familyChildFrom(c: ChildOut, check?: AccessSettings): Child {
+  const prefs = c.prefs ?? {};
+  const support = (prefs.support ?? undefined) as ChildSupport | undefined;
+  const fromCheck = check ? accessFromCheck(check, support) : null;
   return {
     id: c.id, familyId: c.familyId, name: c.name, birthYear: Number(c.birthDate.slice(0, 4)), birthDate: c.birthDate, sex: c.sex,
-    learningLang: lang, uiLang: lang, avatar: "☁️", access: "touch", equipped: c.color ? { color: c.color } : {}, createdAt: "",
+    learningLang: c.lang, uiLang: prefs.uiLang ?? c.lang, avatar: prefs.avatar ?? "☁️",
+    // The later of the play check and the Settings tab (the server keeps it in prefs.access).
+    access: (prefs.access ?? fromCheck?.access ?? "touch") as AccessMode,
+    support: fromCheck?.support ?? support,
+    equipped: c.color ? { color: c.color } : {}, createdAt: "",
   };
 }
 
@@ -342,7 +349,7 @@ export const auditFrom = (a: AuditOut): AuditLog => ({
 
 
 // ---------------------------------------------------------------- therapists (apps/api therapists/, clips/)
-export const sharedChildFrom = (c: SharedChild): Child => familyChildFrom({ ...c, familyId: "", color: null });
+export const sharedChildFrom = (c: SharedChild): Child => familyChildFrom({ ...c, familyId: "", color: null, prefs: {}, hasPlan: true, hasAccessSettings: false });
 
 /** A share or invite of one child, as the parent's Sharing tab lists it. `code` is a link invite's code (once). */
 export const shareFrom = (childId: string, l: ShareOut): CareLink => ({

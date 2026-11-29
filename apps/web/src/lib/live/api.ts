@@ -1,7 +1,6 @@
 "use client";
 
 import { ApiError } from "@/lib/api/schema";
-import { AAC_BY_ID, CUSTOM_PREFIX } from "@/content/aac";
 import { SHOP_BY_ID } from "@/content/shop";
 import { sessionStore } from "@/lib/session";
 import { STEPS, type Answers } from "@/content/intake";
@@ -9,16 +8,25 @@ import { Q_BY_ID } from "@/content/questionnaire";
 import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, Consents, DoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, ShareOut } from "@/lib/server/types";
 import type { Profession, TherapistAnswers } from "@/content/therapist";
 import type { Lang } from "@/lib/translate";
-import type { AacCustomCard, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
+import type { AacCustomCard, AdaptationChange, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
 import { queryClient } from "./client";
 import { http } from "./http";
-import { bookingFrom, kitOrderFrom, slotFrom, CONSENT_KIND, familyChildFrom, planFrom, planStatusFrom, shareFrom, childFrom, childTo, eventTo, scopeTo, userFrom, type BChild, type BConsent, type BGoal, type BUser } from "./map";
+import { bookingFrom, kitOrderFrom, slotFrom, CONSENT_KIND, familyChildFrom, planFrom, planStatusFrom, shareFrom, userFrom, type BGoal, type BUser } from "./map";
 import { liveChild } from "./state";
+import { playOf, rewardFor, updatePlay } from "./device";
 import { KIT } from "@/content/kits";
+import { LEVEL_BY_ID } from "@/content/levels";
 import type { KitOrderInput } from "@/lib/api/kits";
 import type { childrenApi } from "@/lib/api/children";
+import { localDate } from "@/lib/api/schema";
+import { ownWordsHints } from "@/lib/hints";
+import type { AccessSettings } from "@/lib/playcheck";
+import { GAME_LIMIT_MIN } from "@/lib/roadmap";
+import type { TryRecord } from "@/lib/tries";
 
 type MockExport = Awaited<ReturnType<typeof childrenApi.exportChild>>;
+/** POST and PATCH /children/{id}/game-sessions (apps/api play/router.py SessionOut). */
+type GameSessionOut = { id: string; day: string; secondsPlayed: number; secondsLeftToday: number };
 
 // Live implementations of the connected api.* calls — same signatures and return shapes as the mock in
 // lib/api/, so pages don't change. After a write, cached reads are refetched.
@@ -46,8 +54,6 @@ async function signedIn(): Promise<User> {
 const refetchBookings = (childId: string) =>
   Promise.all([queryClient.invalidateQueries({ queryKey: ["bookings", childId] }), queryClient.invalidateQueries({ queryKey: ["slots"] })]);
 
-/** Wall-clock start of each session, for event timestamps (events carry ms since session start). */
-const sessionStart = new Map<string, number>();
 
 export const liveApi = {
   // ------------------------------------------------------------ auth (email + a code, B124)
@@ -97,16 +103,29 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ children & consent
+  /** PATCH /children/{id} — name and language are the child's own fields; avatar, play-screen language and access
+   *  mode are its prefs (B126). A new birth year keeps the day and month of the date the questions gave. */
   async updateChild(childId: string, patch: Partial<Pick<Child, "name" | "birthYear" | "learningLang" | "uiLang" | "avatar" | "access">>) {
-    await http("PATCH", `/children/${childId}`, childTo(patch));
-    await refetch();
+    const before = queryClient.getQueryData<ChildOut[]>(["children"])?.find((c) => c.id === childId);
+    const birthDate = patch.birthYear && before && Number(before.birthDate.slice(0, 4)) !== patch.birthYear ? `${patch.birthYear}${before.birthDate.slice(4)}` : undefined;
+    await http("PATCH", `/children/${childId}`, {
+      name: patch.name,
+      lang: patch.learningLang,
+      birthDate,
+      prefs: { avatar: patch.avatar, uiLang: patch.uiLang, access: patch.access },
+    });
+    await queryClient.invalidateQueries({ queryKey: ["children"] });
     return true;
   },
-  /** Parent or linked therapist; the server must allow PATCH of `support` for an active care link. */
+  /** PATCH /children/{id} {prefs: {support}} — the support card (B126). */
   async updateSupport(childId: string, support: ChildSupport) {
-    await http("PATCH", `/children/${childId}`, { support });
-    await refetch();
+    await http("PATCH", `/children/${childId}`, { prefs: { support } });
+    await queryClient.invalidateQueries({ queryKey: ["children"] });
     return true;
+  },
+  /** "In your own words" hints (spec P39): the same keyword rule as the demo; the parent confirms each one. */
+  async ownWordsHints(text: string) {
+    return ownWordsHints(text);
   },
   async deleteChild(childId: string) {
     await http("DELETE", `/children/${childId}`);
@@ -183,7 +202,8 @@ export const liveApi = {
       return true;
     }
     const kind = CONSENT_KIND[scope];
-    if (!kind) throw new ApiError("not_available");
+    if (!kind) return true; // ai_processing: the live server's assistant needs no consent of its own (B126); not offered
+
     await http("PUT", `/children/${childId}/consents/${kind}`, { granted });
     await refetch(); // a withdrawn health consent also changes the saved answers and the plan
     return true;
@@ -236,7 +256,8 @@ export const liveApi = {
   },
   /** POST /children/{id}/intake/{round}/finish — the server closes the round and builds the plan. */
   async finishIntake(childId: string, round: number, quick = false): Promise<Roadmap> {
-    await http("POST", `/children/${childId}/intake/${round}/finish${quick ? "?quick=true" : ""}`, {});
+    if (quick) await http("POST", `/children/${childId}/intake/${round}/finish?quick=true`, {});
+    else await http("POST", `/children/${childId}/intake/${round}/finish`, {});
     const plan = await http<PlanOut>("GET", `/children/${childId}/plan`);
     await refetch();
     return planFrom(childId, round, plan);
@@ -248,55 +269,99 @@ export const liveApi = {
     return r.number;
   },
 
-  // ------------------------------------------------------------ child mode
+  // ------------------------------------------------------------ child mode (B126)
+  // The new server has no child sign-in: a child plays on a signed-in parent's device, with the parent's session.
+  // Tries, game time and the access settings go to the server; the theme world's coins, stars and stickers stay on
+  // this device (lib/live/device.ts), as they are only for fun.
   async startChildMode(childId: string) {
-    // No core consent recorded (e.g. a profile mirrored from the mobile app) → the server would store
-    // nothing, so don't start a session the child can't keep; the page explains and links to Privacy.
-    const consents = await http<BConsent[]>("GET", `/children/${childId}/consents`);
-    if (!consents.some((c) => c.consent_type === scopeTo("core"))) throw new ApiError("consent_missing");
-    await http("POST", `/children/${childId}/session`); // sets the httpOnly fk_child cookie
+    const kids = queryClient.getQueryData<ChildOut[]>(["children"]) ?? (await http<ChildOut[]>("GET", "/children"));
+    if (!kids.some((c) => c.id === childId)) throw new ApiError("not_found"); // only a child of this family
     liveChild.set({ childId, grantedBy: "parent", exp: Date.now() + CHILD_TOKEN_MS });
-    await refetch();
     return true;
   },
   async exitChildMode() {
-    await http("DELETE", "/children/session").catch(() => {});
+    const childId = liveChild.get()?.childId;
     liveChild.set(null);
-    queryClient.removeQueries({ queryKey: ["own"] });
-    await refetch();
+    if (childId) await queryClient.invalidateQueries({ queryKey: ["progress", childId] });
     return true;
   },
 
+  /** POST /children/{id}/game-sessions — a sitting of play. Once today's 20 minutes are played the server says
+   *  daily_limit: the child still finishes the game that is open, on a session kept on this device only. */
   async startSession(input: InputProfile) {
-    void input; // input profiles are per device on the server (PRD §9.5.2) — not split yet
+    void input;
     const childId = liveChild.get()?.childId;
-    const kids = (queryClient.getQueryData<BChild[]>(["children"]) ?? []).map(childFrom);
-    const learning = kids.find((c) => c.id === childId)?.learningLang ?? "en";
-    const s = await http<{ id: string }>("POST", "/sessions", { language: learning, client_version: "web" });
-    sessionStart.set(s.id, Date.now());
-    return s.id;
+    if (!childId) throw new ApiError("unauthorized");
+    try {
+      const s = await http<GameSessionOut>("POST", `/children/${childId}/game-sessions`);
+      updatePlay(childId, (p) => {
+        p.session = { id: s.id, seconds: 0 };
+        p.played = { date: s.day, seconds: GAME_LIMIT_MIN * 60 - s.secondsLeftToday };
+      });
+      return s.id;
+    } catch (e) {
+      if (!(e instanceof ApiError && e.code === "quota_exceeded")) throw e;
+      updatePlay(childId, (p) => {
+        p.session = null;
+        p.played = { date: localDate(), seconds: GAME_LIMIT_MIN * 60 };
+      });
+      return `local-${id()}`;
+    }
   },
-  /** `batchId` stays the same on retries (the server ignores a batch it already has); `startedAt` = session start, wall clock. */
+  /** The server keeps the tries (POST /children/{id}/tries), not the raw taps. */
   async postEvents(sessionId: string, events: Omit<InteractionEvent, "sessionId">[], batchId?: string, startedAt?: number) {
-    const start = startedAt ?? sessionStart.get(sessionId) ?? Date.now();
-    const mapped = events.map((e) => eventTo(e, start)).filter((e) => e !== null);
-    if (mapped.length) await http("POST", `/sessions/${sessionId}/events`, { batch_id: batchId ?? id(), events: mapped });
+    void [sessionId, events, batchId, startedAt];
     return true;
   },
+  /** The theme world's reward, kept on this device (the same rule as the demo). */
   async completeActivity(sessionId: string, levelId: string, activityId: string) {
-    const r = await http<{ coins: number; stars: number; level_done: boolean; first: boolean }>("POST", "/activities/complete", {
-      session_id: sessionId,
-      level_slug: levelId,
-      activity_id: activityId,
-    });
-    await refetch();
-    return { coins: r.coins, stars: r.stars, levelDone: r.level_done, first: r.first };
+    void sessionId;
+    const childId = liveChild.get()?.childId;
+    const level = LEVEL_BY_ID[levelId];
+    if (!childId || !level?.activities.some((a) => a.id === activityId)) throw new ApiError("not_found");
+    return rewardFor(childId, levelId, activityId);
   },
-  async endSession(sessionId: string) {
-    await http("PATCH", `/sessions/${sessionId}`, {}); // the server adapts the profile once, in the background
-    sessionStart.delete(sessionId);
-    setTimeout(() => void refetch(), 1500);
+  async endSession(sessionId: string): Promise<AdaptationChange[]> {
+    void sessionId;
     return [];
+  },
+  /** PATCH /children/{id}/game-sessions/{sid} — this sitting's game time so far, for the 20-minute daily limit. */
+  async addPlayTime(childId: string, seconds: number) {
+    if (liveChild.get()?.childId !== childId || seconds <= 0 || seconds > 60) throw new ApiError("not_found");
+    const today = localDate();
+    updatePlay(childId, (p) => {
+      p.played = { date: today, seconds: (p.played.date === today ? p.played.seconds : 0) + seconds };
+      if (p.session) p.session = { ...p.session, seconds: p.session.seconds + seconds };
+    });
+    const s = playOf(childId).session;
+    if (s) {
+      const out = await http<GameSessionOut>("PATCH", `/children/${childId}/game-sessions/${s.id}`, { secondsPlayed: s.seconds });
+      updatePlay(childId, (p) => {
+        p.played = { date: out.day, seconds: GAME_LIMIT_MIN * 60 - out.secondsLeftToday };
+      });
+    }
+    return true;
+  },
+  /** POST /children/{id}/tries — a batch of tries (spec §7); one sent twice is stored once. They move the skill
+   *  levels on the server, so the progress is read again. */
+  async saveTries(childId: string, tries: TryRecord[]) {
+    const body = tries
+      .filter((t) => t.childId === childId)
+      .map((t) => ({ ...t, childId: undefined, sessionId: t.sessionId.startsWith("local-") ? null : t.sessionId })); // JSON drops the undefined childId
+    if (body.length) await http("POST", `/children/${childId}/tries`, body);
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ["progress", childId] }), queryClient.invalidateQueries({ queryKey: ["skills", childId] })]);
+    return true;
+  },
+  /** PUT /children/{id}/access with what the play check found, then the check itself (POST and PATCH
+   *  /children/{id}/play-check) to keep "an adult helped" (spec §7). */
+  async saveAccessSettings(childId: string, s: AccessSettings, helpedByAdult: boolean) {
+    if (s.minTargetMm < 12 || s.dwellMs < 500 || s.dwellMs > 3000) throw new ApiError("invalid_answer"); // spec ranges
+    const { inputMode, minTargetMm, dwellMs, repeatLock, releaseOk } = s;
+    await http("PUT", `/children/${childId}/access`, { inputMode, minTargetMm, dwellMs, repeatLock, releaseOk });
+    const run = await http<{ id: string }>("POST", `/children/${childId}/play-check`);
+    await http("PATCH", `/children/${childId}/play-check/${run.id}`, { helpedByAdult, status: "finished" });
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ["access", childId] }), queryClient.invalidateQueries({ queryKey: ["children"] })]);
+    return true;
   },
 
   // ------------------------------------------------------------ helpers (apps/api accounts/helpers.py)
@@ -559,48 +624,46 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ notifications (the bell)
+  /** The new server has no notifications yet (B126 note): the bell stays empty and there is nothing to mark. */
   async markRead(notificationId?: string) {
-    await http("POST", "/notifications/read", { id: notificationId ?? null });
-    await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    void notificationId;
     return true;
   },
 
-  // ------------------------------------------------------------ cloud shop (coins only from playing)
+  // ------------------------------------------------------------ cloud shop (coins only from playing, on this device)
   async redeem(itemId: string) {
-    if (!SHOP_BY_ID[itemId]) throw new ApiError("not_found");
-    const catalog = await http<{ id: string; slug: string; owned: boolean }[]>("GET", "/rewards/catalog");
-    const item = catalog.find((c) => c.slug === itemId);
-    if (!item) throw new ApiError("not_found");
-    if (!item.owned) await http("POST", `/rewards/${item.id}/redeem`, {});
-    await refetch();
+    const childId = liveChild.get()?.childId;
+    const item = SHOP_BY_ID[itemId];
+    if (!childId || !item) throw new ApiError("not_found");
+    const p = playOf(childId);
+    if (p.owned.includes(itemId)) return true;
+    if (p.coins < item.price) throw new ApiError("insufficient_coins");
+    updatePlay(childId, (x) => {
+      x.coins -= item.price;
+      x.owned.push(itemId);
+    });
     return true;
   },
   async equip(slot: "hat" | "color" | "bg", itemId: string | null) {
-    await http("PUT", "/rewards/equip", { slot, slug: itemId });
-    await refetch();
+    const childId = liveChild.get()?.childId;
+    if (!childId) throw new ApiError("not_found");
+    if (itemId && !playOf(childId).owned.includes(itemId)) throw new ApiError("not_owned");
+    updatePlay(childId, (p) => {
+      p.equipped = { ...p.equipped, [slot]: itemId ?? undefined };
+    });
     return true;
   },
 
   // ------------------------------------------------------------ AAC "My Voice"
-  /** One spoken sentence = one event batch (the dashboard groups them back into sentences). */
+  /** The new server keeps the cards, not each spoken sentence (B126 note): nothing to send. */
   async aacLog(cardIds: string[], sentence: string, lang: Lang) {
-    const at = new Date().toISOString();
-    const events = cardIds.map((cardId) => {
-      const bare = cardId.startsWith(CUSTOM_PREFIX) ? cardId.slice(CUSTOM_PREFIX.length) : cardId;
-      return { card_id: bare.slice(0, 64), category: (AAC_BY_ID[cardId]?.category ?? "custom").slice(0, 32), sentence_spoken: sentence.slice(0, 500), language: lang, tapped_at: at };
-    });
-    if (events.length) await http("POST", "/aac/events", { batch_id: id(), events });
+    void [cardIds, sentence, lang];
     return true;
   },
-  /** AI sentence help only with the parent's AI consent (FR-AAC-3); otherwise the plain words. */
+  /** The plain words: sentence help from the AI is not on the new server. */
   async aacCompose(labels: string[], lang: Lang) {
-    const plain = labels.join(" ");
-    try {
-      const r = await http<{ sentence: string; source: string }>("POST", "/aac/compose-sentence", { words: labels, language: lang });
-      return { sentence: r.sentence || plain, ai: r.source === "ai" };
-    } catch {
-      return { sentence: plain, ai: false };
-    }
+    void lang;
+    return { sentence: labels.join(" "), ai: false };
   },
   /** POST /children/{id}/voice-cards — the files go straight to storage first; the card then shows on every
    *  device of the family (A6.8). */

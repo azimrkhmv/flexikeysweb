@@ -1,8 +1,10 @@
 import uuid
 from datetime import date
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import Date, ForeignKey, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, IdTimeMixin
@@ -25,3 +27,6 @@ class Child(IdTimeMixin, Base):
     sex: Mapped[Sex] = mapped_column(enum_column(Sex))
     color: Mapped[str | None] = mapped_column(String(16))  # P8: sky, leaf, sun, lavender, peach
     lang: Mapped[Lang] = mapped_column(enum_column(Lang), default=Lang.uz)  # the language the child plays in
+    # B126: what the website's child settings keep and the server only stores: the avatar, the play screens'
+    # language, the access mode and the support settings (apps/web lib/types.ts ChildSupport). Never health data.
+    prefs: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

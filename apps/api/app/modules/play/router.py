@@ -67,11 +67,14 @@ async def get_access(
 async def save_access(
     child_id: uuid.UUID, body: AccessSettings, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
 ) -> AccessSettings:
-    """Save what the play check found (or what an adult corrected). Every game reads them."""
-    await get_visible_child(db, user, child_id)
+    """Save what the play check found (or what an adult corrected). Every game reads them. The child's access mode
+    in its settings follows (B126): the later of the check and the Settings tab is the one kept."""
+    child = await get_visible_child(db, user, child_id)
     values = body.model_dump()
     stmt = insert(AccessProfile).values(child_id=child_id, **values)
     await db.execute(stmt.on_conflict_do_update(index_elements=[AccessProfile.child_id], set_=values))
+    mode = {InputMode.dwell: "dwell", InputMode.switch: "scan"}.get(body.input_mode, "touch")
+    child.prefs = {**(child.prefs or {}), "access": mode}
     await db.commit()
     return body
 
