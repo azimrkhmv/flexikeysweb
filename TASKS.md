@@ -1339,6 +1339,10 @@ after the touch check, an error on the child page). Spec: `FlexiKeys_Founder_Tes
   - Done when: `/pricing` shows the offer (30 days free, then 299 000 so'm for 3 months) above Free and Pro, in uz, ru and en
   - Needs: —
   - Note (29 Nov 2026): **Cause.** B114 put the offer on the landing page and in the parent's Billing, but the pricing page was not in its list, so it still showed only Free and Pro at 49 000 so'm. Now an "Our offer" card above them reads the same `OFFER` numbers and the same offer line (no new texts). Test: `e2e/founder-fixes.e2e.ts` (B133) and journey 1.
+- [x] **Bekzod** — `B134` The sign-up step's Terms and Privacy links answered 404 (found during B130, 29 Nov 2026)
+  - Done when: no request on the sign-up and consent screens answers 404
+  - Needs: —
+  - Note (29 Nov 2026): **Cause.** The links were `next/link`, which loads the next page's data ahead (`/terms?_rsc=…`). `/terms` and `/privacy` live under the marketing pages' own root layout (`[locale]`), and that ahead-of-time load from an app page answered 404 (the page itself opened fine). Now they are plain links that open a new tab (they did already), so nothing is loaded ahead. Test: `e2e/founder-fixes.e2e.ts` (B134); every journey also fails on any 4xx/5xx.
 - [ ] **Bekzod** — `B130` End-to-end tests and phone check (spec 5)
   - Done when: `npm run e2e` and `npm run e2e:live` both pass with zero failures and zero skips; the phone check is in the report
   - Needs: B126–B129

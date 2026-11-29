@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { homeFor } from "@/components/brand";
@@ -276,8 +275,9 @@ function Details() {
         <div className="space-y-1.5">
           <Checkbox checked={consent} onChange={setConsent} label={t("auth.details.consent")} description={t("auth.details.consent.d")} />
           <p className="flex gap-4 px-1 text-xs font-bold">
-            <Link href="/terms" target="_blank" className="text-primary hover:underline">{t("nav.terms")}</Link>
-            <Link href="/privacy" target="_blank" className="text-primary hover:underline">{t("privacy.link")}</Link>
+            {/* Plain links (B134): next/link's prefetch of the marketing pages from here answered 404. */}
+            <a href="/terms" target="_blank" className="text-primary hover:underline">{t("nav.terms")}</a>
+            <a href="/privacy" target="_blank" className="text-primary hover:underline">{t("privacy.link")}</a>
           </p>
         </div>
         <FormError>{save.error}</FormError>
