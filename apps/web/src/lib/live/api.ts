@@ -127,6 +127,11 @@ export const liveApi = {
   async ownWordsHints(text: string) {
     return ownWordsHints(text);
   },
+  /** B127: "Try again" on one block that did not load: that part of the child's data is asked for again. */
+  async reload(childId: string, part: string) {
+    await queryClient.refetchQueries({ queryKey: [part, childId] });
+    return true;
+  },
   async deleteChild(childId: string) {
     await http("DELETE", `/children/${childId}`);
     queryClient.removeQueries({ predicate: (q) => q.queryKey.includes(childId) });

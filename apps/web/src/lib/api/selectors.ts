@@ -128,6 +128,8 @@ export const sel = {
     const recent = (db.tries ?? []).filter((t) => t.childId === childId).sort((a, b) => (a.ts < b.ts ? 1 : -1)).slice(0, SPEED_TRIES);
     return speedOpen(access, recent.map((t) => t.accessEvent));
   },
+  /** What the play check found, or null before the first check (B127: "Finish the touch check"). */
+  accessSettings: (db: DB, childId: string) => (db.accessProfiles ?? []).find((a) => a.childId === childId) ?? null,
   /** Seconds of game time today (this device's date). */
   playedToday: (db: DB, childId: string) => (db.playTime ?? []).find((p) => p.childId === childId && p.date === localDate())?.seconds ?? 0,
   /** The child's answer to the question of this day, if given. */
@@ -150,6 +152,8 @@ export const sel = {
     !!u && ((!!u.email && i.email === u.email) || (!!u.phone && i.phone === u.phone)),
   /** Live mode: server data not loaded yet — show a spinner, don't conclude "signed out". */
   loading: (db: DB) => !!db.loading,
+  /** Live mode (B127): this part of the child's data did not load ("plan", "progress", "consents", …). */
+  failed: (db: DB, childId: string, part: string) => !!db.failed?.[childId]?.includes(part),
   childAuth: (db: DB) => (db.auth.child && db.auth.child.exp > Date.now() ? db.auth.child : null),
   child: (db: DB, childId: string) => db.children.find((c) => c.id === childId) ?? null,
   /** The family this person owns (a person owns at most one), or null. */

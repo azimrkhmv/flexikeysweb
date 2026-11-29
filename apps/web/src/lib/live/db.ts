@@ -220,6 +220,9 @@ export function useLiveDb(): DB {
 
     if (role === "parent") {
       ids.forEach((id, i) => {
+        // B127: a part that failed shows its own error with "Try again"; the rest of the page still works.
+        const failed = PER_CHILD.filter((kind) => per[i * PER_CHILD.length + PER_CHILD.indexOf(kind)]?.isError);
+        if (failed.length) (db.failed ??= {})[id] = failed;
         // The play check's settings (B126) change the access mode and the games' floors, as in the demo.
         const access = perChild(i, "access") as AccessSettings | undefined;
         const c = familyChildFrom(list[i], access);

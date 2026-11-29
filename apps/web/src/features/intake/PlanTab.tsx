@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ProLock } from "@/features/parent/ProLock";
 import { TherapistUpdates } from "@/features/parent/TherapistUpdates";
+import { BlockError } from "@/components/BlockError";
 import { useState } from "react";
 import { Button, Card, Chip, Empty, LinkButton, useAction } from "@/components/ui";
 import { inLang, Q_BY_ID, QUESTIONNAIRE, quickCheckDefaults, upgrade, visible } from "@/content/questionnaire";
@@ -21,23 +22,34 @@ export function PlanTab({ child }: { child: Child }) {
   const plan = sel.roadmap(db, child.id);
   const round = sel.intakeRound(db, child.id);
   const reintake = useAction(api.startReintake);
+  const reload = useAction(api.reload);
+
+  // B127: the plan did not load — only this block says so, with "Try again".
+  if (sel.failed(db, child.id, "plan")) return <BlockError onRetry={() => reload.run(child.id, "plan")} />;
 
   if (!plan)
     return (
       <div className="space-y-6">
       <TherapistUpdates child={child} />
-      <Empty>
-        <span className="block">{round && !round.completedAt ? t("intake.unfinished", { name: child.name }) : t("plan.none")}</span>
-        <LinkButton href={`/parent/children/new?child=${child.id}`} className="mt-4">
-          {round ? t("intake.continue") : t("plan.start")}
-        </LinkButton>
-      </Empty>
+      {round && !round.completedAt ? (
+        <FinishCard title={t("child.finish.questions")} text={t("child.finish.questions.d", { name: child.name })} href={`/parent/children/new?child=${child.id}`} />
+      ) : (
+        <Empty>
+          <span className="block">{t("plan.none")}</span>
+          <LinkButton href={`/parent/children/new?child=${child.id}`} className="mt-4">
+            {t("plan.start")}
+          </LinkButton>
+        </Empty>
+      )}
       </div>
     );
 
   return (
     <div className="space-y-6">
       <TherapistUpdates child={child} />
+      {!sel.accessSettings(db, child.id) && (
+        <FinishCard title={t("child.finish.check")} text={t("child.finish.check.d", { name: child.name })} href={`/play/check?child=${child.id}`} />
+      )}
       {plan.quick && <MoreExact child={child} />}
       <Why plan={plan} />
       <Weeks plan={plan} />
@@ -62,6 +74,20 @@ export function PlanTab({ child }: { child: Child }) {
       </Card>
       )}
     </div>
+  );
+}
+
+/** B127: a step the parent has not finished — one calm card and a button that continues where they stopped. */
+function FinishCard({ title, text, href }: { title: string; text: string; href: string }) {
+  const t = useT();
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-ink">{title}</p>
+        <p className="mt-1 text-sm text-muted">{text}</p>
+      </div>
+      <LinkButton href={href}>{t("child.finish.continue")}</LinkButton>
+    </Card>
   );
 }
 

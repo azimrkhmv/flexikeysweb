@@ -101,6 +101,11 @@ export const childrenApi = {
     });
     return net(true);
   },
+  /** B127: "Try again" on one block that did not load. The demo keeps everything in this browser: nothing to load. */
+  async reload(childId: string, part: string) {
+    void [childId, part];
+    return true;
+  },
   /** DELETE /children/{id} */
   async deleteChild(childId: string) {
     const { user } = requireChildAccess(childId, ["owner", "admin"]);

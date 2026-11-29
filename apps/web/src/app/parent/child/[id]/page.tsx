@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Play } from "lucide-react";
+import { BlockBoundary } from "@/components/BlockError";
 import { Avatar, Button, Empty, useAction } from "@/components/ui";
 import { PlanTab } from "@/features/intake/PlanTab";
 import { AacTab, ChangesTab, PrivacyTab, ProgressTab, SettingsTab, SharingTab, OWNER_TABS, TABS, type Tab } from "@/features/parent/ChildTabs";
@@ -98,13 +99,16 @@ export default function ChildPage() {
           ))}
         </Tabs.List>
         <Tabs.Panel value={tab} tabIndex={0}>
-          {tab === "plan" && <PlanTab child={child} />}
-          {tab === "progress" && <ProgressTab childId={child.id} />}
-          {tab === "changes" && <ChangesTab childId={child.id} />}
-          {tab === "aac" && <AacTab childId={child.id} />}
-          {rel === "owner" && tab === "sharing" && <SharingTab childId={child.id} goTab={go} />}
-          {rel === "owner" && tab === "settings" && <SettingsTab child={child} />}
-          {rel === "owner" && tab === "privacy" && <PrivacyTab child={child} />}
+          {/* B127: a tab that fails shows its own short error with "Try again"; the header and the other tabs work. */}
+          <BlockBoundary key={tab}>
+            {tab === "plan" && <PlanTab child={child} />}
+            {tab === "progress" && <ProgressTab childId={child.id} />}
+            {tab === "changes" && <ChangesTab childId={child.id} />}
+            {tab === "aac" && <AacTab childId={child.id} />}
+            {rel === "owner" && tab === "sharing" && <SharingTab childId={child.id} goTab={go} />}
+            {rel === "owner" && tab === "settings" && <SettingsTab child={child} />}
+            {rel === "owner" && tab === "privacy" && <PrivacyTab child={child} />}
+          </BlockBoundary>
         </Tabs.Panel>
       </Tabs.Root>
     </>
