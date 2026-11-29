@@ -3,8 +3,7 @@ import { childPress, loginAs, setup } from "./helpers";
 
 // B14: every try is saved in the spec's shape; a double press is an access event, never a wrong answer.
 
-test("a double press in a game is saved as an access event, not as a wrong answer", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one keyboard is enough");
+test("a double press in a game is saved as an access event, not as a wrong answer", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");

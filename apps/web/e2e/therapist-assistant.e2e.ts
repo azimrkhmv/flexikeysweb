@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { loginAs, setup } from "./helpers";
 
 // B31 (spec §12): the therapist sees the family's assistant chats only as topics and warnings, never the chat.
-test("the therapist sees topics and warnings, never the family's chat", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("the therapist sees topics and warnings, never the family's chat", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/assistant");

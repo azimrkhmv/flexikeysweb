@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abilities, approvedVideo, childStep, goals, healthAndSafety, newPhone, signUp, skip, startTrial } from "./helpers";
+import { approvedVideo, childWithPlan, newPhone, signUp, startTrial } from "./helpers";
 
 // B6: the parent sees the real 4-week plan the server built, with the approved exercises in it.
 
@@ -9,12 +9,8 @@ test("a parent sees the real 4-week plan from the server", async ({ page }) => {
 
   await signUp(page, newPhone("98"));
   await startTrial(page); // all 4 weeks (Free has the first, A7.2)
-  await childStep(page, "Aziz");
-  await healthAndSafety(page);
-  for (const step of ["talking", "hands and moving", "seeing, hearing, daily life"]) await abilities(page, step);
-  await goals(page);
-  for (let i = 0; i < 3; i++) await skip(page); // routine, own words, videos
-  await page.getByRole("button", { name: "Make the plan" }).click();
+  await childWithPlan(page, "Aziz");
+
   await page.getByRole("link", { name: "See the plan" }).click();
 
   await expect(page.getByRole("heading", { name: "Why this plan" })).toBeVisible();

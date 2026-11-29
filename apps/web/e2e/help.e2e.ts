@@ -4,8 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B34 (spec §11): pick a need; free state centres first; old prices say so; "I'm not sure" never guesses; a parent
 // reports wrong information. Sample places (G2) in the demo.
 
-test("find help: needs, free centres first, I'm not sure, and a report", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("find help: needs, free centres first, I'm not sure, and a report", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.getByRole("button", { name: "More" }).click(); // B100: Find help sits behind "More"

@@ -1,6 +1,6 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { exerciseList } from "../src/content/exercises";
-import { abilities, approvedVideo, childStep, goals, healthAndSafety, newPhone, signUp, skip } from "./helpers";
+import { approvedVideo, childWithPlan, newPhone, signUp } from "./helpers";
 
 // B129 (founders' test, 29 Nov 2026): Mashqlar lists every exercise of the library against the real server (before,
 // live mode hid all that had no approved video, so the page was empty). A video uploaded by an admin and approved
@@ -11,12 +11,7 @@ test("Mashqlar shows the whole library; an approved video plays there and is in 
   await approvedVideo("putty_squeeze", "en"); // upload link, file, register; the physiotherapist approves
 
   await signUp(page, newPhone("96"));
-  await childStep(page, "Laylo");
-  await healthAndSafety(page); // no safety block
-  for (const step of ["talking", "hands and moving", "seeing, hearing, daily life"]) await abilities(page, step);
-  await goals(page);
-  for (let i = 0; i < 3; i++) await skip(page);
-  await page.getByRole("button", { name: "Make the plan" }).click();
+  await childWithPlan(page, "Laylo"); // no safety answer: no doctor's hold
   // B129: the "plan ready" screen stays (a background load had swapped the page for a spinner and lost it).
   await expect(page.getByRole("link", { name: "See the plan" })).toBeVisible({ timeout: 15_000 });
 

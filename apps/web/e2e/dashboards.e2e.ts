@@ -22,8 +22,7 @@ const PAGES: Record<"Parent" | "Video reviewer" | "Therapist" | "Admin", string[
 };
 
 for (const [role, paths] of Object.entries(PAGES) as [keyof typeof PAGES, string[]][]) {
-  test(`${role} dashboards render the seeded data`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "text snapshots are viewport-independent");
+  test(`${role} dashboards render the seeded data`, { tag: "@desktop" }, async ({ page }) => {
     await setup(page);
     await loginAs(page, role);
     for (const path of paths) {

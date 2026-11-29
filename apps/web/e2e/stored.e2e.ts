@@ -4,8 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B40: the Privacy tab lists everything we store about the child in plain words; the owner deletes any one video
 // or one chat, and it is gone at once.
 
-test("the owner sees what is stored and deletes one video and one chat", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("the owner sees what is stored and deletes one video and one chat", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   // A feedback clip and a chat for Ali (demo data only; the clip file itself is not needed to list it).

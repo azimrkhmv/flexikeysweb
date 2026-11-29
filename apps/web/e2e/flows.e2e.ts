@@ -1,63 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
-import { exitThroughGate, loginAs, setup } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { loginAs, setup } from "./helpers";
 
 // PRD §28 core E2E flows, run through the real UI (child input goes through <Target> and the physical keyboard).
 
-/** Plays the first typing activity ("find this letter") with the physical keyboard until the celebration. */
-async function playLetterActivity(page: Page) {
-  await expect(page.getByRole("heading", { name: "Find this letter on the keyboard" })).toBeVisible({ timeout: 5000 });
-  for (let round = 0; round < 10; round++) {
-    const letter = (await page.locator("span.text-8xl").innerText()).trim();
-    await page.waitForTimeout(300); // stay outside the 250 ms repeat-tap filter (debounce)
-    await page.keyboard.press(letter);
-    const next = page.locator("[data-fk-target][aria-label='Next'], [data-fk-target][aria-label='Done']");
-    await expect(next).toBeVisible();
-    const done = (await next.getAttribute("aria-label")) === "Done";
-    await next.press("Enter");
-    if (done) return;
-  }
-  throw new Error("activity did not finish");
-}
-
-// Email sign-up and the old add-child form are legacy; spec.e2e.ts covers the phone sign-up and intake.
-test.skip("new parent: sign up → consent → add child → play → progress is visible", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one full journey is enough");
-  await setup(page);
-  await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Nodira");
-  await page.getByLabel("Email").fill(`nodira.${Date.now()}@example.uz`);
-  await page.getByLabel("Password").fill("long-enough-password");
-  await page.getByText("I agree to the Terms of use and the Privacy policy").click();
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByRole("button", { name: "Verify now (demo)" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new$/);
-
-  // FR-CHILD-1: consent comes first; nothing is created without core consent.
-  const agree = page.getByRole("button", { name: "I agree, continue" });
-  await expect(agree).toBeDisabled();
-  await page.getByText("Core: store my child's nickname").click();
-  await agree.click();
-  await page.getByLabel("Nickname").fill("Lola");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Create profile" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Lola" })).toBeVisible();
-
-  // FR-PLAY-1: from the child's page, Start leads straight into the first game.
-  await page.getByRole("button", { name: "Play now" }).click();
-  await page.getByRole("button", { name: "Start" }).press("Enter");
-  await playLetterActivity(page);
-  await expect(page.getByRole("heading", { name: "You did it! Great effort." })).toBeVisible();
-  await expect(page.getByText("⭐ +3")).toBeVisible(); // rewards are granted by the (mock) server rule
-
-  await exitThroughGate(page, "en");
-  await expect(page).toHaveURL(/\/parent$/);
-  await page.getByRole("link", { name: /Lola/ }).click();
-  const stars = page.getByText("Stars earned", { exact: true }).locator(".."); // the Stat: value + label
-  await expect(stars).toHaveText(/^\s*3\s*Stars earned\s*$/);
-});
-
-test("therapist link: parent invites → therapist accepts → parent revokes → access stops", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("therapist link: parent invites → therapist accepts → parent revokes → access stops", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_madina#privacy");

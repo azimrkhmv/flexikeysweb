@@ -4,8 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B38 (spec §9): the owner orders the Home Kit. The order button stays off until the material allergy question is
 // answered; "yes" needs the materials named. Courier needs an address, pickup a centre.
 
-test("the order waits for the allergy answer; order by courier, then cancel", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("the order waits for the allergy answer; order by courier, then cancel", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/kit");
@@ -31,8 +30,7 @@ test("the order waits for the allergy answer; order by courier, then cancel", as
   await expect(placed).toContainText("Cancelled");
 });
 
-test("pickup at a centre needs a centre", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("pickup at a centre needs a centre", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/kit");
@@ -47,8 +45,7 @@ test("pickup at a centre needs a centre", async ({ page }, info) => {
 });
 
 // B39: the order appears for our team; one with material allergies is confirmed only after the box was checked.
-test("the admin sees the order and confirms it after checking the materials", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("the admin sees the order and confirms it after checking the materials", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/kit");

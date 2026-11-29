@@ -12,8 +12,7 @@ const KINDS = [
 const input = (page: Page) => page.evaluate(() => window.fkInput ?? { accepts: [], events: [] });
 
 for (const kind of KINDS) {
-  test(`${kind}: switch scanning moves with Space and chooses with Enter`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "one keyboard is enough");
+  test(`${kind}: switch scanning moves with Space and chooses with Enter`, { tag: "@desktop" }, async ({ page }) => {
     await setup(page);
     await page.goto(`/demo?access=scan&kind=${kind}`);
     await expect(page.locator("[data-fk-target]:not([disabled]):not([data-scan-skip])").first()).toBeVisible();
@@ -28,8 +27,7 @@ for (const kind of KINDS) {
     await expect.poll(async () => (await input(page)).accepts).toContain("switch");
   });
 
-  test(`${kind}: hold-to-choose accepts a long hold, not a short touch`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "one mouse is enough");
+  test(`${kind}: hold-to-choose accepts a long hold, not a short touch`, { tag: "@desktop" }, async ({ page }) => {
     await setup(page);
     await page.goto(`/demo?access=dwell&kind=${kind}`);
     const target = page.locator("[data-fk-target]:not([disabled])").first();

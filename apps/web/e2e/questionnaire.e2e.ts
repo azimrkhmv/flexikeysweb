@@ -22,8 +22,7 @@ async function notSureToTheRest(page: Page) {
   await expect(h1).not.toHaveText(before);
 }
 
-test("a section opens with its big title on open and going forward, never going back (B73, B79)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one journey is enough");
+test("a section opens with its big title on open and going forward, never going back (B73, B79)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await page.goto("/signup");
   await page.getByLabel("Email", { exact: true }).fill("t998935554017@example.com");
@@ -73,8 +72,7 @@ test("a section opens with its big title on open and going forward, never going 
   await expect(page.getByRole("heading", { level: 1, name: "Diagnosis and medical history" })).toBeFocused();
 });
 
-test("No difficulty skips a section; the Quick check starts filled in; details wait behind a link (B76)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one journey is enough");
+test("No difficulty skips a section; the Quick check starts filled in; details wait behind a link (B76)", { tag: "@desktop" }, async ({ page }) => {
   test.setTimeout(120_000);
   await setup(page);
   await page.goto("/signup");
@@ -137,8 +135,7 @@ test("No difficulty skips a section; the Quick check starts filled in; details w
   expect(saved.C6).toBeUndefined(); // worked out on read, never saved
 });
 
-test("a parent answers the new questionnaire and gets a plan", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one full journey is enough");
+test("a parent answers the new questionnaire and gets a plan", { tag: "@desktop" }, async ({ page }) => {
   test.setTimeout(120_000);
   await setup(page);
   await page.goto("/signup");
@@ -207,8 +204,7 @@ test("a parent answers the new questionnaire and gets a plan", async ({ page }, 
   expect(saved).toEqual({ questionnaire: "2026-10-16", sex: "girl", B1: ["cp"], P: [] });
 });
 
-test("quick start: one question a screen, a first plan, then \"Answer more\" opens the full questionnaire (B103)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one journey is enough");
+test("quick start: one question a screen, a first plan, then \"Answer more\" opens the full questionnaire (B103)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await page.goto("/signup");
   await page.getByLabel("Email", { exact: true }).fill("t998935554018@example.com");

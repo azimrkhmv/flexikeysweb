@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { loginAs, setup } from "./helpers";
 
 // B23: the therapist form T1–T11. The required answers follow the therapist's profession (spec §6).
-test("the required answers follow the profession", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("the required answers follow the profession", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Therapist");
   await page.goto("/therapist/child/ch_ali");
@@ -46,8 +45,7 @@ test("the required answers follow the profession", async ({ page }, info) => {
 });
 
 // B24: the parent sees whose answer is in use, and the therapist's message.
-test("the parent sees the therapist's updates and message", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("the parent sees the therapist's updates and message", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Therapist");
   await page.goto("/therapist");
@@ -81,8 +79,7 @@ test("the parent sees the therapist's updates and message", async ({ page }, inf
 });
 
 // B25: an exercise the therapist excludes never comes back into the plan.
-test("an excluded exercise leaves the plan", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("an excluded exercise leaves the plan", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");
@@ -114,8 +111,7 @@ test("an excluded exercise leaves the plan", async ({ page }, info) => {
 });
 
 // B29: a feedback clip filmed on Today shows on the therapist's child page with its exercise name.
-test("a feedback clip from Today reaches the therapist", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("a feedback clip from Today reaches the therapist", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali#privacy");
@@ -135,8 +131,7 @@ test("a feedback clip from Today reaches the therapist", async ({ page }, info) 
 });
 
 // B30: a new number opens the parent's invite link, signs in, and sees the child without typing a code.
-test("a therapist link signs a new number straight into the share", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("a therapist link signs a new number straight into the share", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_madina#privacy");

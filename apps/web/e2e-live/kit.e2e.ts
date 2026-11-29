@@ -14,6 +14,7 @@ test("a Home Kit order placed in the browser appears for the admin", async ({ pa
   await page.getByLabel("District").selectOption("Chilonzor");
   const street = `Bunyodkor ${Date.now() % 100000}`;
   await page.getByLabel("Street, house, flat").fill(street);
+  await page.getByLabel("Phone for the courier").fill("+998 90 123 45 67"); // B124: an email account has no phone
   await expect(order).toBeDisabled(); // the allergy question first
   await page.getByLabel("No", { exact: true }).check();
   await order.click();

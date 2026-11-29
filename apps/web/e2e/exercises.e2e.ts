@@ -7,8 +7,7 @@ import { loginAs, setup } from "./helpers";
 
 const NEW_SLOTS = ["Reach for a toy", "Open and close the hand", "Sitting balance", "Tummy time with a toy", "Animal walks", "Rolling to the side"];
 
-test("the Exercises page: slots wait for the physio, the plan comes first, an approved video plays (B106)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one journey is enough");
+test("the Exercises page: slots wait for the physio, the plan comes first, an approved video plays (B106)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/exercises");
@@ -55,8 +54,7 @@ test("the Exercises page: slots wait for the physio, the plan comes first, an ap
   await expect(reach.locator("video")).toHaveAttribute("src", /^blob:/);
 });
 
-test("every exercise is listed; a doctor's hold puts one line at the top (B129)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one journey is enough");
+test("every exercise is listed; a doctor's hold puts one line at the top (B129)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/exercises");

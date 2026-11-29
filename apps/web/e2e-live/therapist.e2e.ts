@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { abilities, childStep, goals, healthAndSafety, newPhone, signIn, signUp, skip, startTrial } from "./helpers";
+import { childStep, childWithPlan, newPhone, signUp, startTrial } from "./helpers";
 
-// B26: the parent invites a therapist by phone; the therapist signs in with that number, accepts, and changes a
+// B26: the parent invites a therapist (the invite link, B30); the therapist signs in through it and changes a
 // restriction and the goals; the parent's plan changes, and the parent sees who changed it.
 
 test("a therapist's change in the browser changes the parent's plan", async ({ page, browser }) => {
@@ -10,25 +10,31 @@ test("a therapist's change in the browser changes the parent's plan", async ({ p
 
   await signUp(page, newPhone("98"));
   await startTrial(page); // sharing is Pro (A7.2)
-  const child = await childStep(page, "Aziz");
-  await healthAndSafety(page);
-  for (const step of ["talking", "hands and moving", "seeing, hearing, daily life"]) await abilities(page, step);
-  await goals(page); // "Walk more steadily"
-  for (let i = 0; i < 3; i++) await skip(page); // routine, own words, videos
-  await page.getByLabel("Invite your child's therapist").fill(therapistPhone);
-  await page.getByText("I agree to share my child's plan and progress with this therapist").click();
-  await page.getByRole("button", { name: "Make the plan" }).click();
+  const child = await childWithPlan(page, "Aziz");
   await page.getByRole("link", { name: "See the plan" }).click();
-  await expect(page.getByText("It works on what you chose: walk more steadily.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Why this plan" })).toBeVisible();
+  const planPage = page.url();
+  // The parent invites the therapist (B30: the invite code / link from the child's Sharing tab).
+  await page.goto(`/parent/child/${child}#privacy`);
+  await page.reload();
+  await page.getByRole("switch", { name: "Specialists: allow sharing with a therapist that I invite" }).click();
+  await page.getByRole("tab", { name: "Sharing" }).click();
+  await page.getByRole("button", { name: "Invite" }).click();
+  const code = (await page.getByRole("status").locator(".font-mono").innerText()).trim();
 
-  // The therapist, on another device: the invited number becomes a therapist account.
+  // The therapist, on another device: a new email signs in through the link and lands on the shared child.
   const other = await browser.newContext();
   const th = await other.newPage();
-  await signIn(th, therapistPhone);
+  await th.addInitScript(() => localStorage.setItem("fk_lang", JSON.stringify("en")));
+  await th.goto(`/login?invite=${encodeURIComponent(code)}`);
+  const english = th.getByRole("button", { name: "English" });
+  if (await english.isVisible()) await english.click();
+  await th.getByLabel("Email", { exact: true }).fill(therapistPhone);
+  await th.getByRole("button", { name: "Send the code" }).click();
+  await th.getByLabel("Code from the email").fill((await th.getByText(/Your code is \d{6}/).innerText()).match(/\d{6}/)![0]);
+  await th.getByRole("button", { name: "Continue" }).click();
   await expect(th).toHaveURL(/\/therapist/);
-  await th.getByRole("listitem").filter({ hasText: "Aziz" }).getByRole("button", { name: "Accept" }).click();
-  await expect(th.getByRole("link", { name: /Aziz/ })).toBeVisible();
-  await th.getByLabel("Your name").fill("Dilnoza Karimova");
+  await expect(th.getByRole("link", { name: /Aziz/ })).toBeVisible();  await th.getByLabel("Your name").fill("Dilnoza Karimova");
   await th.getByLabel("Profession").selectOption("physio");
   await th.getByLabel("Workplace").fill("Clinic 1");
   await th.getByRole("button", { name: "Save" }).click();
@@ -45,7 +51,7 @@ test("a therapist's change in the browser changes the parent's plan", async ({ p
   await expect(th.getByText("Saved. The plan was updated.")).toBeVisible();
   await other.close();
 
-  await page.reload();
+  await page.goto(planPage);
   await expect(page.getByText("It works on what you chose: use hands better.")).toBeVisible();
   const card = page.getByRole("heading", { name: "From Aziz's therapist" }).locator("..");
   await expect(card.getByText("No lying on the stomach")).toBeVisible();

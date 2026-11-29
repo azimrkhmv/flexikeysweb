@@ -14,8 +14,7 @@ const stored = (page: Page, name: string) =>
     return kid ? db.intakeAnswers.filter((a: { childId: string }) => a.childId === kid.id).map((a: { questionId: string }) => a.questionId) : [];
   }, name);
 
-test("offline halfway through the questionnaire: nothing is lost, and it is sent when the connection returns", async ({ page, context }, info) => {
-  test.skip(info.project.name !== "desktop", "one journey is enough");
+test("offline halfway through the questionnaire: nothing is lost, and it is sent when the connection returns", { tag: "@desktop" }, async ({ page, context }) => {
   await setup(page);
   await page.goto("/signup");
   await page.getByLabel("Email", { exact: true }).fill("t998935554019@example.com");

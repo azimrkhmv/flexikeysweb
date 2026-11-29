@@ -42,8 +42,7 @@ async function abilities(page: Page, step: string) {
   await next(page);
 }
 
-test("phone sign-up → intake with a restriction → 4-week plan without that exercise", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one full journey is enough");
+test("phone sign-up → intake with a restriction → 4-week plan without that exercise", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await signUpByEmail(page, "t998935551234@example.com");
   await childStep(page, "Aziz");
@@ -113,8 +112,7 @@ test("grey Next points at the question still open", async ({ page }) => {
   await expect(page.getByRole("button", { name: "I agree — continue" })).toBeVisible(); // moved on
 });
 
-test("health consent is required: no Not now, only agree or go back (B67)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("health consent is required: no Not now, only agree or go back (B67)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await signUpByEmail(page, "t998935559876@example.com");
   await childStep(page, "Malika");

@@ -3,9 +3,8 @@ import { childPress, loginAs, setup } from "./helpers";
 
 // FR-CUR-4: therapist recommendations point the way but never open a level the child hasn't unlocked.
 // Seed: Ali's therapist recommended "Body parts" (level 11); Ali has only reached level 6.
-test.describe("assignments vs level gates", () => {
-  test.beforeEach(async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop");
+test.describe("assignments vs level gates", { tag: "@desktop" }, () => {
+  test.beforeEach(async ({ page }) => {
     await setup(page);
   });
 

@@ -45,8 +45,7 @@ test("today's card opens the day; an exercise plays here and its tick stays afte
   expect(await noSideways(page)).toBe(true);
 });
 
-test("a planned game opens in child mode, comes back to the day and keeps its tick", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one keyboard is enough");
+test("a planned game opens in child mode, comes back to the day and keeps its tick", { tag: "@desktop" }, async ({ page }) => {
   test.setTimeout(150_000);
   await setup(page);
   await loginAs(page, "Parent");

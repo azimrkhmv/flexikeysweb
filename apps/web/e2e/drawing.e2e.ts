@@ -54,8 +54,7 @@ async function solveMaze(page: Page) {
   throw new Error("maze never solved");
 }
 
-test("drawing activities: trace, connect the dots, paint, coloring and maze can all be finished by tapping", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one viewport is enough for the flow");
+test("drawing activities: trace, connect the dots, paint, coloring and maze can all be finished by tapping", { tag: "@desktop" }, async ({ page }) => {
   test.setTimeout(300_000); // every press waits like a person would (see tap)
   await setup(page);
   await loginAs(page, "Parent");

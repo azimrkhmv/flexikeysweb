@@ -28,8 +28,7 @@ const saved = (page: Page) =>
     return { profile: db.accessProfiles.find((a: { childId: string }) => a.childId === "ch_ali"), access: db.children.find((c: { id: string }) => c.id === "ch_ali").access };
   });
 
-test.beforeEach(async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one mouse is enough");
+test.beforeEach(async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");

@@ -15,8 +15,7 @@ async function signInWithEmail(page: Page, phone: string) {
   await page.getByRole("button", { name: "Continue" }).click();
 }
 
-test("a helper does daily use only, and removal cuts access", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("a helper does daily use only, and removal cuts access", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.getByLabel("Their email").fill(HELPER);

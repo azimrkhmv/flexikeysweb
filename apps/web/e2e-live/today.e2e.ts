@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abilities, approvedVideo, childStep, goals, healthAndSafety, newPhone, serverCommand, signUp, skip } from "./helpers";
+import { approvedVideo, childWithPlan, newPhone, serverCommand, signUp } from "./helpers";
 
 // B11: Done with easy / OK / hard, the daily question and pause today, saved on the real server.
 
@@ -9,12 +9,8 @@ test("Today against the server: Done, how it went, the daily question, pause and
   serverCommand("load-daily-questions");
 
   await signUp(page, newPhone("97"));
-  await childStep(page, "Aziz");
-  await healthAndSafety(page);
-  for (const step of ["talking", "hands and moving", "seeing, hearing, daily life"]) await abilities(page, step);
-  await goals(page);
-  for (let i = 0; i < 3; i++) await skip(page); // routine, own words, videos
-  await page.getByRole("button", { name: "Make the plan" }).click();
+  await childWithPlan(page, "Aziz");
+
   await expect(page.getByRole("link", { name: "See the plan" })).toBeVisible();
   await page.goto("/parent");
 

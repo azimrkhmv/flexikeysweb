@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { setup } from "./helpers";
 
 // Static CSP (decision: no per-request nonces so public pages stay static) — verify it does its job.
-test.describe("security headers", () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop"));
+test.describe("security headers", { tag: "@desktop" }, () => {
 
   test("every kind of page carries the policy (static public, app, child mode)", async ({ request }) => {
     for (const path of ["/uz", "/ru/pricing", "/login", "/parent", "/play"]) {

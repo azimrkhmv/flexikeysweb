@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { loginAs, setup } from "./helpers";
 
 // Public site: /uz /ru /en URLs, server-rendered language, hreflang, redirects, sitemap (PRD §9.19, §21).
-test.describe("public site i18n + SEO", () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "HTTP-level checks"));
+test.describe("public site i18n + SEO", { tag: "@desktop" }, () => {
 
   test("old URLs redirect by saved choice, then Accept-Language, then Uzbek", async ({ request }) => {
     const go = (path: string, headers: Record<string, string>) => request.get(path, { headers, maxRedirects: 0 });
@@ -52,8 +51,7 @@ test.describe("public site i18n + SEO", () => {
   });
 });
 
-test("public pages hydrate cleanly with translated text (no raw keys, no hydration errors)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("public pages hydrate cleanly with translated text (no raw keys, no hydration errors)", { tag: "@desktop" }, async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));

@@ -43,8 +43,7 @@ async function hold(page: Page, target: ReturnType<Page["locator"]>) {
 }
 
 for (const access of ["touch", "dwell", "scan", "keyboard"] as const)
-  test(`Find Cloudy: three rounds with ${access} (B104)`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "one pointer and one keyboard are enough");
+  test(`Find Cloudy: three rounds with ${access} (B104)`, { tag: "@desktop" }, async ({ page }) => {
     test.setTimeout(90_000);
     await setup(page);
     // Touch plays Summit 3 (one peek, six swaps and a jump); the others Seed 1 (Cloudy stays half out).
@@ -88,8 +87,7 @@ const drops = (page: Page) => page.getByRole("button", { name: /^Raindrop \d+$/ 
 const grew = (page: Page) => page.getByRole("heading", { name: /^Cloudy grew into a/ });
 
 for (const access of ["touch", "dwell", "scan", "keyboard"] as const)
-  test(`Grow Cloudy: four stages with ${access} (B105)`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "one pointer and one keyboard are enough");
+  test(`Grow Cloudy: four stages with ${access} (B105)`, { tag: "@desktop" }, async ({ page }) => {
     test.setTimeout(120_000);
     await setup(page);
     // Touch plays Summit 3 (numbers shown, then hidden, tapped in order); the others Seed 1 (any drop).

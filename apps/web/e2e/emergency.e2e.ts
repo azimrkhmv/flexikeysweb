@@ -5,8 +5,7 @@ import { loginAs, setup } from "./helpers";
 
 const SAID = ["He had a seizure ten minutes ago", "У ребёнка судороги, что делать?", "Bolada tutqanoq boʻldi", "Болада тутқаноқ бўлди"];
 
-test("emergency words in 4 languages show 103 first", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("emergency words in 4 languages show 103 first", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/assistant");

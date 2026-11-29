@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { loginAs, setup } from "./helpers";
 
 // The pilot: a parent sends feedback from any page; an admin reads it.
-test("a parent's feedback reaches the admin", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("a parent's feedback reaches the admin", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.getByRole("button", { name: "Send feedback" }).click();

@@ -4,8 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B36 (spec §11): the clinic sees only its own bookings, confirms an online one with its link, and publishes a free
 // time. The family then sees the visit confirmed, with the link.
 
-test("a clinic sees only its own bookings, confirms one with a link, publishes a time", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("a clinic sees only its own bookings, confirms one with a link, publishes a time", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/help/pl_clinic_speech");

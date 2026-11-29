@@ -21,8 +21,7 @@ const overlap = (page: Page) =>
     return "";
   }, CONTENT);
 
-test("the Cloudy moves switch is whole at every width, in the longest words (uz)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "the sizes are set here");
+test("the Cloudy moves switch is whole at every width, in the longest words (uz)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent"); // the demo's sign-in buttons are in English; then the pages switch to Uzbek
   await page.evaluate(() => localStorage.setItem("fk_lang", JSON.stringify("uz")));
@@ -42,8 +41,7 @@ test("the Cloudy moves switch is whole at every width, in the longest words (uz)
 });
 
 for (const [w, h] of [[360, 800], [1366, 768]]) {
-  test(`at ${w} px Cloudy never covers content and his switch is whole`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "the sizes are set here");
+  test(`at ${w} px Cloudy never covers content and his switch is whole`, { tag: "@desktop" }, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: w, height: h });
     await setup(page);

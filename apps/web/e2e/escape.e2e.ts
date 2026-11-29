@@ -2,9 +2,8 @@ import { expect, test } from "@playwright/test";
 import { childPress, loginAs, setup } from "./helpers";
 
 // Escape closes popups and dialogs where closing is safe; focus returns to what opened them.
-test.describe("Escape key", () => {
-  test.beforeEach(async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop");
+test.describe("Escape key", { tag: "@desktop" }, () => {
+  test.beforeEach(async ({ page }) => {
     await setup(page);
   });
 
@@ -41,8 +40,7 @@ test.describe("Escape key", () => {
   });
 });
 
-test("mobile marketing menu: Escape and outside click close it", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("mobile marketing menu: Escape and outside click close it", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/en");

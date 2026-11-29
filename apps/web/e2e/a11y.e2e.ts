@@ -9,9 +9,9 @@ async function scan(page: Page, path: string) {
   await expectNoA11yIssues(page, path);
 }
 
-test.describe("axe", () => {
-  test.beforeEach(async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "one viewport is enough for rule checks");
+// One viewport is enough for rule checks.
+test.describe("axe", { tag: "@desktop" }, () => {
+  test.beforeEach(async ({ page }) => {
     await setup(page);
   });
 
@@ -42,8 +42,7 @@ test.describe("axe", () => {
   });
 });
 
-test("child page tabs work with arrow keys", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("child page tabs work with arrow keys", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");
@@ -60,8 +59,7 @@ test("child page tabs work with arrow keys", async ({ page }, info) => {
   await expect(plan).toBeFocused();
 });
 
-test("game replay and watch-again are full-size child targets", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("game replay and watch-again are full-size child targets", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await page.goto("/demo");
   await page.getByRole("button", { name: /Colors in order/ }).click();
@@ -74,7 +72,7 @@ test("game replay and watch-again are full-size child targets", async ({ page },
 });
 
 // Phones (PRD §36.5): every role's pages fit a 375 px screen with no sideways scrolling.
-test.describe("phone width", () => {
+test.describe("phone width", { tag: "@desktop" }, () => {
   test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
   const AREAS = {
     Parent: ["/parent", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/billing", "/parent/assistant", "/parent/account"],
@@ -89,9 +87,8 @@ test.describe("phone width", () => {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(over, `${path} scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
   }
-  test.beforeEach(async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "the viewport is set here");
-    await setup(page);
+  test.beforeEach(async ({ page }) => {
+    await setup(page); // the viewport is set here: runs in the desktop project only
   });
   test("public pages", async ({ page }) => {
     for (const p of ["/", "/pricing", "/privacy", "/login", "/signup", "/demo"]) await fits(page, p);

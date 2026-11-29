@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { PLAIN, quickStart, type QuickAnswers } from "../e2e/journeys/quick";
 
 // Shared steps of the live browser tests (the real server, apps/api; the email is simulated: the code is on screen).
 
@@ -42,44 +43,25 @@ export async function signUp(page: Page, phone: string) {
   await expect(page).toHaveURL(/\/parent\/children\/new/);
 }
 
-/** The first step; returns the new child's id. */
+// B130: the live tests answer the questionnaire new families get (the server's default, 2026-10-16, as in production)
+// through the quick start (B103), with e2e/journeys/quick.ts. They answered P1-P41 before, so the server had to be
+// started with one set or the other, and the test of the new questionnaire skipped itself.
+
+/** The quick start up to the health consent: the child is made (name, date of birth, ...). Returns the child's id. */
 export async function childStep(page: Page, name: string) {
-  await page.getByLabel("Child's first name").fill(name);
-  await birthDate(page, "2019-05-01");
-  await pick(page, "Boy or girl", "Boy");
-  await pick(page, "You are the child's…", "Mother");
-  await pick(page, "Who is filling this in?", "Parent");
-  await next(page);
+  await page.goto("/parent/children/new?quick=1");
+  await quickStart(page, { ...PLAIN, A1: name }, "en", "health_consent");
   await expect(page).toHaveURL(/child=/);
   return new URL(page.url()).searchParams.get("child")!;
 }
 
-export async function healthAndSafety(page: Page) {
-  await page.getByRole("button", { name: "I agree — continue" }).click();
-  await page.getByRole("group", { name: "What has a doctor said?" }).getByText("Speech delay").click();
-  await pick(page, "How does your child usually move?", "Walks alone");
-  await next(page);
-  await pick(page, /seizures/, "Never");
-  await pick(page, /must not do/, "No jumping");
-  await pick(page, /Surgery, cast or Botox/, "No");
-  await next(page);
+/** A child with a first plan: the quick start to its end (no doctor's hold unless `answers` say so). Returns the id. */
+export async function childWithPlan(page: Page, name: string, answers: QuickAnswers = {}) {
+  await page.goto("/parent/children/new?quick=1");
+  await quickStart(page, { ...PLAIN, A1: name, ...answers }, "en");
+  await expect(page.getByRole("link", { name: "See the plan" })).toBeVisible();
+  return new URL(page.url()).searchParams.get("child")!;
 }
-
-export async function abilities(page: Page, step: string) {
-  await expect(page.getByRole("heading", { level: 1, name: `Everyday abilities: ${step}` })).toBeVisible();
-  for (const group of await page.getByRole("group").all()) {
-    const yes = group.getByText("Yes", { exact: true });
-    await ((await yes.count()) ? yes : group.getByText(/^(Words|Letters)$/)).click();
-  }
-  await next(page);
-}
-
-export async function goals(page: Page) {
-  await page.getByRole("group", { name: /do better in the next 3 months/ }).getByText("Walk more steadily").click();
-  await pick(page, /How much time/, "20 minutes");
-  await next(page);
-}
-
 /** Calls the server from the page, with the page's session cookies. */
 export const fromServer = (page: Page, path: string) =>
   page.evaluate((p) => fetch(`/api/v1${p}`, { headers: { "X-Auth-Transport": "cookie" } }).then((r) => r.json()), path);

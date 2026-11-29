@@ -3,8 +3,7 @@ import { childPress, loginAs, setup } from "./helpers";
 
 // B18: 20 minutes of games a day, then the sleeping cloud; it still holds after the website is closed and reopened.
 
-test("after 20 minutes of games the games sleep until tomorrow, also after reopening", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one is enough");
+test("after 20 minutes of games the games sleep until tomorrow, also after reopening", { tag: "@desktop" }, async ({ page }) => {
   test.setTimeout(60_000);
   await setup(page);
   await loginAs(page, "Parent");

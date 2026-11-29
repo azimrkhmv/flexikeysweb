@@ -4,8 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B21 (spec §14): Free and Pro per family. The demo family's 7-day trial ends in 2 days (a reminder shows); on Free
 // the plan's first week only and no therapist sharing; only the owner sees the trial and pay buttons.
 
-test.beforeEach(async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test.beforeEach(async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
 });

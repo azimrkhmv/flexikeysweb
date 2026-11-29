@@ -4,8 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B35 (spec §11): a clinic's free times; a taken time is never offered; book in person or online; cancel frees it.
 // Sample times (G4): the «Soʻz» centre has 8 in the coming week, and another family already took one.
 
-test("a taken time cannot be chosen; book, see it under Your visits, cancel", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("a taken time cannot be chosen; book, see it under Your visits, cancel", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/help");

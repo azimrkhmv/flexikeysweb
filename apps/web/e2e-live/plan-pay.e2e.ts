@@ -16,7 +16,7 @@ test("the owner tries Pro, then a simulated payment upgrades the family", async 
   await expect(page.getByRole("button", { name: "Try Pro free for 7 days" })).toHaveCount(0); // once per family
 
   await page.getByRole("button", { name: "Pay for 1 month" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Thank you. Your family has Pro." })).toBeVisible();
+  await expect(page.getByText("Thank you. Your family has Pro.")).toBeVisible(); // a toast since B118
   await expect(page.getByText(/^Paid until/)).toBeVisible();
   const plan = await fromServer(page, "/family/plan");
   expect([plan.plan, plan.trial, !!plan.paidUntil]).toEqual(["pro", false, true]);
