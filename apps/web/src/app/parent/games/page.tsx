@@ -10,6 +10,7 @@ import { planGames } from "@/features/parent/games";
 import { ProLock } from "@/features/parent/ProLock";
 import { AREA_ICON } from "@/features/play/SkillGames";
 import { KIND_EMOJI } from "@/features/play/WorldMap";
+import { PLANNED_KEY } from "@/features/play/ChildMode";
 import { api, sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { useLang, useT } from "@/lib/i18n";
@@ -184,6 +185,7 @@ function PlanGames({ child }: { child: Child }) {
         <Button
           pending={start.pending}
           onClick={async () => {
+            sessionStorage.removeItem(PLANNED_KEY); // B128: free play, not a day's game
             if ((await start.run(child.id)) !== undefined) router.push("/play");
           }}
         >

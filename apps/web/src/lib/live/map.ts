@@ -9,7 +9,7 @@ import type { MessageOut, AdminUser, AuditOut, BookingOut, KitOrderOut, CardOut,
 import type { DB } from "@/lib/api/schema";
 import type { Lang } from "@/lib/translate";
 import { accessFromCheck, type AccessSettings } from "@/lib/playcheck";
-import type { ChildSupport, AgeBand, GameKind, BodyArea, DailyAnswer, ExerciseVideo, FnLevel, GoalKey, IntakeAnswer, IntakeValue, L10n, PausedDay, Restriction, Roadmap, TaskDone,
+import type { ChildSupport, AgeBand, GameDone, GameKind, BodyArea, DailyAnswer, ExerciseVideo, FnLevel, GoalKey, IntakeAnswer, IntakeValue, L10n, PausedDay, Restriction, Roadmap, TaskDone,
   AacCustomCard, AacEvent, KitOrder, Booking, Place, PlaceNeed, Slot, AccessMode, AuditLog, AdaptationChange, AdaptiveProfile, Assignment, CareLink, Child, Consent, ConsentScope, Goal,
   InteractionEvent, LearningSession, LevelProgress, Note, Notification, ParamKey, Role, SkillMastery, User,
 } from "@/lib/types";
@@ -123,7 +123,12 @@ export function doneFrom(childId: string, p: PlanOut): TaskDone[] {
   );
 }
 
-export const pausedFrom = (childId: string, p: PlanOut): PausedDay[] => p.paused.map((date) => ({ childId, roadmapId: p.id, date }));
+/** B128: the plan's game ticks (GameItem.done), by plan day and the game's place in that day. */
+export function gamesDoneFrom(childId: string, p: PlanOut): GameDone[] {
+  return p.days.flatMap((d) => d.games.flatMap((g, index) => (g.done ? [{ id: g.done.id, childId, roadmapId: p.id, day: d.day, index, at: d.date }] : [])));
+}
+
+export const pausedFrom =(childId: string, p: PlanOut): PausedDay[] => p.paused.map((date) => ({ childId, roadmapId: p.id, date }));
 
 export const dailyFrom = (childId: string, d: DailyOut): DailyAnswer[] =>
   d.answer === null || d.answer === undefined ? [] : [{ childId, questionId: d.questionId, date: d.date, value: d.answer as 0 | 1 | 2, at: "" }];

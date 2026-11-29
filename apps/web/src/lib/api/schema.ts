@@ -6,7 +6,7 @@ import type { Profession, TherapistAnswers, TherapistProfile } from "@/content/t
 import type { AccessSettings } from "../playcheck";
 import type { Area, AreaProgress, Snapshot } from "../skill";
 import type { TryRecord } from "../tries";
-import type { AacCustomCard, AacEvent, AdaptationChange, AiMessage, Assignment, AuditLog, CareLink, Child, Consent, DailyAnswer, ExerciseVideo, FamilyMember, FeatureFlag, IntakeAnswer, IntakeRound, Goal, InteractionEvent, LearningSession, LevelProgress, Note, Notification, PausedDay, Place, Plan, ReportReason, Slot, Booking, KitOrder, ProfileRecord, Roadmap, SkillMastery, TaskDone, User, Wallet } from "../types";
+import type { AacCustomCard, AacEvent, AdaptationChange, AiMessage, Assignment, AuditLog, CareLink, Child, Consent, DailyAnswer, ExerciseVideo, FamilyMember, FeatureFlag, GameDone, IntakeAnswer, IntakeRound, Goal, InteractionEvent, LearningSession, LevelProgress, Note, Notification, PausedDay, Place, Plan, ReportReason, Slot, Booking, KitOrder, ProfileRecord, Roadmap, SkillMastery, TaskDone, User, Wallet } from "../types";
 
 export interface ChildAuth {
   childId: string;
@@ -57,6 +57,8 @@ export interface DB {
   videos: ExerciseVideo[];
   roadmaps: Roadmap[];
   tasksDone: TaskDone[];
+  /** B128: games of a plan day played from the day page (optional: older browsers' demo data has none). */
+  gamesDone?: GameDone[];
   pausedDays: PausedDay[];
   dailyAnswers: DailyAnswer[];
   /** Spec §7 try records (B14). */

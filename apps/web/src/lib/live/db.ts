@@ -10,7 +10,7 @@ import { http } from "./http";
 import type { ApprovedVideo, ChatOut, ChatSummary, MessageOut, PlanReasons, FeedbackOut, AuditOut, FlagOut, Overview, KitOrderOut, BookingOut, ClinicBooking, ClinicSlot, FreeSlot, MyPlace, PlaceView, CardOut, ChildOut, ClipOut, Helpers, InviteForMe, Consents, DailyOut, FormOut, InUse, InviteOut, PlanOut, PlanStatus, ProfileOut, ProgressOut, ReviewItem, RoundOut, RoundSummary, ShareOut, SharedChild, TherapistProgressOut } from "@/lib/server/types";
 import {
   kitOrderFrom, bookingFrom, clinicBookingFrom, myPlaceFrom, placeFrom, slotFrom,
-  answersFrom, chatFrom, clipsFrom, dailyFrom, doneFrom, familyChildFrom, familyConsentsFrom, familyPlanFrom, inUseFrom, pausedFrom, planFrom, planVideosFrom, reviewVideosFrom, shelfFrom, shareFrom, sharedChildFrom, voiceCardFrom,
+  answersFrom, chatFrom, clipsFrom, dailyFrom, doneFrom, gamesDoneFrom, familyChildFrom, familyConsentsFrom, familyPlanFrom, inUseFrom, pausedFrom, planFrom, planVideosFrom, reviewVideosFrom, shelfFrom, shareFrom, sharedChildFrom, voiceCardFrom,
   auditFrom, userFrom, type BUser,
 } from "./map";
 import { devicePlay } from "./device";
@@ -288,6 +288,7 @@ export function useLiveDb(): DB {
         if (plan && finished) {
           db.roadmaps.push(planFrom(id, finished.number, plan));
           db.tasksDone.push(...doneFrom(id, plan));
+          (db.gamesDone ??= []).push(...gamesDoneFrom(id, plan));
           db.pausedDays.push(...pausedFrom(id, plan));
           for (const v of planVideosFrom(plan)) if (!db.videos.some((x) => x.id === v.id)) db.videos.push(v);
         }

@@ -23,7 +23,7 @@ import { SKILL_GAME_BY_ID, type SkillGame } from "@/content/skillGames";
 import { daySeed } from "@/lib/games/rng";
 import { levelFor, needsMet } from "@/lib/skill";
 import { localDate } from "@/lib/api/schema";
-import { SkillGames } from "./SkillGames";
+import { gameTierOpen, SkillGames } from "./SkillGames";
 import { Trees } from "./Trees";
 import { Aac } from "./Aac";
 import { MyColoursButton, MyColoursSheet } from "./MyColours";
@@ -77,6 +77,13 @@ function nextUp(db: DB, childId: string) {
   return null;
 }
 
+/** B128: where a theme-world game of the plan is played: an open level first. */
+function plannedActivityOf(db: DB, childId: string, kind: string) {
+  const has = LEVELS.map((l, i) => ({ l, i, a: l.activities.find((x) => x.kind === kind) })).filter((x) => x.a);
+  const pick = has.find((x) => sel.levelState(db, childId, x.i) === "open") ?? has[0];
+  return pick ? { levelId: pick.l.id, activityId: pick.a!.id } : null;
+}
+
 function useOnline() {
   return useSyncExternalStore(
     (cb) => {
@@ -106,7 +113,19 @@ class ChildBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-export function ChildMode({ child }: { child: Child }) {
+/** B128: sessionStorage key holding the day page's planned game (the /play query) until child mode closes. */
+export const PLANNED_KEY = "fk_planned_game";
+
+/** B128: a game of a plan day, opened from the day page with "Play". `count`: the day has come, so the tick counts. */
+export interface PlannedGame {
+  kind: string;
+  day: number;
+  index: number;
+  date: string;
+  count: boolean;
+}
+
+export function ChildMode({ child, planned }: { child: Child; planned?: PlannedGame }) {
   const db = useDb();
   const router = useRouter();
   const lang: Lang = child.uiLang;
@@ -265,6 +284,12 @@ export function ChildMode({ child }: { child: Child }) {
     const next = nextUp(db, child.id);
     return next ? { v: "activity", ...next } : { v: "map" };
   };
+  // B128: a planned game starts straight away (see playPlanned).
+  const plannedGame = planned ? SKILL_GAME_BY_ID[`${planned.kind}-skill`] : undefined;
+  // A theme-world kind without a skill game: its first activity in the first open level that has one (or the first
+  // level that has one: the plan chose it for this child).
+  const plannedActivity = planned && !plannedGame ? plannedActivityOf(db, child.id, planned.kind) : null;
+  const backToDay = planned ? `/parent/plan/${child.id}/${planned.date}` : null;
 
   const [starting, setStarting] = useState(false);
   const begin = async (info: SelectInfo) => {
@@ -285,7 +310,8 @@ export function ChildMode({ child }: { child: Child }) {
     startTimer.current = setTimeout(() => {
       setStarting(false);
       setMood("calm");
-      setView(warmFirst ? { v: "warmup" } : afterWarmUp());
+      if (warmFirst) setView({ v: "warmup" });
+      else if (!playPlanned()) setView(afterWarmUp());
     }, 1600);
   };
 
@@ -314,8 +340,23 @@ export function ChildMode({ child }: { child: Child }) {
     speak(t(`skill.game.${game.kind}`), lang);
     setView({ v: "skill", gameId: game.id, tier, step: levelFor(theta, 0.75, steps).step, run });
   };
+  // B128: the planned game at the highest tier the child may play (Seed if none is open yet: the plan chose this
+  // game for the child). Speed still sleeps while it is closed (playSkill checks). False: no planned game.
+  function playPlanned() {
+    if (plannedActivity) {
+      setView({ v: "activity", ...plannedActivity });
+      return true;
+    }
+    if (!plannedGame) return false;
+    const tops = sel.tiers(db, child.id);
+    const pro = sel.isPro(db, child.id);
+    playSkill(plannedGame, [4, 3, 2, 1].find((k) => gameTierOpen(plannedGame, tops, k, pro)) ?? 1, true);
+    return true;
+  }
   const finishSkill = (gameId: string, tier: number, run: number) => {
     flush();
+    // B128: the planned game played to its end ticks its item on the day page (only once its day has come).
+    if (planned?.count && plannedGame?.id === gameId) void api.markGameDone(child.id, planned.day, planned.index).catch(() => {});
     sfx("chime");
     setMood("celebrate");
     speak(t("play.celebrate"), lang);
@@ -324,6 +365,7 @@ export function ChildMode({ child }: { child: Child }) {
 
   const finishActivity = async (lvl: string, act: string) => {
     flush();
+    if (planned?.count && plannedActivity?.activityId === act) void api.markGameDone(child.id, planned.day, planned.index).catch(() => {});
     sfx("chime");
     setMood("celebrate");
     const s = await ensureSession();
@@ -371,8 +413,9 @@ export function ChildMode({ child }: { child: Child }) {
   const exit = async () => {
     playing.current = false;
     endSession();
+    sessionStorage.removeItem(PLANNED_KEY);
     await api.exitChildMode();
-    router.replace("/parent");
+    router.replace(backToDay ?? "/parent"); // B128: back to the day page the game was opened from
   };
 
   useEffect(() => {
@@ -469,9 +512,16 @@ export function ChildMode({ child }: { child: Child }) {
             {view.coins > 0 && <span className="fk-pop rounded-full bg-surface px-5 py-2">🟡 +{view.coins}</span>}
           </div>
           <div className="flex flex-wrap justify-center gap-4">
-            <Target label={t("play.nav.map")} onSelect={() => setView({ v: "map" })} className={`${bigBtn} bg-surface text-ink`}>
-              🗺️ {t("play.nav.map")}
-            </Target>
+            {backToDay && plannedActivity?.activityId === act ? (
+              // B128: back to the day page, through the grown-ups' gate like every way out of child mode.
+              <Target label={t("play.backToDay")} onSelect={() => setOverlay("gate")} className={`${bigBtn} bg-surface text-ink`}>
+                📅 {t("play.backToDay")}
+              </Target>
+            ) : (
+              <Target label={t("play.nav.map")} onSelect={() => setView({ v: "map" })} className={`${bigBtn} bg-surface text-ink`}>
+                🗺️ {t("play.nav.map")}
+              </Target>
+            )}
             <Target label={t("play.next")} onSelect={() => goNext(lvl, act)} className={`${bigBtn} bg-btn text-btn-text`}>
               {t("play.next")} ▶
             </Target>
@@ -506,9 +556,16 @@ export function ChildMode({ child }: { child: Child }) {
           <Mascot mood="celebrate" size={230} hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
           <div className="flex flex-wrap justify-center gap-4">
-            <Target label={t("play.nav.skills")} onSelect={() => setView({ v: "skills" })} className={`${bigBtn} bg-surface text-ink`}>
-              🎯 {t("play.nav.skills")}
-            </Target>
+            {backToDay && plannedGame?.id === view.gameId ? (
+              // B128: back to the day page, through the grown-ups' gate like every way out of child mode.
+              <Target label={t("play.backToDay")} onSelect={() => setOverlay("gate")} className={`${bigBtn} bg-surface text-ink`}>
+                📅 {t("play.backToDay")}
+              </Target>
+            ) : (
+              <Target label={t("play.nav.skills")} onSelect={() => setView({ v: "skills" })} className={`${bigBtn} bg-surface text-ink`}>
+                🎯 {t("play.nav.skills")}
+              </Target>
+            )}
             {g && (
               <Target label={t("play.skills.again")} onSelect={() => playSkill(g, tier, true, run + 1)} className={`${bigBtn} bg-btn text-btn-text`}>
                 {t("play.skills.again")} ▶
@@ -529,7 +586,7 @@ export function ChildMode({ child }: { child: Child }) {
             onDone={() => {
               sfx("chime");
               setMoodFor("happy");
-              setView(afterWarmUp());
+              if (!playPlanned()) setView(afterWarmUp());
             }}
           />
         </div>

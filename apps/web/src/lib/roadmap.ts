@@ -20,7 +20,7 @@ const DEFAULT_GOALS: GoalKey[] = ["hands", "sit", "communicate"];
  * "understand", the math games to "school" as well. Speed games are in no goal: they come only through the
  * day's game choice, and only for a child Speed is open for (§7.1).
  */
-const GOAL_GAMES: Record<GoalKey, GameKind[]> = {
+export const GOAL_GAMES: Record<GoalKey, GameKind[]> = {
   walk: ["path", "light_path"],
   hands: ["trace", "color", "dots"],
   sit: ["find_same", "scene"],

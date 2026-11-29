@@ -16,7 +16,7 @@ import { PrivacyLink } from "@/components/PrivacyLink";
 // Parent intake (spec §3 steps 4–15): one screen per step, saved as the parent goes, finish later any time.
 // `childId` continues an intake; a later round is the 3-month re-intake, shown with last time's answers.
 
-export function IntakeWizard({ childId: initialChild }: { childId?: string }) {
+export function IntakeWizard({ childId: initialChild, at }: { childId?: string; at?: string | null }) {
   const t = useT();
   const router = useRouter();
   const [uiLang] = useLang();
@@ -27,7 +27,11 @@ export function IntakeWizard({ childId: initialChild }: { childId?: string }) {
   const [answers, setAnswers] = useState<Answers>(() => (childId ? sel.intakeAnswers(db, childId, round) : {}));
   const previous = childId && round > 1 ? sel.intakeAnswers(db, childId, round - 1) : {};
   const health = childId ? sel.hasConsent(db, childId, "health") : false;
-  const [i, setI] = useState(() => (childId ? firstOpenStep(answers, health) : 0));
+  const [i, setI] = useState(() => {
+    // B128: "Update answers" on a day page opens the health questions (where a doctor's hold comes from).
+    const k = at === "health" && health ? STEPS.filter((s) => s.id !== "health_consent" && (!s.health || health)).findIndex((s) => s.health) : -1;
+    return k >= 0 ? k : childId ? firstOpenStep(answers, health) : 0;
+  });
   const [plan, setPlan] = useState<Roadmap | null>(null);
   // "Next" looks grey while a required question is open; pressing it shows which one (B1).
   const [markedStep, setMarkedStep] = useState<string | null>(null);

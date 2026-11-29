@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { fmtPlanDay } from "@/lib/format";
 import { ProLock } from "@/features/parent/ProLock";
 import { TherapistUpdates } from "@/features/parent/TherapistUpdates";
 import { BlockError } from "@/components/BlockError";
@@ -100,7 +102,8 @@ function Why({ plan }: { plan: Roadmap }) {
   const goals = [...new Set(plan.reasons.map((r) => r.goal))];
   const minutes = plan.days[0] ? plan.days[0].games.reduce((s, g) => s + g.minutes, 0) * 2 : 10;
   return (
-    <Card className="space-y-2 p-5">
+    // B128: long words (Uzbek compounds, research codes) wrap instead of running off the card at 360 px.
+    <Card className="min-w-0 space-y-2 break-words [overflow-wrap:anywhere]">
       <h2 className="text-lg font-extrabold text-ink">{t("plan.why")}</h2>
       <p className="text-muted">{t("plan.why.goals", { goals: goals.map((g) => t(`intake.P33.${g}`).toLowerCase()).join(", ") })}</p>
       {plan.exercisesAllowed ? (
@@ -132,7 +135,6 @@ function Weeks({ plan }: { plan: Roadmap }) {
   const current = Math.max(0, Math.min(3, Math.floor(dates.indexOf(today) / 7)));
   const [week, setWeek] = useState(current);
   const free = sel.freeDays(db, plan.childId); // Free: the first week (A7.2)
-  const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(lang === "uz" ? "uz-Latn" : lang, { weekday: "short", day: "numeric", month: "short" });
   return (
     <section>
       <div role="group" aria-label={t("plan.tab")} className="mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-2 p-1">
@@ -155,37 +157,44 @@ function Weeks({ plan }: { plan: Roadmap }) {
           {plan.days.slice(week * 7, week * 7 + 7).map((d, n) => {
             const date = dates[week * 7 + n];
             return (
-              <Card as="li" key={date} className={`space-y-3 p-4 ${date === today ? "ring-2 ring-primary" : ""}`}>
-                <p className="flex items-center gap-2 font-extrabold text-ink">
-                  {fmt(date)} {date === today && <Chip tone="teal">{t("plan.today")}</Chip>}
-                </p>
-                {d.exercises.length > 0 && (
-                  <div>
-                    <p className="text-xs font-bold uppercase text-muted">{t("plan.exercises")}</p>
-                    <ul className="mt-1 space-y-1">
-                      {d.exercises.map((e) => {
-                        const v = sel.video(db, e.videoId);
-                        return (
-                          <li key={e.videoId} className="text-sm text-ink">
-                            {v?.title[lang] ?? e.videoId}
-                            {v?.tool && <span className="block text-xs text-muted">{t("plan.tool", { tool: t(`tool.${v.tool}`) })}</span>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                )}
-                <div>
-                  <p className="text-xs font-bold uppercase text-muted">{t("plan.games")}</p>
-                  <ul className="mt-1 space-y-1">
-                    {d.games.map((g, k) => (
-                      <li key={k} className="text-sm text-ink">
-                        {t(`game.${g.kind}`)} · <span className="text-muted">{t("plan.minutes", { n: g.minutes })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </Card>
+              <li key={date} className={`fk-card min-w-0 ${date === today ? "ring-2 ring-primary" : ""}`}>
+                {/* B128: the whole card opens the day (a real link: keyboard and screen readers). */}
+                <Link
+                  href={`/parent/plan/${plan.childId}/${date}`}
+                  className="group flex h-full flex-col gap-3 rounded-[inherit] p-4 outline-offset-2 hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <span data-plan="date" className="flex flex-wrap items-center gap-2 font-extrabold text-ink">
+                    {fmtPlanDay(date, lang)} {date === today && <Chip tone="teal">{t("plan.today")}</Chip>}
+                  </span>
+                  <span className="block">
+                    <span className="block text-xs font-bold uppercase text-muted">{t("plan.games")}</span>
+                    <span className="mt-1 block space-y-1">
+                      {d.games.map((g, k) => (
+                        <span key={k} data-plan="game" className="block break-words text-sm text-ink">
+                          {t(`game.${g.kind}`)} · <span className="text-muted">{t("plan.minutes", { n: g.minutes })}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                  {d.exercises.length > 0 && (
+                    <span className="block">
+                      <span className="block text-xs font-bold uppercase text-muted">{t("plan.exercises")}</span>
+                      <span className="mt-1 block space-y-1">
+                        {d.exercises.map((e) => {
+                          const v = sel.video(db, e.videoId);
+                          return (
+                            <span key={e.videoId} data-plan="exercise" className="block break-words text-sm text-ink">
+                              {v?.title[lang] ?? e.videoId}
+                              {v?.tool && <span className="block text-xs text-muted">{t("plan.tool", { tool: t(`tool.${v.tool}`) })}</span>}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    </span>
+                  )}
+                  <span className="mt-auto text-sm font-bold text-primary">{t("day.open")}</span>
+                </Link>
+              </li>
             );
           })}
         </ul>

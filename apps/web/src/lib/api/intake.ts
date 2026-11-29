@@ -14,7 +14,7 @@ import { read, write, net } from "./db";
 import { audit, familyForNewChild, requireChildAccess, requireUser, FAMILY } from "./guards";
 import { ApiError, CONSENT_VERSION, id, iso, localDate, type DB } from "./schema";
 import { sel } from "./selectors";
-import type { Child, Feeling, IntakeValue, Respondent, TaskDone, VideoStatus } from "../types";
+import type { Child, Feeling, GameDone, IntakeValue, Respondent, TaskDone, VideoStatus } from "../types";
 
 const today = () => localDate();
 
@@ -184,6 +184,22 @@ export const intakeApi = {
     const done: TaskDone = { id: id(), childId, roadmapId: plan.id, day, videoId, at: iso() };
     write((db) => {
       db.tasksDone.push(done);
+    });
+    return net(done);
+  },
+  /** POST /children/{id}/done-games {day, index} — B128: a game of a plan day played to its end from the day page.
+   * Twice = once; not_yet for a day still to come (the parent may still try it). */
+  async markGameDone(childId: string, day: number, index: number) {
+    requireChildAccess(childId, FAMILY);
+    const db0 = read();
+    const plan = sel.roadmap(db0, childId);
+    if (!plan?.days[day]?.games[index]) throw new ApiError("not_found");
+    if (sel.planDates(db0, childId)[day] > localDate()) throw new ApiError("not_yet");
+    const same = sel.gamesDone(db0, childId).find((g) => g.day === day && g.index === index);
+    if (same) return net(same);
+    const done: GameDone = { id: id(), childId, roadmapId: plan.id, day, index, at: iso() };
+    write((db) => {
+      (db.gamesDone ??= []).push(done);
     });
     return net(done);
   },

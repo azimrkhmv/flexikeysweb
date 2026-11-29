@@ -31,7 +31,7 @@ const unanswered = (v: QAnswer) => v === undefined || v === "" || (Array.isArray
 /** `C2_note` and the like: the "own words" box of a step-by-step question, shown in that question's card (B68). */
 const isOwnWords = (q: QQuestion) => q.id.endsWith("_note") && !!Q_BY_ID[q.id.slice(0, -"_note".length)]?.ladder;
 
-export function QuestionnaireWizard({ childId: initialChild, version }: { childId?: string; version: string }) {
+export function QuestionnaireWizard({ childId: initialChild, version, at }: { childId?: string; version: string; at?: string | null }) {
   const t = useT();
   const router = useRouter();
   const [uiLang] = useLang();
@@ -59,6 +59,9 @@ export function QuestionnaireWizard({ childId: initialChild, version }: { childI
   // "Section 3 of 9": the sections this parent will see once they agree (the consent step is not one).
   const sections = PARENT_STEPS.filter((s) => s === "A" || all.some((q) => q.step === s));
   const [i, setI] = useState(() => {
+    // B128: "Update answers" on a day page opens the first section with health questions (a doctor's hold).
+    const h = at === "health" && health ? steps.findIndex((s) => inStep(s).some((q) => q.health)) : -1;
+    if (h >= 0) return h;
     // Resume at the first step with a required question open; the health consent until it is decided.
     const k = childId ? steps.findIndex((s) => s === "health_consent" || inStep(s).some((q) => q.required && unanswered(answers[q.id]))) : 0;
     return k === -1 ? steps.length - 1 : k;

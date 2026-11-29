@@ -504,6 +504,18 @@ export interface TaskDone {
   at: string;
 }
 
+/** B128: one game of a plan day played to its end from the day page (POST /children/{id}/done-games). */
+export interface GameDone {
+  id: string;
+  childId: string;
+  roadmapId: string;
+  /** 0 = the plan's first day. */
+  day: number;
+  /** The game's place among that day's games, 0 = the first. */
+  index: number;
+  at: string;
+}
+
 /** A day the parent paused (sick or very tired child): not missed, the plan moves forward one day (spec §10). */
 export interface PausedDay {
   childId: string;

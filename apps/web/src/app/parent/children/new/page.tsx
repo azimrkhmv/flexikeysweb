@@ -31,6 +31,7 @@ function WithChild() {
   const [quick] = useState(() => params.get("quick") === "1" && !(child && sel.roadmap(db, child)));
   const set = round ? round.questionnaire ?? "p41" : active;
   if (set === null) return null;
-  if (set === "p41") return <IntakeWizard childId={child} />;
-  return quick ? <QuickStart childId={child} version={set} /> : <QuestionnaireWizard childId={child} version={set} />;
+  const at = params.get("at"); // B128: "health" opens the health questions
+  if (set === "p41") return <IntakeWizard childId={child} at={at} />;
+  return quick ? <QuickStart childId={child} version={set} /> : <QuestionnaireWizard childId={child} version={set} at={at} />;
 }

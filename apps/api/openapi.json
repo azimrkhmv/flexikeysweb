@@ -3746,6 +3746,60 @@
     }
    }
   },
+  "/api/v1/children/{child_id}/done-games": {
+   "post": {
+    "tags": [
+     "today"
+    ],
+    "summary": "Mark Game Done",
+    "description": "B128: a game of a plan day was played to its end from the day page. Twice = once (200 with the first\nrecord). 404 when that day has no such game; 409 not_yet for a day still to come (the parent may still try it).\nOnly the tick: the game's tries are saved as in any other play.",
+    "operationId": "mark_game_done_api_v1_children__child_id__done_games_post",
+    "parameters": [
+     {
+      "name": "child_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Child Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GameDoneIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameDoneOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/children/{child_id}/done/{done_id}": {
    "patch": {
     "tags": [
@@ -8185,6 +8239,63 @@
     ],
     "title": "FreeSlot"
    },
+   "GameDoneIn": {
+    "properties": {
+     "day": {
+      "type": "integer",
+      "maximum": 27.0,
+      "minimum": 0.0,
+      "title": "Day"
+     },
+     "index": {
+      "type": "integer",
+      "maximum": 31.0,
+      "minimum": 0.0,
+      "title": "Index"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "index"
+    ],
+    "title": "GameDoneIn"
+   },
+   "GameDoneOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "day": {
+      "type": "integer",
+      "title": "Day"
+     },
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "doneOn": {
+      "type": "string",
+      "format": "date",
+      "title": "Doneon"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "day",
+     "index",
+     "kind",
+     "doneOn"
+    ],
+    "title": "GameDoneOut"
+   },
    "GameItem": {
     "properties": {
      "kind": {
@@ -8194,12 +8305,23 @@
      "minutes": {
       "type": "integer",
       "title": "Minutes"
+     },
+     "done": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DoneMark"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
     "required": [
      "kind",
-     "minutes"
+     "minutes",
+     "done"
     ],
     "title": "GameItem"
    },

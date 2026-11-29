@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
+from pydantic import Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,6 +101,58 @@ async def mark_done(
     return await _out(db, plan, done, item)
 
 
+class GameDoneIn(ApiModel):
+    day: int = Field(ge=0, le=27)  # the plan day, 0 = the first
+    index: int = Field(ge=0, le=31)  # the game's place among that day's games, 0 = the first
+
+
+class GameDoneOut(ApiModel):
+    id: uuid.UUID
+    day: int
+    index: int
+    kind: str
+    done_on: date
+
+
+@router.post("/{child_id}/done-games", status_code=201)
+async def mark_game_done(
+    child_id: uuid.UUID,
+    body: GameDoneIn,
+    response: Response,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> GameDoneOut:
+    """B128: a game of a plan day was played to its end from the day page. Twice = once (200 with the first
+    record). 404 when that day has no such game; 409 not_yet for a day still to come (the parent may still try it).
+    Only the tick: the game's tries are saved as in any other play."""
+    plan = await current_plan_of(db, user, child_id)
+    await require_plan_day(db, child_id, body.day)
+    games = list(
+        await db.scalars(
+            select(PlanItem)
+            .where(PlanItem.plan_id == plan.id, PlanItem.day == body.day, PlanItem.kind == ItemKind.game)
+            .order_by(PlanItem.position)
+        )
+    )
+    if body.index >= len(games):
+        raise AppError(404, "not_found")
+    item = games[body.index]
+    today = datetime.now(TASHKENT).date()
+    if day_dates(plan.start_date, await paused_dates(db, plan))[item.day] > today:
+        raise AppError(409, "not_yet")
+    added = await db.scalar(
+        insert(TaskDone)
+        .values(id=uuid.uuid4(), child_id=child_id, plan_item_id=item.id, done_on=today, done_by=user.id)
+        .on_conflict_do_nothing(index_elements=[TaskDone.plan_item_id])
+        .returning(TaskDone.id)
+    )
+    await db.commit()
+    if added is None:
+        response.status_code = 200
+    done = (await db.scalars(select(TaskDone).where(TaskDone.plan_item_id == item.id))).one()
+    return GameDoneOut(id=done.id, day=item.day, index=body.index, kind=item.ref, done_on=done.done_on)
+
+
 @router.patch("/{child_id}/done/{done_id}")
 async def rate_done(
     child_id: uuid.UUID,
@@ -115,7 +168,12 @@ async def rate_done(
         await db.execute(
             select(TaskDone, PlanItem)
             .join(PlanItem, TaskDone.plan_item_id == PlanItem.id)
-            .where(TaskDone.id == done_id, TaskDone.child_id == child_id, PlanItem.plan_id == plan.id)
+            .where(
+                TaskDone.id == done_id,
+                TaskDone.child_id == child_id,
+                PlanItem.plan_id == plan.id,
+                PlanItem.kind == ItemKind.exercise,  # a game's tick has no easy / hard (B128)
+            )
         )
     ).one_or_none()
     if row is None:

@@ -41,6 +41,11 @@ export const sel = {
   video: (db: DB, videoId: string) => db.videos.find((v) => v.id === videoId) ?? null,
   videos: (db: DB) => db.videos,
   /** Exercises of the child's current plan marked done, oldest first. */
+  /** B128: the current plan's game ticks. */
+  gamesDone: (db: DB, childId: string) => {
+    const plan = sel.roadmap(db, childId);
+    return plan ? (db.gamesDone ?? []).filter((g) => g.roadmapId === plan.id) : [];
+  },
   tasksDone: (db: DB, childId: string) => {
     const plan = sel.roadmap(db, childId);
     return plan ? (db.tasksDone ?? []).filter((t) => t.roadmapId === plan.id).sort((a, b) => a.at.localeCompare(b.at)) : [];

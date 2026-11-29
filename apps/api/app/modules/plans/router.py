@@ -133,6 +133,7 @@ class ExerciseItem(ApiModel):
 class GameItem(ApiModel):
     kind: str
     minutes: int
+    done: DoneMark | None  # B128: played to its end from the day page (POST /children/{id}/done-games), or not yet
 
 
 class DayOut(ApiModel):
@@ -246,7 +247,7 @@ async def plan_days(db: AsyncSession, plan: Plan, only: int | None = None) -> li
                 ExerciseItem(exercise_id=i.ref, title=title, tool=tool, level=levels[i.ref], done=done.get(i.id))
             )
         else:
-            days[i.day].games.append(GameItem(kind=i.ref, minutes=i.minutes or 0))
+            days[i.day].games.append(GameItem(kind=i.ref, minutes=i.minutes or 0, done=done.get(i.id)))
     return list(days.values())
 
 

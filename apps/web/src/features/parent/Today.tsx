@@ -215,7 +215,9 @@ function FeedbackClip({ child, exerciseId }: { child: Child; exerciseId: string 
   );
 }
 
-function ExerciseItem({ child, day, video }: { child: Child; day: number; video: ExerciseVideo }) {
+/** One exercise with its video. B128: also on the day page, where `canTick` is false for a day still to come and the
+ * button says "We did it". */
+export function ExerciseItem({ child, day, video, canTick = true, doneLabel, id: anchor }: { child: Child; day: number; video: ExerciseVideo; canTick?: boolean; doneLabel?: string; id?: string }) {
   const t = useT();
   const db = useDb();
   const [lang] = useLang();
@@ -228,7 +230,7 @@ function ExerciseItem({ child, day, video }: { child: Child; day: number; video:
   const version = video.versions[lang];
   const file = version?.status === "approved" ? version : undefined;
   return (
-    <li className="overflow-hidden rounded-2xl border border-line">
+    <li id={anchor} tabIndex={anchor ? -1 : undefined} className="scroll-mt-24 overflow-hidden rounded-2xl border border-line">
       {file?.url ? (
         <video controls preload="metadata" src={file.url} className="aspect-video w-full bg-ink" aria-label={video.title[lang]} />
       ) : (
@@ -243,9 +245,11 @@ function ExerciseItem({ child, day, video }: { child: Child; day: number; video:
         {video.tool && <p className="text-sm text-muted">{t("plan.tool", { tool: t(`tool.${video.tool}`) })}</p>}
         {isChecked(video, lang) && <CheckedBySpecialist />}
         {!done ? (
-          <Button className="mt-2" pending={markDone.pending} onClick={() => markDone.run(child.id, day, video.id)}>
-            <Check className="size-4" aria-hidden /> {t("today.done")}
-          </Button>
+          canTick && (
+            <Button className="mt-2" pending={markDone.pending} onClick={() => markDone.run(child.id, day, video.id)}>
+              <Check className="size-4" aria-hidden /> {doneLabel ?? t("today.done")}
+            </Button>
+          )
         ) : (
           <div className="space-y-2 pt-1">
             <Chip tone="leaf">

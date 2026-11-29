@@ -1516,6 +1516,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/children/{child_id}/done-games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Game Done
+         * @description B128: a game of a plan day was played to its end from the day page. Twice = once (200 with the first
+         *     record). 404 when that day has no such game; 409 not_yet for a day still to come (the parent may still try it).
+         *     Only the tick: the game's tries are saved as in any other play.
+         */
+        post: operations["mark_game_done_api_v1_children__child_id__done_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{child_id}/done/{done_id}": {
         parameters: {
             query?: never;
@@ -1949,7 +1971,8 @@ export interface paths {
         get: operations["get_access_api_v1_children__child_id__access_get"];
         /**
          * Save Access
-         * @description Save what the play check found (or what an adult corrected). Every game reads them.
+         * @description Save what the play check found (or what an adult corrected). Every game reads them. The child's access mode
+         *     in its settings follows (B126): the later of the check and the Settings tab is the one kept.
          */
         put: operations["save_access_api_v1_children__child_id__access_put"];
         post?: never;
@@ -3119,12 +3142,39 @@ export interface components {
             /** Online */
             online: boolean;
         };
+        /** GameDoneIn */
+        GameDoneIn: {
+            /** Day */
+            day: number;
+            /** Index */
+            index: number;
+        };
+        /** GameDoneOut */
+        GameDoneOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Day */
+            day: number;
+            /** Index */
+            index: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Doneon
+             * Format: date
+             */
+            doneOn: string;
+        };
         /** GameItem */
         GameItem: {
             /** Kind */
             kind: string;
             /** Minutes */
             minutes: number;
+            done: components["schemas"]["DoneMark"] | null;
         };
         /** GameOut */
         GameOut: {
@@ -7275,6 +7325,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_game_done_api_v1_children__child_id__done_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameDoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDoneOut"];
                 };
             };
             /** @description Validation Error */

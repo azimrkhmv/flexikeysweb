@@ -5,12 +5,14 @@ import Link from "next/link";
 import { LangSwitch, Logo } from "@/components/brand";
 import { Mascot } from "@/components/Mascot";
 import { Avatar, buttonClass, LinkButton, Spinner, useAction } from "@/components/ui";
-import { ChildMode } from "@/features/play/ChildMode";
+import { ChildMode, PLANNED_KEY, type PlannedGame } from "@/features/play/ChildMode";
+import { localDate } from "@/lib/api/schema";
 import { Target } from "@/features/play/Target";
 import { api, sel, useDb } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useMounted } from "@/lib/store";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 /** /play — child mode if a child token exists, otherwise "Who is playing?" for a signed-in parent. */
 function PlayPage() {
@@ -19,11 +21,12 @@ function PlayPage() {
   const t = useT();
   const start = useAction(api.startChildMode);
   const [blocked, setBlocked] = useState<string | null>(null);
+  const params = useSearchParams();
   if (!mounted || sel.loading(db)) return <Spinner />;
 
   const auth = sel.childAuth(db);
   const child = auth && sel.child(db, auth.childId);
-  if (auth && child) return <ChildMode key={child.id} child={child} />;
+  if (auth && child) return <ChildMode key={child.id} child={child} planned={plannedFrom(params)} />;
 
   const me = sel.me(db);
   const kids = me?.role === "parent" ? sel.childrenOf(db, me.id) : [];
@@ -87,6 +90,24 @@ function PlayPage() {
   );
 }
 
+/** B128: `/play?game=<kind>&day=<n>&i=<n>&date=<YYYY-MM-DD>` — a game of a plan day, opened from the day page.
+ * useSearchParams, not window.location: right after router.push the browser's address may still be the old one.
+ * Without it in the address, this tab's PLANNED_KEY: starting child mode makes the parent page's shell send the
+ * browser to a bare /play, which can win the race with the day page's own address (live mode). */
+function plannedFrom(params: { get: (key: string) => string | null }): PlannedGame | undefined {
+  const q = params.get("game") ? params : new URLSearchParams(typeof window === "undefined" ? "" : (sessionStorage.getItem(PLANNED_KEY) ?? ""));
+  const kind = q.get("game");
+  const date = q.get("date") ?? "";
+  const day = Number(q.get("day"));
+  const index = Number(q.get("i"));
+  if (!kind || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(day) || !Number.isInteger(index)) return undefined;
+  return { kind, day, index, date, count: date <= localDate() };
+}
+
 export default function Page() {
-  return <PlayPage />;
+  return (
+    <Suspense fallback={<Spinner />}>
+      <PlayPage />
+    </Suspense>
+  );
 }

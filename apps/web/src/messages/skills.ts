@@ -75,6 +75,7 @@ export const skills = {
     "play.nav.skills": "Skill games",
     "play.skills.sleeping": "This one is still sleeping. Play more and it will wake up!",
     "play.skills.again": "Play again",
+    "play.backToDay": "Back to the day", // B128
     // §6.1–6.2: the new Attention and Memory games (B84)
     "skill.game.odd_one_out": "Odd One Out",
     "skill.game.track_fish": "Follow the Fish",
@@ -282,6 +283,7 @@ export const skills = {
     "play.nav.skills": "Koʻnikma oʻyinlari",
     "play.skills.sleeping": "Bu hali uxlayapti. Koʻproq oʻyna — u uygʻonadi!",
     "play.skills.again": "Yana oʻynash",
+    "play.backToDay": "Kunga qaytish", // B128: uz text drafted 29 Nov 2026 — native-speaker check (B44)
     "skill.game.odd_one_out": "Ortiqchasini top",
     "skill.game.track_fish": "Baliqlarni kuzat",
     "skill.game.find_cloudy": "Bulutchani top",
@@ -488,6 +490,7 @@ export const skills = {
     "play.nav.skills": "Игры по навыкам",
     "play.skills.sleeping": "Это пока спит. Играй ещё — и оно проснётся!",
     "play.skills.again": "Ещё раз",
+    "play.backToDay": "Назад к дню", // B128
     "skill.game.odd_one_out": "Найди лишнее",
     "skill.game.track_fish": "Следи за рыбками",
     "skill.game.find_cloudy": "Найди Облачко",

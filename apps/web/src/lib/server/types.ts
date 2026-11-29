@@ -23,6 +23,7 @@ export type PlanReasons = Schemas["PlanReasons"];
 export type FeedbackOut = Schemas["FeedbackOut"];
 export type DailyOut = Schemas["DailyOut"];
 export type DoneOut = Schemas["DoneOut"];
+export type GameDoneOut = Schemas["GameDoneOut"]; // B128
 export type CardOut = Schemas["CardOut"];
 export type ShareOut = Schemas["ShareOut"];
 export type InUse = Schemas["InUse"];

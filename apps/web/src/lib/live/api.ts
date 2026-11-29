@@ -5,10 +5,10 @@ import { SHOP_BY_ID } from "@/content/shop";
 import { sessionStore } from "@/lib/session";
 import { STEPS, type Answers } from "@/content/intake";
 import { Q_BY_ID } from "@/content/questionnaire";
-import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, Consents, DoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, ShareOut } from "@/lib/server/types";
+import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, Consents, DoneOut, GameDoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, ShareOut } from "@/lib/server/types";
 import type { Profession, TherapistAnswers } from "@/content/therapist";
 import type { Lang } from "@/lib/translate";
-import type { AacCustomCard, AdaptationChange, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
+import type { AacCustomCard, AdaptationChange, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, GameDone, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
 import { queryClient } from "./client";
 import { http } from "./http";
 import { bookingFrom, kitOrderFrom, slotFrom, CONSENT_KIND, familyChildFrom, planFrom, planStatusFrom, shareFrom, userFrom, type BGoal, type BUser } from "./map";
@@ -174,6 +174,13 @@ export const liveApi = {
     await queryClient.invalidateQueries({ queryKey: ["plan", childId] });
     const roadmapId = queryClient.getQueryData<PlanOut>(["plan", childId])?.id ?? "";
     return { id: d.id, childId, roadmapId, day: d.day, videoId: d.exerciseId, feeling: d.feeling ?? undefined, at: d.doneOn };
+  },
+  /** POST /children/{id}/done-games — B128: a game of a plan day played to its end from the day page. */
+  async markGameDone(childId: string, day: number, index: number): Promise<GameDone> {
+    const d = await http<GameDoneOut>("POST", `/children/${childId}/done-games`, { day, index });
+    await queryClient.invalidateQueries({ queryKey: ["plan", childId] });
+    const roadmapId = queryClient.getQueryData<PlanOut>(["plan", childId])?.id ?? "";
+    return { id: d.id, childId, roadmapId, day: d.day, index: d.index, at: d.doneOn };
   },
   /** PATCH /children/{id}/done/{doneId} — the optional easy / OK / hard. */
   async rateDone(childId: string, doneId: string, feeling: Feeling) {

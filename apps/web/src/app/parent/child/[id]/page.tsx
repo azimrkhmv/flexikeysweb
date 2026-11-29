@@ -8,6 +8,7 @@ import { ArrowLeft, Play } from "lucide-react";
 import { BlockBoundary } from "@/components/BlockError";
 import { Avatar, Button, Empty, useAction } from "@/components/ui";
 import { PlanTab } from "@/features/intake/PlanTab";
+import { PLANNED_KEY } from "@/features/play/ChildMode";
 import { AacTab, ChangesTab, PrivacyTab, ProgressTab, SettingsTab, SharingTab, OWNER_TABS, TABS, type Tab } from "@/features/parent/ChildTabs";
 import { age } from "@/features/parent/lib";
 import { api, sel, useDb } from "@/lib/api";
@@ -62,6 +63,7 @@ export default function ChildPage() {
           size="lg"
           pending={start.pending}
           onClick={async () => {
+            sessionStorage.removeItem(PLANNED_KEY); // B128: free play, not a day's game
             if ((await start.run(child.id)) !== undefined) router.push("/play");
           }}
         >
