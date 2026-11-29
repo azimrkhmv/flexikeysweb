@@ -223,13 +223,28 @@ export function CloudyRoam() {
       const k = clouds[at];
       return [k.x + k.w / 2 - 56, k.yy + OFF[mode as keyof typeof OFF]];
     };
+    // B129 (founders' test): Cloudy never covers text, buttons or cards. Each frame the page is hit-tested under five
+    // points of his body (he and the clouds take no hits: pointer-events none); over content he is not shown, and
+    // comes back when he is over free space again. Opacity only (no layout).
+    const CONTENT = "a,button,input,select,textarea,label,p,h1,h2,h3,h4,li,img,video,[role=alert],[role=status],.fk-card,.fk-btn,.fk-btn-2";
+    let covering = false;
+    const overContent = () => {
+      const pts: [number, number][] = [[0.5, 0.55], [0.25, 0.35], [0.75, 0.35], [0.25, 0.8], [0.75, 0.8]];
+      return pts.some(([fx, fy]) => {
+        const hit = document.elementFromPoint(x + SIZE * fx, y + SIZE * fy);
+        return !!hit && !hit.closest(".fk-bubble") && !!hit.closest(CONTENT);
+      });
+    };
     const draw = () => {
       clouds.forEach((k) => k.e && (k.e.style.transform = `translate(${k.x}px, ${k.yy}px)`));
       c.style.transform = `translate(${x}px, ${y}px)`;
+      covering = overContent();
       // Behind his cloud (and all content) when hiding, and parked on a phone, where the corner has cards in it (he
-      // peeks out between them and never covers an answer); in front of content otherwise.
-      const behind = L.on ? !L.touring && (mode === "hide" || mode === "peek") : innerWidth < 640;
+      // peeks out between them and never covers an answer); in front of content otherwise, but never over it.
+      const behind = covering || (L.on ? !L.touring && (mode === "hide" || mode === "peek") : innerWidth < 640);
       c.style.zIndex = behind ? "0" : "25";
+      c.style.opacity = covering ? "0" : "1";
+      c.dataset.covering = covering ? "1" : "0"; // read by e2e/cloudy-space.e2e.ts
     };
     const trail = () => {
       const s = document.createElement("span");
@@ -495,23 +510,26 @@ export function CloudyRoam() {
 }
 
 /** "Cloudy moves: On / Off" (spec 5.3): in the header of the parent pages and in Account. */
-export function CloudySwitch({ className = "" }: { className?: string }) {
+export function CloudySwitch({ className = "", full = false }: { className?: string; full?: boolean }) {
   const t = useT();
   const moves = useCloudyMoves();
+  // In the header the words show only from 1024 px (the side panel then holds the logo): below that, with the Help
+  // button and the long Uzbek words, the row had no room and the switch was cut off (B129). Elsewhere (`full`) always.
+  const [icon, words, wide] = full ? ["hidden", "", ""] : ["lg:hidden", "sr-only lg:not-sr-only", "lg:w-auto lg:px-3.5"];
   return (
     <button
       type="button"
       aria-pressed={moves}
       onClick={() => setCloudyMoves(!moves)}
       title={`${t("cloudy.moves")}: ${t(moves ? "cloudy.on" : "cloudy.off")}`}
-      // On a phone the header has no room for the words: a round button with a cloud (crossed out when Off).
-      className={`fk-btn-2 inline-flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-sm font-bold sm:w-auto sm:px-3.5 ${className}`}
+      // Without the words: a round button with a cloud (crossed out when Off).
+      className={`fk-btn-2 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-bold ${full ? "px-3.5" : `w-10 ${wide}`} ${className}`}
     >
-      <span className="sm:hidden" aria-hidden>
+      <span className={icon} aria-hidden>
         {moves ? <Cloud className="size-5 text-primary" /> : <CloudOff className="size-5 text-muted" />}
       </span>
-      <span className="sr-only sm:not-sr-only">{t("cloudy.moves")}:</span>
-      <b className={`sr-only sm:not-sr-only ${moves ? "text-primary" : "text-muted"}`}>{t(moves ? "cloudy.on" : "cloudy.off")}</b>
+      <span className={words}>{t("cloudy.moves")}:</span>
+      <b className={`${words} ${moves ? "text-primary" : "text-muted"}`}>{t(moves ? "cloudy.on" : "cloudy.off")}</b>
     </button>
   );
 }

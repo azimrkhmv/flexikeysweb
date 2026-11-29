@@ -86,7 +86,7 @@ test("an excluded exercise leaves the plan", async ({ page }, info) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");
-  const exercises = page.locator("li li.text-sm");
+  const exercises = page.locator("[data-plan=exercise]"); // B128: a plan day card is one link, its parts marked
   const title = (await exercises.first().innerText()).split("\n")[0].trim();
   expect(title).not.toBe("");
 

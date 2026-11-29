@@ -77,7 +77,7 @@ export default function Account() {
         <h2 className="text-lg font-extrabold">{t("cloudy.account")}</h2>
         <p className="text-sm text-muted">{t("cloudy.account.hint")}</p>
         <div className="flex flex-wrap gap-3">
-          <CloudySwitch />
+          <CloudySwitch full />
           <Button variant="outline" size="sm" className="!h-10" onClick={askForTour}>
             {t("cloudy.tour.yes")}
           </Button>

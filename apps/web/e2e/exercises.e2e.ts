@@ -54,3 +54,22 @@ test("the Exercises page: slots wait for the physio, the plan comes first, an ap
   await reach.getByRole("button", { name: /^Play the video/ }).click();
   await expect(reach.locator("video")).toHaveAttribute("src", /^blob:/);
 });
+
+test("every exercise is listed; a doctor's hold puts one line at the top (B129)", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "one journey is enough");
+  await setup(page);
+  await loginAs(page, "Parent");
+  await page.goto("/parent/exercises");
+  const main = page.locator("main").last();
+  const count = await main.locator("li").count();
+  expect(count).toBeGreaterThanOrEqual(NEW_SLOTS.length + 1); // the whole library, approved or not
+  await expect(main.getByRole("note")).toHaveCount(0);
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("fk_db_v1")!) as { roadmaps: { childId: string; exercisesAllowed: boolean }[] };
+    db.roadmaps.find((r) => r.childId === "ch_ali")!.exercisesAllowed = false;
+    localStorage.setItem("fk_db_v1", JSON.stringify(db));
+  });
+  await page.reload();
+  await expect(main.getByRole("note")).toHaveText("Exercises are added once your doctor allows them.");
+  await expect(main.locator("li")).toHaveCount(count); // the library is still there to look at
+});

@@ -6,14 +6,14 @@ import { Avatar, PageHeader, useAction } from "@/components/ui";
 import { SLOTS } from "@/content/exercises";
 import { FormError } from "@/features/auth/parts";
 import { CheckedBySpecialist, isChecked } from "@/features/parent/Checked";
-import { LIVE } from "@/lib/api/mode";
+import { gamesOnlyKey } from "@/features/intake/PlanTab";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 import type { ExerciseVideo } from "@/lib/types";
 
 // B106 (Warm Hills spec §7): one card per exercise of the library. A video plays only once the physiotherapist has
 // approved it in this language (product rule 3); every other card says "Waiting for physio check" and cannot be
-// played. B115: in live mode only approved exercises are listed at all; each says "Checked by a specialist".
+// played; an approved one says "Checked by a specialist" (B129: in both modes, every exercise is listed).
 // The child's plan comes first ("In the plan"), then the spec's seven slots, then the rest of the library.
 
 export default function Exercises() {
@@ -28,9 +28,10 @@ export default function Exercises() {
   const inPlan = new Set(plan?.days.flatMap((d) => d.exercises.map((e) => e.videoId)) ?? []);
   const rank = (v: ExerciseVideo) => (inPlan.has(v.id) ? 0 : (SLOTS as readonly string[]).includes(v.id) ? 1 : 2);
   const slotAt = (v: ExerciseVideo) => (SLOTS as readonly string[]).indexOf(v.id);
+  // B129: every exercise of the library, in both modes (B115 had hidden the unapproved ones in live mode, so with no
+  // approved video yet the page was empty). Only an approved one plays; the others wait for the physio check.
   const list = sel
     .videos(db)
-    .filter((v) => !LIVE || isChecked(v, lang))
     .map((v, k) => ({ v, k }))
     .sort((a, b) => rank(a.v) - rank(b.v) || (rank(a.v) === 1 ? slotAt(a.v) - slotAt(b.v) : a.k - b.k))
     .map(({ v }) => v);
@@ -53,6 +54,12 @@ export default function Exercises() {
             </button>
           ))}
         </div>
+      )}
+      {/* B129: a doctor's hold on this child: one line, the same as on the day page. */}
+      {child && plan && !plan.exercisesAllowed && gamesOnlyKey(db, child.id, "plan.why") === "plan.why.held" && (
+        <p role="note" className="mb-5 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-ink">
+          {t("day.why.safety")}
+        </p>
       )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {list.map((v) => (

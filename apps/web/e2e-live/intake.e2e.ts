@@ -12,7 +12,9 @@ test("a parent answers half the questions, stops, continues later and gets a pla
   // Stop halfway: a new page load knows nothing but what the server saved.
   await page.goto(`/parent/child/${childId}#plan`);
   await page.reload();
-  await page.getByRole("link", { name: "Continue the questions" }).click();
+  // B127: the "Finish the questions" card.
+  await expect(page.getByText("Finish the questions", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Everyday abilities: hands and moving" })).toBeVisible();
 
   await abilities(page, "hands and moving");

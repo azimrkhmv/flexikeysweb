@@ -48,7 +48,13 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
     else if (sel.needsSignup(me)) router.replace("/signup"); // sign-up not finished (consent, district)
   });
 
-  if (!mounted || sel.loading(db) || !ok || childMode) return <Spinner />;
+  // Live mode: the spinner covers the first load only. A page on screen stays mounted while more data loads behind
+  // it (B129: after "Make the plan" the plan's own query starts, and the spinner had unmounted the questionnaire,
+  // losing its "plan ready" screen).
+  const [shown, setShown] = useState(false);
+  const ready = mounted && !sel.loading(db) && ok && !childMode;
+  if (ready && !shown) setShown(true);
+  if (!mounted || !ok || childMode || (!shown && sel.loading(db))) return <Spinner />;
   return <>{children(me)}</>;
 }
 
