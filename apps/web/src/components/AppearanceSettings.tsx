@@ -6,7 +6,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { setParentLook, setParentMode, STYLES, useParentLook } from "@/lib/appearance";
 import { useT } from "@/lib/i18n";
-import { SCHEMES, swatch, type Scheme } from "@/lib/theme";
+import { DEFAULT_SCHEME, SCHEMES, swatch, type Scheme } from "@/lib/theme";
 
 /**
  * Account → Appearance (B110, Update 3 spec 4.1): the parent's colour, light or dark, and style on this device.
@@ -43,6 +43,7 @@ export function AppearanceSettings() {
                 style={{ background: swatch(s) }}
               />
               {t(`look.scheme.${s}`)}
+              {s === DEFAULT_SCHEME && <span className="block text-[11px] font-semibold text-muted">{t("look.default")}</span>}
             </Toggle>
           ))}
         </ToggleGroup>

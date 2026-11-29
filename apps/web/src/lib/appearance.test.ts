@@ -22,9 +22,23 @@ beforeEach(() => {
 });
 
 describe("the parent's look", () => {
-  it("starts as Warm Hills, light, Soft", async () => {
+  it("starts as Clear sky — soft, light, Soft (B137)", async () => {
     const a = await fresh();
-    expect(a.readParent()).toEqual({ scheme: "warm", mode: "light", style: "soft", lastDay: "warm" });
+    expect(a.readParent()).toEqual({ scheme: "sky_soft", mode: "light", style: "soft", lastDay: "sky_soft" });
+  });
+
+  it("a look saved on the old default (Warm Hills) moves to Clear sky — soft; other choices stay (B137)", async () => {
+    store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "sharp", lastDay: "warm" }));
+    expect((await fresh()).readParent()).toEqual({ scheme: "sky_soft", mode: "light", style: "sharp", lastDay: "sky_soft" });
+    store.set("fk-look", JSON.stringify({ scheme: "lilac", mode: "dark", style: "soft" }));
+    expect((await fresh()).readParent()).toMatchObject({ scheme: "lilac", mode: "dark" });
+  });
+
+  it("Warm Hills chosen after the move is kept (B137)", async () => {
+    const a = await fresh();
+    a.setParentLook({ scheme: "warm" });
+    expect(JSON.parse(store.get("fk-look")!).v).toBe(5);
+    expect((await fresh()).readParent().scheme).toBe("warm");
   });
 
   it("applies at once to <html> and is kept on the device", async () => {
@@ -46,23 +60,23 @@ describe("the parent's look", () => {
     expect(a.readParent()).toMatchObject({ scheme: "lilac", mode: "light" });
   });
 
-  it("Light from Night with no day scheme used goes to Warm Hills", async () => {
+  it("Light from Night with no day scheme used goes to the default, Clear sky — soft", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "night", mode: "dark" }));
     const a = await fresh();
     a.setParentMode("light");
-    expect(a.readParent()).toMatchObject({ scheme: "warm", mode: "light" });
+    expect(a.readParent()).toMatchObject({ scheme: "sky_soft", mode: "light" });
   });
 
   it("reads the 15 Nov choice once", async () => {
-    store.set("fk-pal", "hills");
-    expect((await fresh()).readParent().scheme).toBe("warm");
+    store.set("fk-pal", "hills"); // the old default: now Clear sky — soft (B137)
+    expect((await fresh()).readParent().scheme).toBe("sky_soft");
     store.set("fk-pal", "sky");
     expect((await fresh()).readParent().scheme).toBe("sky");
   });
 
   it("a broken or blocked store gives the default", async () => {
     store.set("fk-look", "{nope");
-    expect((await fresh()).readParent().scheme).toBe("warm");
+    expect((await fresh()).readParent().scheme).toBe("sky_soft");
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("blocked");
@@ -109,18 +123,24 @@ describe("a child's look", () => {
   });
 });
 
-describe("the landing page (B116)", () => {
+describe("the landing page (B116), sign-up and log-in (B137)", () => {
   const paint = async (pathname: string) => {
     const { APPEARANCE_SCRIPT } = await import("./appearanceScript");
     vi.stubGlobal("location", { pathname });
     new Function(APPEARANCE_SCRIPT)();
     return { ...html.dataset };
   };
-  it("is always Warm Hills light, Soft, whatever was saved", async () => {
+  it("are always Clear sky — soft, light, Soft, whatever was saved", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "night", mode: "dark", style: "sharp" }));
-    for (const p of ["/", "/uz", "/ru/", "/en"]) expect(await paint(p)).toEqual({ scheme: "warm", mode: "light", style: "soft" });
+    for (const p of ["/", "/uz", "/ru/", "/en", "/login", "/signup"]) expect(await paint(p)).toEqual({ scheme: "sky_soft", mode: "light", style: "soft" });
     expect(await paint("/parent")).toEqual({ scheme: "night", mode: "dark", style: "sharp" });
     expect(await paint("/en/privacy")).toEqual({ scheme: "night", mode: "dark", style: "sharp" });
+  });
+  it("the script moves a look saved on Warm Hills before B137 too, and keeps one saved after", async () => {
+    store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft" }));
+    expect((await paint("/parent")).scheme).toBe("sky_soft");
+    store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft", v: 5 }));
+    expect((await paint("/parent")).scheme).toBe("warm");
   });
 });
 

@@ -22,7 +22,7 @@ export const viewport: Viewport = { themeColor: THEME_COLOR, width: "device-widt
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uz" data-scheme="warm" data-mode="light" data-style="soft" className={`${nunito.variable} ${fredoka.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="uz" data-scheme="sky_soft" data-mode="light" data-style="soft" className={`${nunito.variable} ${fredoka.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* The colours of every scheme and mode (B107, lib/theme.ts). */}
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />

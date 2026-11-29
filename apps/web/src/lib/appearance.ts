@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { DAY_SCHEMES, modeFor, SCHEMES, type Mode, type Scheme } from "./theme";
+import { DAY_SCHEMES, DEFAULT_SCHEME, modeFor, SCHEMES, type Mode, type Scheme } from "./theme";
 
 /**
  * How the site looks on this device (Update 3 spec 3, 4; 19 Nov 2026): a colour scheme, light or dark, and a style
@@ -26,9 +26,9 @@ export interface ParentLook extends Look {
 }
 export type ChildLook = Pick<Look, "scheme" | "style">;
 
-import { KEY, OLD_KEY, PLAY_KEY } from "./appearanceScript";
+import { KEY, LOOK_VERSION, OLD_KEY, PLAY_KEY } from "./appearanceScript";
 const childKey = (id: string) => `fk-look-child-${id}`;
-export const DEFAULT_LOOK: ParentLook = { scheme: "warm", mode: "light", style: "soft", lastDay: "warm" };
+export const DEFAULT_LOOK: ParentLook = { scheme: DEFAULT_SCHEME, mode: "light", style: "soft", lastDay: DEFAULT_SCHEME };
 
 const isScheme = (v: unknown): v is Scheme => SCHEMES.includes(v as Scheme);
 const isStyle = (v: unknown): v is Style => STYLES.includes(v as Style);
@@ -59,6 +59,12 @@ function readParentFromStorage(): ParentLook {
     } catch {
       /* none */
     }
+  }
+  // B137 (Update 5 spec 2): a look saved before Clear sky — soft became the default, still on the old default (Warm
+  // Hills), moves to it; once saved with the version, a parent's own choice of Warm Hills stays.
+  if (v.v !== LOOK_VERSION) {
+    if (v.scheme === "warm") v.scheme = DEFAULT_SCHEME;
+    if (v.lastDay === "warm") v.lastDay = DEFAULT_SCHEME;
   }
   const scheme = isScheme(v.scheme) ? v.scheme : DEFAULT_LOOK.scheme;
   const lastDay = isScheme(v.lastDay) && v.lastDay !== "night" ? v.lastDay : scheme !== "night" ? scheme : DEFAULT_LOOK.lastDay;
@@ -142,7 +148,7 @@ export function setParentLook(patch: Partial<Look>) {
   // Night is dark only: store it as dark, so the children's pages (which take the parent's light or dark) are dark too.
   else p.mode = "dark";
   parent = p;
-  save(KEY, p);
+  save(KEY, { ...p, v: LOOK_VERSION });
   repaint(true);
   emit();
 }
@@ -153,7 +159,7 @@ export function setParentLook(patch: Partial<Look>) {
  */
 export function setParentMode(mode: Mode) {
   const p = readParent();
-  if (mode === "light" && p.scheme === "night") setParentLook({ scheme: DAY_SCHEMES.includes(p.lastDay) ? p.lastDay : "warm", mode: "light" });
+  if (mode === "light" && p.scheme === "night") setParentLook({ scheme: DAY_SCHEMES.includes(p.lastDay) ? p.lastDay : DEFAULT_SCHEME, mode: "light" });
   else setParentLook({ mode });
 }
 
@@ -171,7 +177,7 @@ export function useParentLook(): ParentLook {
   return useSyncExternalStore(subscribe, readParent, () => DEFAULT_LOOK);
 }
 
-const SERVER_CHILD: ChildLook = { scheme: "warm", style: "soft" };
+const SERVER_CHILD: ChildLook = { scheme: DEFAULT_SCHEME, style: "soft" };
 /** A child's look; re-renders when it changes. */
 export function useChildLook(id: string): ChildLook {
   return useSyncExternalStore(
@@ -217,9 +223,9 @@ export function usePlayLook(childId: string | null | undefined) {
   }, [childId]);
 }
 
-export const LANDING_LOOK: Look = { scheme: "warm", mode: "light", style: "soft" };
+export const LANDING_LOOK: Look = { scheme: DEFAULT_SCHEME, mode: "light", style: "soft" };
 
-/** B116 (Update 4 spec 7.2): the landing page is always Warm Hills light, Soft; leaving it restores the parent's look.
+/** B116 (Update 4 spec 7.2), B137: the landing page, sign-up and log-in are always Clear sky — soft, light; leaving them restores the parent's look.
  * (APPEARANCE_SCRIPT already paints it before the first paint, so there is no flash.) */
 export function useFixedLook(look: Look = LANDING_LOOK) {
   useEffect(() => {

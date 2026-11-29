@@ -4,10 +4,12 @@ import "@/messages/adult";
 import type { ReactNode } from "react";
 import { LangSwitch, Logo } from "@/components/brand";
 import { Mascot } from "@/components/Mascot";
+import { useFixedLook } from "@/lib/appearance";
 import { useT } from "@/lib/i18n";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const t = useT();
+  useFixedLook(); // B137: sign-up and log-in are always Clear sky — soft, light
   return (
     <div className="min-h-dvh" style={{ background: "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 100%)" }}>
       <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">

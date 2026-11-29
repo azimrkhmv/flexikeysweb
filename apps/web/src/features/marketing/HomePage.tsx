@@ -26,7 +26,7 @@ const Archetypes = dynamic(() => import("@/features/marketing/archetypes").then(
 });
 
 export function HomePage() {
-  useFixedLook(); // B116: always Warm Hills light, Soft
+  useFixedLook(); // B116, B137: always Clear sky — soft, light
   return (
     <>
       <Hero />

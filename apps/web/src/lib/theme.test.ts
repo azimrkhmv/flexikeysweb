@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { NOTE_COLOURS, NOTE_INK, TASK_COLOURS } from "@/content/taskColors";
 import { ringsOf, TASK_SURFACES, taskRingOn } from "./theme";
 
-// B107, Update 3 spec 2.3: the contrast of the spec's pairs in all 11 sets (WCAG 2.2 AA: 4.5:1 for text, 3:1 for a
+// B107, Update 3 spec 2.3: the contrast of the spec's pairs in all 15 sets (11 until B137) (WCAG 2.2 AA: 4.5:1 for text, 3:1 for a
 // game target's edge), and our own pairs for the pale tints derived in lib/theme.ts.
 
 const SPEC_PAIRS: [what: string, fg: string, bg: string, min: number][] = [
@@ -33,13 +33,25 @@ const OUR_PAIRS: [string, string, string, number][] = [
   ["accent text on its pale wash (menu, soft buttons)", "accentText", "accentSoft", 4.5],
   ["a card colour on the text colour (inverted emergency button)", "paperSolid", "ink", 4.5],
   ["the focus ring (accent text) on the page", "accentText", "sky2", 3],
+  // B137 (Update 5 spec 2): the newer tokens. Text on the sky scene (top and bottom), the chip, the menu pill.
+  ...["skyTop", "skyBottom"].flatMap((bg): [string, string, string, number][] => [
+    [`body text on ${bg}`, "ink", bg, 4.5],
+    [`soft text on ${bg}`, "muted", bg, 4.5],
+    [`accent text on ${bg}`, "accentText", bg, 4.5],
+  ]),
+  ["chip text on the chip", "chipInk", "chipBg", 4.5],
+  ["menu text on the active pill (top)", "chipInk", "activeA", 4.5],
+  ["menu text on the active pill (bottom)", "chipInk", "activeB", 4.5],
+  ["the button's lower edge on the page", "edge", "skyBottom", 3],
+  ...["tile1", "tile2", "tile3", "tile4"].map((bg): [string, string, string, number] => [`text on a ${bg} tile`, "ink", bg, 4.5]),
   // Cloudy's face on each of his forms (a drawing: 3:1).
   ...CLOUDY_TONE_FORMS.map((f): [string, string, string, number] => [`Cloudy's face on the ${f}`, "cloudyFace", `cl-${f}`, 3]),
 ];
 
-describe("the 11 sets", () => {
-  it("are Warm Hills, Sky, Mint, Lilac, Peach in light and dark, and Night in dark", () => {
+describe("the 15 sets", () => {
+  it("are the two soft schemes, Warm Hills, Sky, Mint, Lilac, Peach in light and dark, and Night in dark", () => {
     expect(SETS.map((s) => s.join("."))).toEqual([
+      "sky_soft.light", "sky_soft.dark", "valley_soft.light", "valley_soft.dark",
       "warm.light", "warm.dark", "sky.light", "sky.dark", "mint.light", "mint.dark", "lilac.light", "lilac.dark", "peach.light", "peach.dark", "night.dark",
     ]);
   });
@@ -70,12 +82,45 @@ describe("the 11 sets", () => {
     expect(PALETTES.night.dark.cloudyFace).toBe("#2A2F5C");
   });
   it("Night's light set is its dark set", () => expect(PALETTES.night.light).toBe(PALETTES.night.dark));
+  it("the soft schemes hold the Update 5 values; their dark sets are Sky's and Mint's", () => {
+    expect(PALETTES.sky_soft.light).toMatchObject({
+      skyTop: "#BFE0FA", skyBottom: "#EEF7FF", ink: "#17324D", muted: "#465E78", accentText: "#2361A5" /* the spec's #2463A8 is 4.45:1 on skyTop */, btnA: "#2F78C4", btnB: "#245FA3",
+      edge: "#1B4E86", activeA: "#DCEEFF", activeB: "#C6E2FB", chipBg: "#DBEAFA", chipInk: "#1D528B", glow: "rgba(36,99,168,.20)",
+      cloudyShade: "#C3D8EE", tile1: "#E6DEFF", tile2: "#FFF1B8", tile3: "#FFDDE8", tile4: "#D2F3E4",
+    });
+    expect(PALETTES.valley_soft.light).toMatchObject({
+      skyTop: "#D6EEFB", skyBottom: "#F3FBF6", ink: "#17324D", muted: "#455F59", accentText: "#1F6F58", btnA: "#2A7F63", btnB: "#1F6A52",
+      edge: "#17553F", activeA: "#E0F4E9", activeB: "#CBEBD8", chipBg: "#DBF0E4", chipInk: "#1A5E4A", glow: "rgba(31,111,88,.20)",
+      cloudyShade: "#C9DFD4", tile1: "#E6DEFF", tile2: "#FFF1B8", tile3: "#D8ECFF", tile4: "#FFDDE8",
+    });
+    expect(PALETTES.sky_soft.dark).toMatchObject(PALETTES.sky.dark);
+    expect(PALETTES.valley_soft.dark).toMatchObject(PALETTES.mint.dark);
+  });
+  it("nothing orange in the soft schemes (no colour with a hue between 15 and 45 degrees)", () => {
+    const hue = (h: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (d < 0.08) return null; // grey or white: no hue
+      const x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return (x * 60 + 360) % 360;
+    };
+    for (const s of ["sky_soft", "valley_soft"] as const)
+      for (const [k, v] of Object.entries(PALETTES[s].light))
+        if (v.startsWith("#")) {
+          const h = hue(v);
+          expect(h === null || h < 15 || h > 45, `${s} ${k} ${v}`).toBe(true);
+        }
+  });
+  it("the old sets keep their look: the newer tokens come from their own colours", () => {
+    expect(PALETTES.warm.light.skyTop).toBe(PALETTES.warm.light.sky1);
+    expect(PALETTES.warm.light.chipInk).toBe(PALETTES.warm.light.accentText);
+  });
   it("the CSS has a block for every scheme and mode", () => {
     for (const [s, m] of SETS) expect(THEME_CSS).toContain(`[data-scheme="${s}"][data-mode="${m}"]{`);
   });
 });
 
-describe("contrast in all 11 sets (WCAG 2.2 AA)", () => {
+describe("contrast in all 15 sets (WCAG 2.2 AA)", () => {
   for (const [s, m] of SETS) {
     const t = tokensOf(s, m) as Record<string, string>;
     for (const [what, fg, bg, min] of [...SPEC_PAIRS, ...OUR_PAIRS])

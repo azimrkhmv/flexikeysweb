@@ -136,6 +136,10 @@ Every task must keep these. They come from the spec.
 | The landing page is always Warm Hills light, Soft (Bekzod, 22 Nov 2026) | It ignores device dark mode and saved appearance choices |
 | New UI libraries (Bekzod, 22 Nov 2026) | Allowed, but only these five: Sonner (toasts), Vaul (drawers / bottom sheets), NumberFlow (animated numbers), Base UI (accessible primitives) and **one** Magic UI effect (copied source, on the landing page only). This replaces the "No new packages" rule of the 19 Nov file for these five only. Any other package still needs Bekzod's yes. `motion` stays |
 | No child picture on the landing page yet (Bekzod, 22 Nov 2026) | The team is still choosing its design. No child is added or drawn in Update 4 |
+| Two soft schemes (Bekzod, 29 Nov 2026) | **Clear sky — soft** (`sky_soft`) and **Green valley — soft** (`valley_soft`), approved by Bekzod and the founders after rating the old look 3–4/10. The spec is `FlexiKeys_Update5_Sky_and_Valley_Look_for_Claude_Code.md` (Update 5) |
+| Clear sky — soft is the default (Bekzod, 29 Nov 2026) | For the landing page, sign-up and every new account; accounts still on the old default move to it. Replaces the 22 Nov "The landing page is always Warm Hills light, Soft" |
+| White Cloudy (Bekzod, 29 Nov 2026) | Cloudy's cloud form is a white, softly shaded cloud with no outline, in every scheme. Replaces the 15 Nov outlined cloud. His animal forms do not change |
+| Soft and playful look (Bekzod, 29 Nov 2026) | Frosted glass, soft shadows, round corners, a calm sky scene behind the parent pages and small playful touches (floating Cloudy, sparkles, colourful game tiles) |
 
 **Families**
 
@@ -1365,6 +1369,34 @@ after the touch check, an error on the child page). Spec: `FlexiKeys_Founder_Tes
 - [ ] **Bekzod** — `B131` The therapist's notes, goals and recommendations on the new server (found during B126, 29 Nov 2026)
   - Done when: a linked therapist can add a note (shown to the parent or not), a goal (and tick it) and a recommended game in live mode, and remove a recommendation; `NOT_ON_SERVER_YET` in `src/lib/live/connected.test.ts` is empty
   - Needs: —
+
+### Update 5 (29 Nov 2026)
+
+Spec: `FlexiKeys_Update5_Sky_and_Valley_Look_for_Claude_Code.md` (Bekzod). Every point has a decision; build what is written.
+
+- [x] **Bekzod** — `B137` Two soft schemes as tokens, new default (spec 2)
+  - Done when: `sky_soft` and `valley_soft` exist with the spec's values; contrast and no-raw-colour tests pass for both; the landing page, sign-up and new accounts use Clear sky — soft; accounts on the old default move to it; Account lists the two first, Clear sky — soft marked "Default", and the choice is remembered
+  - Needs: B126–B130 (B130 is done except the hand check on Bekzod's phone, which waits on him)
+  - NOTE: design screenshots missing (`docs/design-2026-11-29/` is not in the repository); built from the spec.
+  - Note (30 Nov 2026):
+    - `lib/theme.ts`: the two schemes in their own block (`SOFT`, after the 19 Nov palette, which stays the demo's). The spec's names map onto ours: `--sky-top` / `--sky-bottom` → new `skyTop` / `skyBottom`, `--primary` → `accentText`, `--btn-a` / `--btn-b` → `btnA` / `btnB`, `--edge` → `edge`, `--cloud-shade` → `cloudyShade`; new tokens `activeA`, `activeB`, `chipBg`, `chipInk`, `glow`, `tile1`–`tile4`. The older schemes get those new tokens from their own colours (page gradient = their two sky colours, chip = their pale hill wash and accent text…), so they look as before. The tokens the spec does not list (hills, trees, line, sun…) are ours, in the same blues and greens; nothing orange (a test checks every colour's hue).
+    - **One colour changed for contrast:** Clear sky's primary is `#2361A5`, not `#2463A8`: the spec's value is 4.45:1 on the sky's top colour `#BFE0FA`, under 4.5:1 for text. Green valley's values all pass.
+    - **Dark mode:** the spec gives light values only, so the two soft schemes show Sky's and Mint's dark sets in dark mode.
+    - **Default:** `DEFAULT_SCHEME = "sky_soft"`: new accounts, the page before the saved look loads, the landing page, and now also sign-up and log-in (fixed look, before the first paint too). A look saved before this change and still on Warm Hills (the old default) moves to Clear sky — soft once; looks are saved with a version (`v: 5`) from now on, so a parent who picks Warm Hills again keeps it. Other saved schemes stay.
+    - Account → Appearance lists Clear sky — soft ("Default") and Green valley — soft first. New texts in en / ru / uz (uz drafted 29 Nov 2026 — native-speaker check, B44).
+    - Tests: `lib/theme.test.ts` (15 sets, the spec's values, the new contrast pairs, nothing orange), `lib/appearance.test.ts` (default, the one-time move, sign-up and log-in), `e2e/look.e2e.ts` (landing, sign-up, log-in and parent pages; Account order, Default mark, remembered choice).
+- [ ] **Bekzod** — `B138` Sky scene and glass surfaces (spec 3)
+  - Done when: every parent page and the landing page sit on `SkyScene` in both schemes; only the main panel uses `backdrop-filter` (with the solid fallback); Sharp turns the blur off; child play screens have no scene
+  - Needs: B137
+- [ ] **Bekzod** — `B139` White Cloudy, float, sparkles, bubble (spec 4)
+  - Done when: the white cloud shows in every scheme with the scheme's shade; float, sparkles and the plan page's bubble work and stop with reduced motion and the "Cloudy moves" switch; nothing is covered
+  - Needs: B137
+- [ ] **Bekzod** — `B140` Plan and day pages in the new look, game pictures (spec 5)
+  - Done when: the plan and day pages have the new headline, today's card with tiles, the small day cards, in both schemes at 360 and 1366 px; every tile and card opens the right place; every game kind has a picture or the star (`gameIcons.tsx`)
+  - Needs: B138, B139
+- [ ] **Bekzod** — `B141` Phone and speed check (spec 6)
+  - Done when: Lighthouse mobile on the landing and plan pages: performance 85 or more, largest paint under 2.5 s (numbers before and after in the note); scrolling smooth with 4× CPU slowdown; end-to-end tests pass in both new schemes; screenshots in the note
+  - Needs: B137–B140
 
 ### Hosting (31 Oct 2026)
 

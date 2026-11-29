@@ -13,21 +13,27 @@
  */
 import { TASK_COLOURS, VISION_COLOURS } from "@/content/taskColors";
 
-export const SCHEMES = ["warm", "sky", "mint", "lilac", "peach", "night"] as const;
+/** B137: the two soft schemes first (Clear sky — soft is the default), then the 19 Nov six. */
+export const SCHEMES = ["sky_soft", "valley_soft", "warm", "sky", "mint", "lilac", "peach", "night"] as const;
 export type Scheme = (typeof SCHEMES)[number];
+/** The look of new accounts, the landing page, sign-up and log-in (B137, Update 5 spec 2). */
+export const DEFAULT_SCHEME: Scheme = "sky_soft";
 export const MODES = ["light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 /** Schemes with a light version (Night is dark only). */
-export const DAY_SCHEMES: readonly Scheme[] = ["warm", "sky", "mint", "lilac", "peach"];
+export const DAY_SCHEMES: readonly Scheme[] = ["sky_soft", "valley_soft", "warm", "sky", "mint", "lilac", "peach"];
 
-/** The tokens of one set (spec 2.1). */
+/** The tokens of one set (spec 2.1; B137 added the second row's last line). */
 export const TOKEN_NAMES = [
   "sky1", "sky2", "paper", "paperSolid", "ink", "muted", "accent", "accentText", "btnA", "btnB", "btnText", "line", "edge",
   "sun", "sunGlow", "hillFar", "hill1", "hill2", "tree1", "tree2", "trunk", "cloud",
   "cloudyBody", "cloudyShade", "cloudyLine", "cloudyFace", "cheek", "gameCloud", "gameEdge", "shadow",
+  "skyTop", "skyBottom", "activeA", "activeB", "chipBg", "chipInk", "glow", "tile1", "tile2", "tile3", "tile4",
 ] as const;
 export type TokenName = (typeof TOKEN_NAMES)[number];
 export type Tokens = Record<TokenName, string>;
+/** The 19 Nov tokens (the demo's palette has these). */
+type BaseTokens = Omit<Tokens, "cloudyFace" | "skyTop" | "skyBottom" | "activeA" | "activeB" | "chipBg" | "chipInk" | "glow" | "tile1" | "tile2" | "tile3" | "tile4">;
 
 /* PALETTES-START (copied from docs/demo-2026-11-19/index.html; Warm Hills light changed to white-warm, B116, Update 4 spec 7.1) */
 const P = {
@@ -52,18 +58,53 @@ const P = {
 /* PALETTES-END */
 
 /**
+ * B137 (Update 5 spec 2, 29 Nov 2026): Clear sky — soft and Green valley — soft. The spec's table gives their light
+ * values (`skyTop` … `tile4`, and ink, muted, accentText = "primary", btnA / btnB, edge, cloudyShade); the other
+ * tokens are ours, in the same calm colours, nothing orange. Clear sky's primary is #2361A5, not the spec's #2463A8:
+ * that reached 4.45:1 on the sky's top colour (#BFE0FA), under the 4.5:1 for text (spec: the contrast test decides). The spec has no dark version: in dark mode they show
+ * Sky's and Mint's dark sets (unchanged).
+ */
+const SOFT = {
+  sky_soft: {sky1:"#EEF7FF",sky2:"#DCEEFC",paper:"rgba(255,255,255,.86)",paperSolid:"#FFFFFF",ink:"#17324D",muted:"#465E78",accent:"#5B9BE0",accentText:"#2361A5",btnA:"#2F78C4",btnB:"#245FA3",btnText:"#FFFFFF",line:"#D9E8F6",edge:"#1B4E86",sun:"#FFE89A",sunGlow:"#FFF6C9",hillFar:"#DDEEFC",hill1:"#C9E2F8",hill2:"#B2D4F3",tree1:"#9CC3EA",tree2:"#86B3E3",trunk:"#7F9CBD",cloud:"#FFFFFF",cloudyBody:"#FFFFFF",cloudyShade:"#C3D8EE",cloudyLine:"#9DB8D6",cheek:"#F4A9B5",gameCloud:"#FFFFFF",gameEdge:"#3E6FA3",shadow:"36,99,168",
+    skyTop:"#BFE0FA",skyBottom:"#EEF7FF",activeA:"#DCEEFF",activeB:"#C6E2FB",chipBg:"#DBEAFA",chipInk:"#1D528B",glow:"rgba(36,99,168,.20)",tile1:"#E6DEFF",tile2:"#FFF1B8",tile3:"#FFDDE8",tile4:"#D2F3E4"},
+  valley_soft: {sky1:"#F3FBF6",sky2:"#E2F4EA",paper:"rgba(255,255,255,.86)",paperSolid:"#FFFFFF",ink:"#17324D",muted:"#455F59",accent:"#4FAE8C",accentText:"#1F6F58",btnA:"#2A7F63",btnB:"#1F6A52",btnText:"#FFFFFF",line:"#D6ECDF",edge:"#17553F",sun:"#FFE89A",sunGlow:"#FFF6C9",hillFar:"#C3E6CF",hill1:"#A4D8B6",hill2:"#86C9A0",tree1:"#7CC097",tree2:"#6AB487",trunk:"#5F9E78",cloud:"#FFFFFF",cloudyBody:"#FFFFFF",cloudyShade:"#C9DFD4",cloudyLine:"#9CC2AE",cheek:"#F4A9B5",gameCloud:"#FFFFFF",gameEdge:"#2F7A5E",shadow:"31,111,88",
+    skyTop:"#D6EEFB",skyBottom:"#F3FBF6",activeA:"#E0F4E9",activeB:"#CBEBD8",chipBg:"#DBF0E4",chipInk:"#1A5E4A",glow:"rgba(31,111,88,.20)",tile1:"#E6DEFF",tile2:"#FFF1B8",tile3:"#D8ECFF",tile4:"#FFDDE8"},
+};
+/** The soft schemes' dark sets: Sky's and Mint's. */
+const SOFT_DARK = { sky_soft: "sky", valley_soft: "mint" } as const;
+/** The two soft schemes (B137). They have the sky scene, the glass panel and the white Cloudy's floor (globals.css). */
+export const SOFT_SCHEMES = ["sky_soft", "valley_soft"] as const;
+
+/**
  * Cloudy's body is always light, so his face always uses the scheme's dark text colour, also in dark mode (spec 2.1:
  * never `ink`, which is light in dark mode). Night's is its own (the demo's line after PALETTES-END).
  */
 const NIGHT_FACE = "#2A2F5C";
-const faceOf = (s: Scheme) => (s === "night" ? NIGHT_FACE : P[s as Exclude<Scheme, "night">].light.ink);
+type OldScheme = keyof typeof P;
+const isSoft = (s: Scheme): s is (typeof SOFT_SCHEMES)[number] => (SOFT_SCHEMES as readonly string[]).includes(s);
+const faceOf = (s: Scheme) => (s === "night" ? NIGHT_FACE : isSoft(s) ? SOFT[s].ink : P[s as Exclude<OldScheme, "night">].light.ink);
+
+/**
+ * B137: the newer tokens for a 19 Nov set, from its own colours, so the older schemes keep their look: the page
+ * gradient is its two sky colours, the menu pill and chip its pale accent and hill washes, the glow its shadow.
+ */
+function filled(t: BaseTokens & Partial<Tokens>, face: string): Tokens {
+  const accentSoft = mix(t.accent, t.paperSolid, 0.2);
+  const tint = mix(t.hill1, t.paperSolid, 0.4);
+  return {
+    skyTop: t.sky1, skyBottom: t.sky2, activeA: accentSoft, activeB: accentSoft, chipBg: tint, chipInk: t.accentText,
+    glow: `rgba(${t.shadow},.2)`, tile1: tint, tile2: mix(t.hill2, t.paperSolid, 0.28), tile3: mix(t.sunGlow, t.paperSolid, 0.35), tile4: accentSoft,
+    ...t, cloudyFace: face,
+  };
+}
 
 /** Every set: `PALETTES[scheme][mode]`. Night's light set is its dark set (Night has no light version). */
 export const PALETTES = Object.fromEntries(
   SCHEMES.map((s) => {
-    const src = P[s] as { light?: Omit<Tokens, "cloudyFace">; dark: Omit<Tokens, "cloudyFace"> };
-    const dark: Tokens = { ...src.dark, cloudyFace: faceOf(s) };
-    const light: Tokens = src.light ? { ...src.light, cloudyFace: faceOf(s) } : dark;
+    if (isSoft(s)) return [s, { light: filled(SOFT[s], faceOf(s)), dark: filled(P[SOFT_DARK[s]].dark, faceOf(SOFT_DARK[s])) }];
+    const src = P[s] as { light?: BaseTokens; dark: BaseTokens };
+    const dark = filled(src.dark, faceOf(s));
+    const light = src.light ? filled(src.light, faceOf(s)) : dark;
     return [s, { light, dark }];
   }),
 ) as Record<Scheme, Record<Mode, Tokens>>;
@@ -78,13 +119,18 @@ export const modeFor = (scheme: Scheme, mode: Mode): Mode => (scheme === "night"
 // A few pale tints of the scheme for chips, badges and soft panels. Each is a mix of a scheme token into
 // `paperSolid`, worked out here so the contrast test can measure the text on it.
 
-const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const toHex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+// Function declarations (hoisted): PALETTES above uses `mix` when the module loads (B137).
+function hex(h: string) {
+  return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+}
+function toHex(c: number[]) {
+  return `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
 /** `share` of colour `a` mixed into colour `b` (both "#RRGGBB"). */
-export const mix = (a: string, b: string, share: number) => {
+export function mix(a: string, b: string, share: number) {
   const [x, y] = [hex(a), hex(b)];
   return toHex(x.map((v, i) => v * share + y[i] * (1 - share)));
-};
+}
 
 /** WCAG relative luminance and contrast ratio of "#RRGGBB" colours (the contrast tests use these too). */
 export const lum = (h: string) => {
@@ -153,18 +199,18 @@ const SHINE = "255,255,255";
 
 const block = (sel: string, vars: Record<string, string>) => `${sel}{${Object.entries(vars).map(([k, v]) => `--${k}:${v};`).join("")}}`;
 
-/** The CSS of every set, for one `<style>` in the root layout. The first block is also `:root` (Warm Hills, light). */
+/** The CSS of every set, for one `<style>` in the root layout. The default scheme's light block is also `:root`. */
 export const THEME_CSS = [
   block(":root", { shine: SHINE, "cvi-screen": VISION_COLOURS.screen }),
   ...SCHEMES.flatMap((s) =>
-    MODES.map((m) => block(`${s === "warm" && m === "light" ? ":root," : ""}[data-scheme="${s}"][data-mode="${m}"]`, { ...tokensOf(s, m), ...ringsOf(s, m), stars: modeFor(s, m) === "dark" ? "1" : "0" })),
+    MODES.map((m) => block(`${s === DEFAULT_SCHEME && m === "light" ? ":root," : ""}[data-scheme="${s}"][data-mode="${m}"]`, { ...tokensOf(s, m), ...ringsOf(s, m), stars: modeFor(s, m) === "dark" ? "1" : "0" })),
   ),
   // Vision mode (CVI): the child's one strong colour around every target (globals.css `[data-cvi]`).
   ...(["yellow", "red", "green", "blue"] as const).map((c) => block(`[data-cvi${c === "yellow" ? "" : `="${c}"`}]`, { "fk-cvi": VISION_COLOURS[c] })),
 ].join("\n");
 
-/** The browser bar colour (layout.tsx `themeColor`): Warm Hills' page colour. */
-export const THEME_COLOR = PALETTES.warm.light.sky1;
+/** The browser bar colour (layout.tsx `themeColor`): the default scheme's sky (B137). */
+export const THEME_COLOR = PALETTES[DEFAULT_SCHEME].light.skyTop;
 
 /** The round swatch of a scheme in the settings: its near hill into its accent (demo `swatchBg`). */
 export const swatch = (s: Scheme) => {

@@ -3,6 +3,10 @@
 // uz text drafted 19 Nov 2026 — native-speaker check (B44).
 export const look = {
   en: {
+    // B137 (Update 5, 29 Nov 2026). uz text drafted 29 Nov 2026 — native-speaker check (B44).
+    "look.scheme.sky_soft": "Clear sky — soft",
+    "look.scheme.valley_soft": "Green valley — soft",
+    "look.default": "Default",
     "look.scheme.warm": "Warm Hills",
     "look.scheme.sky": "Sky",
     "look.scheme.mint": "Mint",
@@ -25,6 +29,10 @@ export const look = {
     "look.done": "Done",
   },
   uz: {
+    // uz text drafted 29 Nov 2026 — native-speaker check (B44).
+    "look.scheme.sky_soft": "Musaffo osmon — yumshoq",
+    "look.scheme.valley_soft": "Yashil vodiy — yumshoq",
+    "look.default": "Asosiy",
     "look.scheme.warm": "Iliq qirlar",
     "look.scheme.sky": "Osmon",
     "look.scheme.mint": "Yalpiz",
@@ -47,6 +55,9 @@ export const look = {
     "look.done": "Tayyor",
   },
   ru: {
+    "look.scheme.sky_soft": "Ясное небо — мягкая",
+    "look.scheme.valley_soft": "Зелёная долина — мягкая",
+    "look.default": "По умолчанию",
     "look.scheme.warm": "Тёплые холмы",
     "look.scheme.sky": "Небо",
     "look.scheme.mint": "Мята",
