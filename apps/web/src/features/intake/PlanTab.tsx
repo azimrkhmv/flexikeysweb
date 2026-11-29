@@ -34,7 +34,13 @@ export function PlanTab({ child }: { child: Child }) {
       <div className="space-y-6">
       <TherapistUpdates child={child} />
       {round && !round.completedAt ? (
-        <FinishCard title={t("child.finish.questions")} text={t("child.finish.questions.d", { name: child.name })} href={`/parent/children/new?child=${child.id}`} />
+        // B136: on the new questionnaire, back into the quick start at its first open screen (where the parent
+        // stopped); before, the full questionnaire opened at section 1 with its required questions.
+        <FinishCard
+          title={t("child.finish.questions")}
+          text={t("child.finish.questions.d", { name: child.name })}
+          href={`/parent/children/new?child=${child.id}${(round.questionnaire ?? "p41") === "p41" ? "" : "&quick=1"}`}
+        />
       ) : (
         <Empty>
           <span className="block">{t("plan.none")}</span>

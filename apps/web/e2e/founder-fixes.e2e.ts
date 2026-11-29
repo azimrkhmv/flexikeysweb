@@ -55,3 +55,19 @@ test("B135: offline in the quick start, Next waits, the answer is kept on the ph
   await expect(page.getByText("Back online").first()).toBeVisible();
   await expect.poll(saved).toBe(true);
 });
+
+test("B136: Finish the questions goes back into the quick start where the parent stopped", { tag: "@desktop" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await setup(page);
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Log in: Parent" }).click();
+  await expect(page).toHaveURL(/\/parent/);
+  await page.goto("/parent/children/new?quick=1&q=2026-10-16");
+  await quickStart(page, { ...PLAIN, A1: "Shahlo" }, "en", "B6");
+  const id = new URL(page.url()).searchParams.get("child")!;
+  await page.goto(`/parent/child/${id}#plan`);
+  await page.getByText("Finish the questions", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`child=${id}&quick=1`));
+  await expect(page.getByText(inLang(Q_BY_ID.B6.text, "en"))).toBeVisible(); // the screen it stopped at
+});

@@ -1347,6 +1347,10 @@ after the touch check, an error on the child page). Spec: `FlexiKeys_Founder_Tes
   - Done when: offline in the quick start, Next waits with the "You are offline" message, the answer stays on the phone, and it is saved when the connection returns
   - Needs: —
   - Note (29 Nov 2026): **Cause.** B120 made the full questionnaire safe offline, but the quick start (B103, the way most parents start) was a separate screen without it: offline, Next tried the server and showed "Something went wrong", and a page reload lost what was typed. Now it keeps the same phone draft as the full questionnaire, Next waits offline, and the open screen is saved when the connection returns. Test: `e2e/founder-fixes.e2e.ts` (B135) and journey 11.
+- [x] **Bekzod** — `B136` "Finish the questions" opened the long questionnaire at section 1 (found during B130, 29 Nov 2026)
+  - Done when: a parent who stopped in the quick start goes back into it, at the screen where they stopped
+  - Needs: —
+  - Note (29 Nov 2026): **Cause.** B127's "Finish the questions" card (child page, no plan yet) always opened the full questionnaire, whose section 1 asks height, weight and more that the quick start never asked; a parent who stopped halfway through the 2-minute start had to begin the long form. Now, for a round on the new questionnaire, the card opens the quick start, which resumes at its first open screen (P1–P41 rounds keep the full questionnaire). Tests: `e2e/founder-fixes.e2e.ts` (B136), `e2e-live/intake.e2e.ts` (against the real server).
 - [ ] **Bekzod** — `B130` End-to-end tests and phone check (spec 5)
   - Done when: `npm run e2e` and `npm run e2e:live` both pass with zero failures and zero skips; the phone check is in the report
   - Needs: B126–B129
