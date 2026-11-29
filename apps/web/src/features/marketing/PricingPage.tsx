@@ -5,6 +5,8 @@ import "@/messages/public";
 import { Check, Heart, Minus, Package, Sparkles } from "lucide-react";
 import { LinkButton } from "@/components/ui";
 import { KIT } from "@/content/kits";
+import { fmtUzs, OFFER } from "@/content/offer";
+import { OfferLine } from "@/features/marketing/OfferLine";
 import { PLAN_ROWS, PRO_PRICE_SOM } from "@/content/plans";
 import { useT } from "@/lib/i18n";
 import { fmtSum } from "@/lib/format";
@@ -39,7 +41,18 @@ export function PricingPage() {
         <p className="mt-4 text-lg text-muted">{t("mkt.pricing.lead")}</p>
       </div>
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+      {/* B133 (founders' test, 29 Nov 2026): the offer of the landing page (B114): free first, then the 3-month price.
+          The page had kept only the monthly Pro price, so the two pages disagreed. */}
+      <section className={`${card} mt-12 border-primary ring-2 ring-primary`} aria-labelledby="plan-offer">
+        <h2 id="plan-offer" className="flex items-center gap-2 text-xl font-extrabold text-ink">
+          <Heart className="size-5 text-primary" aria-hidden /> {t("offer.title")}
+        </h2>
+        {price(fmtUzs(OFFER.priceUzs), "")}
+        <OfferLine className="mt-2 !text-base !text-ink" />
+        <LinkButton href={parent ? "/parent/billing" : "/signup"} className="mt-6 self-start">{t("mkt.pricing.free.cta")}</LinkButton>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className={`${card} border-line`} aria-labelledby="plan-free">
           <h2 id="plan-free" className="text-xl font-extrabold text-ink">{t("plans.col.free")}</h2>
           <p className="mt-1 text-sm text-muted">{t("mkt.pricing.free.d")}</p>

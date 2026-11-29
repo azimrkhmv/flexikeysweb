@@ -1335,6 +1335,10 @@ after the touch check, an error on the child page). Spec: `FlexiKeys_Founder_Tes
 - [ ] **Bekzod** — `B132` An admin adds a physiotherapist (or other staff) account in the browser (found during B129, 29 Nov 2026)
   - Done when: Admin → Users has an "Add" form (email and role) that calls `POST /admin/users`; the new person can sign in; `docs/how-to-add-an-exercise-video.md` points to it
   - Needs: —
+- [x] **Bekzod** — `B133` The pricing page lacked the 299 000 so'm / 3 months offer (found during B130, 29 Nov 2026)
+  - Done when: `/pricing` shows the offer (30 days free, then 299 000 so'm for 3 months) above Free and Pro, in uz, ru and en
+  - Needs: —
+  - Note (29 Nov 2026): **Cause.** B114 put the offer on the landing page and in the parent's Billing, but the pricing page was not in its list, so it still showed only Free and Pro at 49 000 so'm. Now an "Our offer" card above them reads the same `OFFER` numbers and the same offer line (no new texts). Test: `e2e/founder-fixes.e2e.ts` (B133) and journey 1.
 - [ ] **Bekzod** — `B130` End-to-end tests and phone check (spec 5)
   - Done when: `npm run e2e` and `npm run e2e:live` both pass with zero failures and zero skips; the phone check is in the report
   - Needs: B126–B129
