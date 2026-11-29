@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { inLang, Q_BY_ID } from "../src/content/questionnaire";
 import { setup } from "./helpers";
+import { answer, PLAIN, quickStart } from "./journeys/quick";
 
 // Bugs the B130 journeys found (founders' test, 29 Nov 2026), each with its own test here.
 
@@ -28,4 +30,28 @@ test("B134: the sign-up step's Terms and Privacy links load no page data that an
   await page.getByRole("link", { name: "Privacy policy" }).first().hover();
   await page.waitForLoadState("networkidle");
   expect(bad).toEqual([]);
+});
+
+test("B135: offline in the quick start, Next waits, the answer is kept on the phone and saved when back", { tag: "@desktop" }, async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await setup(page);
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Log in: Parent" }).click();
+  await expect(page).toHaveURL(/\/parent/);
+  await page.goto("/parent/children/new?quick=1&q=2026-10-16");
+  await quickStart(page, { ...PLAIN, A1: "Nodira" }, "en", "B6");
+  const id = new URL(page.url()).searchParams.get("child")!;
+  const saved = () =>
+    page.evaluate((kid) => (JSON.parse(localStorage.getItem("fk_db_v1")!).intakeAnswers as { childId: string; questionId: string }[]).some((a) => a.childId === kid && a.questionId === "B6"), id);
+  await context.setOffline(true);
+  await expect(page.getByText("You are offline").first()).toBeVisible();
+  await answer(page, Q_BY_ID.B6, "no", "en");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.waitForTimeout(500);
+  await expect(page.getByText(inLang(Q_BY_ID.B6.text, "en"))).toBeVisible(); // Next waits
+  expect(await saved()).toBe(false);
+  expect(await page.evaluate((kid) => JSON.parse(localStorage.getItem(`fk-q-draft:${kid}`) ?? "{}").B6, id)).toBe("no");
+  await context.setOffline(false);
+  await expect(page.getByText("Back online").first()).toBeVisible();
+  await expect.poll(saved).toBe(true);
 });

@@ -10,7 +10,8 @@ import { FormError } from "@/features/auth/parts";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 import type { IntakeValue, Roadmap } from "@/lib/types";
-import { Question, QuickCheck } from "./Questionnaire";
+import { notify } from "@/components/Toasts";
+import { Question, QuickCheck, readDraft, writeDraft } from "./Questionnaire";
 import { Ready } from "./Wizard";
 import { PrivacyLink } from "@/components/PrivacyLink";
 
@@ -30,7 +31,11 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   const [childId, setChildId] = useState<string | null>(initialChild ?? null);
   const child = childId ? sel.child(db, childId) : null;
   const round = childId ? sel.intakeRound(db, childId)?.round ?? 1 : 1;
-  const [typed, setAnswers] = useState<QAnswers>(() => (childId ? upgrade(sel.intakeAnswers(db, childId, round)) : {}));
+  // B135 (founders' test, 29 Nov 2026): as the full questionnaire (B120), what the parent answers is also kept on this
+  // phone (the same draft), so going offline or closing the page loses nothing.
+  const draftKey = `fk-q-draft:${initialChild ?? "new"}`;
+  const [typed, setAnswers] = useState<QAnswers>(() => ({ ...(childId ? upgrade(sel.intakeAnswers(db, childId, round)) : {}), ...readDraft(draftKey) }));
+  useEffect(() => writeDraft(draftKey, typed), [draftKey, typed]);
   const answers = quickCheckDefaults(typed);
   const health = childId ? sel.hasConsent(db, childId, "health") : false;
   const [plan, setPlan] = useState<Roadmap | null>(null);
@@ -73,6 +78,32 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   const valid = (ids: string[]) =>
     Object.fromEntries(ids.filter((id) => !unanswered(answers[id]) && !typedProblem(Q_BY_ID[id], answers[id], answers, today())).map((id) => [id, answers[id]])) as Record<string, IntakeValue>;
 
+  // B135: offline, Next waits and says the answers are kept here; back online, this screen is saved.
+  const saveNow = useRef<() => Promise<unknown>>(async () => {});
+  useEffect(() => {
+    saveNow.current = async () => {
+      if (childId && screen[0] !== CONSENT) await api.saveAnswers(childId, round, valid(screen));
+    };
+  });
+  useEffect(() => {
+    const off = () => notify.offline(t("net.offline"));
+    const on = async () => {
+      try {
+        await saveNow.current();
+        notify.online(t("net.online"));
+      } catch {
+        notify.offline(t("net.offline"));
+      }
+    };
+    if (!navigator.onLine) off();
+    window.addEventListener("offline", off);
+    window.addEventListener("online", on);
+    return () => {
+      window.removeEventListener("offline", off);
+      window.removeEventListener("online", on);
+    };
+  }, [t]);
+
   const next = () =>
     act.run(async () => {
       const to = screens[pos + 1];
@@ -80,13 +111,21 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
       if (!id) {
         // The child is added once the basics are in (name and date of birth are on the first screens).
         if (to && Q_BY_ID[to[0]]?.step === "A") return go(to);
+        if (!navigator.onLine) return void notify.offline(t("net.offline"));
         const c = await api.createChildFromIntake(valid(screens.filter((s) => Q_BY_ID[s[0]]?.step === "A").flat()), uiLang, version);
         id = c.id;
         setChildId(c.id);
+        writeDraft("fk-q-draft:new", null); // the next new child starts empty; this one's answers follow below
+        writeDraft(`fk-q-draft:${c.id}`, typed);
         router.replace(`/parent/children/new?child=${c.id}&quick=1`);
-      } else await api.saveAnswers(id, round, valid(screen));
+      } else {
+        if (!navigator.onLine) return void notify.offline(t("net.offline"));
+        await api.saveAnswers(id, round, valid(screen));
+      }
       if (to) return go(to);
       setPlan(await api.finishIntake(id, round, true));
+      writeDraft(draftKey, null);
+      writeDraft(`fk-q-draft:${id}`, null);
     });
   const go = (to: string[]) => {
     setMarked(false);

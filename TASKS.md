@@ -1343,6 +1343,10 @@ after the touch check, an error on the child page). Spec: `FlexiKeys_Founder_Tes
   - Done when: no request on the sign-up and consent screens answers 404
   - Needs: —
   - Note (29 Nov 2026): **Cause.** The links were `next/link`, which loads the next page's data ahead (`/terms?_rsc=…`). `/terms` and `/privacy` live under the marketing pages' own root layout (`[locale]`), and that ahead-of-time load from an app page answered 404 (the page itself opened fine). Now they are plain links that open a new tab (they did already), so nothing is loaded ahead. Test: `e2e/founder-fixes.e2e.ts` (B134); every journey also fails on any 4xx/5xx.
+- [x] **Bekzod** — `B135` The quick start lost answers offline (found during B130, 29 Nov 2026)
+  - Done when: offline in the quick start, Next waits with the "You are offline" message, the answer stays on the phone, and it is saved when the connection returns
+  - Needs: —
+  - Note (29 Nov 2026): **Cause.** B120 made the full questionnaire safe offline, but the quick start (B103, the way most parents start) was a separate screen without it: offline, Next tried the server and showed "Something went wrong", and a page reload lost what was typed. Now it keeps the same phone draft as the full questionnaire, Next waits offline, and the open screen is saved when the connection returns. Test: `e2e/founder-fixes.e2e.ts` (B135) and journey 11.
 - [ ] **Bekzod** — `B130` End-to-end tests and phone check (spec 5)
   - Done when: `npm run e2e` and `npm run e2e:live` both pass with zero failures and zero skips; the phone check is in the report
   - Needs: B126–B129

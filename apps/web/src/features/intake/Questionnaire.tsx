@@ -603,7 +603,7 @@ function Files({ q, label, answers, set, childId }: { q: QQuestion; label: strin
 }
 
 /** The parent's typed answers on this phone (B120). Storage can be missing or full: then nothing is kept. */
-function readDraft(key: string): QAnswers {
+export function readDraft(key: string): QAnswers {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "null");
     return v && typeof v === "object" ? (v as QAnswers) : {};
@@ -611,7 +611,7 @@ function readDraft(key: string): QAnswers {
     return {};
   }
 }
-function writeDraft(key: string, v: QAnswers | null) {
+export function writeDraft(key: string, v: QAnswers | null) {
   try {
     if (v && Object.keys(v).length) localStorage.setItem(key, JSON.stringify(v));
     else localStorage.removeItem(key);
