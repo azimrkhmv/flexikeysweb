@@ -487,6 +487,18 @@ h1, h2, h3 {
 /* The "Bugun" chip. */
 :is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-chip-today { background: var(--chipBg); color: var(--chipInk); }
 
+/* B140 (Update 5 spec 3.2 / 5): plan tiles (games, exercises). White at 85 %, radius 24, a soft shadow; a picture
+   area 78 px high (radius 18) in --tile1…4. Every scheme; Sharp: solid white with the 1 px outline. */
+.fk-tile { display: flex; height: 100%; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border-radius: 24px; background: rgba(var(--shine), 0.85); box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 8%, transparent); transition: transform 0.2s; }
+a.fk-tile:hover { transform: translateY(-2px); }
+a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 2px; }
+.fk-tile.big { gap: 6px; padding: 12px 14px 16px; }
+[data-style="sharp"] .fk-tile { background: var(--paperSolid); border: 1px solid var(--edge); box-shadow: none; }
+.fk-tile-pic { display: grid; place-items: center; height: 78px; border-radius: 18px; margin-bottom: 6px; }
+.fk-tile-pic.big { height: 110px; }
+.fk-play-circle { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(var(--shine)); box-shadow: 0 4px 12px var(--glow); padding-left: 3px; }
+.fk-tile-kind { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
 /* Calm screen (per child, set by an adult): same as reduced motion, regardless of the device setting. */
 .fk-calm *, .fk-calm *::before, .fk-calm *::after {
   animation: none !important;

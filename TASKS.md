@@ -1403,9 +1403,16 @@ Spec: `FlexiKeys_Update5_Sky_and_Valley_Look_for_Claude_Code.md` (Bekzod). Every
     - Float (12 px, ±2°, 5 s) and three twinkling stars (`spark1–3` tokens: #F2C94C, #B8A6FF, #F2A6BF) on the roaming Cloudy. "Cloudy moves: Off" (`data-still`) and reduced motion stop both and hide the stars.
     - Plan page: `features/parent/CloudyHello.tsx`, a white Cloudy with a white bubble next to the headline, one line from today's plan with real counts (plural forms by `Intl.PluralRules`). It sits in the page, so it never covers content. No items today: nothing drawn. New uz text drafted 29 Nov 2026 — native-speaker check (B44); ru plural forms also want a native check.
     - Tests: `e2e/look.e2e.ts` (white cloud, three stars, the bubble's text, Off and reduced motion stop them); `cloudy-space.e2e.ts` still green.
-- [ ] **Bekzod** — `B140` Plan and day pages in the new look, game pictures (spec 5)
+- [x] **Bekzod** — `B140` Plan and day pages in the new look, game pictures (spec 5)
   - Done when: the plan and day pages have the new headline, today's card with tiles, the small day cards, in both schemes at 360 and 1366 px; every tile and card opens the right place; every game kind has a picture or the star (`gameIcons.tsx`)
   - Needs: B138, B139
+  - Note (30 Nov 2026):
+    - Plan page: the headline "What shall we do at home today?" (en / uz / ru from the spec), under it the date in words, each child with a plan day today and the day's time ("about 20 min"); Cloudy's bubble (B139) under it.
+    - `features/parent/PlanTiles.tsx`: today's card (the date, the "Today" chip, "Start the day", a tile per item: 4 per row on a laptop, 2 at 360 px; exercises first, then games, as on the day page). A tile is a link to its item on the day page (`#ex-<id>` / `#game-<n>`). The week list is now small day cards (a calendar icon on a `--tileN` colour, the date, "2 games · 3 exercises", an arrow; the whole card is the link). The games' and exercises' names now show on today's tiles and on the day page, not on every week card (the spec's small cards). Today's card is on the child page's plan tab too (the same `PlanTab`).
+    - An exercise tile's time: the plan gives the exercises as much time as the games (the day page's total), split evenly between them.
+    - `features/parent/gameIcons.tsx`: a picture made of simple shapes for 20 game kinds (all the plan's kinds, and paint, maze, puzzle, Find / Grow Cloudy), in tokens only (primary, the three sparkle colours, tree green, white). Any other kind: a neutral star.
+    - Day page: the same tiles, bigger (picture area 110 px), one per row on phones; the exercise tiles keep their video and "We did it".
+    - Tests: `e2e/day-page.e2e.ts` (headline, tiles, their links and anchors, pictures and the star; the day cards' counts in en / uz / ru). `spec.e2e.ts` reads each day's exercise count from the card (`data-exercises`); `journeys.e2e.ts` and the day tests find a day by its card (`data-plan-day`), as today's card links to the same day.
 - [ ] **Bekzod** — `B141` Phone and speed check (spec 6)
   - Done when: Lighthouse mobile on the landing and plan pages: performance 85 or more, largest paint under 2.5 s (numbers before and after in the note); scrolling smooth with 4× CPU slowdown; end-to-end tests pass in both new schemes; screenshots in the note
   - Needs: B137–B140

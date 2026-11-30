@@ -153,9 +153,11 @@ test("2. a new child: the quick questions to the end, the touch check, Save, a p
   await expect(page).toHaveURL(/\/parent\/plan/);
   await look(page);
   // Today's card has games.
-  const today = page.locator(`a[href="/parent/plan/${id}/${day()}"]`);
-  await expect(today).toBeVisible();
-  expect(await today.locator("[data-plan=game]").count()).toBeGreaterThan(0);
+  // B140: today's card has a tile per item, each a link into today's day page.
+  // The plan page shows every child's today card; pick Laylo's.
+  await expect(page.locator(`[data-plan-day="${day()}"]`).filter({ has: page.locator(`a[href^="/parent/plan/${id}/${day()}"]`) })).toBeVisible();
+  const tiles = page.locator(`[data-day-tiles] a[data-plan=game][href^="/parent/plan/${id}/${day()}#"]`);
+  expect(await tiles.count()).toBeGreaterThan(0);
 });
 
 test("3. the plan: four week tabs, every day of week 1 opens, a game played to its end keeps its tick", async ({ page }) => {
@@ -170,7 +172,7 @@ test("3. the plan: four week tabs, every day of week 1 opens, a game played to i
   await page.getByRole("button", { name: T("plan.week", { n: 1 }) }).first().click();
   for (let d = -3; d <= 3; d++) {
     const date = day(d);
-    await page.locator(`a[href="/parent/plan/ch_ali/${date}"]`).click();
+    await page.locator(`[data-plan-day="${date}"] a`).click(); // B140: the day's small card (today's card links there too)
     await expect(page).toHaveURL(`/parent/plan/ch_ali/${date}`);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(fmtPlanDay(date, "uz"));
     await look(page, date);

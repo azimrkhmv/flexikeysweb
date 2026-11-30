@@ -7,7 +7,8 @@ import { childPress, loginAs, setup } from "./helpers";
 
 // setup() fixes the browser's clock at 29 Sep 2026, 10:00 in Tashkent.
 const tashkent = (offsetDays = 0) => new Date(Date.UTC(2026, 8, 29 + offsetDays)).toISOString().slice(0, 10);
-const dayLink = (page: Page, date: string) => page.locator(`a[href="/parent/plan/ch_ali/${date}"]`);
+// B140: the small day card of the week list (today's card has its own "Start the day" link to the same day).
+const dayLink = (page: Page, date: string) => page.locator(`[data-plan-day="${date}"] a`);
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 type Db = { roadmaps: { childId: string; exercisesAllowed: boolean; days: { exercises: unknown[]; games: unknown[] }[] }[] };
 const changeAli = (page: Page, fn: string) =>
@@ -24,8 +25,8 @@ test("today's card opens the day; an exercise plays here and its tick stays afte
   const today = tashkent();
   const card = dayLink(page, today);
   await expect(card).toContainText(fmtPlanDay(today, "en")); // "Sunday, 29 November", never "M11 29, Sun"
-  await expect(card).toContainText("Open the day →");
-  await expect(card).toContainText("Exercises"); // the MASHQ group, under the games
+  await expect(card).toContainText(/^\S[\s\S]*\d+ games? · \d+ exercises?$/); // B140: "2 games · 3 exercises"
+  await expect(card).toContainText("Today");
   expect(await noSideways(page)).toBe(true);
   await card.click();
   await expect(page).toHaveURL(`/parent/plan/ch_ali/${today}`);
@@ -94,7 +95,7 @@ test("a day still to come can be opened and tried, but not ticked; dates in word
   const later = tashkent(2);
   await page.goto("/parent/plan");
   await expect(dayLink(page, later)).toContainText(fmtPlanDay(later, "uz")); // "1-oktabr, payshanba"
-  await expect(dayLink(page, later)).toContainText("Kunni ochish →");
+  await expect(dayLink(page, later)).toContainText(/\d+ ta oʻyin/);
   await dayLink(page, later).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(fmtPlanDay(later, "uz"));
   await expect(page.getByText(/^Bu kun hali kelmagan/)).toBeVisible();
@@ -104,7 +105,7 @@ test("a day still to come can be opened and tried, but not ticked; dates in word
   await page.evaluate(() => localStorage.setItem("fk_lang", JSON.stringify("ru")));
   await page.goto("/parent/plan");
   await expect(dayLink(page, later)).toContainText(fmtPlanDay(later, "ru")); // «1 октября, четверг»
-  await expect(dayLink(page, later)).toContainText("Открыть день →");
+  await expect(dayLink(page, later)).toContainText(/\d+ (игр|игры|игра)/);
 });
 
 test("a day without exercises says why: a doctor's hold, or videos still being prepared", async ({ page }) => {
@@ -122,6 +123,43 @@ test("a day without exercises says why: a doctor's hold, or videos still being p
   await page.reload();
   await expect(page.getByText("Exercise videos are being prepared. Videos checked by our specialist will appear here.")).toBeVisible();
   await expect(page.getByText("Exercises are added once your doctor allows them.")).toHaveCount(0);
+});
+
+test("B140: the plan page headline, today's tiles open their item on the day page, every game kind has a picture or the star", async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  const today = tashkent();
+  await page.goto("/parent/plan");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What shall we do at home today?");
+  await expect(page.getByText(new RegExp(`^${fmtPlanDay(today, "en")} · Ali · about \\d+ min$`))).toBeVisible();
+  const tiles = page.locator(`[data-day-tiles] a.fk-tile`);
+  const n = await tiles.count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 0; i < n; i++) {
+    const tile = tiles.nth(i);
+    const kind = await tile.getAttribute("data-plan");
+    await expect(tile).toContainText(kind === "game" ? "Game" : "Video exercise");
+    await expect(tile).toContainText(/\d+ min$/);
+    expect(await tile.getAttribute("href")).toMatch(new RegExp(`^/parent/plan/ch_ali/${today}#(game-\\d+|ex-.+)$`));
+    if (kind === "game") await expect(tile.locator("[data-game-icon]")).toHaveCount(1);
+  }
+  // A tile opens its own item on the day page.
+  const last = tiles.nth(n - 1);
+  const anchor = (await last.getAttribute("href"))!.split("#")[1];
+  await last.click();
+  await expect(page).toHaveURL(`/parent/plan/ch_ali/${today}#${anchor}`);
+  await expect(page.locator(`[id="${anchor}"]`)).toBeVisible();
+  await expect(page.locator(`[id="${anchor}"]`)).toBeInViewport();
+  // "Start the day" on today's card opens the day too.
+  await page.goto("/parent/plan");
+  await page.getByRole("link", { name: "Start the day" }).click();
+  await expect(page).toHaveURL(`/parent/plan/ch_ali/${today}`);
+  // An unknown game kind gets the neutral star; a known one its own picture.
+  await changeAli(page, "plan.days[3].games = [{ kind: 'sort', minutes: 5 }, { kind: 'no_such_game', minutes: 5 }];");
+  await page.goto("/parent/plan");
+  await expect(page.locator("[data-day-tiles] [data-game-icon]")).toHaveCount(2);
+  await expect(page.locator("[data-day-tiles] [data-game-icon=sort]")).toHaveCount(1);
+  await expect(page.locator("[data-day-tiles] [data-game-icon=star]")).toHaveCount(1);
 });
 
 test("the plan and day pages fit a 360 px phone", async ({ page }) => {

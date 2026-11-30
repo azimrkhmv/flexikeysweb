@@ -7,13 +7,31 @@ import { QUICK_START } from "@/features/parent/FirstScreen";
 import { CloudyHello } from "@/features/parent/CloudyHello";
 import { PlanTab } from "@/features/intake/PlanTab";
 import { age } from "@/features/parent/lib";
+import { dayMinutes } from "@/features/parent/PlanTiles";
 import { sel, useDb } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { localDate } from "@/lib/api/schema";
+import { fmtPlanDay } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n";
+import type { Child } from "@/lib/types";
 
 /**
  * "Plan" (B100, spec 2.4): the child's plan and progress. It reuses the existing child page and its tabs: one child
  * shows the plan here with the way to the other tabs; several children are a list to choose from.
  */
+/** "Monday, 30 November · Ali · about 17 min": today's date, then each child with a plan day today and its time. */
+function TodayLine({ kids }: { kids: Child[] }) {
+  const t = useT();
+  const db = useDb();
+  const [lang] = useLang();
+  const today = localDate();
+  const parts = kids.flatMap((c) => {
+    const on = sel.planDayOn(db, c.id, today);
+    const d = typeof on === "number" ? sel.roadmap(db, c.id)?.days[on] : undefined;
+    return d ? [`${c.name} · ${t("planpage.total", { n: dayMinutes(d).total })}`] : [];
+  });
+  return [fmtPlanDay(today, lang), ...parts].join(" · ");
+}
+
 export default function PlanPage() {
   const t = useT();
   const db = useDb();
@@ -23,7 +41,8 @@ export default function PlanPage() {
 
   return (
     <>
-      <PageHeader title={t("planpage.title")} subtitle={t("planpage.subtitle")} />
+      {/* B140 (Update 5 spec 5): the parents' own words; under them the date in words, the child and the day's time. */}
+      <PageHeader title={t("planpage.today.title")} subtitle={<TodayLine kids={kids} />} />
       <CloudyHello kids={kids} />
       {kids.length === 0 ? (
         <Card className="flex flex-col items-start gap-4">

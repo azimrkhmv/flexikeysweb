@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { fmtPlanDay } from "@/lib/format";
 import { ProLock } from "@/features/parent/ProLock";
+import { DayCard, TodayCard } from "@/features/parent/PlanTiles";
 import { TherapistUpdates } from "@/features/parent/TherapistUpdates";
 import { BlockError } from "@/components/BlockError";
 import { useState } from "react";
-import { Button, Card, Chip, Empty, LinkButton, useAction } from "@/components/ui";
+import { Button, Card, Empty, LinkButton, useAction } from "@/components/ui";
 import { inLang, Q_BY_ID, QUESTIONNAIRE, quickCheckDefaults, upgrade, visible } from "@/content/questionnaire";
 import { api, sel, useDb } from "@/lib/api";
 import { localDate, type DB } from "@/lib/api/schema";
@@ -59,6 +58,8 @@ export function PlanTab({ child }: { child: Child }) {
         <FinishCard title={t("child.finish.check")} text={t("child.finish.check.d", { name: child.name })} href={`/play/check?child=${child.id}`} />
       )}
       {plan.quick && <MoreExact child={child} />}
+      {/* B140: today's card with a tile per item. */}
+      <TodayCard child={child} plan={plan} />
       <Why plan={plan} />
       <Weeks plan={plan} />
       <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
@@ -135,7 +136,6 @@ export function gamesOnlyKey(db: DB, childId: string, prefix: "plan.why" | "inta
 function Weeks({ plan }: { plan: Roadmap }) {
   const t = useT();
   const db = useDb();
-  const [lang] = useLang();
   const today = localDate();
   const dates = sel.planDates(db, plan.childId); // moved by paused days, like the Today screen
   const current = Math.max(0, Math.min(3, Math.floor(dates.indexOf(today) / 7)));
@@ -159,49 +159,11 @@ function Weeks({ plan }: { plan: Roadmap }) {
       {free !== null && week * 7 >= free ? (
         <ProLock text={t("plans.lock.weeks")} />
       ) : (
+        // B140 (Update 5 spec 5): a small card per day (the whole card opens the day, B128).
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {plan.days.slice(week * 7, week * 7 + 7).map((d, n) => {
             const date = dates[week * 7 + n];
-            return (
-              <li key={date} className={`fk-card min-w-0 ${date === today ? "fk-today ring-2 ring-primary" : ""}`}>
-                {/* B128: the whole card opens the day (a real link: keyboard and screen readers). */}
-                <Link
-                  href={`/parent/plan/${plan.childId}/${date}`}
-                  className="group flex h-full flex-col gap-3 rounded-[inherit] p-4 outline-offset-2 hover:bg-surface-2/60 focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <span data-plan="date" className="flex flex-wrap items-center gap-2 font-extrabold text-ink">
-                    {fmtPlanDay(date, lang)} {date === today && <Chip tone="teal">{t("plan.today")}</Chip>}
-                  </span>
-                  <span className="block">
-                    <span className="block text-xs font-bold uppercase text-muted">{t("plan.games")}</span>
-                    <span className="mt-1 block space-y-1">
-                      {d.games.map((g, k) => (
-                        <span key={k} data-plan="game" className="block break-words text-sm text-ink">
-                          {t(`game.${g.kind}`)} · <span className="text-muted">{t("plan.minutes", { n: g.minutes })}</span>
-                        </span>
-                      ))}
-                    </span>
-                  </span>
-                  {d.exercises.length > 0 && (
-                    <span className="block">
-                      <span className="block text-xs font-bold uppercase text-muted">{t("plan.exercises")}</span>
-                      <span className="mt-1 block space-y-1">
-                        {d.exercises.map((e) => {
-                          const v = sel.video(db, e.videoId);
-                          return (
-                            <span key={e.videoId} data-plan="exercise" className="block break-words text-sm text-ink">
-                              {v?.title[lang] ?? e.videoId}
-                              {v?.tool && <span className="block text-xs text-muted">{t("plan.tool", { tool: t(`tool.${v.tool}`) })}</span>}
-                            </span>
-                          );
-                        })}
-                      </span>
-                    </span>
-                  )}
-                  <span className="mt-auto text-sm font-bold text-primary">{t("day.open")}</span>
-                </Link>
-              </li>
-            );
+            return <DayCard key={date} childId={plan.childId} date={date} d={d} n={n} today={date === today} />;
           })}
         </ul>
       )}

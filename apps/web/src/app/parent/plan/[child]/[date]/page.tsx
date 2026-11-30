@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Check, Gamepad2, Play } from "lucide-react";
+import { ArrowLeft, Check, Play } from "lucide-react";
 import { BlockBoundary } from "@/components/BlockError";
 import { Avatar, Button, Card, Chip, Empty, LinkButton, useAction } from "@/components/ui";
 import { gamesOnlyKey } from "@/features/intake/PlanTab";
 import { ExerciseItem } from "@/features/parent/Today";
 import { ProLock } from "@/features/parent/ProLock";
+import { TilePicture } from "@/features/parent/PlanTiles";
 import { PLANNED_KEY } from "@/features/play/ChildMode";
-import { KIND_EMOJI } from "@/features/play/WorldMap";
 import { api, sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { fmtPlanDay } from "@/lib/format";
@@ -94,7 +94,7 @@ function Day({ child, plan, day, date }: { child: Child; plan: Roadmap; day: num
         <Avatar emoji={child.avatar} size={56} tone="lavender" />
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold text-ink sm:text-3xl">
-            {fmtPlanDay(date, lang)} {date === today && <Chip tone="teal">{t("plan.today")}</Chip>}
+            {fmtPlanDay(date, lang)} {date === today && <Chip tone="teal" className="fk-chip-today">{t("plan.today")}</Chip>}
           </h1>
           <p className="text-muted">
             {child.name} · {t("day.total", { n: total })}
@@ -119,23 +119,21 @@ function Day({ child, plan, day, date }: { child: Child; plan: Roadmap; day: num
 
       {d.exercises.length === 0 && <NoExercises child={child} plan={plan} />}
 
+      {/* B140 (Update 5 spec 5): the plan's tiles, bigger; one per row on phones. */}
       <ol className="grid gap-4 md:grid-cols-2">
-        {items.map((i) => {
+        {items.map((i, n) => {
           if (i.kind === "exercise") {
             const v = sel.video(db, i.videoId);
-            return v && <ExerciseItem key={anchor(i)} id={anchor(i)} child={child} day={day} video={v} canTick={canTick} doneLabel={t("day.didIt")} />;
+            return v && <ExerciseItem key={anchor(i)} id={anchor(i)} child={child} day={day} video={v} canTick={canTick} doneLabel={t("day.didIt")} tile />;
           }
           const done = isDone(i);
           return (
-            <li key={anchor(i)} id={anchor(i)} className="flex flex-col gap-3 rounded-2xl border border-line p-4">
-              <p className="flex items-center gap-3 font-extrabold text-ink">
-                <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-2xl">
-                  {KIND_EMOJI[i.game as keyof typeof KIND_EMOJI] ?? <Gamepad2 className="size-6" />}
-                </span>
-                <span className="min-w-0">
-                  <span className="block break-words">{t(`game.${i.game}`)}</span>
-                  <span className="block text-sm font-semibold text-muted">{t("plan.minutes", { n: i.minutes })}</span>
-                </span>
+            <li key={anchor(i)} id={anchor(i)} tabIndex={-1} className="fk-tile big scroll-mt-24">
+              <TilePicture game={i.game} n={n} big />
+              <span className="fk-tile-kind">{t("plan.tile.game")}</span>
+              <p className="min-w-0">
+                <span className="block break-words text-lg font-extrabold text-ink">{t(`game.${i.game}`)}</span>
+                <span className="block text-sm font-semibold text-muted">{t("plan.minutes", { n: i.minutes })}</span>
               </p>
               <div className="mt-auto flex flex-wrap items-center gap-3">
                 <Button size="lg" variant={done ? "soft" : "primary"} pending={start.pending} onClick={() => void play(i.game, i.index)}>

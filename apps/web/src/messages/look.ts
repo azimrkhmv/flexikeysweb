@@ -28,6 +28,11 @@ export const look = {
     "look.mine.style": "Your style",
     "look.done": "Done",
     // B139: Cloudy's speech bubble on the plan page (counts by plural form: Intl.PluralRules).
+    // B140: the plan page in the new look.
+    "planpage.today.title": "What shall we do at home today?",
+    "planpage.total": "about {n} min",
+    "plan.tile.game": "Game",
+    "plan.tile.video": "Video exercise",
     "cloudy.say": "{g} and {e} today!",
     "cloudy.say.games": "{g} today!",
     "cloudy.say.g.one": "{n} game",
@@ -65,6 +70,10 @@ export const look = {
     "look.mine.style": "Sening uslubing",
     "look.done": "Tayyor",
     // B139. uz text drafted 29 Nov 2026 — native-speaker check (B44).
+    "planpage.today.title": "Bugun uyda nima qilamiz?",
+    "planpage.total": "taxminan {n} daqiqa",
+    "plan.tile.game": "Oʻyin",
+    "plan.tile.video": "Video mashq",
     "cloudy.say": "Bugun {g} va {e}!",
     "cloudy.say.games": "Bugun {g}!",
     "cloudy.say.g.one": "{n} ta oʻyin",
@@ -100,6 +109,10 @@ export const look = {
     "look.mine.colour": "Твой цвет",
     "look.mine.style": "Твой стиль",
     "look.done": "Готово",
+    "planpage.today.title": "Чем займёмся сегодня дома?",
+    "planpage.total": "около {n} мин",
+    "plan.tile.game": "Игра",
+    "plan.tile.video": "Видеоупражнение",
     "cloudy.say": "Сегодня {g} и {e}!",
     "cloudy.say.games": "Сегодня {g}!",
     "cloudy.say.g.one": "{n} игра",

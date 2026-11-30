@@ -217,7 +217,7 @@ function FeedbackClip({ child, exerciseId }: { child: Child; exerciseId: string 
 
 /** One exercise with its video. B128: also on the day page, where `canTick` is false for a day still to come and the
  * button says "We did it". */
-export function ExerciseItem({ child, day, video, canTick = true, doneLabel, id: anchor }: { child: Child; day: number; video: ExerciseVideo; canTick?: boolean; doneLabel?: string; id?: string }) {
+export function ExerciseItem({ child, day, video, canTick = true, doneLabel, id: anchor, tile }: { child: Child; day: number; video: ExerciseVideo; canTick?: boolean; doneLabel?: string; id?: string; /** B140: the day page's tile look. */ tile?: boolean }) {
   const t = useT();
   const db = useDb();
   const [lang] = useLang();
@@ -230,17 +230,18 @@ export function ExerciseItem({ child, day, video, canTick = true, doneLabel, id:
   const version = video.versions[lang];
   const file = version?.status === "approved" ? version : undefined;
   return (
-    <li id={anchor} tabIndex={anchor ? -1 : undefined} className="scroll-mt-24 overflow-hidden rounded-2xl border border-line">
+    <li id={anchor} tabIndex={anchor ? -1 : undefined} className={`scroll-mt-24 overflow-hidden ${tile ? "fk-tile big" : "rounded-2xl border border-line"}`}>
       {file?.url ? (
-        <video controls preload="metadata" src={file.url} className="aspect-video w-full bg-ink" aria-label={video.title[lang]} />
+        <video controls preload="metadata" src={file.url} className={`aspect-video w-full bg-ink ${tile ? "rounded-[18px]" : ""}`} aria-label={video.title[lang]} />
       ) : (
-        <div className="grid aspect-video place-items-center bg-surface-2 text-sm font-bold text-muted">
+        <div className={`grid aspect-video place-items-center bg-surface-2 text-sm font-bold text-muted ${tile ? "rounded-[18px]" : ""}`}>
           <span className="flex items-center gap-2">
             <Video className="size-5" aria-hidden /> {t("today.videoSoon")}
           </span>
         </div>
       )}
-      <div className="space-y-1 p-3">
+      <div className={tile ? "space-y-1 pt-1" : "space-y-1 p-3"}>
+        {tile && <span className="fk-tile-kind">{t("plan.tile.video")}</span>}
         <p className="font-extrabold text-ink">{video.title[lang]}</p>
         {video.tool && <p className="text-sm text-muted">{t("plan.tool", { tool: t(`tool.${video.tool}`) })}</p>}
         {isChecked(video, lang) && <CheckedBySpecialist />}
