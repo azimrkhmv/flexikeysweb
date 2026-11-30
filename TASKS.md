@@ -1423,7 +1423,7 @@ The video team's first batch (26 Nov 2026): 18 videos in Russian and Uzbek, made
 "Activity Library" (IDs H01…G04, `video_map.csv`). The site keeps its 39 exercises for now (Bekzod, 30 Nov 2026); the
 videos that fit one of them go in, the others wait until the library grows.
 
-- [ ] **Bekzod** — `B142` Add the first real exercise videos to the live server, waiting for physio review
+- [x] **Bekzod** — `B142` Add the first real exercise videos to the live server, waiting for physio review
   - Done when: `app.cli add-video <exercise> <uz|ru|en> <file.mp4> [seconds]` stores a file and registers it as
     "waiting for review", the same as an admin's upload (test in `test_videos_register.py`); the 7 matches below are on
     the live server in uz and ru and in the physio's queue; no family sees them before approval (product rule 3)
@@ -1432,6 +1432,9 @@ videos that fit one of them go in, the others wait until the library grows.
     Sitting balance; `open_close_hand` = W04 Open and squeeze the fist; `tummy_time_toy` and `tummy_time_reach` = H01
     Tummy time head lift; `rolling_side` = R03 Roll over; `sit_to_stand` = L01 Squats holding hands ("lean forward,
     nose over toes", the same cue).
+  - Note (30 Nov 2026): the live server updated to main (06be576, deploy.sh; it was on deploy-prod from 28 Nov). The
+    14 files (7 exercises × uz, ru) are in storage, all `waiting_review`, with their real lengths. The copies the
+    server got them from are in `/home/deploy/videos-2026-11-26/` (can be deleted). There is no en version yet.
 - [ ] **Bekzod** — `B143` A physiotherapist account on the live server, and the review of B142's 14 videos
   - Done when: the physiotherapist signs in by email, approves or sends back each video; approved ones play on Mashqlar
   - Needs: B142, the physiotherapist's email
