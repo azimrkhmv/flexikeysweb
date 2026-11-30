@@ -4,6 +4,7 @@ for a physiotherapist's review."""
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -12,10 +13,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.db import SessionLocal
+from app.errors import AppError
 from app.main import app
 from app.modules.accounts.models import Role
-from app.modules.videos.models import Exercise, Video, VideoStatus
-from app.modules.videos.router import load_exercises
+from app.modules.videos.models import Exercise, Video, VideoLang, VideoStatus
+from app.modules.videos.router import add_video_file, load_exercises
 from tests.test_admin_changes import audit_for, make
 from tests.test_children import API
 from tests.test_storage import bucket  # noqa: F401 (makes the test bucket)
@@ -136,3 +138,22 @@ def test_refused(client: TestClient) -> None:
             f"{API}/admin/videos/upload-link", headers=someone, json={"exerciseId": "putty_squeeze", "lang": "uz"}
         )
         assert title(r) == (403, "forbidden")
+
+
+def test_a_file_on_the_server_waits_for_review_like_an_upload(client: TestClient, tmp_path: Path) -> None:
+    """`app.cli add-video`: the team's finished videos, copied to the server, go through the same physio review."""
+    run(client, load_exercises)
+    file = tmp_path / "L04_bridge_ru.mp4"
+    file.write_bytes(b"pretend video")
+    video = run(client, lambda db: add_video_file(db, "chin_tuck", VideoLang.en, file, 49))
+    assert (video.exercise_id, video.status, video.duration_s) == ("chin_tuck", VideoStatus.waiting_review, 49)
+    assert audit_for(client, video.id)[-1] == ("video.registered", None, {"exercise": "chin_tuck", "lang": "en"})
+    _, physio, _ = make(client, Role.physio)
+    queue = client.get(f"{API}/review/videos", headers=physio).json()
+    assert any(v["id"] == str(video.id) for v in queue)
+    _, family, _ = make(client, Role.parent)
+    assert client.get(f"{API}/videos/chin_tuck", headers=family, params={"lang": "en"}).status_code == 404
+    for bad, code in (("no_such_exercise", "unknown_exercise"), ("chin_tuck", "file_missing")):
+        with pytest.raises(AppError) as e:
+            run(client, lambda db, bad=bad: add_video_file(db, bad, VideoLang.en, tmp_path / "missing.mp4"))
+        assert e.value.code == code

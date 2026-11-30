@@ -7,12 +7,14 @@
     uv run python -m app.cli load-daily-questions          the daily question list from app/content/daily.json
     uv run python -m app.cli load-kits                     the Home Kit boxes from app/content/kits.json
     uv run python -m app.cli load-placeholder-videos       test servers only: a placeholder for every missing video
+    uv run python -m app.cli add-video bridge ru file.mp4 [seconds]   a finished video; it waits for physio review
 
 In Docker: `docker compose exec api python -m app.cli ...`
 """
 
 import asyncio
 import sys
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +29,8 @@ from app.modules.auth.router import normalize_email, normalize_phone
 from app.modules.intake.models import IntakeAnswer
 from app.modules.kits.router import load_kits
 from app.modules.today.router import load_daily_questions
-from app.modules.videos.router import load_exercises, load_placeholders
+from app.modules.videos.models import VideoLang
+from app.modules.videos.router import add_video_file, load_exercises, load_placeholders
 
 
 async def create_admin(who: str) -> None:
@@ -113,6 +116,20 @@ async def placeholder_videos() -> None:
     await engine.dispose()
 
 
+async def add_video(exercise_id: str, lang: str, file: str, seconds: str | None) -> None:
+    if lang not in {v.value for v in VideoLang}:
+        sys.exit("The language is uz, ru or en.")
+    async with SessionLocal() as db:
+        try:
+            video = await add_video_file(
+                db, exercise_id, VideoLang(lang), Path(file), int(seconds) if seconds else None
+            )
+        except AppError as e:
+            sys.exit(f"Not added: {e.code}")
+        print(f"{video.exercise_id} ({video.lang.value}): added, waiting for a physiotherapist's review.")
+    await engine.dispose()
+
+
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["create-admin", who]:
@@ -129,5 +146,7 @@ if __name__ == "__main__":
             asyncio.run(load_kit_list())
         case ["load-placeholder-videos"]:
             asyncio.run(placeholder_videos())
+        case ["add-video", exercise_id, lang, file, *rest] if len(rest) <= 1:
+            asyncio.run(add_video(exercise_id, lang, file, rest[0] if rest else None))
         case _:
             sys.exit(__doc__)

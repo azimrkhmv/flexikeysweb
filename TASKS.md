@@ -1417,6 +1417,29 @@ Spec: `FlexiKeys_Update5_Sky_and_Valley_Look_for_Claude_Code.md` (Bekzod). Every
   - Done when: Lighthouse mobile on the landing and plan pages: performance 85 or more, largest paint under 2.5 s (numbers before and after in the note); scrolling smooth with 4× CPU slowdown; end-to-end tests pass in both new schemes; screenshots in the note
   - Needs: B137–B140
 
+### First exercise videos (30 Nov 2026)
+
+The video team's first batch (26 Nov 2026): 18 videos in Russian and Uzbek, made for their own 102-exercise
+"Activity Library" (IDs H01…G04, `video_map.csv`). The site keeps its 39 exercises for now (Bekzod, 30 Nov 2026); the
+videos that fit one of them go in, the others wait until the library grows.
+
+- [ ] **Bekzod** — `B142` Add the first real exercise videos to the live server, waiting for physio review
+  - Done when: `app.cli add-video <exercise> <uz|ru|en> <file.mp4> [seconds]` stores a file and registers it as
+    "waiting for review", the same as an admin's upload (test in `test_videos_register.py`); the 7 matches below are on
+    the live server in uz and ru and in the physio's queue; no family sees them before approval (product rule 3)
+  - Needs: —
+  - Matches (the physiotherapist checks each one with its tags): `bridge` = L04 Bridge; `sitting_balance` = S04
+    Sitting balance; `open_close_hand` = W04 Open and squeeze the fist; `tummy_time_toy` and `tummy_time_reach` = H01
+    Tummy time head lift; `rolling_side` = R03 Roll over; `sit_to_stand` = L01 Squats holding hands ("lean forward,
+    nose over toes", the same cue).
+- [ ] **Bekzod** — `B143` A physiotherapist account on the live server, and the review of B142's 14 videos
+  - Done when: the physiotherapist signs in by email, approves or sends back each video; approved ones play on Mashqlar
+  - Needs: B142, the physiotherapist's email
+- [ ] **Bekzod** — `B144` The other 12 videos of the first batch (H05, K01, K03, P04, R05, S08, S09, ST02, ST05, U06,
+  W02, W10 not yet used)
+  - Done when: the library has an exercise for each (tags from the physiotherapist), and its video is added as in B142
+  - Needs: the video team's library data (uz/ru titles, tags, conflicts) for those exercises
+
 ### Hosting (31 Oct 2026)
 
 - [x] **Bekzod** — Website demo on Vercel (mock mode, no server)

@@ -146,6 +146,11 @@ async def register(body: NewVideo, admin: Admin, db: Annotated[AsyncSession, Dep
         raise AppError(422, "wrong_storage_key")  # only a file uploaded for this exercise and language
     if not storage.exists(body.storage_key):
         raise AppError(422, "file_missing")
+    return await _set_file(db, admin.id, body)
+
+
+async def _set_file(db: AsyncSession, actor_id: uuid.UUID | None, body: NewVideo) -> VideoOut:
+    """The exercise's video in this language is now this file, waiting for a physiotherapist's review."""
     video = await db.scalar(
         select(Video).where(Video.exercise_id == body.exercise_id, Video.lang == body.lang).with_for_update()
     )
@@ -155,9 +160,23 @@ async def register(body: NewVideo, admin: Admin, db: Annotated[AsyncSession, Dep
     video.storage_key, video.duration_s = body.storage_key, body.duration_s
     video.status, video.approved_by, video.approved_at = VideoStatus.waiting_review, None, None
     await db.flush()
-    audit.record(db, admin.id, "video.registered", video.id, exercise=body.exercise_id, lang=body.lang.value)
+    audit.record(db, actor_id, "video.registered", video.id, exercise=body.exercise_id, lang=body.lang.value)
     await db.commit()
     return VideoOut.model_validate(video, from_attributes=True)
+
+
+async def add_video_file(
+    db: AsyncSession, exercise_id: str, lang: VideoLang, file: Path, duration_s: int | None = None
+) -> VideoOut:
+    """A command run on the server (`app.cli add-video`): the same as an admin's upload and register, for a file
+    already on the server. It waits for a physiotherapist's review like any other (product rule 3)."""
+    await _active_exercise(db, exercise_id)
+    if file.suffix.lower() != ".mp4" or not file.is_file():  # noqa: ASYNC240 (a command run by hand, not a request)
+        raise AppError(422, "file_missing")
+    body = NewVideo(exercise_id=exercise_id, lang=lang, storage_key="", duration_s=duration_s)
+    body.storage_key = f"{_folder(body)}{uuid.uuid4()}.mp4"
+    storage.internal().fput_object(settings.s3_bucket, body.storage_key, str(file), content_type="video/mp4")
+    return await _set_file(db, None, body)
 
 
 class ReviewNote(ApiModel):

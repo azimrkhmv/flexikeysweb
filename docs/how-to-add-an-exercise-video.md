@@ -37,6 +37,16 @@ and cannot be played. Product rule 3: no family sees a video before a physiother
    A child under a doctor's hold never gets exercises. On Mashqlar that parent sees one line at the top saying so;
    they can still look at the cards.
 
+## Many files at once (developer, on the server)
+
+For a batch from the video team, a developer can skip the upload page: copy the files to the server, then for each
+one run, in `deploy/`:
+
+    docker compose -f compose.prod.yml --env-file .env.prod cp <file.mp4> api:/tmp/v.mp4
+    docker compose -f compose.prod.yml --env-file .env.prod exec -T api python -m app.cli add-video <exercise> <uz|ru|en> /tmp/v.mp4 <seconds>
+
+It does the same as step 1: the video waits for the physiotherapist's check (step 2).
+
 ## Replacing a video
 
 Upload a new file for the same exercise and language. It replaces the old one and **waits for review again**, even
