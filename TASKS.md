@@ -1435,6 +1435,12 @@ videos that fit one of them go in, the others wait until the library grows.
   - Note (30 Nov 2026): the live server updated to main (06be576, deploy.sh; it was on deploy-prod from 28 Nov). The
     14 files (7 exercises × uz, ru) are in storage, all `waiting_review`, with their real lengths. The copies the
     server got them from are in `/home/deploy/videos-2026-11-26/` (can be deleted). There is no en version yet.
+- [x] **Bekzod** — `B145` No demo accounts on the real site's login page
+  - Done when: /login on the live site (NEXT_PUBLIC_API_MODE=live) has no "Demo accounts" box; the demo still has it;
+    a live end-to-end test checks it
+  - Needs: —
+  - Note (30 Nov 2026): found by Bekzod on flexikeys.org. The login page always passed `showDemos`; on the real site
+    the buttons asked the server for a code to parent@demo.flexikeys.org and the others, which nobody owns.
 - [ ] **Bekzod** — `B143` A physiotherapist account on the live server, and the review of B142's 14 videos
   - Done when: the physiotherapist signs in by email, approves or sends back each video; approved ones play on Mashqlar
   - Needs: B142, the physiotherapist's email

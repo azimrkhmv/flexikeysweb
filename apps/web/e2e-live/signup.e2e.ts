@@ -7,6 +7,8 @@ async function signIn(page: Page, phone: string) {
   await page.goto("/login");
   const english = page.getByRole("button", { name: "English" });
   if (await english.isVisible()) await english.click();
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Demo accounts" })).toHaveCount(0); // B145: only in the demo
   await page.getByLabel("Email", { exact: true }).fill(phone);
   await page.getByRole("button", { name: "Send the code" }).click();
   const note = await page.getByText(/Your code is \d{6}/).innerText();
