@@ -1385,9 +1385,15 @@ Spec: `FlexiKeys_Update5_Sky_and_Valley_Look_for_Claude_Code.md` (Bekzod). Every
     - **Default:** `DEFAULT_SCHEME = "sky_soft"`: new accounts, the page before the saved look loads, the landing page, and now also sign-up and log-in (fixed look, before the first paint too). A look saved before this change and still on Warm Hills (the old default) moves to Clear sky — soft once; looks are saved with a version (`v: 5`) from now on, so a parent who picks Warm Hills again keeps it. Other saved schemes stay.
     - Account → Appearance lists Clear sky — soft ("Default") and Green valley — soft first. New texts in en / ru / uz (uz drafted 29 Nov 2026 — native-speaker check, B44).
     - Tests: `lib/theme.test.ts` (15 sets, the spec's values, the new contrast pairs, nothing orange), `lib/appearance.test.ts` (default, the one-time move, sign-up and log-in), `e2e/look.e2e.ts` (landing, sign-up, log-in and parent pages; Account order, Default mark, remembered choice).
-- [ ] **Bekzod** — `B138` Sky scene and glass surfaces (spec 3)
+- [x] **Bekzod** — `B138` Sky scene and glass surfaces (spec 3)
   - Done when: every parent page and the landing page sit on `SkyScene` in both schemes; only the main panel uses `backdrop-filter` (with the solid fallback); Sharp turns the blur off; child play screens have no scene
   - Needs: B137
+  - Note (30 Nov 2026):
+    - `components/SkyScene.tsx` + `globals.css` ("Update 5 look"): sky gradient, sun glow, three blurred clouds drifting 60 px over 16 s (transform only; reduced motion and the calm screen stop it), and the floor: a cloud bed (Clear sky) or three hills with two trees (Green valley). Drawn by the parent layout and the public pages' layout (`app/[locale]/layout.tsx`); the play screens have no scene (an e2e test checks).
+    - Everything new is scoped to the two soft schemes in light mode, so the older schemes and dark mode look as before (their own scenery and cloud background stay; the new scene is hidden there). In the soft schemes the old hills foot and the background clouds are hidden, because the scene replaces them.
+    - Wide screens: one frosted main panel (radius 40, 16 px from the window edges) behind the menu and the page. It is the only `backdrop-filter`; without support, and in Sharp, it is solid white at 92 %. The header has no blur in these schemes (a nearly solid white bar on phones).
+    - Cards: white at 60 %, radius 32, no border, a soft ink-tinted shadow; Sharp: solid white with a 1 px outline. Today's day card: a soft 2 px ring. Main button: pill, gradient, a 4 px lower edge and a coloured glow, down 3 px when pressed. Menu: the active item is an activeA → activeB pill with a glow. Week tabs: a see-through track, the chosen tab white.
+    - `lib/styles.test.ts`: the blur allow-list now includes the scene's clouds, cloud bed and far hill, and the main panel.
 - [ ] **Bekzod** — `B139` White Cloudy, float, sparkles, bubble (spec 4)
   - Done when: the white cloud shows in every scheme with the scheme's shade; float, sparkles and the plan page's bubble work and stop with reduced motion and the "Cloudy moves" switch; nothing is covered
   - Needs: B137

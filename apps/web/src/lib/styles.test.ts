@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 
 const SRC = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const css = readFileSync(join(SRC, "app/globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-const BLUR_ALLOWED = [".fk-header", ".fk-skycloud", ".fk-hill", ".fk-vcloud"];
+// B138 (Update 5 spec 3): the sky scene's clouds and far hill, and the one frosted main panel (the only backdrop-filter in the two soft schemes).
+const BLUR_ALLOWED = [".fk-header", ".fk-skycloud", ".fk-hill", ".fk-vcloud", ".fk-scene-cloud", ".fk-scene-bed", ".fk-scene-valley", ".fk-panel"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

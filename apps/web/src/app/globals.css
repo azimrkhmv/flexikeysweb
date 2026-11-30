@@ -381,6 +381,93 @@ h1, h2, h3 {
 
 @keyframes fk-pop-in { from { opacity: 0; transform: scale(0.97); } }
 
+/* ---------- Update 5 look (B138, spec 3; 29 Nov 2026) ----------
+   Only in the two soft schemes, light (`:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"]`
+   on <html>); every older scheme keeps its own look. Every colour is a token: white is `--shine`, the soft shadows
+   are the scheme's `--ink` or `--glow`. Speed rule: `backdrop-filter` only on the one main panel (.fk-panel), never on
+   cards or the header. Sharp: no blur at all, solid white cards with a 1 px outline. */
+
+/* The sky scene (components/SkyScene.tsx). */
+.fk-scene, .fk-panel, .fk-scene-bed, .fk-scene-valley { display: none; }
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-scene {
+  display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, var(--skyTop) 0%, var(--skyBottom) 70%);
+}
+.fk-scene i { position: absolute; display: block; }
+.fk-scene-sun { right: 4%; top: -60px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, var(--sunGlow) 0%, transparent 70%); }
+.fk-scene-cloud { border-radius: 50%; background: rgba(var(--shine), 1); opacity: 0.8; filter: blur(22px); will-change: transform; animation: fk-scene-drift 8s ease-in-out infinite alternate; }
+@keyframes fk-scene-drift { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+[data-scheme="sky_soft"][data-mode="light"] .fk-scene-bed { display: block; }
+.fk-scene-bed i { bottom: -170px; width: 330px; height: 330px; border-radius: 50%; background: rgba(var(--shine), 1); opacity: 0.88; filter: blur(6px); }
+.fk-scene-bed i.front { bottom: -120px; width: 210px; height: 210px; opacity: 0.85; filter: blur(14px); }
+[data-scheme="valley_soft"][data-mode="light"] .fk-scene-valley { display: block; }
+.fk-scene-valley svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 240px; }
+.fk-scene-valley .far { fill: var(--hillFar); filter: blur(3px); }
+.fk-scene-valley .mid { fill: var(--hill1); }
+.fk-scene-valley .near { fill: var(--hill2); }
+.fk-scene-tree { width: 9px; height: 26px; border-radius: 4px; background: var(--trunk); }
+.fk-scene-tree::before { content: ""; position: absolute; left: -17px; bottom: 18px; width: 44px; height: 44px; border-radius: 50%; background: var(--tree1); }
+.fk-scene-tree.small { transform: scale(0.75); transform-origin: 50% 100%; }
+/* Sharp: no blur filters in the scene. */
+[data-style="sharp"] .fk-scene-cloud, [data-style="sharp"] .fk-scene-bed i, [data-style="sharp"] .fk-scene-valley .far { filter: none; }
+/* Phones (B141 can turn this off if it costs speed): the clouds drift on every width. */
+
+/* The scene replaces the older scenery and the page-background clouds of these schemes. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] :is(.fk-ground, .fk-skycloud) { display: none; }
+
+/* The main panel (wide screens): the sidebar and the page sit on one frosted glass panel. */
+@media (min-width: 1024px) {
+  :is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-panel {
+    display: block; position: fixed; inset: 16px; z-index: 1; pointer-events: none; border-radius: 40px;
+    background: rgba(var(--shine), 0.92); border: 1.5px solid rgba(var(--shine), 0.85); box-shadow: 0 30px 80px var(--glow);
+  }
+  @supports (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px)) {
+    [data-mode="light"][data-style="soft"] .fk-panel { /* .fk-panel is shown only in the two soft schemes (above) */
+      background: rgba(var(--shine), 0.55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    }
+  }
+  :is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-side {
+    top: 16px; bottom: 16px; left: 16px; border-radius: 40px 0 0 40px; border-right-width: 0; background: rgba(var(--shine), 0.45);
+  }
+  :is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-main { padding-left: calc(16rem + 16px); padding-right: 16px; }
+}
+
+/* The header: no blur (speed rule); a nearly solid white bar on phones, part of the page on wide screens. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-header {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(var(--shine), 0.92); border-bottom: 0; box-shadow: 0 6px 20px var(--glow);
+}
+@media (min-width: 1024px) {
+  :is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-header.fk-header-lg-flat { background: transparent; box-shadow: none; }
+}
+
+/* Cards: see-through white, radius 32, no border, a soft shadow. Sharp: solid white with a 1 px outline. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-card {
+  border-color: transparent; border-radius: 32px; background: rgba(var(--shine), 0.6); box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"][data-style="sharp"] .fk-card {
+  border: 1px solid var(--edge); background: var(--paperSolid); box-shadow: none;
+}
+/* The "today" card: a 2 px ring in the menu pill's colour instead of a hard dark outline. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-today { box-shadow: 0 0 0 2px var(--activeB), 0 8px 22px var(--glow); }
+
+/* Main button: a pill, the btnA → btnB gradient, white bold text, its lower edge and a coloured glow; down 3 px when
+   pressed (the key look). */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-btn {
+  border: 0; border-radius: 999px; font-weight: 800; margin-bottom: 4px; box-shadow: 0 4px 0 var(--edge), 0 10px 20px var(--glow);
+}
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), 0 4px 10px var(--glow); }
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-btn:disabled { box-shadow: none; transform: none; }
+
+/* Menu: the active item is a pill (activeA → activeB, chip ink, a glow); the others muted, no background. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-nav-on {
+  background: linear-gradient(180deg, var(--activeA), var(--activeB)); color: var(--chipInk); box-shadow: 0 6px 16px var(--glow);
+}
+/* Week tabs: a see-through pill track; the chosen tab white with a glow. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-pills { background: rgba(var(--shine), 0.6); }
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-pills [aria-pressed="true"] { background: var(--paperSolid); box-shadow: 0 4px 12px var(--glow); }
+/* The "Bugun" chip. */
+:is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-chip-today { background: var(--chipBg); color: var(--chipInk); }
+
 /* Calm screen (per child, set by an adult): same as reduced motion, regardless of the device setting. */
 .fk-calm *, .fk-calm *::before, .fk-calm *::after {
   animation: none !important;

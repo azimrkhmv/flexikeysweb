@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import "@/messages/public";
+import { SkyScene } from "@/components/SkyScene";
 import { Footer, Header } from "@/features/marketing/chrome";
 import { RouteLangProvider } from "@/lib/i18n";
 import { isLang, LANGS } from "@/lib/translate";
@@ -14,7 +15,9 @@ export default async function MarketingLayout({ children, params }: LayoutProps<
   return (
     <RouteLangProvider lang={locale}>
       {/* The root <html lang> is shared by all areas; this marks the whole public page's language. */}
-      <div lang={locale}>
+      {/* B138: the sky scene behind the public pages (shown in the two soft schemes; the landing look is Clear sky — soft). */}
+      <SkyScene />
+      <div lang={locale} className="relative z-[1]">
         <Header />
         <main id="main">{children}</main>
         <Footer />

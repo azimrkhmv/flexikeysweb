@@ -143,7 +143,7 @@ function Weeks({ plan }: { plan: Roadmap }) {
   const free = sel.freeDays(db, plan.childId); // Free: the first week (A7.2)
   return (
     <section>
-      <div role="group" aria-label={t("plan.tab")} className="mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-2 p-1">
+      <div role="group" aria-label={t("plan.tab")} className="fk-pills mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-2 p-1">
         {[0, 1, 2, 3].map((w) => (
           <button
             key={w}
@@ -163,7 +163,7 @@ function Weeks({ plan }: { plan: Roadmap }) {
           {plan.days.slice(week * 7, week * 7 + 7).map((d, n) => {
             const date = dates[week * 7 + n];
             return (
-              <li key={date} className={`fk-card min-w-0 ${date === today ? "ring-2 ring-primary" : ""}`}>
+              <li key={date} className={`fk-card min-w-0 ${date === today ? "fk-today ring-2 ring-primary" : ""}`}>
                 {/* B128: the whole card opens the day (a real link: keyboard and screen readers). */}
                 <Link
                   href={`/parent/plan/${plan.childId}/${date}`}

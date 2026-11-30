@@ -87,7 +87,7 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
   const active = (href: string, match?: string[]) => (href === `/${me.role}` ? path === href : path.startsWith(href)) || !!match?.some((m) => path.startsWith(m));
   const inMore = !!more && (path.startsWith(more.item.href) || more.items.some((i) => path.startsWith(i.href)));
   const [moreOpen, setMoreOpen] = useState(false);
-  const linkCls = (on: boolean) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 font-bold transition ${on ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-2"}`;
+  const linkCls = (on: boolean) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 font-bold transition ${on ? "fk-nav-on bg-primary-soft text-primary" : "text-muted hover:bg-surface-2"}`;
 
   const logout = async () => {
     await api.logout();
@@ -99,8 +99,10 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
     <div className="min-h-dvh bg-bg">
       {/* Behind all content (B102: the drifting clouds and Cloudy). */}
       {backdrop}
+      {/* B138: the frosted main panel behind the menu and the page (wide screens, the two soft schemes; globals.css). */}
+      <div className="fk-panel" aria-hidden />
       {/* Desktop: the menu is a full-height panel fixed to the left edge — brand on top, the signed-in person at the bottom. */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-line bg-surface p-4 print:!hidden lg:flex">
+      <aside className="fk-side fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-line bg-surface p-4 print:!hidden lg:flex">
           <div className="flex items-center gap-2 px-2 pb-6 pt-2">
             <Logo href={`/${me.role}`} small />
             <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted">{t(`role.${me.role}`)}</span>
@@ -154,7 +156,7 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
       </aside>
 
       {/* Content sits right of the panel; on very wide screens it stays centred in the remaining space. */}
-      <div className={`relative z-[1] flex min-h-dvh flex-col pb-28 lg:pl-64 ${foot ? "lg:pb-0" : "lg:pb-8"}`}>
+      <div className={`fk-main relative z-[1] flex min-h-dvh flex-col pb-28 lg:pl-64 ${foot ? "lg:pb-0" : "lg:pb-8"}`}>
         <div className="mx-auto w-full min-w-0 max-w-[1200px] flex-1 px-4 pb-8 lg:px-8">
           {/* Top bar: brand + sign-out only on small screens (the panel holds them on desktop). */}
           <header className="sticky top-0 z-30 -mx-4 flex h-16 items-center gap-3 fk-header fk-header-lg-flat px-4 lg:static lg:mx-0 lg:mt-6 lg:h-12 lg:px-0">
