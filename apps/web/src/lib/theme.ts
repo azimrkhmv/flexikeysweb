@@ -29,11 +29,14 @@ export const TOKEN_NAMES = [
   "sun", "sunGlow", "hillFar", "hill1", "hill2", "tree1", "tree2", "trunk", "cloud",
   "cloudyBody", "cloudyShade", "cloudyLine", "cloudyFace", "cheek", "gameCloud", "gameEdge", "shadow",
   "skyTop", "skyBottom", "activeA", "activeB", "chipBg", "chipInk", "glow", "tile1", "tile2", "tile3", "tile4",
+  "spark1", "spark2", "spark3",
 ] as const;
 export type TokenName = (typeof TOKEN_NAMES)[number];
 export type Tokens = Record<TokenName, string>;
 /** The 19 Nov tokens (the demo's palette has these). */
-type BaseTokens = Omit<Tokens, "cloudyFace" | "skyTop" | "skyBottom" | "activeA" | "activeB" | "chipBg" | "chipInk" | "glow" | "tile1" | "tile2" | "tile3" | "tile4">;
+type BaseTokens = Omit<Tokens, "cloudyFace" | "skyTop" | "skyBottom" | "activeA" | "activeB" | "chipBg" | "chipInk" | "glow" | "tile1" | "tile2" | "tile3" | "tile4" | "spark1" | "spark2" | "spark3">;
+/** B139 (Update 5 spec 4.2): the three sparkles round Cloudy (yellow, lilac, pink), the same in every scheme. */
+const SPARKS = { spark1: "#F2C94C", spark2: "#B8A6FF", spark3: "#F2A6BF" };
 
 /* PALETTES-START (copied from docs/demo-2026-11-19/index.html; Warm Hills light changed to white-warm, B116, Update 4 spec 7.1) */
 const P = {
@@ -94,7 +97,7 @@ function filled(t: BaseTokens & Partial<Tokens>, face: string): Tokens {
   return {
     skyTop: t.sky1, skyBottom: t.sky2, activeA: accentSoft, activeB: accentSoft, chipBg: tint, chipInk: t.accentText,
     glow: `rgba(${t.shadow},.2)`, tile1: tint, tile2: mix(t.hill2, t.paperSolid, 0.28), tile3: mix(t.sunGlow, t.paperSolid, 0.35), tile4: accentSoft,
-    ...t, cloudyFace: face,
+    ...SPARKS, ...t, cloudyFace: face,
   };
 }
 

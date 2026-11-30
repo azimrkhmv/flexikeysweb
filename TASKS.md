@@ -1394,9 +1394,15 @@ Spec: `FlexiKeys_Update5_Sky_and_Valley_Look_for_Claude_Code.md` (Bekzod). Every
     - Wide screens: one frosted main panel (radius 40, 16 px from the window edges) behind the menu and the page. It is the only `backdrop-filter`; without support, and in Sharp, it is solid white at 92 %. The header has no blur in these schemes (a nearly solid white bar on phones).
     - Cards: white at 60 %, radius 32, no border, a soft ink-tinted shadow; Sharp: solid white with a 1 px outline. Today's day card: a soft 2 px ring. Main button: pill, gradient, a 4 px lower edge and a coloured glow, down 3 px when pressed. Menu: the active item is an activeA → activeB pill with a glow. Week tabs: a see-through track, the chosen tab white.
     - `lib/styles.test.ts`: the blur allow-list now includes the scene's clouds, cloud bed and far hill, and the main panel.
-- [ ] **Bekzod** — `B139` White Cloudy, float, sparkles, bubble (spec 4)
+- [x] **Bekzod** — `B139` White Cloudy, float, sparkles, bubble (spec 4)
   - Done when: the white cloud shows in every scheme with the scheme's shade; float, sparkles and the plan page's bubble work and stop with reduced motion and the "Cloudy moves" switch; nothing is covered
   - Needs: B137
+  - Note (30 Nov 2026):
+    - `components/Cloudy.tsx` `WhiteCloud`: the spec's drawing (viewBox 200 × 140), one radial gradient per instance (`useId`), white → `--cloudyShade`, no outline, light spot, cheeks, a soft drop shadow. The four faces (happy = the spec's closed eyes and smile; wow, wink, laugh redrawn for this shape) are in `--cloudyFace`, not `--ink`: in dark mode `--ink` is light and would vanish on his white body; `--cloudyFace` is the scheme's ink in light mode. `var(--cloudyShade)` works as a `stop-color` through `style` (Edge/Chrome checked; no prop needed).
+    - The cloud form is this drawing in every scheme; the animal forms are unchanged (the puffs fade out, the white cloud grows in, and back). The sidebar / header logo uses the same drawing, 46 px wide.
+    - Float (12 px, ±2°, 5 s) and three twinkling stars (`spark1–3` tokens: #F2C94C, #B8A6FF, #F2A6BF) on the roaming Cloudy. "Cloudy moves: Off" (`data-still`) and reduced motion stop both and hide the stars.
+    - Plan page: `features/parent/CloudyHello.tsx`, a white Cloudy with a white bubble next to the headline, one line from today's plan with real counts (plural forms by `Intl.PluralRules`). It sits in the page, so it never covers content. No items today: nothing drawn. New uz text drafted 29 Nov 2026 — native-speaker check (B44); ru plural forms also want a native check.
+    - Tests: `e2e/look.e2e.ts` (white cloud, three stars, the bubble's text, Off and reduced motion stop them); `cloudy-space.e2e.ts` still green.
 - [ ] **Bekzod** — `B140` Plan and day pages in the new look, game pictures (spec 5)
   - Done when: the plan and day pages have the new headline, today's card with tiles, the small day cards, in both schemes at 360 and 1366 px; every tile and card opens the right place; every game kind has a picture or the star (`gameIcons.tsx`)
   - Needs: B138, B139

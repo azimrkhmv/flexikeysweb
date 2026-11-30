@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Avatar, Card, LinkButton, PageHeader } from "@/components/ui";
 import { QUICK_START } from "@/features/parent/FirstScreen";
+import { CloudyHello } from "@/features/parent/CloudyHello";
 import { PlanTab } from "@/features/intake/PlanTab";
 import { age } from "@/features/parent/lib";
 import { sel, useDb } from "@/lib/api";
@@ -23,6 +24,7 @@ export default function PlanPage() {
   return (
     <>
       <PageHeader title={t("planpage.title")} subtitle={t("planpage.subtitle")} />
+      <CloudyHello kids={kids} />
       {kids.length === 0 ? (
         <Card className="flex flex-col items-start gap-4">
           <p className="max-w-xl text-muted">{t("planpage.none")}</p>

@@ -305,14 +305,33 @@ h1, h2, h3 {
 .fk-puff .fk-puff-art { opacity: 0; transform: scale(0.35); transform-origin: 70px 84px; transition: opacity 0.3s, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1.5); }
 .fk-puff[data-form="tiger"] .art-tiger { opacity: 1; transform: none; transition-delay: 0.3s; }
 .fk-puff .fk-puff-face { transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1.3), opacity 0.3s; }
+/* B139 (Update 5 spec 4.1): the cloud form is the white cloud with no outline, in every scheme. The puffs, feet, details
+   and puff face fade out; the white cloud grows in (and shrinks away when he turns into an animal). */
+.fk-puff[data-form="cloud"] :is(.pb, .fk-puff-feet, .fk-puff-deco, .fk-puff-face) { opacity: 0; }
+.fk-puff .fk-puff-white { position: absolute; inset: 0; display: block; opacity: 0; transform: scale(0.35); transform-origin: 70px 90px; transition: opacity 0.3s, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1.5); filter: drop-shadow(0 10px 18px rgba(var(--shadow), 0.14)); }
+.fk-puff .fk-puff-white svg { top: 28px; height: 98px; }
+.fk-puff[data-form="cloud"] .fk-puff-white { opacity: 1; transform: none; transition-delay: 0.15s; }
 .fk-spark { position: absolute; left: 46%; top: 46%; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); border: 1px solid var(--edge); animation: fk-spark 0.9s ease-out forwards; pointer-events: none; z-index: 6; }
 @keyframes fk-spark { to { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fk-spark { display: none; } }
 
 /* ---------- Cloudy on the parent pages (B102, spec 5.2; features/parent/CloudyRoam.tsx) ---------- */
 .fk-cloudy { position: fixed; left: 0; top: 0; z-index: 25; will-change: transform; pointer-events: none; }
-.fk-cloudy-bob { display: block; animation: fk-bob 3.6s ease-in-out infinite; }
-@keyframes fk-bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+/* B139 (Update 5 spec 4.2): resting, he floats up and down 12 px with a ±2° tilt over 5 s, and three small stars
+   (yellow, lilac, pink) twinkle round him, each at its own time. "Cloudy moves: Off" (data-still) and reduced motion
+   stop both; the stars are then not shown. Transform and opacity only. */
+.fk-cloudy-bob { display: block; position: relative; animation: fk-float 5s ease-in-out infinite; }
+@keyframes fk-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+.fk-twinkle { position: absolute; display: block; pointer-events: none; animation: fk-twinkle 2.6s ease-in-out infinite; }
+.fk-twinkle svg { display: block; width: 100%; height: 100%; }
+@keyframes fk-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.25); } 50% { opacity: 1; transform: scale(1); } }
+[data-still] > .fk-cloudy-bob, .fk-cloudy-bob[data-still] { animation: none; }
+[data-still] .fk-twinkle { display: none; }
+@media (prefers-reduced-motion: reduce) { .fk-cloudy-bob { animation: none; } .fk-twinkle { display: none; } }
+/* The logo's white cloud: a small soft shadow so it stands out on a white header. */
+.fk-logo-cloud { filter: drop-shadow(0 2px 3px rgba(var(--shadow), 0.22)); }
+/* The plan page's speech bubble (white, round, the corner nearest Cloudy 4 px). In the page, never over content. */
+.fk-say { position: relative; background: var(--paperSolid); color: var(--ink); border-radius: 20px 20px 20px 4px; padding: 10px 16px; font-weight: 700; box-shadow: 0 8px 22px var(--glow); }
 /* The page background clouds. Soft: blurred 9 px at 75% (the demo's .bgcloud). Sharp: clear, 90%. */
 /* absolute inside CloudyRoam's fixed, screen-sized, clipping box: a fixed cloud escaped it and widened the page at 360 px (B116). */
 .fk-skycloud { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0.9; will-change: transform; }

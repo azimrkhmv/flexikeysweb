@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 
 /**
  * Cloudy (B101, spec 5.1): one shared drawing for the page mascot, the tour and both Cloudy games. Everything is
@@ -132,8 +132,91 @@ function Face({ at }: { at: [number, number] }) {
 }
 
 /**
+ * B139 (Update 5 spec 4.1): Cloudy's cloud form, a white, softly shaded cloud with no outline (viewBox 200 × 140).
+ * Each puff is filled with one radial gradient (white → the scheme's `--cloudyShade` at the edge), a light spot on top,
+ * pink cheeks and his face in `currentColor` (`--cloudyFace`: the scheme's ink, dark on his white body in every mode).
+ * The gradient id comes from `useId`, so several Cloudys on one page never share it. The sidebar logo uses it too.
+ */
+export function WhiteCloud({ face = "happy", width, className = "" }: { face?: CloudyFace; width?: number; className?: string }) {
+  const id = `fk-wc-${useId().replace(/[^\w-]/g, "")}`;
+  const line = { fill: "none", stroke: "currentColor", strokeWidth: 3.5, strokeLinecap: "round" } as const;
+  return (
+    <svg viewBox="0 0 200 140" width={width} height={width ? (width * 140) / 200 : undefined} className={`fk-white-cloud ${className}`} aria-hidden>
+      <defs>
+        <radialGradient id={id} cx=".38" cy=".3" r=".8">
+          <stop offset="0" style={{ stopColor: SHINE }} />
+          <stop offset=".55" style={{ stopColor: `color-mix(in srgb, ${SHINE} 92%, var(--cloudyShade))` }} />
+          <stop offset="1" style={{ stopColor: "var(--cloudyShade)" }} />
+        </radialGradient>
+      </defs>
+      <g fill={`url(#${id})`}>
+        <circle cx="34" cy="106" r="18" />
+        <circle cx="170" cy="104" r="20" />
+        <circle cx="56" cy="88" r="32" />
+        <circle cx="148" cy="84" r="30" />
+        <circle cx="98" cy="62" r="44" />
+        <rect x="30" y="84" width="156" height="40" rx="20" />
+      </g>
+      <ellipse cx="84" cy="40" rx="20" ry="11" fill={SHINE} opacity=".95" />
+      {face === "happy" && <path d="M78 84q7-8 14 0M108 84q7-8 14 0M92 97q8 9 16 0" {...line} />}
+      {face === "wow" && (
+        <>
+          <circle cx="85" cy="82" r="6" fill="currentColor" />
+          <circle cx="115" cy="82" r="6" fill="currentColor" />
+          <circle cx="83" cy="80" r="2" fill={SHINE} />
+          <circle cx="113" cy="80" r="2" fill={SHINE} />
+          <ellipse cx="100" cy="99" rx="4" ry="5" fill="currentColor" />
+        </>
+      )}
+      {face === "wink" && (
+        <>
+          <path d="M78 84q7-8 14 0M93 96q7 8 14 0" {...line} />
+          <circle cx="115" cy="82" r="6" fill="currentColor" />
+          <circle cx="113" cy="80" r="2" fill={SHINE} />
+        </>
+      )}
+      {face === "laugh" && (
+        <>
+          <path d="M78 84q7-8 14 0M108 84q7-8 14 0" {...line} />
+          <path d="M90 94h20q-10 16-20 0z" fill="currentColor" />
+          <path d="M96 101q4-3 8 0q-4 3-8 0z" fill={BLUSH} />
+        </>
+      )}
+      <ellipse cx="72" cy="97" rx="8" ry="4.5" fill={BLUSH} opacity=".6" />
+      <ellipse cx="128" cy="97" rx="8" ry="4.5" fill={BLUSH} opacity=".6" />
+    </svg>
+  );
+}
+
+const STAR = "M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z";
+/** Where the three stars sit round Cloudy (% of his box), their size (px) and when each starts its 2.6 s twinkle. */
+const TWINKLES = [
+  { left: "-4%", top: "18%", size: 16, fill: "var(--spark1)", delay: "0s" },
+  { left: "90%", top: "8%", size: 12, fill: "var(--spark2)", delay: "-0.9s" },
+  { left: "86%", top: "70%", size: 18, fill: "var(--spark3)", delay: "-1.7s" },
+];
+/**
+ * B139 (Update 5 spec 4.2): three small four-point stars round Cloudy (parent pages only). They twinkle with CSS
+ * (`.fk-twinkle`); reduced motion and "Cloudy moves: Off" hide them.
+ */
+export function Twinkles() {
+  return (
+    <>
+      {TWINKLES.map((s) => (
+        <i key={s.left} className="fk-twinkle" style={{ left: s.left, top: s.top, width: s.size, height: s.size, animationDelay: s.delay }}>
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d={STAR} fill={s.fill} />
+          </svg>
+        </i>
+      ))}
+    </>
+  );
+}
+
+/**
  * Cloudy in one form with one face. A change of `form` takes about 0.9 s and throws a small burst of sparkles in
  * --sun (not on the first draw). Decoration: `aria-hidden` unless a `label` is given.
+ * The cloud form is the white cloud above (B139); the animal forms are the 12 puffs and the drawn tiger, as before.
  */
 export function Cloudy({
   size,
@@ -200,6 +283,10 @@ export function Cloudy({
           <Deco />
           <Face at={at} />
         </svg>
+        {/* B139: the white cloud form (shown by globals.css when data-form="cloud"; the puffs fade out). */}
+        <span className="fk-puff-white">
+          <WhiteCloud face={face} width={140} />
+        </span>
       </span>
       {burst.n > 0 &&
         Array.from({ length: 9 }, (_, i) => {

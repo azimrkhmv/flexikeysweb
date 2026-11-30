@@ -5,24 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { Globe } from "lucide-react";
 import { LANG_NAMES, LANGS, useRouteLang, useT, useLang, type Lang } from "@/lib/i18n";
 import type { Role } from "@/lib/types";
+import { WhiteCloud } from "./Cloudy";
 
 /** `compact`: the cloud only on screens under 640 px (the signed-in header: with the Help button there is no room for
  * the word on a phone; at 400 px the sign-out button was pushed off the edge, B129). */
 export function Logo({ href = "/", small, compact }: { href?: string; small?: boolean; compact?: boolean }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2 rounded-xl" aria-label="FlexiKeys">
-      <svg viewBox="0 0 48 36" width={small ? 32 : 40} height={small ? 24 : 30} aria-hidden>
-        <path
-          d="M13 32h24a9 9 0 0 0 1.5-17.9A12 12 0 0 0 15.3 11 10.5 10.5 0 0 0 13 32Z"
-          fill="var(--cloudyBody)"
-          stroke="var(--edge)"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <circle cx="20" cy="22" r="1.8" fill="var(--edge)" />
-        <circle cx="30" cy="22" r="1.8" fill="var(--edge)" />
-        <path d="M22.5 26q2.5 2 5 0" stroke="var(--edge)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      </svg>
+      {/* B139 (Update 5 spec 4.1): the same white cloud as Cloudy, 46 px wide in the sidebar. */}
+      <WhiteCloud width={small ? 46 : 52} className="fk-logo-cloud text-[var(--cloudyFace)]" />
+
       <span className={`font-[family-name:var(--font-display)] font-semibold tracking-tight text-ink ${small ? "text-lg" : "text-xl"} ${compact ? "max-sm:sr-only" : ""}`}>
         Flexi<span className="text-primary">Keys</span>
       </span>

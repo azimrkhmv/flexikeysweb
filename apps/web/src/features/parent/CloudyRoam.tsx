@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Cloud, CloudOff } from "lucide-react";
-import { Cloudy, CloudShape, CLOUDY_FACES, type CloudyFace, type CloudyForm } from "@/components/Cloudy";
+import { Cloudy, CloudShape, CLOUDY_FACES, Twinkles, type CloudyFace, type CloudyForm } from "@/components/Cloudy";
 import { useT } from "@/lib/i18n";
 import { markTourOffered, setCloudyMoves, tourNotOffered, useCloudyMoves, useTourAsked } from "./cloudyStore";
 
@@ -459,9 +459,11 @@ export function CloudyRoam() {
     <>
       {/* Decoration: hidden from screen readers. Cloudy first, so a cloud at the same layer is drawn over him. */}
       <div aria-hidden className="print:hidden">
-        <div ref={pet} className="fk-cloudy">
+        {/* B139: he floats and three stars twinkle round him; "Cloudy moves: Off" (data-still) stops both. */}
+        <div ref={pet} className="fk-cloudy" data-still={on ? undefined : ""}>
           <span className="fk-cloudy-bob">
             <Cloudy size={SIZE} form={form} face={face} walk={walk} />
+            <Twinkles />
           </span>
         </div>
         {/* The clouds are clipped to the screen, so one drifting past the edge never widens the page. */}

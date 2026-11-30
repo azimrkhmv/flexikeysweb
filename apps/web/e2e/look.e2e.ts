@@ -57,6 +57,30 @@ test("B138: the sky scene is behind the landing and parent pages, never on the c
   await expect(page.locator(".fk-panel")).toBeHidden();
 });
 
+test("B139: Cloudy is the white cloud (no outline), floats with three stars; the plan page bubble counts today; Off and reduced motion stop it", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await parent(page);
+  await page.goto("/parent/plan");
+  const roam = page.locator(".fk-cloudy");
+  await expect(roam.locator(".fk-puff")).toHaveAttribute("data-form", "cloud");
+  await expect(roam.locator(".fk-puff-white")).toHaveCSS("opacity", "1");
+  await expect(roam.locator(".fk-twinkle")).toHaveCount(3);
+  await expect(roam.locator(".fk-twinkle").first()).toBeVisible();
+  // The bubble: one line with today's real numbers, in the page (it never covers content).
+  const hello = page.locator("[data-cloudy-hello]");
+  await expect(hello.locator(".fk-say")).toHaveText(/^\d+ games?( and \d+ exercises?)? today!$/);
+  // "Cloudy moves: Off": no float, no stars (on both Cloudys).
+  await page.getByRole("button", { name: /Cloudy moves/ }).first().click();
+  await expect(roam).toHaveAttribute("data-still", "");
+  await expect(roam.locator(".fk-cloudy-bob")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".fk-twinkle:visible")).toHaveCount(0);
+  await page.getByRole("button", { name: /Cloudy moves/ }).first().click();
+  // Reduced motion: the same.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".fk-twinkle:visible")).toHaveCount(0);
+  await expect(roam.locator(".fk-cloudy-bob")).toHaveCSS("animation-name", "none");
+});
+
 test("a look saved on the old default (Warm Hills) moves to Clear sky — soft; another saved scheme stays", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await parent(page);
