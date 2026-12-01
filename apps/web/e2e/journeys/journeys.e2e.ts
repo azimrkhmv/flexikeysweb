@@ -244,18 +244,20 @@ test("5. a safety answer: no exercise in the plan (the data), and the day says w
   await expect(page.getByRole("button", { name: T("day.didIt") })).toHaveCount(0);
 });
 
-test("6. Mashqlar: the cards for each kind of child; an approved one plays; the others wait", async ({ page }) => {
+test("6. Mashqlar: the cards for each kind of child; only approved ones, and they play", async ({ page }) => {
   await parent(page);
   await visit(page, "/parent/exercises");
   const main = page.locator("main").last();
   const cards = main.locator("li.fk-card");
   const all = await cards.count();
   expect(all).toBeGreaterThan(10);
-  // Ali (a plan with exercises): his first, an approved one plays, others wait for the physiotherapist.
+  // Ali (a plan with exercises): his first, an approved one plays; the ones waiting for the physiotherapist are not
+  // listed (B146).
   await expect(cards.first()).toContainText(T("exercises.inPlan"));
-  expect(await cards.filter({ hasText: T("exercises.waiting") }).count()).toBeGreaterThan(0);
+  await expect(cards.filter({ hasText: T("exercises.waiting") })).toHaveCount(0);
   await cards.first().getByRole("button", { name: /./ }).first().click();
   await expect(cards.first().locator("video")).toHaveAttribute("src", /placeholder-videos/);
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined)); // B146: play went full screen
   // Madina (no plan yet): the same library.
   await page.getByRole("radio", { name: "Madina" }).click();
   await expect(cards).toHaveCount(all);

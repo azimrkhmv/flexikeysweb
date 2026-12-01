@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { loginAs, setup } from "./helpers";
 
-// B106 (Warm Hills spec §7): the Exercises page. The new slots wait for the physiotherapist and cannot be played;
-// the child's plan comes first; an admin uploads a video, the physiotherapist approves it (product rule 3), and then
-// the parent can play it.
+// B106 (Warm Hills spec §7): the Exercises page. B146: only videos approved in this language are listed (the slots
+// still waiting for the physiotherapist are not); the child's plan comes first; play opens the video full screen; an
+// admin uploads a video, the physiotherapist approves it (product rule 3), and then the parent sees and plays it.
 
 const NEW_SLOTS = ["Reach for a toy", "Open and close the hand", "Sitting balance", "Tummy time with a toy", "Animal walks", "Rolling to the side"];
 
-test("the Exercises page: slots wait for the physio, the plan comes first, an approved video plays (B106)", { tag: "@desktop" }, async ({ page }) => {
+test("the Exercises page: only approved videos, the plan first, play goes full screen (B106, B146)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/exercises");
@@ -15,18 +15,21 @@ test("the Exercises page: slots wait for the physio, the plan comes first, an ap
   await expect(main.getByRole("heading", { name: "Exercises", level: 1 })).toBeVisible();
   await expect(main.getByText("A video appears here only after our physiotherapist approves the exercise.")).toBeVisible();
   for (const name of NEW_SLOTS) {
-    const card = main.locator("li").filter({ has: page.getByRole("heading", { name, exact: true }) });
-    await expect(card).toContainText("Waiting for physio check");
-    await expect(card).toContainText("about 2 min");
-    await expect(card.getByRole("button")).toHaveCount(0); // cannot be played
+    await expect(main.locator("li").filter({ has: page.getByRole("heading", { name, exact: true }) })).toHaveCount(0);
   }
+  await expect(main.getByText("Waiting for physio check")).toHaveCount(0);
+  const cards = main.locator("li");
+  await expect(cards.first()).toContainText("about 2 min");
+  expect(await cards.count()).toBe(await cards.filter({ hasText: "Checked by a specialist" }).count());
   // The child's plan first: every "In the plan" card comes before the first card that is not in the plan.
-  const tags = await main.locator("li").evaluateAll((cards) => cards.map((c) => c.textContent?.includes("In the plan") ?? false));
+  const tags = await cards.evaluateAll((all) => all.map((c) => c.textContent?.includes("In the plan") ?? false));
   expect(tags[0]).toBe(true);
   expect(tags.lastIndexOf(true)).toBeLessThan(tags.indexOf(false));
-  // An approved video plays (the demo's placeholder clip).
-  await main.locator("li").first().getByRole("button", { name: /^Play the video/ }).click();
-  await expect(main.locator("li").first().locator("video")).toHaveAttribute("src", /\/placeholder-videos\/\w+\.en\.mp4$/);
+  // An approved video plays (the demo's placeholder clip), full screen straight away.
+  await cards.first().getByRole("button", { name: /^Play the video/ }).click();
+  await expect(cards.first().locator("video")).toHaveAttribute("src", /\/placeholder-videos\/\w+\.en\.mp4$/);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.querySelector("video") != null)).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
 
   // An admin uploads a video for a slot; it waits for the physiotherapist.
   await loginAs(page, "Admin");
@@ -41,7 +44,7 @@ test("the Exercises page: slots wait for the physio, the plan comes first, an ap
   const row = page.locator("tr").filter({ hasText: "Reach for a toy" });
   await expect(row.locator("td").nth(3)).toHaveText("Waiting for physio check"); // en is the third language column
 
-  // The physiotherapist approves it; then the parent can play it.
+  // The physiotherapist approves it; then the parent sees it and can play it.
   await loginAs(page, "Video reviewer");
   const item = page.locator("li").filter({ hasText: "Reach for a toy" }).filter({ hasText: "English" });
   await item.getByRole("button", { name: "Approve" }).click();
@@ -49,18 +52,18 @@ test("the Exercises page: slots wait for the physio, the plan comes first, an ap
   await loginAs(page, "Parent");
   await page.goto("/parent/exercises");
   const reach = page.locator("main").last().locator("li").filter({ has: page.getByRole("heading", { name: "Reach for a toy", exact: true }) });
-  await expect(reach).not.toContainText("Waiting for physio check");
+  await expect(reach).toContainText("Checked by a specialist");
   await reach.getByRole("button", { name: /^Play the video/ }).click();
   await expect(reach.locator("video")).toHaveAttribute("src", /^blob:/);
 });
 
-test("every exercise is listed; a doctor's hold puts one line at the top (B129)", { tag: "@desktop" }, async ({ page }) => {
+test("a doctor's hold puts one line at the top (B129); a language with no video says so (B146)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/exercises");
   const main = page.locator("main").last();
   const count = await main.locator("li").count();
-  expect(count).toBeGreaterThanOrEqual(NEW_SLOTS.length + 1); // the whole library, approved or not
+  expect(count).toBeGreaterThan(10); // the demo approves most of the library
   await expect(main.getByRole("note")).toHaveCount(0);
   await page.evaluate(() => {
     const db = JSON.parse(localStorage.getItem("fk_db_v1")!) as { roadmaps: { childId: string; exercisesAllowed: boolean }[] };
@@ -69,5 +72,15 @@ test("every exercise is listed; a doctor's hold puts one line at the top (B129)"
   });
   await page.reload();
   await expect(main.getByRole("note")).toHaveText("Exercises are added once your doctor allows them.");
-  await expect(main.locator("li")).toHaveCount(count); // the library is still there to look at
+  await expect(main.locator("li")).toHaveCount(count); // the videos are still there to look at
+
+  // No approved video in this language: one line instead of an empty page.
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("fk_db_v1")!) as { videos: { versions: Record<string, unknown> }[] };
+    for (const v of db.videos) delete v.versions.en;
+    localStorage.setItem("fk_db_v1", JSON.stringify(db));
+  });
+  await page.reload();
+  await expect(main.locator("li")).toHaveCount(0);
+  await expect(main.getByText("No videos in this language yet.", { exact: false })).toBeVisible();
 });

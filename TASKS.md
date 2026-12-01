@@ -1444,10 +1444,19 @@ videos that fit one of them go in, the others wait until the library grows.
 - [ ] **Bekzod** — `B143` A physiotherapist account on the live server, and the review of B142's 14 videos
   - Done when: the physiotherapist signs in by email, approves or sends back each video; approved ones play on Mashqlar
   - Needs: B142, the physiotherapist's email
+  - Note (1 Dec 2026): the review of the 14 was done outside the app: Bekzod said the therapists who made them
+    approved them, and asked for them to be shown. All 14 marked approved on the live server (a review note and an
+    audit entry each, no reviewer account). Still open: the physio account, for later videos.
 - [ ] **Bekzod** — `B144` The other 12 videos of the first batch (H05, K01, K03, P04, R05, S08, S09, ST02, ST05, U06,
   W02, W10 not yet used)
   - Done when: the library has an exercise for each (tags from the physiotherapist), and its video is added as in B142
   - Needs: the video team's library data (uz/ru titles, tags, conflicts) for those exercises
+- [x] **Bekzod** — `B146` Mashqlar lists only the videos that can be played now; play opens them full screen
+  - Done when: the Exercises page shows only exercises with a video approved in the page's language (none: one line
+    says so); tapping play opens the video full screen at once (iPhone: its own full-screen player); e2e tests check it
+  - Needs: —
+  - Note (1 Dec 2026): asked by Bekzod after the 14 videos went live; the page in English showed every card as
+    "Waiting for physio check", as there are no en videos.
 
 ### Hosting (31 Oct 2026)
 
