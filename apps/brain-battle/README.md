@@ -1,5 +1,8 @@
 # FlexiKeys Brain Battle v2 (C++)
 
+> **Presentation on 3 Dec 2026:** the plan, how the code works and the likely questions are in
+> [PRESENTATION.md](PRESENTATION.md).
+
 A live class game, like Kahoot and Wayground combined. The projector runs the match, and every
 classmate plays the same mini-game at the same time on a phone or laptop. Every player is a Cloudy with their own colours and accessories.
 
