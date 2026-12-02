@@ -8,6 +8,7 @@
 # Exit 0 only when all four names are OK. demo. (the Vercel demo) only gives a warning.
 #   ./check-dns.sh                          # reads deploy/.env.prod
 #   FK_ENV_FILE=/path/other.env ./check-dns.sh
+#   FK_DNS_HOSTS=battle ./check-dns.sh      # other names only (battle.sh); then demo. is not looked at
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -29,8 +30,11 @@ RESOLVERS=(1.1.1.1 8.8.8.8)
 # The answers of type $1 for name $2 from resolver $3; a CNAME on the way is followed by dig, its line dropped here.
 ask() { dig +short +time=3 +tries=2 "@$3" "$2" "$1" | grep -E "$4" | sort -u || true; }
 
+HOSTS="${FK_DNS_HOSTS:-@ www api files}"
+
 failed=0
-for host in @ www api files; do
+# shellcheck disable=SC2086 # a list of names, split on spaces on purpose
+for host in $HOSTS; do
   if [ "$host" = "@" ]; then name="$DOMAIN"; label="@"; else name="$host.$DOMAIN"; label="$host"; fi
   problems=()
   for r in "${RESOLVERS[@]}"; do
@@ -57,12 +61,14 @@ for host in @ www api files; do
   fi
 done
 
-demo="demo.$DOMAIN"
-cname="$(dig +short +time=3 +tries=2 @1.1.1.1 "$demo" CNAME || true)"
-if [ -n "$cname" ]; then
-  printf '%-24s OK (CNAME %s)\n' "$demo" "$cname"
-else
-  printf '%-24s warning: no CNAME yet (only the Vercel demo needs it; add it from Vercel -> Settings -> Domains)\n' "$demo"
+if [ -z "${FK_DNS_HOSTS:-}" ]; then
+  demo="demo.$DOMAIN"
+  cname="$(dig +short +time=3 +tries=2 @1.1.1.1 "$demo" CNAME || true)"
+  if [ -n "$cname" ]; then
+    printf '%-24s OK (CNAME %s)\n' "$demo" "$cname"
+  else
+    printf '%-24s warning: no CNAME yet (only the Vercel demo needs it; add it from Vercel -> Settings -> Domains)\n' "$demo"
+  fi
 fi
 
 if [ "$failed" -ne 0 ]; then

@@ -59,3 +59,6 @@ files.{$FK_DOMAIN:flexikeys.org} {
 	}
 	reverse_proxy minio:9000
 }
+
+# Optional extra sites (battle.sh up writes caddy-sites/battle.caddy). A glob with no files is only a warning.
+import /etc/caddy/sites/*.caddy

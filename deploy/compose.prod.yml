@@ -42,6 +42,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data # the certificates: keep them, or Let's Encrypt's limits are hit on restarts
       - caddy_config:/config
+      - ./caddy-sites:/etc/caddy/sites:ro
     restart: unless-stopped
     <<: *logging
     depends_on: [api, web]
@@ -162,9 +163,19 @@ services:
       - ${BACKUP_SSH_DIR:-~/.ssh}:/ssh:ro
     <<: *logging
 
+  battle:
+    # Brain Battle (CAU class game): only with ./battle.sh up. No ports: Caddy reaches it at battle:8080.
+    build: ../apps/brain-battle
+    image: flexikeys-battle
+    profiles: [battle]
+    volumes: [battle_results:/app/results]
+    restart: unless-stopped
+    <<: *logging
+
 volumes:
   caddy_data:
   caddy_config:
   postgres:
   redis:
   minio:
+  battle_results:

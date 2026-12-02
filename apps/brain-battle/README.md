@@ -1,0 +1,65 @@
+# FlexiKeys Brain Battle v2 (C++)
+
+A live class game, like Kahoot and Wayground combined. The projector runs the match, and every
+classmate plays the same mini-game at the same time on a phone or laptop. Every player is a Cloudy with their own colours and accessories.
+
+Team FlexiCoders: Xalilov Bekzod, Rahimov Azimbek. CAU Computer Programming, final project.
+
+## Build and run
+
+```bash
+make                 # needs g++ with C++17
+./battle 8080        # run from this folder, so it finds public/ and data/
+```
+
+- Big screen: `http://<server>:8080/host.html`. Pick rounds (⚡ Quick match = one game per area), then **Create game**.
+- Phones and laptops: `http://<server>:8080`. Build your Cloudy, type the PIN and a nickname. The QR code on the big screen fills in the PIN.
+- **Space** on the big screen = Start / Start now / End round / Next.
+- Click a Cloudy in the lobby to remove it (rude nicknames).
+- Results go to `results/battle_<PIN>_<time>.csv` when the podium shows.
+
+## Match flow (from Kahoot and Wayground)
+Lobby (avatars, music, PIN, QR) → for each round: rules card + 3-2-1 → everyone plays the same game
+(live leaderboard on the projector) → round podium + "biggest climber" + leaderboard → … → final podium with confetti.
+
+## The 12 games (2 per area)
+
+| Area | Game | The trick |
+|---|---|---|
+| Memory | In Order | Tap tiles in the order they lit up. Red banner = **backwards**. Each success = one tile longer. |
+| Memory | Card Pairs | All faces on a board come from one family (all fruit…), so they look alike. Bigger boards follow. |
+| Reasoning | Sliding Puzzle | The 8-puzzle. The server scrambles with legal moves, so every board can be solved. |
+| Reasoning | Water Pipes | Turn pipes to join the tap and the flower. The server builds a real path first, then adds decoys and turns every tile. |
+| Flexibility | Ebb and Flow | Yellow leaves: answer the way they **move**. Green: the way they **point**. (Lumosity task switching) |
+| Flexibility | Mirror Maze | When Cloudy turns pink, the controls are **mirrored**. |
+| Speed & Attention | Tap the Star | Tap gold stars before they hide. Red stars cost a point. It speeds up. |
+| Speed & Attention | Cloudy Flock | Which way does the **middle** Cloudy face? The others try to fool you. (flanker task, like Lumosity's Lost in Migration) |
+| Language | Cloudle | Wordle, with the whole class racing. Solve one and the next word appears. |
+| Language | Word Grid | Drag across touching letters (Boggle / Wordly). The server finds every hidden word first. |
+| Math | Quick Calc | 60-second sprint. It goes + − → × ÷ → two steps → % and equations → 2-digit × 2-digit. |
+| Math | SAT Sprint | SAT Math styles (linear, systems, slope, %, quadratics, functions, exponents, mean), plus easy derivatives as questions 3 and 6. |
+
+## Code
+
+| File | What it does |
+|---|---|
+| `src/games.hpp` | `class Game` (abstract base class) and `struct Run` (one player's progress). Every game overrides `newRun`, `startJson`, `act` and `finalRaw`. |
+| `src/games_*.cpp` | The 12 games, two per file, one per skill area. Each game makes its own content from a seed, so everyone gets the same boards. |
+| `src/games_list.cpp` | The menu of 12 games (`std::vector<std::unique_ptr<Game>>`). |
+| `src/room.hpp/.cpp` | A match: `enum class Phase`, players, timer, points (par = 1000), Elo class rating, CSV results. |
+| `src/main.cpp` | Web routes (cpp-httplib). One `std::mutex` guards all rooms. |
+| `public/` | `host.html` (projector), `index.html` (players), `games.js` (the 12 game screens), `cloudy.js` (avatars), sound made with WebAudio. |
+| `data/words.txt` | 115,855 English words, 3–8 letters, from *an-array-of-english-words* (MIT). `cloudle_answers.txt` = 523 common 5-letter words. |
+| `third_party/httplib.h` | cpp-httplib 0.18.3 (MIT). The only C++ we didn't write. |
+
+## Points and difficulty
+- Each game has a **par** (a very good score). Points per round = 1000 × your score ÷ par, with a maximum of 1500.
+- **Elo class rating θ:** after each round, E = 1 / (1 + 10^((level − θ)/4)) and S = the class's average share of par. Then θ ← θ + 2.5 (S − E).
+  The next level = ½(θ + 1) + ½(a ramp from 3 to 8).
+- **No cheating:** the server makes and checks everything. Card faces and Cloudle words stay on the server, and maze paths, pipe boards, words and answers are all checked in C++.
+
+## Tests
+```bash
+./battle 8090 &
+python3 tests/bots.py 8090     # 6 smart bots solve every game type through the real web API
+```

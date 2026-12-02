@@ -14,3 +14,7 @@ out/
 
 # Load-test numbers (deploy/loadtest.mjs); local only
 deploy/.loadtest-phones.json
+
+# Brain Battle (deploy/battle.sh): the Caddy site it writes, and the match results it copies out on down
+deploy/caddy-sites/*.caddy
+deploy/battle-results-*/

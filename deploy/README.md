@@ -240,6 +240,25 @@ git -C .. checkout "$(cat ~/backups/<date>/commit.txt)" && FK_SKIP_PULL=1 ./depl
 ```
 If this server itself is gone, the database dumps are also at `<BACKUP_TARGET>/db/`.
 
+## Brain Battle (temporary)
+
+Brain Battle (`apps/brain-battle`) is a live class quiz game in C++, made for the CAU presentation. It runs at
+`https://battle.flexikeys.org` for one class only. It is its own container (`battle`, profile `battle`, no ports) and
+its own Caddy site. The website, the server and the database are not touched, and `./deploy.sh` never starts it.
+
+1. **DNS at ahost.uz:** add one record: type **A**, name **`battle`**, value `SERVER_IP` (as `FK_SERVER_IP`). No AAAA.
+2. **Turn it on:** `./battle.sh up`. It checks the DNS first and stops if it is not ready (then run it again in a few
+   minutes). Caddy only asks Let's Encrypt for a certificate after the check passes. The first time, Caddy is
+   recreated once and the website may blink for about 2 seconds. At the end it prints the two addresses:
+   - Big screen: `https://battle.flexikeys.org/host.html` → ⚡ Quick match → Create game.
+   - Players: `https://battle.flexikeys.org`.
+3. **Look:** `./battle.sh status` shows the container, whether the Caddy site is on, and the DNS answer.
+4. **After the class:** `./battle.sh down`. It copies the match results (CSV) to `deploy/battle-results-<date>/` (not
+   in git), turns off the Caddy site and removes the container. Then delete the `battle` A record at ahost.uz.
+
+To remove it from the code as well, revert its pull request. The leftover results volume goes with
+`docker volume rm flexikeys_battle_results`, and the image with `docker image rm flexikeys-battle`.
+
 ## Test the whole thing on your own computer
 
 Make a throw-away `.env.prod` from the example with `FK_DOMAIN=localhost`, `FK_ACME_EMAIL=test@example.com`,
