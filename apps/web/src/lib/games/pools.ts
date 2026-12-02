@@ -13,7 +13,8 @@ export const CATEGORIES = {
   toys: ["ball", "teddy", "kite", "blocks", "balloon", "drum", "yoyo", "puzzle"],
   transport: ["car", "bus", "train", "plane", "bike", "boat", "truck", "rocket", "tractor"],
   clothes: ["tshirt", "dress", "cap", "socks", "shoes", "coat", "gloves", "scarf"],
-  nature: ["sun", "moon", "star", "tree", "flower", "rain", "cloud", "snow", "leaf"],
+  // No star (B152, Update 6): a small child takes a star picture for a toy or a sticker, not for nature.
+  nature: ["sun", "moon", "tree", "flower", "rain", "cloud", "snow", "leaf"],
 } as const;
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_IDS = Object.keys(CATEGORIES) as Category[];

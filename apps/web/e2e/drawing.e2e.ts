@@ -44,7 +44,7 @@ async function solveMaze(page: Page) {
     const options: Dir[] = turn[heading];
     for (const dir of options) {
       const b = page.getByRole("button", { name: dir, exact: true });
-      if (await b.isVisible()) {
+      if ((await b.isVisible()) && (await b.isEnabled())) { // B154: the pad shows a walled way, greyed out
         await tap(b);
         heading = dir;
         break;

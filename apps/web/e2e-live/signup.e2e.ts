@@ -31,7 +31,7 @@ test("a new parent signs up: email, code, then district and consent", async ({ p
   await page.getByLabel("District").selectOption({ index: 1 });
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
 
   const user = await me(page);
   expect(user).toMatchObject({ email: phone, role: "parent", name: "Dilnoza", needsSignup: false, region: "tashkent_city" });

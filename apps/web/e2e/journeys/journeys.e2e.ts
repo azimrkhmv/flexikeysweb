@@ -121,7 +121,7 @@ for (const lang of ["uz", "ru", "en"] as const)
     await expect(page.getByText(T("auth.details.mustConsent", {}, lang))).toBeVisible(); // the tick is needed
     await page.getByText(T("auth.details.consent", {}, lang)).click();
     await page.getByRole("button", { name: T("auth.details.submit", {}, lang) }).click();
-    await expect(page).toHaveURL(/\/parent\/children\/new/);
+    await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
     await look(page);
 
     // Log out, and back in with the same email: straight to the parent's home.

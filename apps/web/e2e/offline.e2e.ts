@@ -26,7 +26,7 @@ test("offline halfway through the questionnaire: nothing is lost, and it is sent
   await page.getByLabel("District").selectOption("Yunusobod");
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
   await page.goto("/parent/children/new?q=2026-10-16");
 
   // Section 1 online: the child is made.

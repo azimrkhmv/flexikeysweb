@@ -34,7 +34,7 @@ test("a section opens with its big title on open and going forward, never going 
   await page.getByLabel("District").selectOption("Yunusobod");
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
   await page.goto("/parent/children/new?q=2026-10-16");
 
   const intro = page.locator("[data-to=section-title]");
@@ -85,7 +85,7 @@ test("No difficulty skips a section; the Quick check starts filled in; details w
   await page.getByLabel("District").selectOption("Yunusobod");
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
   await page.goto("/parent/children/new?q=2026-10-16");
 
   await expect(page.locator("#q-A10")).toHaveCount(0); // behind the link
@@ -148,7 +148,7 @@ test("a parent answers the new questionnaire and gets a plan", { tag: "@desktop"
   await page.getByLabel("District").selectOption("Yunusobod");
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
   await page.goto("/parent/children/new?q=2026-10-16");
 
   await expect(page.getByRole("heading", { level: 1, name: "About your child and family" })).toBeVisible();
@@ -216,7 +216,7 @@ test("quick start: one question a screen, a first plan, then \"Answer more\" ope
   await page.getByLabel("District").selectOption("Yunusobod");
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
   await page.goto("/parent/children/new?quick=1&q=2026-10-16");
 
   await expect(page.getByRole("heading", { name: "Quick start" })).toBeVisible();

@@ -476,7 +476,9 @@ export function MazeRound({
   const pass = (a: Cell, b: Cell) => open.has(edge(a, b)) && (hasKey || edge(a, b) !== door);
   // The hint shows the way to the key first, then to the star.
   const way = hasKey ? solve(n, open, at) : (route(n, open, at, keyCell!, door) ?? []);
-  const pad = n >= 6;
+  // B154 (Update 6): every maze moves the cloud with the up / down / left / right pad (it was only from 6×6; smaller
+  // mazes had arrows to tap in the next cells, which the founders found strange). The way's next cell keeps its ring.
+  const pad = true;
 
   const move = useCallback(
     (to: Cell, info: SelectInfo) => {

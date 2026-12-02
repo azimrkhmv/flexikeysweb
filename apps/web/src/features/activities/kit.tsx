@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Volume2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { usePlay, type PlayCtx } from "@/features/play/context";
@@ -114,6 +114,10 @@ export function useHint(onRespeak?: () => void) {
       setMisses((m) => m + 1);
       if (ctx.profile.hintLevel >= 3) onRespeak?.();
     },
+    /** B155: the child (or the adult) asked for help: the pulse shows at once, as after a wait. */
+    ask() {
+      setIdle(true);
+    },
     reset() {
       setMisses(0);
       setIdle(false);
@@ -167,11 +171,37 @@ export function WatchAgain({ onSelect, disabled }: { onSelect: () => void; disab
   );
 }
 
+/**
+ * The round's Next / Done button, bottom right. B150 (Update 6): the Enter key presses it, wherever the focus is
+ * (except a text field), as long as switch scanning is off (scanning owns Enter). `pulse` asks for it with a soft
+ * glow that only fades in and out: no dashed outline and no change of size.
+ */
 export function ActionButton({ label, onSelect, pulse }: { label: string; onSelect: () => void; pulse?: boolean }) {
+  const ctx = usePlay();
+  const wrap = useRef<HTMLSpanElement>(null);
+  const scanning = ctx.access === "scan";
+  useEffect(() => {
+    if (scanning) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.repeat || e.defaultPrevented) return;
+      const a = document.activeElement;
+      if (a instanceof HTMLElement && a.closest("input,select,textarea,[contenteditable],dialog")) return;
+      const b = wrap.current?.querySelector("button");
+      if (!b || b.disabled || !b.isConnected) return;
+      // Before the focused button's own Enter (a card tapped a moment ago would be pressed again otherwise).
+      e.preventDefault();
+      e.stopPropagation();
+      b.click(); // detail 0: Target takes it as a keyboard press, with the usual debounce
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [scanning]);
   return (
-    <Target label={label} onSelect={onSelect} pulse={pulse} className="fk-pop rounded-full bg-tint px-10 text-xl font-extrabold text-ink shadow-soft hover:bg-tint-2">
-      {label}
-    </Target>
+    <span ref={wrap} className="contents">
+      <Target label={label} onSelect={onSelect} className={`fk-act rounded-full bg-tint px-10 text-xl font-extrabold text-ink shadow-soft hover:bg-tint-2 ${pulse ? "fk-nudge" : ""}`}>
+        {label}
+      </Target>
+    </span>
   );
 }
 
@@ -237,6 +267,75 @@ export function Frame({
       <div className="flex min-h-[84px] items-center justify-end short:pointer-events-none short:absolute short:bottom-3 short:right-3 short:min-h-0 short:[&>*]:pointer-events-auto">{action}</div>
       {stars.at > 0 && <RoundDone key={stars.at} />}
     </section>
+  );
+}
+
+/** How many times a game's "Watch how to play" opens by itself on this device (B157). */
+const HOWTO_TIMES = 3;
+const howtoKey = (game: string) => `fk_howto_${game}`;
+const seenTimes = (game: string) => {
+  try {
+    return Number(localStorage.getItem(howtoKey(game)) ?? 0);
+  } catch {
+    return HOWTO_TIMES; // no storage: no example
+  }
+};
+const noSubscribe = () => () => {};
+/**
+ * Whether the game's example still opens by itself on this device (the first 3 times the game is played). `ready` is
+ * false on the server and in the first render (the device's count is not known there): show nothing yet.
+ */
+export function useHowTo(game: string) {
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [first] = useState(() => (typeof window === "undefined" ? HOWTO_TIMES : seenTimes(game)));
+  const [closed, setClosed] = useState(false);
+  return {
+    ready,
+    show: ready && !closed && first < HOWTO_TIMES,
+    done() {
+      try {
+        localStorage.setItem(howtoKey(game), String(seenTimes(game) + 1));
+      } catch {}
+      setClosed(true);
+    },
+  };
+}
+
+/**
+ * "Watch how to play" (B157, Update 6): before a game whose rule is not obvious, a short example plays by itself, a
+ * step every few seconds, each step's line said aloud, again and again until "Let's play!" (or Enter). Nothing to get
+ * right or wrong here: it only shows.
+ */
+export function HowTo({ steps, onPlay }: { steps: { say: string; view: ReactNode }[]; onPlay: () => void }) {
+  const t = useActT();
+  const [k, setK] = useState(0);
+  const [loop, setLoop] = useState(0);
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (k + 1 < steps.length) setK(k + 1);
+      else {
+        setK(0);
+        setLoop((x) => x + 1);
+      }
+    }, k + 1 < steps.length ? 3200 : 4200);
+    return () => clearTimeout(id);
+  }, [k, steps.length]);
+  return (
+    <Frame
+      prompt={t("act.howto.title")}
+      speak={[[steps[k].say, "ui"]]}
+      speakKey={`how${loop}-${k}`}
+      done={k}
+      total={steps.length}
+      action={<ActionButton label={t("act.howto.play")} onSelect={onPlay} pulse />}
+    >
+      <div className="flex flex-col items-center gap-4" data-howto={k}>
+        {steps[k].view}
+        <p className="max-w-xl text-center text-xl font-extrabold text-ink sm:text-2xl" aria-live="polite">
+          {steps[k].say}
+        </p>
+      </div>
+    </Frame>
   );
 }
 

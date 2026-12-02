@@ -190,7 +190,8 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
               initial={false}
               animate={{ left: `${x}%`, top: `${y}%` }}
               transition={{
-                duration: reduce || stage <= 1 ? 0 : ms / 1000,
+                // B156: stage 1 is the first swim, so it glides too (it was `stage <= 1`: every fish jumped at once).
+                duration: reduce || stage === 0 ? 0 : ms / 1000,
                 ease: "easeInOut",
               }}
             >

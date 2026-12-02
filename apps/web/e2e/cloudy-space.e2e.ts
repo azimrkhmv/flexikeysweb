@@ -7,11 +7,12 @@ import { loginAs, setup } from "./helpers";
 const PAGES = ["/parent", "/parent/plan", "/parent/games", "/parent/exercises", "/parent/more", "/parent/account"];
 const CONTENT = "a,button,input,select,textarea,label,p,h1,h2,h3,h4,li,img,video,[role=alert],.fk-card,.fk-btn,.fk-btn-2";
 
-/** Where Cloudy is drawn (not faded out), the content under five points of his body; "" when none. */
+/** Where Cloudy is drawn clear (not misty behind content, B148), the content under five points of his body; "" when none. */
 const overlap = (page: Page) =>
   page.evaluate((content) => {
     const c = document.querySelector<HTMLElement>(".fk-cloudy");
-    if (!c || getComputedStyle(c).opacity === "0") return "";
+    if (!c || c.dataset.misty !== undefined) return "";
+    if (getComputedStyle(c).opacity === "0") return "gone"; // B148: he is never invisible
     const r = c.getBoundingClientRect();
     for (const [fx, fy] of [[0.5, 0.55], [0.25, 0.35], [0.75, 0.35], [0.25, 0.8], [0.75, 0.8]]) {
       const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ItemArt, times, type Size } from "@/components/ItemArt";
+import { ItemArt, itemLabel, times, type Size } from "@/components/ItemArt";
 import { VOCAB } from "@/content/vocab";
 import { sfx } from "@/lib/audio";
 import { usePlay } from "@/features/play/context";
@@ -14,12 +14,13 @@ import type { EngineProps } from "./registry";
 
 const STEP_MS = 1000;
 const STEP_MS_CVI = 2000; // children with CVI often need seconds before they look
+const STEP_MS_SAID = 1300; // a picture whose word is said: time for the word
 
 /**
  * Watch → repeat state machine shared by `sequence` and `light_path`. No time limit to answer. `expect` is the order to
  * tap, when it is not the order shown (backward, or forward then backward).
  */
-export function useSequence(seq: string[], onSolved: () => void, expect: string[] = seq) {
+export function useSequence(seq: string[], onSolved: () => void, expect: string[] = seq, name?: (id: string) => string) {
   const ctx = usePlay();
   const clock = useClock();
   const [phase, setPhase] = useState<"watch" | "repeat" | "solved">("watch");
@@ -28,13 +29,16 @@ export function useSequence(seq: string[], onSolved: () => void, expect: string[
   const [run, setRun] = useState(0);
   const hint = useHint();
 
-  const step = ctx.support?.cvi ? STEP_MS_CVI : STEP_MS;
+  // B151 (Update 6): with `name`, each picture's word is said as it lights up ("Carrot", "Lion"), in the learning
+  // language, queued after the instruction, so hearing helps to keep the order in mind. The words get a longer step.
+  const step = ctx.support?.cvi ? STEP_MS_CVI : name ? STEP_MS_SAID : STEP_MS;
   useEffect(() => {
     if (phase !== "watch") return;
-    const timers = seq.map((_, k) =>
+    const timers = seq.map((id, k) =>
       setTimeout(() => {
         setLit(k);
-        sfx("pop");
+        if (name) ctx.say(name(id), ctx.learnLang, true);
+        else sfx("pop");
       }, 900 + k * step),
     );
     timers.push(
@@ -125,7 +129,7 @@ export function SequenceRound({
   const t = useActT();
   const [solved, setSolved] = useState(false);
   const [expect] = useState(() => (order === "forward" ? seq : order === "backward" ? [...seq].reverse() : [...seq, ...[...seq].reverse()]));
-  const s = useSequence(seq, () => setSolved(true), expect);
+  const s = useSequence(seq, () => setSolved(true), expect, (id) => VOCAB[id]?.word[ctx.learnLang] ?? itemLabel(id, ctx.learnLang, t));
   const size = given ?? sizeFor(ctx, 104);
   const slot: Size = given ? fitSize(64, seq.length, 12, 104) : Math.max(64, Math.round(sizeFor(ctx, 104) * 0.72));
   const watching = s.phase === "watch";
@@ -164,6 +168,36 @@ export function SequenceRound({
         ))}
       </div>
     </Frame>
+  );
+}
+
+// ---------------------------------------------------------------- soft star (B151)
+const STAR_POINTS = Array.from({ length: 10 }, (_, k) => {
+  const r = k % 2 ? 4.6 : 9.6;
+  const a = (Math.PI / 5) * k - Math.PI / 2;
+  return `${(12 + r * Math.cos(a)).toFixed(2)},${(12.6 + r * Math.sin(a)).toFixed(2)}`;
+}).join(" ");
+
+/**
+ * B151 (Update 6): the stars of the light-path games are drawn as stars, not dots. The thick round-joined outline in
+ * the same colour rounds every tip, so the star stays soft and warm, never sharp. Lit: bigger, the accent colour and
+ * a glow; resting: a small white star with the game's edge.
+ */
+export function SoftStar({ on, size }: { on: boolean; size: number | string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={`block transition-all duration-300 ${on ? "fk-glow" : ""}`}
+      style={{ width: size, height: size, overflow: "visible", filter: on ? "drop-shadow(0 0 10px color-mix(in srgb, var(--sunGlow) 80%, transparent))" : undefined }}
+    >
+      <polygon
+        points={STAR_POINTS}
+        strokeLinejoin="round"
+        strokeWidth={on ? 3.2 : 2.6}
+        style={{ fill: on ? "var(--accent)" : "var(--gameCloud)", stroke: on ? "var(--accent)" : "var(--gameEdge)" }}
+      />
+    </svg>
   );
 }
 
@@ -225,10 +259,7 @@ function LightRound({ seq, index, next, last }: { seq: string[]; index: number; 
                 className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ${s.fadeExcept && s.fadeExcept !== id && !on ? "opacity-25" : "disabled:opacity-100"}`}
                 style={{ left: `${x}%`, top: `${y}%`, width: size, height: size }}
               >
-                <span
-                  className={`block rounded-full transition-all duration-300 ${on ? "fk-glow bg-accent ring-2 ring-game-edge" : "bg-game ring-2 ring-game-edge"}`}
-                  style={{ width: size * (on ? 0.55 : 0.32), height: size * (on ? 0.55 : 0.32), boxShadow: on ? "0 0 30px 10px color-mix(in srgb, var(--sunGlow) 70%, transparent)" : undefined }}
-                />
+                <SoftStar on={on} size={size * (on ? 0.72 : 0.46)} />
               </Target>
             );
           })}

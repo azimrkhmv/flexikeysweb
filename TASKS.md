@@ -1477,6 +1477,31 @@ videos that fit one of them go in, the others wait until the library grows.
   - Note (1 Dec 2026): asked by Bekzod after the 14 videos went live; the page in English showed every card as
     "Waiting for physio check", as there are no en videos.
 
+### Update 6: Bekzod's feedback on the games (2 Dec 2026)
+
+From `FlexiKeys Update 6.docx` (Bekzod, 2 Dec 2026, 16 points with screenshots). Website only; no server change.
+
+- [x] **Bekzod** — `B147` After sign-up the parent lands on the welcome screen (/parent), not in the questionnaire
+  - Done when: a new account's details form goes to /parent; the "Start, 2 minutes" button still opens the questionnaire; the e2e tests that sign up expect /parent
+- [x] **Bekzod** — `B148` Cloudy over text or a card turns misty (faded, soft blur) instead of vanishing
+  - Done when: `.fk-cloudy[data-misty]` (opacity 0.55, blur 2.5 px, behind the content) replaces opacity 0; `cloudy-space.e2e.ts` checks he is never invisible; the blur allow-list has the new rule
+- [x] **Bekzod** — `B149` Find Cloudy: a tap on Cloudy himself counts as a tap on his cloud
+  - Done when: while he can be seen and the child may choose, pressing him is the right answer; scanning keeps to the clouds
+- [x] **Bekzod** — `B150` The round's Next / Done button: the Enter key presses it; a calm look
+  - Done when: Enter presses it wherever the focus is (not in a text field), except with switch scanning (which owns Enter); it fades in at its own size (no pop), and asks to be pressed with a soft solid ring that fades in and out (no dashed outline, no growing ring, which drew stripes and grid lines)
+- [x] **Bekzod** — `B151` Star path: stars, not dots (soft rounded tips); In order: each picture's word is said as it lights up
+- [x] **Bekzod** — `B152` Sorting: no star in "Nature" (children take it for a toy)
+- [x] **Bekzod** — `B153` Listen and find: the word is heard after "Listen and find"
+  - Note: the try-out page (/demo/games) dropped the "queue" flag, so the word cancelled the instruction and Chrome/Edge often dropped both. Child mode was right. A device with no voice for the language (most have no Uzbek one) now shows the word.
+- [x] **Bekzod** — `B154` Maze: every maze moves the cloud with up / down / left / right buttons (was only from 6×6)
+- [x] **Bekzod** — `B155` Puzzle: a "Help me" button shows the hint at once (the right place glows, or Turn)
+- [x] **Bekzod** — `B156` Follow the Fish: the first swim glides (the fish jumped: the first move had 0 ms)
+- [x] **Bekzod** — `B157` "Watch how to play" before Card Pairs and Secret Rule; Secret Rule says its rule
+  - Done when: a short example plays by itself the first 3 times on a device (`fk_howto_<kind>`), with "Let's play!"; Secret Rule says the rule with every card ("Put it under the card with the same colour"), shows it as a badge, and starts a change with "New rule!"
+  - Note: this changes the games spec (§6.3 said the rule is never said). The parents' line on /demo/games still says "Finds a hidden sorting rule" (server content, `games.json`); change it with the next content update. New uz / ru text drafted 2 Dec 2026, native-speaker check (B44).
+- [ ] **Bekzod** — `Q22` Picture stories is listed under Attention; Bekzod asks whether it is a Memory game. Moving it changes which skill level its tries count for (and the server's content). Decide with the physiotherapist.
+  - Needed for: nothing (it stays in Attention until answered)
+
 ### Hosting (31 Oct 2026)
 
 - [x] **Bekzod** — Website demo on Vercel (mock mode, no server)

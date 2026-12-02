@@ -215,7 +215,13 @@ h1, h2, h3 {
    motion and the calm screen keep the hint visible. */
 .fk-pulse:not([data-scan-active="true"]) { outline: 4px dashed var(--accentText); outline-offset: 4px; }
 .fk-pop { animation: fk-pop 420ms ease-out both; }
-.fk-glow { animation: fk-glow 1.2s ease-in-out infinite; }
+/* B150 (Update 6): the round's Next / Done button fades in at its own size, and asks to be pressed with a soft solid
+   ring that fades in and out (opacity only: no dashes, no scaling, nothing that redraws the button). */
+.fk-act { animation: fk-act-in 300ms ease-out both; }
+@keyframes fk-act-in { from { opacity: 0; } }
+.fk-nudge::before { content: ""; position: absolute; inset: -5px; border-radius: inherit; border: 3px solid var(--primary); box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent); pointer-events: none; animation: fk-nudge 2.4s ease-in-out 1.2s infinite both; }
+@keyframes fk-nudge { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .fk-act { animation: none; } .fk-nudge::before { animation: none; opacity: 0.6; } }.fk-glow { animation: fk-glow 1.2s ease-in-out infinite; }
 
 /* A task colour that is below 3:1 on the game surface in this set gets a 2 px ring around its shape (B109, spec 5):
    `--task-ring` is `var(--ring-<name>)` (content/taskColors.ts `ringStyle`), the set's ink or transparent. No blur. */
@@ -316,7 +322,11 @@ h1, h2, h3 {
 @media (prefers-reduced-motion: reduce) { .fk-spark { display: none; } }
 
 /* ---------- Cloudy on the parent pages (B102, spec 5.2; features/parent/CloudyRoam.tsx) ---------- */
-.fk-cloudy { position: fixed; left: 0; top: 0; z-index: 25; will-change: transform; pointer-events: none; }
+.fk-cloudy { position: fixed; left: 0; top: 0; z-index: 25; will-change: transform; pointer-events: none; transition: opacity 0.4s ease, filter 0.4s ease; }
+/* B148 (Update 6): over text or a card he is misty (see-through, soft at the edges), never gone; the text under him
+   stays readable. */
+.fk-cloudy[data-misty] { opacity: 0.45; filter: blur(2px); }
+.fk-cloudy[data-misty] .fk-twinkle { display: none; }
 /* B139 (Update 5 spec 4.2): resting, he floats up and down 12 px with a ±2° tilt over 5 s, and three small stars
    (yellow, lilac, pink) twinkle round him, each at its own time. "Cloudy moves: Off" (data-still) and reduced motion
    stop both; the stars are then not shown. Transform and opacity only. */

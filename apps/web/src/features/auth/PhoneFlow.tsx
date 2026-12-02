@@ -236,7 +236,7 @@ function Details() {
         onSubmit={async (e) => {
           e.preventDefault();
           if (!consent) return save.setError(t("auth.details.mustConsent"));
-          if (await save.run({ name, region, district, consent, ref: readRef() })) router.replace("/parent/children/new");
+          if (await save.run({ name, region, district, consent, ref: readRef() })) router.replace("/parent"); // B147: the welcome screen first, not the questionnaire
         }}
       >
         <Field label={t("auth.details.name")}>

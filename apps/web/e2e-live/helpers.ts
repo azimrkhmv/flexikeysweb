@@ -40,7 +40,7 @@ export async function signUp(page: Page, phone: string) {
   await page.getByLabel("District").selectOption({ index: 1 });
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
 }
 
 // B130: the live tests answer the questionnaire new families get (the server's default, 2026-10-16, as in production)

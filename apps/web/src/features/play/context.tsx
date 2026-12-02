@@ -43,7 +43,9 @@ export const DEMO_PLAY: PlayCtx = {
   uiLang: "uz",
   emit: () => {},
   react: (k) => sfx(k === "success" ? "success" : "soft"),
-  say: (text, lang = "uz") => speak(text, lang),
+  // B153: keep `queue`, or a word said after its instruction (Listen and find) cuts the instruction off, and Chrome
+  // often drops an utterance spoken straight after a cancel: the word was not heard at all.
+  say: (text, lang = "uz", queue = false) => speak(text, lang, queue),
   lastAccept: demoLastAccept,
 };
 

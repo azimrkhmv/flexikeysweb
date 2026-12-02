@@ -224,8 +224,8 @@ export function CloudyRoam() {
       return [k.x + k.w / 2 - 56, k.yy + OFF[mode as keyof typeof OFF]];
     };
     // B129 (founders' test): Cloudy never covers text, buttons or cards. Each frame the page is hit-tested under five
-    // points of his body (he and the clouds take no hits: pointer-events none); over content he is not shown, and
-    // comes back when he is over free space again. Opacity only (no layout).
+    // points of his body (he and the clouds take no hits: pointer-events none); over content he turns misty (B148,
+    // Update 6: see-through and soft, never gone), and is clear again over free space.
     const CONTENT = "a,button,input,select,textarea,label,p,h1,h2,h3,h4,li,img,video,[role=alert],[role=status],.fk-card,.fk-btn,.fk-btn-2";
     let covering = false;
     const overContent = () => {
@@ -241,9 +241,12 @@ export function CloudyRoam() {
       covering = overContent();
       // Behind his cloud (and all content) when hiding, and parked on a phone, where the corner has cards in it (he
       // peeks out between them and never covers an answer); in front of content otherwise, but never over it.
-      const behind = covering || (L.on ? !L.touring && (mode === "hide" || mode === "peek") : innerWidth < 640);
+      // B148: over content he stays in front but misty (see-through and soft), so he is still seen and the text under
+      // him can still be read; behind an opaque card he would be gone again.
+      const behind = L.on ? !L.touring && (mode === "hide" || mode === "peek") : innerWidth < 640;
       c.style.zIndex = behind ? "0" : "25";
-      c.style.opacity = covering ? "0" : "1";
+      if (covering) c.dataset.misty = "";
+      else delete c.dataset.misty;
       c.dataset.covering = covering ? "1" : "0"; // read by e2e/cloudy-space.e2e.ts
     };
     const trail = () => {

@@ -9,13 +9,14 @@ import { Target, type SelectInfo } from "@/features/play/Target";
 import { makeRounds, type SettingsOf, type SkillKind } from "@/lib/games";
 import { sortFits, type MissingSkillRound, type PuzzleSkillRound, type SceneObject } from "@/lib/games/existing";
 import { lookOf, numId, wordOf } from "@/lib/games/pools";
+import { hasVoice } from "@/lib/audio";
 import { tokenize } from "@/lib/keys";
 import type { ActivityStep } from "@/lib/types";
 import { ChoiceEngine, PromptCard, ScenePanel, type ChoiceSpec } from "./choice";
 import { MazeRound } from "./draw";
 import { TypeRound } from "./keyboard";
 import { ActionButton, answer, denseSize, fitSize, Frame, sizeFor, useActT, useClock, useHint, WatchAgain } from "./kit";
-import { SequenceRound, useSequence } from "./memory";
+import { SequenceRound, SoftStar, useSequence } from "./memory";
 import { OddOneOutPlayer, TrackFishPlayer, WhichWayPlayer } from "./skillAttention";
 import { FindCloudyPlayer, GrowCloudyPlayer } from "./skillCloudy";
 import { OppositePlayer, SecretRulePlayer, SwitchSortPlayer } from "./skillFlex";
@@ -88,6 +89,8 @@ function ListenPickPlayer({ rounds, onDone }: PlayerProps<"listen_pick">) {
   const [specs] = useState(() =>
     rounds.map((r): ChoiceSpec => {
       const word = wordOf(r.target, ctx.learnLang) ?? "";
+      // B153: a device with no voice for the language (most have no Uzbek one) cannot say the word: then it is shown.
+      const mute = hasVoice(ctx.learnLang) === false;
       return {
         answer: r.target,
         options: r.options,
@@ -95,7 +98,7 @@ function ListenPickPlayer({ rounds, onDone }: PlayerProps<"listen_pick">) {
         speak: [[t("act.listen_pick"), "ui"], [word, "learn"]],
         size: denseSize(ctx, r.options.length),
         // Pre-readers rely on audio; the word is shown only as extra help, and never at the steps without it.
-        stage: !r.noWord && ctx.profile.hintLevel >= 2 ? <span className="rounded-full bg-sun-soft px-6 py-2 text-2xl font-extrabold text-ink">{word}</span> : undefined,
+        stage: mute || (!r.noWord && ctx.profile.hintLevel >= 2) ? <span className="rounded-full bg-sun-soft px-6 py-2 text-2xl font-extrabold text-ink">{word}</span> : undefined,
       };
     }),
   );
@@ -322,10 +325,7 @@ function GridLightRound({ grid, seq, reverse, index, total, next, last }: { grid
               className={`grid aspect-square place-items-center rounded-full ${rest && !on ? "opacity-25" : "disabled:opacity-100"}`}
               style={{ minWidth: 60, minHeight: 60 }}
             >
-              <span
-                className={`block rounded-full transition-all duration-300 ${on ? "fk-glow bg-accent ring-2 ring-game-edge" : "bg-game ring-2 ring-game-edge"}`}
-                style={{ width: on ? "56%" : "30%", height: on ? "56%" : "30%", boxShadow: on ? "0 0 24px 8px color-mix(in srgb, var(--sunGlow) 70%, transparent)" : undefined }}
-              />
+              <SoftStar on={on} size={on ? "70%" : "44%"} />
             </Target>
           );
         })}
@@ -516,6 +516,14 @@ function SkillPuzzle({ r, onDone }: { r: PuzzleSkillRound; onDone: () => void })
               </span>
             </Target>
           ))}
+          {/* B155 (Update 6): "Help me" shows the hint at once: the right place glows (or Turn, if the piece lies
+              turned). Without it the hint came only after 2 wrong places. */}
+          {current !== undefined && (
+            <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-sun-soft px-3 text-sm font-extrabold text-ink shadow-soft disabled:opacity-50">
+              <span className="text-2xl leading-none" aria-hidden>💡</span>
+              {t("act.skill.help")}
+            </Target>
+          )}
         </div>
       </div>
     </Frame>

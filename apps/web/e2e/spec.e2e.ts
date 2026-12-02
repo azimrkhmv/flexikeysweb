@@ -21,7 +21,8 @@ async function signUpByEmail(page: Page, phone: string) {
   await expect(page.getByText("Please agree to continue")).toBeVisible();
   await page.getByText("I agree to the Privacy policy").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/parent\/children\/new/);
+  await expect(page).toHaveURL(/\/parent$/); // B147: the welcome screen after sign-up
+  await page.goto("/parent/children/new"); // then the questionnaire, as a parent opens it from there
 }
 
 async function childStep(page: Page, name: string) {

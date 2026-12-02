@@ -158,9 +158,19 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
             opacity: visible ? 1 : 0,
           }}
         >
-          <span className={solved && !reduce ? `fk-cloudy-${animal}` : ""} style={{ display: "block", "--dx": cx > W / 2 ? -1 : 1, "--far": `${W * 0.32}px` } as CSSProperties}>
-            <Cloudy size={cs} form={solved ? animal : "cloud"} face={solved ? "laugh" : "happy"} walk={solved && animal === "fox" && !reduce} />
-          </span>
+          {/* B149 (Update 6): a tap on Cloudy himself, while he can be seen, counts as a tap on his cloud. Scanning
+              keeps to the clouds (scanSkip), so a switch user's cycle is not longer. */}
+          <Target
+            label="Cloudy"
+            onSelect={(info) => choose(right, info)}
+            disabled={!picking || solved || !visible}
+            scanSkip
+            className="block min-h-0 min-w-0 bg-transparent p-0 disabled:opacity-100"
+          >
+            <span className={solved && !reduce ? `fk-cloudy-${animal}` : ""} style={{ display: "block", "--dx": cx > W / 2 ? -1 : 1, "--far": `${W * 0.32}px` } as CSSProperties}>
+              <Cloudy size={cs} form={solved ? animal : "cloud"} face={solved ? "laugh" : "happy"} walk={solved && animal === "fox" && !reduce} />
+            </span>
+          </Target>
         </span>
         {Array.from({ length: r.clouds }, (_, c) => {
           const [x, y] = px(c);

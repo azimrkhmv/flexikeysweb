@@ -9,14 +9,52 @@ import { nBackQuestions, type CardPairsRound, type NBackRound, type ShoppingRoun
 import { baseId, lookOf, wordOf } from "@/lib/games/pools";
 import { Flip } from "./anim";
 import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
-import { ActionButton, answer, denseSize, fitSize, Frame, OptionCard, sizeFor, useActT, useClock, useHint, useLater } from "./kit";
+import { ActionButton, answer, denseSize, fitSize, Frame, HowTo, OptionCard, sizeFor, useActT, useClock, useHint, useHowTo, useLater } from "./kit";
 import { bestGrid, Series, useBox, type PlayerProps } from "./skillKit";
 
 // Players of the new Memory games (games spec 8 Nov 2026, §6.2).
 
 // ---------------------------------------------------------------- card_pairs
 export function CardPairsPlayer({ rounds, onDone }: PlayerProps<"card_pairs">) {
+  const how = useHowTo("card_pairs");
+  if (!how.ready) return null;
+  if (how.show) return <PairsHowTo onPlay={how.done} />;
   return <Series rounds={rounds} onDone={onDone} render={(r, i, next, last) => <PairsBoard key={i} r={r} next={next} last={last} />} />;
+}
+
+/** B157: the example before Card Pairs: two different cards close again, two the same stay open, all pairs found. */
+function PairsHowTo({ onPlay }: { onPlay: () => void }) {
+  const t = useActT();
+  const faces = ["apple", "dog", "dog", "apple"];
+  const size = fitSize(96, 4, 10, 120);
+  const board = (up: number[], matched: number[]) => (
+    <div className="flex gap-2.5" aria-hidden>
+      {faces.map((id, k) => (
+        <Flip
+          key={k}
+          up={up.includes(k) || matched.includes(k)}
+          size={size}
+          front={
+            <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface-2"}`}>
+              <ItemArt id={id} size={times(size, 0.62)} />
+            </span>
+          }
+          back={<span className="grid size-full place-items-center rounded-fk-lg bg-tint text-2xl shadow-soft">⭐</span>}
+        />
+      ))}
+    </div>
+  );
+  return (
+    <HowTo
+      onPlay={onPlay}
+      steps={[
+        { say: t("act.howto.pairs.1"), view: board([], []) },
+        { say: t("act.howto.pairs.2"), view: board([0, 2], []) },
+        { say: t("act.howto.pairs.3"), view: board([], [0, 3]) },
+        { say: t("act.howto.pairs.4"), view: board([], [0, 1, 2, 3]) },
+      ]}
+    />
+  );
 }
 
 /** Flips without a pair before one pair pulses for a moment (spec §6.2). */
