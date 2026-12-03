@@ -72,7 +72,7 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 | `third_party/httplib.h` | cpp-httplib 0.18.3 (MIT). The only C++ we didn't write. |
 
 ## Points and difficulty
-- Each game has a **par** (a very good score). Points per round = 1000 × your score ÷ par, with a maximum of 1500.
+- Each game has a **par** (a very good score). Points per round = 1000 × your score ÷ par, with no maximum (beating par keeps earning points).
 - **Elo class rating θ:** after each round, E = 1 / (1 + 10^((level − θ)/4)) and S = the class's average share of par. Then θ ← θ + 2.5 (S − E).
   The next level = ½(θ + 1) + ½(a ramp from 3 to 8).
 - **No cheating:** the server makes and checks everything. Card faces and Cloudle words stay on the server, and maze paths, pipe boards, words and answers are all checked in C++.

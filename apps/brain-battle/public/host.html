@@ -392,7 +392,8 @@ function render(s) {
     $("playName").textContent = `${ICONS[g.id]} ${g.name}`;
     $("playRules").textContent = g.rules;
     $("live").innerHTML = "";
-    s.players.slice(0, 8).forEach((p, i) => $("live").appendChild(row(p, i + 1, p.round, 1500)));
+    const barMax = Math.max(1500, ...s.players.map(p => p.round));  // full bar = 1500, or the best round if higher
+    s.players.slice(0, 8).forEach((p, i) => $("live").appendChild(row(p, i + 1, p.round, barMax)));
     $("playCount").textContent = practice ? `${s.players.length} practising · these points are just for fun`
                                           : `${s.players.length} playing · live points (1000 = a great round)`;
     $("endRound").textContent = practice ? "End practice" : "End round";

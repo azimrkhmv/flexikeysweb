@@ -180,7 +180,7 @@ void Room::tick() {
 long long Room::points(const Run* run, int atLevel) const {
     if (!run) return 0;
     double share = game()->finalRaw(*run) / std::max(0.5, game()->par(atLevel));
-    return std::lround(1000.0 * std::clamp(share, 0.0, 1.5));  // par = 1000 points, best possible 1500
+    return std::lround(1000.0 * std::max(share, 0.0));  // par = 1000 points, no upper limit: beating par keeps paying
 }
 
 long long Room::livePoints(const Player& p) const { return points(p.run.get(), level); }

@@ -211,12 +211,14 @@ next boards are also the same for everyone.
 **Points** (`Room::livePoints`): every game has a **par**, a very good score for that level.
 
 ```
-points = 1000 × (your score ÷ par), kept between 0 and 1500
+points = 1000 × (your score ÷ par), never below 0 and with no maximum
 ```
 
 Example: Quick Calc at level 5 has par 18 + 0.3 × 5 = 19.5 (each right answer is worth 1, plus 0.25 for every
-difficulty step, so about 15 right answers). A bot that answered 48 right is far over 1.5 × 19.5 = 29.25, so it is
-capped at **1500 points**, the maximum. A score of 10 gives 1000 × 10 ÷ 19.5 ≈ 513 points.
+difficulty step, so about 15 right answers). A bot that answered 48 right gets 1000 × 48 ÷ 19.5 ≈ **2462 points**:
+there is no cap, so playing on past par always earns more. A score of 10 gives 1000 × 10 ÷ 19.5 ≈ 513 points.
+(Until 3 Dec a round was capped at 1500; it was removed because players who reached it kept playing for nothing.
+The class difficulty still counts each player only up to par, so one very fast player can't push the level up alone.)
 (The CSV line below was recorded before 3 Dec, when the par was still 18 + 0.4 × level; the Elo maths is the same.)
 
 **Elo class rating θ** (`Room::endRound`), the same idea as chess ratings. θ starts at 5.
