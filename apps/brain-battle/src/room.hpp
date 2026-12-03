@@ -10,8 +10,9 @@
 
 using Clock = std::chrono::steady_clock;
 
-// LOBBY -> (INTRO -> PLAY -> RESULTS) for each round -> FINISHED
-enum class Phase { Lobby, Intro, Play, Results, Finished };
+// LOBBY -> (INTRO -> [PRACTICE -> READY] -> PLAY -> RESULTS) for each round -> FINISHED
+// PRACTICE is a 20-second try at an easy level whose points do not count; READY is a 10-second break before PLAY.
+enum class Phase { Lobby, Intro, Practice, Ready, Play, Results, Finished };
 
 struct Player {
     int id = 0;
@@ -20,12 +21,13 @@ struct Player {
     long long gain = 0;        // points from the last round
     double roundRaw = 0;       // the game's own score in the last round
     int rankBefore = 0, rank = 0;
-    std::unique_ptr<Run> run;  // progress in the current round
+    std::unique_ptr<Run> run;       // progress in the current round
+    std::unique_ptr<Run> practice;  // progress in the practice try (never scored)
 };
 
 class Room {
 public:
-    Room(std::string pin, std::string hostKey, std::vector<const Game*> playlist);
+    Room(std::string pin, std::string hostKey, std::vector<const Game*> playlist, bool practiceTries = false);
 
     int join(const std::string& name, const std::string& avatar, std::string& tokenOut);
     bool kick(int playerId);
@@ -56,15 +58,20 @@ private:
     int nextId = 1;
     std::vector<std::string> history;
     bool saved = false;
+    bool practiceTries = false;
 
     const Game* game() const { return index >= 0 ? playlist[index] : nullptr; }
     bool lastRound() const { return index == static_cast<int>(playlist.size()) - 1; }
     void beginIntro();
+    void beginPractice();
+    void beginReady();
     void beginPlay();
     void endRound();
     void rankPlayers();
     long long livePoints(const Player& p) const;
+    long long points(const Run* run, int atLevel) const;
     long long msLeft() const;
+    int phaseMs() const;  // how long the current phase lasts in total
     void saveResults();
     std::string gameJson() const;
 };

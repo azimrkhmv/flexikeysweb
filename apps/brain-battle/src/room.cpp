@@ -15,6 +15,9 @@ namespace {
 
 const int INTRO_MS = 9000;   // rules card + 3-2-1
 const int GRACE_MS = 1500;   // moves that were on their way when the time ran out still count
+const int PRACTICE_MS = 20000;  // the practice try
+const int READY_MS = 10000;     // the break between the practice try and the real round
+const int PRACTICE_LEVEL = 3;   // easy-to-medium, whatever the class level is
 
 std::string randomHex(int length) {
     static std::mt19937_64 rng(std::random_device{}());
@@ -56,6 +59,8 @@ std::string phaseName(Phase p) {
     switch (p) {
         case Phase::Lobby: return "lobby";
         case Phase::Intro: return "intro";
+        case Phase::Practice: return "practice";
+        case Phase::Ready: return "ready";
         case Phase::Play: return "play";
         case Phase::Results: return "results";
         case Phase::Finished: return "finished";
@@ -63,8 +68,9 @@ std::string phaseName(Phase p) {
     return "?";
 }
 
-Room::Room(std::string pin_, std::string key_, std::vector<const Game*> list)
-    : pin(std::move(pin_)), hostKey(std::move(key_)), lastActivity(Clock::now()), playlist(std::move(list)) {}
+Room::Room(std::string pin_, std::string key_, std::vector<const Game*> list, bool practice)
+    : pin(std::move(pin_)), hostKey(std::move(key_)), lastActivity(Clock::now()), playlist(std::move(list)),
+      practiceTries(practice) {}
 
 // ---------------------------------------------------------------- lobby
 
@@ -110,7 +116,9 @@ bool Room::next() {
 }
 
 bool Room::skip() {
-    if (phase == Phase::Intro) beginPlay();
+    if (phase == Phase::Intro) practiceTries ? beginPractice() : beginPlay();
+    else if (phase == Phase::Practice) beginReady();
+    else if (phase == Phase::Ready) beginPlay();
     else if (phase == Phase::Play) endRound();
     else return false;
     return true;
@@ -126,6 +134,7 @@ void Room::beginIntro() {
     roundSeed = static_cast<uint32_t>(std::random_device{}());
     for (auto& [id, p] : players) {
         p.run.reset();
+        p.practice.reset();
         p.gain = 0;
         p.roundRaw = 0;
     }
@@ -134,24 +143,43 @@ void Room::beginIntro() {
     lastActivity = Clock::now();
 }
 
+// The practice try uses other boards (a different seed) at an easy level, so the real round is still new.
+void Room::beginPractice() {
+    phase = Phase::Practice;
+    phaseEnds = Clock::now() + std::chrono::milliseconds(PRACTICE_MS);
+    for (auto& [id, p] : players) p.practice = game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL);
+}
+
+void Room::beginReady() {
+    phase = Phase::Ready;
+    phaseEnds = Clock::now() + std::chrono::milliseconds(READY_MS);
+}
+
 void Room::beginPlay() {
     phase = Phase::Play;
     phaseEnds = Clock::now() + std::chrono::seconds(game()->seconds());
     // Everyone gets the same seed, so everyone plays the same boards.
-    for (auto& [id, p] : players) p.run = game()->newRun(roundSeed, level);
+    for (auto& [id, p] : players) {
+        p.practice.reset();
+        p.run = game()->newRun(roundSeed, level);
+    }
 }
 
 void Room::tick() {
     auto now = Clock::now();
-    if (phase == Phase::Intro && now >= phaseEnds) beginPlay();
+    if (phase == Phase::Intro && now >= phaseEnds) practiceTries ? beginPractice() : beginPlay();
+    if (phase == Phase::Practice && now >= phaseEnds) beginReady();
+    if (phase == Phase::Ready && now >= phaseEnds) beginPlay();
     if (phase == Phase::Play && now >= phaseEnds + std::chrono::milliseconds(GRACE_MS)) endRound();
 }
 
-long long Room::livePoints(const Player& p) const {
-    if (!p.run) return 0;
-    double share = game()->finalRaw(*p.run) / std::max(0.5, game()->par(level));
+long long Room::points(const Run* run, int atLevel) const {
+    if (!run) return 0;
+    double share = game()->finalRaw(*run) / std::max(0.5, game()->par(atLevel));
     return std::lround(1000.0 * std::clamp(share, 0.0, 1.5));  // par = 1000 points, best possible 1500
 }
+
+long long Room::livePoints(const Player& p) const { return points(p.run.get(), level); }
 
 void Room::rankPlayers() {
     std::vector<Player*> list;
@@ -193,12 +221,15 @@ std::string Room::act(int playerId, const std::string& token, const Params& para
     tick();
     auto it = players.find(playerId);
     if (it == players.end() || it->second.token != token) return "{\"error\":\"not_in_room\"}";
-    if (phase != Phase::Play) return "{\"error\":\"not_playing\"}";
+    if (phase != Phase::Play && phase != Phase::Practice) return "{\"error\":\"not_playing\"}";
     Player& p = it->second;
-    if (!p.run) p.run = game()->newRun(roundSeed, level);  // joined during the round
     lastActivity = Clock::now();
-    if (get(params, "a") == "start") return game()->startJson(*p.run);
-    return game()->act(*p.run, params);
+    // Joined during the round (or the practice try): make the run now.
+    std::unique_ptr<Run>& run = phase == Phase::Practice ? p.practice : p.run;
+    if (!run) run = phase == Phase::Practice ? game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL)
+                                             : game()->newRun(roundSeed, level);
+    if (get(params, "a") == "start") return game()->startJson(*run);
+    return game()->act(*run, params);
 }
 
 // ---------------------------------------------------------------- results file
@@ -224,8 +255,18 @@ void Room::saveResults() {
 // ---------------------------------------------------------------- JSON views
 
 long long Room::msLeft() const {
-    if (phase != Phase::Intro && phase != Phase::Play) return 0;
+    if (phase == Phase::Lobby || phase == Phase::Results || phase == Phase::Finished) return 0;
     return std::max<long long>(0, std::chrono::duration_cast<std::chrono::milliseconds>(phaseEnds - Clock::now()).count());
+}
+
+int Room::phaseMs() const {
+    switch (phase) {
+        case Phase::Intro: return INTRO_MS;
+        case Phase::Practice: return PRACTICE_MS;
+        case Phase::Ready: return READY_MS;
+        case Phase::Play: return game() ? game()->seconds() * 1000 : 0;
+        default: return 0;
+    }
 }
 
 std::string Room::gameJson() const {
@@ -241,6 +282,7 @@ std::string Room::hostJson() {
     std::ostringstream o;
     o << "{\"phase\":" << jstr(phaseName(phase)) << ",\"pin\":" << jstr(pin) << ",\"index\":" << index
       << ",\"total\":" << playlist.size() << ",\"msLeft\":" << msLeft() << ",\"classRating\":" << std::lround(theta * 10) / 10.0
+      << ",\"phaseMs\":" << phaseMs() << ",\"practiceTries\":" << jbool(practiceTries)
       << ",\"game\":" << gameJson() << ",\"last\":" << jbool(lastRound());
 
     std::vector<std::string> list;
@@ -250,9 +292,10 @@ std::string Room::hostJson() {
     // Everyone, with live points during a round.
     std::vector<const Player*> ps;
     for (const auto& [id, p] : players) ps.push_back(&p);
-    bool playing = phase == Phase::Play;
+    bool playing = phase == Phase::Play, practising = phase == Phase::Practice;
     std::vector<std::pair<long long, const Player*>> order;
-    for (const Player* p : ps) order.push_back({playing ? livePoints(*p) : p->gain, p});
+    for (const Player* p : ps)
+        order.push_back({playing ? livePoints(*p) : practising ? points(p->practice.get(), PRACTICE_LEVEL) : p->gain, p});
     std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     std::vector<std::string> rows;
     for (const auto& [pts, p] : order)
@@ -285,7 +328,10 @@ std::string Room::playerJson(int playerId, const std::string& token) {
       << ",\"msLeft\":" << msLeft() << ",\"name\":" << jstr(me.name) << ",\"av\":" << jstr(me.avatar)
       << ",\"score\":" << me.score << ",\"gain\":" << me.gain << ",\"rank\":" << me.rank
       << ",\"move\":" << (me.rankBefore - me.rank) << ",\"players\":" << players.size() << ",\"game\":" << gameJson()
-      << ",\"live\":" << (phase == Phase::Play ? livePoints(me) : 0);
+      << ",\"phaseMs\":" << phaseMs()
+      << ",\"live\":" << (phase == Phase::Play       ? livePoints(me)
+                          : phase == Phase::Practice ? points(me.practice.get(), PRACTICE_LEVEL)
+                                                     : 0);
     if (phase == Phase::Finished) {
         std::vector<const Player*> board;
         for (const auto& [id, p] : players) board.push_back(&p);

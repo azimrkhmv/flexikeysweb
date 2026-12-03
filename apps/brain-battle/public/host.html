@@ -85,6 +85,7 @@
     <div class="picker-head">
       <div><h1>Choose the rounds</h1><p class="muted" style="margin:0;font-weight:700">Today's match: 6 games, one per skill area, about 10 minutes. Click a card to add or remove it.</p></div>
       <div class="presets">
+        <button class="icon-btn" id="practice" title="A 20-second try at an easy level before each round (points don't count), then 10 s to get ready">🎯 Practice try: on</button>
         <button class="icon-btn" id="today">↺ Today's 6</button>
         <button class="icon-btn" id="clear">✕ Clear</button>
         <button class="btn" id="create">Create game ▶</button>
@@ -214,7 +215,7 @@ $("sound").onclick = () => {
 $("sound").textContent = Sound.on ? "🔊 Music on" : "🔇 Music off";
 let musicPhase = "";
 function musicFor(phase) {
-  const want = phase === "lobby" ? "lobby" : phase === "play" ? "play" : null;
+  const want = phase === "lobby" ? "lobby" : phase === "play" || phase === "practice" ? "play" : null;
   if (want === musicPhase) return;
   musicPhase = want; Sound.music(want);
 }
@@ -241,10 +242,18 @@ function drawPicker() {
 $("today").onclick = () => { picked = TODAY.slice(); drawPicker(); };
 $("more").onclick = () => { showMore = !showMore; drawPicker(); };
 $("clear").onclick = () => { picked = []; drawPicker(); };
+// Practice try before each round: on unless the host turns it off (it adds 30 s to every round).
+let practiceOn = load("bb_practice") !== "off";
+const drawPractice = () => {
+  $("practice").textContent = `🎯 Practice try: ${practiceOn ? "on" : "off"}`;
+  $("practice").style.cssText = practiceOn ? "background:#E8F7EE;border-color:#6CC596;color:#1F7A4A" : "";
+};
+$("practice").onclick = () => { practiceOn = !practiceOn; store("bb_practice", practiceOn ? "on" : "off"); drawPractice(); };
+drawPractice();
 $("create").onclick = async () => {
   if (!picked.length) return;
   Sound.ensure();
-  const r = await api("/api/host/create", { games: picked.join(",") });
+  const r = await api("/api/host/create", { games: picked.join(","), practice: practiceOn ? "1" : "0" });
   if (r.error) return alert("Could not create a game: " + r.error);
   room = { pin: r.pin, key: r.key };
   store("bb_pin", r.pin); store("bb_key", r.key);
@@ -262,7 +271,8 @@ $("again").onclick = () => { store("bb_pin", null); store("bb_key", null); room 
 document.addEventListener("keydown", e => {
   if ((e.key !== " " && e.key !== "Enter") || !last) return;
   e.preventDefault();
-  ({ lobby: "start", intro: "skip", play: "skip", results: "next" })[last.phase] && act(({ lobby: "start", intro: "skip", play: "skip", results: "next" })[last.phase]);
+  const what = { lobby: "start", intro: "skip", practice: "skip", ready: "skip", play: "skip", results: "next" }[last.phase];
+  if (what) act(what);
 });
 function show(v) { ["vPick", "vLobby", "vIntro", "vPlay", "vRes", "vEnd"].forEach(x => $(x).classList.toggle("hidden", x !== v)); }
 
@@ -341,38 +351,42 @@ function render(s) {
     return;
   }
 
-  if (s.phase === "intro") {
+  if (s.phase === "intro" || s.phase === "ready") {
     show("vIntro");
+    const ready = s.phase === "ready";
     const sec = Math.max(1, Math.ceil(s.msLeft / 1000));
-    $("introCount").textContent = sec <= 3 ? sec : "Get ready…";
-    $("introCount").style.fontSize = sec <= 3 ? "7rem" : "3rem";
+    $("introCount").textContent = ready || sec <= 3 ? sec : (s.practiceTries ? "Practice try first…" : "Get ready…");
+    $("introCount").style.fontSize = ready || sec <= 3 ? "7rem" : "3rem";
     if (sec <= 3 && sec !== lastTick) { lastTick = sec; Sound.tick(); }
     if (!fresh) return;
     $("introBox").className = "intro " + areaClass(g.area);
     $("introArt").textContent = ICONS[g.id];
-    $("introRound").textContent = `Round ${s.index + 1} of ${s.total}`;
+    $("introRound").textContent = ready ? `Real round ${s.index + 1} of ${s.total}` : `Round ${s.index + 1} of ${s.total}`;
     $("introArea").textContent = g.area;
     $("introLevel").textContent = `Level ${g.level} / 10`;
-    $("introName").textContent = g.name;
-    $("introRules").textContent = g.rules;
+    $("introName").textContent = ready ? `Practice done! ${g.name} for real in…` : g.name;
+    $("introRules").textContent = ready ? "Now the points count. Same rules, new boards. Get ready!" : g.rules;
     return;
   }
 
-  if (s.phase === "play") {
+  if (s.phase === "play" || s.phase === "practice") {
+    const practice = s.phase === "practice";
     show("vPlay");
     $("playHead").className = "playhead " + areaClass(g.area);
     $("live").className = "live " + areaClass(g.area);
     const sec = Math.ceil(s.msLeft / 1000);
     $("timeNum").textContent = sec;
-    $("bigtime").style.setProperty("--p", (s.msLeft / (g.seconds * 10)) + "%");
+    $("bigtime").style.setProperty("--p", (s.msLeft / ((s.phaseMs || g.seconds * 1000) / 100)) + "%");
     if (sec <= 5 && sec !== lastTick) { lastTick = sec; Sound.tick(); }
-    $("playRound").textContent = `Round ${s.index + 1} of ${s.total}`;
+    $("playRound").textContent = practice ? "🎯 Practice try · points don't count" : `Round ${s.index + 1} of ${s.total}`;
     $("playArea").textContent = g.area;
     $("playName").textContent = `${ICONS[g.id]} ${g.name}`;
     $("playRules").textContent = g.rules;
     $("live").innerHTML = "";
     s.players.slice(0, 8).forEach((p, i) => $("live").appendChild(row(p, i + 1, p.round, 1500)));
-    $("playCount").textContent = `${s.players.length} playing · live points (1000 = a great round)`;
+    $("playCount").textContent = practice ? `${s.players.length} practising · these points are just for fun`
+                                          : `${s.players.length} playing · live points (1000 = a great round)`;
+    $("endRound").textContent = practice ? "End practice" : "End round";
     return;
   }
 

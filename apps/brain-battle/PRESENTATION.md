@@ -42,6 +42,7 @@ Download everything: on GitHub open the branch `brain-battle` → **Code → Dow
 | 9:00–10:00 | Final podium, the results file, thank you | both |
 
 **Do not play all of "Today's 6" in the graded demo**: 6 rounds take about 10 minutes, and you only have about 5.
+**Turn "🎯 Practice try" off for the graded demo** (it adds 30 s to each round); keep it on when you play with the class.
 Instead, on `host.html` press **✕ Clear**, then click two short games, for example **Tap the Star** (40 s) and
 **Quick Calc** (60 s), then **Create game**. Each round has a 9-second rules card; press **Space** to skip it.
 
@@ -148,7 +149,10 @@ One match moves through **phases** (`enum class Phase` in `room.hpp`):
 stateDiagram-v2
   [*] --> Lobby: host presses Create (6-digit PIN)
   Lobby --> Intro: Start (needs 1+ player)
-  Intro --> Play: after 9 s, or Space
+  Intro --> Practice: after 9 s, or Space (practice tries on)
+  Intro --> Play: after 9 s, or Space (practice tries off)
+  Practice --> Ready: after 20 s, or Space (easy level 3, other boards, never scored)
+  Ready --> Play: after 10 s, or Space
   Play --> Results: time is up (+1.5 s grace), or End round
   Results --> Intro: Next (more rounds)
   Results --> Finished: Next (last round) — the CSV is written

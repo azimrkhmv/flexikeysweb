@@ -121,8 +121,10 @@ int main(int argc, char* argv[]) {
         do pin = randomDigits(6);
         while (rooms.count(pin));
         std::string key = randomKey();
-        rooms[pin] = std::make_unique<Room>(pin, key, playlist);
-        std::cout << "Room " << pin << " created with " << playlist.size() << " rounds\n";
+        bool practice = req.get_param_value("practice") == "1";  // a 20-second try before each round
+        rooms[pin] = std::make_unique<Room>(pin, key, playlist, practice);
+        std::cout << "Room " << pin << " created with " << playlist.size() << " rounds"
+                  << (practice ? " (practice tries on)" : "") << "\n";
         sendJson(res, "{\"pin\":" + jstr(pin) + ",\"key\":" + jstr(key) + "}");
     });
 

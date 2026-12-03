@@ -39,6 +39,7 @@
   .timebar { height: 8px; border-radius: 999px; background: #E3EEF9; overflow: hidden; margin: -2px 0 8px; }
   .timebar i { display: block; height: 100%; width: 100%; background: var(--btn); border-radius: 999px; }
   .timebar.low i { background: var(--bad); }
+  .practice-tag { text-align: center; font-weight: 900; background: #E8F7EE; color: #1F7A4A; border: 2px dashed #6CC596; border-radius: 14px; padding: 6px 10px; margin-bottom: 8px; }
   .pts { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
   #gameRoot { flex: 1; display: flex; flex-direction: column; align-items: stretch; min-height: 420px; position: relative; }
   .intro { text-align: center; }
@@ -91,6 +92,7 @@
       <span class="pts" id="meScore"></span>
     </div>
     <div class="timebar hidden" id="timebar"><i></i></div>
+    <div class="practice-tag hidden" id="practiceTag">🎯 PRACTICE TRY · points don't count · just learn the game</div>
 
     <div id="sWait" class="card center">
       <div id="waitAv" class="bob" style="display:grid;place-items:center"></div>
@@ -225,14 +227,16 @@ function flash(good, text, target) {
   if (!good && navigator.vibrate) navigator.vibrate(60);
 }
 
+// A game screen belongs to one round AND one phase: the practice try and the real round are two different runs.
+const runKey = s => s.index + "|" + s.phase;
 async function startGame(s) {
   stopGame();
-  const index = s.index;
+  const index = runKey(s);
   current = { index, stop: null };
   part("gameRoot");
   const data = await api("/api/act", { pin: me.pin, id: me.id, token: me.token, a: "start" });
   if (!current || current.index !== index || data.error) return;
-  const roundStart = Date.now() - (s.game.seconds * 1000 - s.msLeft);
+  const roundStart = Date.now() - ((s.phaseMs || s.game.seconds * 1000) - s.msLeft);
   const ctx = {
     av: s.av,
     elapsed: () => Date.now() - roundStart,
@@ -252,28 +256,32 @@ function render(s) {
   $("meAv").innerHTML = cloudySVG(s.av, { size: 34 });
   $("meName").textContent = s.name;
   $("meScore").textContent = s.score + " pts";
-  $("meRound").textContent = s.phase === "play" ? "+" + s.live : "";
-  $("meRound").classList.toggle("hidden", s.phase !== "play");
-  if (s.game) roundMs = s.game.seconds * 1000;
-  timer.set(s.phase === "play" ? s.msLeft : 0);
+  const playing = s.phase === "play" || s.phase === "practice";
+  $("meRound").textContent = s.phase === "play" ? "+" + s.live : s.phase === "practice" ? "🎯 +" + s.live : "";
+  $("meRound").classList.toggle("hidden", !playing);
+  $("practiceTag").classList.toggle("hidden", s.phase !== "practice");
+  if (s.phaseMs) roundMs = s.phaseMs;
+  timer.set(playing ? s.msLeft : 0);
 
-  if (s.phase === "play") {
-    if (!current || current.index !== s.index) startGame(s);
+  if (playing) {
+    if (!current || current.index !== runKey(s)) startGame(s);
     return;
   }
   if (current) stopGame();
 
   const key = s.phase + "|" + s.index;
-  if (s.phase === "intro") {
+  if (s.phase === "intro" || s.phase === "ready") {
     part("sIntro");
     $("introCount").textContent = Math.max(1, Math.ceil(s.msLeft / 1000));
     if (key === lastKey) return;
     $("sIntro").className = "card intro " + areaClass(s.game.area);
     $("introArt").textContent = ICONS[s.game.id] || "🎮";
-    $("introName").textContent = s.game.name;
+    $("introName").textContent = s.phase === "ready" ? "Practice done! 🎯" : s.game.name;
     $("introArea").textContent = s.game.area;
-    $("introRound").textContent = `Round ${s.index + 1} of ${s.total} · level ${s.game.level}`;
-    $("introRules").textContent = s.game.rules;
+    $("introRound").textContent = s.phase === "ready"
+      ? `Real round ${s.index + 1} of ${s.total} · now the points count!`
+      : `Round ${s.index + 1} of ${s.total} · level ${s.game.level}`;
+    $("introRules").textContent = s.phase === "ready" ? `${s.game.name} for real starts in…` : s.game.rules;
   } else if (s.phase === "lobby") {
     part("sWait");
     $("waitAv").innerHTML = cloudySVG(s.av, { size: 130 });

@@ -22,7 +22,8 @@ make                 # needs g++ with C++17
 - Results go to `results/battle_<PIN>_<time>.csv` when the podium shows.
 
 ## Match flow (from Kahoot and Wayground)
-Lobby (avatars, music, PIN, QR) → for each round: rules card + 3-2-1 → everyone plays the same game
+Lobby (avatars, music, PIN, QR) → for each round: rules card + 3-2-1 → **practice try** (20 s at an easy level, points
+don't count; host button "🎯 Practice try: on/off") → 10 s "get ready" → everyone plays the same game
 (live leaderboard on the projector) → round podium + "biggest climber" + leaderboard → … → final podium with confetti.
 
 ## Today's match (6 games)

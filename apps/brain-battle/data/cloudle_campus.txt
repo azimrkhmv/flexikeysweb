@@ -32,3 +32,4 @@ laptop|Tech|What every student carries to class to take notes?
 sunshine|Weather|What makes a walk across campus feel happy?
 dessert|Food|The sweet thing that comes after the main meal?
 icecream|Food|A cold sweet treat, perfect on a hot day?
+physics|Subject|What is the most challenging subject you are learning right now?
