@@ -438,12 +438,17 @@ GAMES.cloudle = (root, data, ctx) => {
   const info = el("div", "g-banner");
   const hint = el("div", "w-hint");
   const board = el("div", "w-board");
-  const kb = el("div", "w-kb");
-  root.append(info, hint, board, kb);
+  // Typing uses the phone's own keyboard: a normal text box (no autocorrect, no capitals). Enter/Go sends the guess.
+  const form = el("form", "w-type", `<input type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none"
+      spellcheck="false" enterkeyhint="send" placeholder="Type your guess"><button class="btn" type="submit">Guess ▶</button>`);
+  const input = form.querySelector("input");
+  const used = el("div", "w-used");
+  root.append(info, hint, board, form, used);
   const keyState = {};
   function reset(state) {
     row = 0; cur = ""; len = state.len || 5;
-    const tileSize = Math.max(28, Math.min(54, (root.clientHeight - 300) / 6.4, (root.clientWidth - 24) / (len + 0.8)));
+    input.value = ""; input.maxLength = len; input.placeholder = `Type your ${len}-letter guess`;
+    const tileSize = Math.max(26, Math.min(50, (root.clientHeight - 230) / 6.6, (root.clientWidth - 24) / (len + 0.8)));
     board.innerHTML = "";
     for (let r = 0; r < 6; r++) {
       const line = el("div", "w-row");
@@ -472,30 +477,23 @@ GAMES.cloudle = (root, data, ctx) => {
     if (!line) return;
     [...line.children].forEach((t, k) => { t.textContent = (cur[k] || "").toUpperCase(); t.classList.toggle("typed", !!cur[k]); });
   }
+  // What the old letter keys showed: letters found, and letters that are not in the word.
   function drawKeys() {
-    kb.innerHTML = "";
-    ["qwertyuiop", "asdfghjkl", "⏎zxcvbnm⌫"].forEach(r => {
-      const line = el("div", "w-krow");
-      [...r].forEach(ch => {
-        const b = el("button", "w-key" + (keyState[ch] ? " c" + keyState[ch] : "") + (ch === "⏎" || ch === "⌫" ? " wide" : ""), ch === "⏎" ? "ENTER" : ch.toUpperCase());
-        b.addEventListener("pointerdown", e => { e.preventDefault(); press(ch); });
-        line.appendChild(b);
-      });
-      kb.appendChild(line);
-    });
+    const list = c => Object.keys(keyState).filter(k => keyState[k] === c).sort().map(k => `<b class="c${c}">${k.toUpperCase()}</b>`).join("");
+    const inWord = list("g") + list("y"), out = list("x");
+    used.innerHTML = (inWord ? `<div><span>In the word:</span>${inWord}</div>` : "") + (out ? `<div><span>Not in the word:</span>${out}</div>` : "");
   }
   async function press(ch) {
     if (busy || !alive) return;
-    if (ch === "⌫") cur = cur.slice(0, -1);
-    else if (ch === "⏎") {
-      if (cur.length < len) return;
+    if (ch === "⏎") {
+      if (cur.length < len) { ctx.flash(false, `${len} letters, please`); return; }
       busy = true;
       const r = await ctx.act("guess", cur);
       busy = false;
       if (!alive || r.error) return;
       if (r.invalid) { board.children[row].classList.remove("shake"); void board.offsetWidth; board.children[row].classList.add("shake"); ctx.flash(false, "Not in word list"); return; }
       paint(r.guess, r.colours, true);
-      cur = "";
+      cur = ""; input.value = "";
       drawKeys();
       if (r.finished) {
         ctx.flash(r.win, r.win ? `${r.answer.toUpperCase()}! +${7 - row}` : `It was ${r.answer.toUpperCase()}`);
@@ -504,18 +502,20 @@ GAMES.cloudle = (root, data, ctx) => {
         busy = false;
         if (alive) reset(r.next);
       }
-      return;
-    } else if (cur.length < len && /^[a-z]$/.test(ch)) cur += ch;
-    typed();
+    }
   }
-  const key = e => {
-    if (e.key === "Enter") press("⏎");
-    else if (e.key === "Backspace") press("⌫");
-    else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
-  };
-  document.addEventListener("keydown", key);
+  // Only letters, small, and never longer than the word.
+  input.addEventListener("input", () => {
+    const clean = input.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, len);
+    if (input.value !== clean) input.value = clean;
+    cur = clean;
+    typed();
+  });
+  form.addEventListener("submit", e => { e.preventDefault(); press("⏎"); input.focus(); });
+  board.addEventListener("click", () => input.focus());  // tapping the tiles opens the keyboard too
   reset(data);
-  return () => { alive = false; document.removeEventListener("keydown", key); };
+  if (!matchMedia("(pointer: coarse)").matches) input.focus();  // laptops: type straight away
+  return () => { alive = false; };
 };
 
 // ============================================================== Word Grid (Language)
