@@ -12,7 +12,11 @@ namespace {
 
 std::unordered_set<std::string> dictionary;   // every allowed word, 3 to 8 letters
 std::vector<std::string> sortedWords;         // the same words in order, to check prefixes fast
-std::vector<std::string> cloudleAnswers;      // common 5-letter words used as secret words
+// Cloudle's secret words: happy campus-life words, each with a category and a fun clue (data/cloudle_campus.txt).
+struct CampusWord {
+    std::string word, category, clue;
+};
+std::vector<CampusWord> cloudleAnswers;
 
 bool isWord(const std::string& w) { return dictionary.count(w) > 0; }
 
@@ -23,11 +27,12 @@ bool isPrefix(const std::string& prefix) {
 }
 
 // ============================================================== Cloudle
-// Wordle for the whole class at once: guess the 5-letter word in 6 tries.
+// Wordle for the whole class at once, with campus-life words and a clue shown from the start.
 // Green = right letter, right place. Yellow = in the word, wrong place. Grey = not in the word.
 // Solve one and the next word appears. Fewer tries = more points.
 struct CloudleRun : Run {
-    std::string target;
+    std::string target, category, clue;
+    std::vector<int> order;  // the words in this round's shuffled order (same for everyone)
     std::vector<std::string> guesses;
     int word = 0;
     int solved = 0;
@@ -39,15 +44,18 @@ public:
     std::string name() const override { return "Cloudle"; }
     std::string area() const override { return "Language"; }
     std::string rules() const override {
-        return "Guess the 5-letter word in 6 tries. Green = right spot, yellow = wrong spot, grey = not in the word.";
+        return "Read the clue and guess the campus word in 6 tries. Green = right spot, yellow = wrong spot, grey = not in the word.";
     }
     int seconds() const override { return 100; }
-    double par(int level) const override { return 9 - level * 0.2; }
+    double par(int level) const override { return 17 - level * 0.4; }
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<CloudleRun>();
         r->seed = seed;
         r->level = level;
+        for (int i = 0; i < static_cast<int>(cloudleAnswers.size()); ++i) r->order.push_back(i);
+        Rng rng(seed);
+        std::shuffle(r->order.begin(), r->order.end(), rng.g);
         pickWord(*r);
         return r;
     }
@@ -59,8 +67,10 @@ public:
         if (get(p, "a") != "guess") return "{\"error\":\"bad_action\"}";
         std::string g = get(p, "v");
         std::transform(g.begin(), g.end(), g.begin(), ::tolower);
-        if (g.size() != 5 || !std::all_of(g.begin(), g.end(), ::islower) || !isWord(g))
-            return "{\"invalid\":true}";
+        if (g.size() != r.target.size() || !std::all_of(g.begin(), g.end(), ::islower)) return "{\"invalid\":true}";
+        // Real words only: the dictionary (3-8 letters) or any campus word. Longer guesses are always allowed.
+        bool campus = std::any_of(cloudleAnswers.begin(), cloudleAnswers.end(), [&](const CampusWord& w) { return w.word == g; });
+        if (!campus && g.size() <= 8 && !isWord(g)) return "{\"invalid\":true}";
         r.guesses.push_back(g);
         std::string colours = score(g, r.target);
         std::string out = "{\"guess\":" + jstr(g) + ",\"colours\":" + jstr(colours);
@@ -92,13 +102,14 @@ public:
 private:
     // Wordle colouring, handling repeated letters: greens first, then yellows from what is left.
     static std::string score(const std::string& g, const std::string& t) {
-        std::string c = "xxxxx";
+        const size_t n = t.size();
+        std::string c(n, 'x');
         int left[26] = {0};
-        for (int i = 0; i < 5; ++i) {
+        for (size_t i = 0; i < n; ++i) {
             if (g[i] == t[i]) c[i] = 'g';
             else left[t[i] - 'a']++;
         }
-        for (int i = 0; i < 5; ++i)
+        for (size_t i = 0; i < n; ++i)
             if (c[i] != 'g' && left[g[i] - 'a'] > 0) {
                 c[i] = 'y';
                 left[g[i] - 'a']--;
@@ -106,8 +117,12 @@ private:
         return c;
     }
     void pickWord(CloudleRun& r) const {
-        Rng rng(r.seed + 2654435761u * static_cast<uint32_t>(r.word + 1));
-        r.target = cloudleAnswers.empty() ? "cloud" : rng.pick(cloudleAnswers);
+        if (r.order.empty()) {
+            r.target = "cloud", r.category = "Weather", r.clue = "Fluffy and white, it floats in the sky?";
+        } else {
+            const CampusWord& w = cloudleAnswers[r.order[r.word % r.order.size()]];
+            r.target = w.word, r.category = w.category, r.clue = w.clue;
+        }
         r.guesses.clear();
     }
     // Guesses so far are sent back too, so a phone that reloads the page sees its board again.
@@ -115,8 +130,9 @@ private:
         std::string g = "[";
         for (size_t i = 0; i < r.guesses.size(); ++i)
             g += (i ? "," : "") + std::string("[") + jstr(r.guesses[i]) + "," + jstr(score(r.guesses[i], r.target)) + "]";
-        return "{\"word\":" + std::to_string(r.word + 1) + ",\"tries\":6,\"solved\":" + std::to_string(r.solved) +
-               ",\"guesses\":" + g + "]}";
+        return "{\"word\":" + std::to_string(r.word + 1) + ",\"tries\":6,\"len\":" + std::to_string(r.target.size()) +
+               ",\"category\":" + jstr(r.category) + ",\"clue\":" + jstr(r.clue) +
+               ",\"solved\":" + std::to_string(r.solved) + ",\"guesses\":" + g + "]}";
     }
 };
 
@@ -237,9 +253,17 @@ bool loadWords(const std::string& folder) {
         sortedWords.push_back(w);
     }
     std::sort(sortedWords.begin(), sortedWords.end());
-    std::ifstream ans(folder + "/cloudle_answers.txt");
-    while (ans >> w)
-        if (w.size() == 5 && isWord(w)) cloudleAnswers.push_back(w);
+    // One secret word per line: word|Category|clue
+    std::ifstream ans(folder + "/cloudle_campus.txt");
+    std::string line;
+    while (std::getline(ans, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        size_t a = line.find('|'), b = line.find('|', a == std::string::npos ? a : a + 1);
+        if (a == std::string::npos || b == std::string::npos) continue;
+        CampusWord cw{line.substr(0, a), line.substr(a + 1, b - a - 1), line.substr(b + 1)};
+        if (cw.word.size() >= 3 && cw.word.size() <= 10 && std::all_of(cw.word.begin(), cw.word.end(), ::islower))
+            cloudleAnswers.push_back(cw);
+    }
     return !dictionary.empty() && !cloudleAnswers.empty();
 }
 

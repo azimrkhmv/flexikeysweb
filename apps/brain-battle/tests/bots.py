@@ -10,7 +10,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8090
 B = f"http://127.0.0.1:{PORT}"
 WORDS = set(open("data/words.txt").read().split())
 FIVE = sorted(w for w in WORDS if len(w) == 5)
-ANSWERS = open("data/cloudle_answers.txt").read().split()
+ANSWERS = [line.split("|")[0] for line in open("data/cloudle_campus.txt").read().splitlines() if "|" in line]
 PREFIX = {w[:i] for w in WORDS for i in range(1, len(w) + 1)}
 
 
@@ -176,14 +176,18 @@ class Bot:
 
     # ---- language
     def play_cloudle(self, s, budget):
-        assert self.act("guess", "zzzzz").get("invalid")
-        cands = list(ANSWERS)
+        assert s["clue"] and s["category"], s
+        if s["len"] <= 8:
+            assert self.act("guess", "z" * s["len"]).get("invalid")   # not a word
+        assert self.act("guess", "a" * (s["len"] + 1)).get("invalid")  # wrong length
+        fresh = lambda st: [w for w in ANSWERS if len(w) == st["len"]]
+        cands = fresh(s)
         for _ in range(budget * 6):
-            g = cands[0] if len(cands) < len(ANSWERS) else "crane"
+            g = cands[-1]
             r = self.act("guess", g)
             assert "colours" in r, r
             if r.get("finished"):
-                cands = list(ANSWERS)
+                cands = fresh(r["next"])
                 continue
             col = r["colours"]
             def fits(w):
@@ -235,11 +239,12 @@ class Bot:
 
 
 def score(g, t):
-    c, left = ["x"] * 5, collections.Counter()
-    for i in range(5):
+    n = len(t)
+    c, left = ["x"] * n, collections.Counter()
+    for i in range(n):
         if g[i] == t[i]: c[i] = "g"
         else: left[t[i]] += 1
-    for i in range(5):
+    for i in range(n):
         if c[i] != "g" and left[g[i]] > 0:
             c[i] = "y"; left[g[i]] -= 1
     return "".join(c)

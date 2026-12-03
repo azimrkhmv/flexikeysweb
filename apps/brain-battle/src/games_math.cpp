@@ -34,8 +34,8 @@ Choice makeChoice(Rng& rng, long long right, std::vector<long long> wrong) {
 }
 
 // ============================================================== Quick Calc
-// As many sums as you can in 60 seconds. They get harder as you go:
-// + and −, then × and ÷, then two steps, then percents and equations, then 2-digit × 2-digit.
+// As many sums as you can in 60 seconds. They get harder every 5 questions:
+// one-digit + and −, then times tables, then two-digit + and −, then two steps and percents, then squares and equations.
 struct CalcRun : Run {
     std::string text;
     long long answer = 0;
@@ -48,10 +48,10 @@ public:
     std::string name() const override { return "Quick Calc"; }
     std::string area() const override { return "Math"; }
     std::string rules() const override {
-        return "Solve as many as you can in 60 seconds. Type the answer and press Enter (or ✓).";
+        return "Solve as many as you can in 60 seconds. It starts easy and gets harder. Type the answer, press Enter (or ✓).";
     }
     int seconds() const override { return 60; }
-    double par(int level) const override { return 18 + level * 0.4; }
+    double par(int level) const override { return 18 + level * 0.3; }  // about 15 right answers
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<CalcRun>();
@@ -86,54 +86,49 @@ public:
 private:
     void make(CalcRun& r) const {
         Rng rng(r.seed + 2246822519u * static_cast<uint32_t>(r.k + 1));
-        r.tier = std::min(4, r.level / 3 + r.k / 5);
+        // Every question should take a few seconds, not 10-15 (3 Dec class feedback). The first 5 are always very easy,
+        // then it climbs one step every 5 questions; a high class level only makes the climb start a little sooner.
+        int steps = r.k < 5 ? 0 : (r.k - 5 + (r.level >= 7 ? 2 : 0)) / 5 + 1;
+        r.tier = std::min(4, steps);
         int kind = rng.range(0, 1);
+        auto num = [](long long v) { return std::to_string(v); };
         switch (r.tier) {
-            case 0: {
-                long long a = rng.range(12, 89), b = rng.range(12, 89);
-                if (kind) { r.text = std::to_string(a) + " + " + std::to_string(b); r.answer = a + b; }
-                else { if (a < b) std::swap(a, b); r.text = std::to_string(a) + " − " + std::to_string(b); r.answer = a - b; }
+            case 0: {  // one-digit sums, or a two-digit number ± a one-digit number
+                long long a = rng.range(2, 9), b = rng.range(2, 9);
+                if (kind) { r.text = num(a) + " + " + num(b); r.answer = a + b; }
+                else { long long big = rng.range(11, 30); r.text = num(big) + " − " + num(a); r.answer = big - a; }
                 break;
             }
-            case 1: {
-                long long a = rng.range(3, 12), b = rng.range(6, 19);
-                if (kind) { r.text = std::to_string(a) + " × " + std::to_string(b); r.answer = a * b; }
-                else { r.text = std::to_string(a * b) + " ÷ " + std::to_string(a); r.answer = b; }
+            case 1: {  // times tables up to 9 × 9, and their divisions
+                long long a = rng.range(2, 9), b = rng.range(2, 9);
+                if (kind) { r.text = num(a) + " × " + num(b); r.answer = a * b; }
+                else { r.text = num(a * b) + " ÷ " + num(a); r.answer = b; }
                 break;
             }
-            case 2: {
-                long long a = rng.range(4, 12), b = rng.range(4, 12), c = rng.range(5, 40);
-                if (kind) { r.text = std::to_string(a) + " × " + std::to_string(b) + " − " + std::to_string(c); r.answer = a * b - c; }
-                else { r.text = "(" + std::to_string(a) + " + " + std::to_string(c) + ") × " + std::to_string(b); r.answer = (a + c) * b; }
+            case 2: {  // two-digit + and −
+                long long a = rng.range(12, 59), b = rng.range(11, 39);
+                if (kind) { r.text = num(a) + " + " + num(b); r.answer = a + b; }
+                else { if (a < b) std::swap(a, b); r.text = num(a) + " − " + num(b); r.answer = a - b; }
                 break;
             }
-            case 3: {
-                int pick = rng.range(0, 2);
-                if (pick == 0) {
-                    static const std::vector<int> pct = {10, 15, 20, 25, 30, 40, 75};
-                    long long p = rng.pick(pct), base = 20LL * rng.range(2, 20);
-                    r.text = std::to_string(p) + "% of " + std::to_string(base);
-                    r.answer = p * base / 100;
-                } else if (pick == 1) {
-                    long long n = rng.range(11, 25);
-                    r.text = std::to_string(n) + "²";
-                    r.answer = n * n;
+            case 3: {  // short two-step sums and easy percents
+                if (kind) {
+                    long long a = rng.range(2, 9), b = rng.range(2, 9), c = rng.range(1, 20);
+                    r.text = num(a) + " × " + num(b) + " + " + num(c); r.answer = a * b + c;
                 } else {
-                    long long x = rng.range(2, 15), a = rng.range(2, 9), b = rng.range(1, 30);
-                    r.text = std::to_string(a) + "x + " + std::to_string(b) + " = " + std::to_string(a * x + b) + ",  x = ?";
-                    r.answer = x;
+                    static const std::vector<int> pct = {10, 25, 50};
+                    long long p = rng.pick(pct), base = 20LL * rng.range(1, 10);
+                    r.text = num(p) + "% of " + num(base); r.answer = p * base / 100;
                 }
                 break;
             }
-            default: {
+            default: {  // the hardest: squares and small equations
                 if (kind) {
-                    long long a = rng.range(13, 49), b = rng.range(11, 29);
-                    r.text = std::to_string(a) + " × " + std::to_string(b);
-                    r.answer = a * b;
+                    long long n = rng.range(11, 15);
+                    r.text = num(n) + "²"; r.answer = n * n;
                 } else {
-                    long long a = rng.range(5, 30), b = rng.range(31, 70), c = rng.range(2, 6);
-                    r.text = "(" + std::to_string(a) + " − " + std::to_string(b) + ") × " + std::to_string(c);
-                    r.answer = (a - b) * c;
+                    long long x = rng.range(2, 9), a = rng.range(2, 5), b = rng.range(1, 20);
+                    r.text = num(a) + "x + " + num(b) + " = " + num(a * x + b) + ",  x = ?"; r.answer = x;
                 }
             }
         }

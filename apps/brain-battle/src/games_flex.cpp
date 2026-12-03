@@ -32,7 +32,7 @@ public:
     std::string name() const override { return "Ebb and Flow"; }
     std::string area() const override { return "Flexibility"; }
     std::string rules() const override {
-        return "YELLOW leaves: swipe the way they MOVE. GREEN leaves: swipe the way they POINT.";
+        return "YELLOW leaves: swipe the way they MOVE. GREEN leaves: swipe the way their sharp TIPS point.";
     }
     int seconds() const override { return 45; }
     double par(int level) const override { return 26 + level * 0.8; }

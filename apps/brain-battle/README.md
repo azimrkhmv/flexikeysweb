@@ -34,8 +34,8 @@ The host page starts with these 6 selected, in this order (one per skill area, a
 | 1 | Tap the Star | Speed & Attention | Rules in one sentence, 40 s: a fun warm-up while people settle in |
 | 2 | Water Pipes | Reasoning | Very visual, and the water flowing is satisfying |
 | 3 | Ebb and Flow | Flexibility | The cleverest rule switch of all 12 |
-| 4 | In Order | Memory | The "BACKWARDS" twist makes it more than a plain memory test |
-| 5 | Cloudle | Language | Everyone knows Wordle: easy to follow, a calm break before the end |
+| 4 | Card Pairs | Memory | Everyone knows "find the pair", and the look-alike faces make it a real memory test |
+| 5 | Cloudle | Language | Wordle with campus words and a fun clue: easy to follow, a calm break before the end |
 | 6 | Quick Calc | Math | The finale: everyone understands it at once, and it is a pure speed race |
 
 All 12 games stay in the code; the other 6 are under "Show 6 more games".
@@ -48,13 +48,13 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 | Memory | Card Pairs | All faces on a board come from one family (all fruit…), so they look alike. Bigger boards follow. |
 | Reasoning | Sliding Puzzle | The 8-puzzle. The server scrambles with legal moves, so every board can be solved. |
 | Reasoning | Water Pipes | Turn pipes to join the tap and the flower. The server builds a real path first, then adds decoys and turns every tile. |
-| Flexibility | Ebb and Flow | Yellow leaves: answer the way they **move**. Green: the way they **point**. (Lumosity task switching) |
+| Flexibility | Ebb and Flow | Yellow leaves: answer the way they **move**. Green: the way their sharp **tips point**. (Lumosity task switching) |
 | Flexibility | Mirror Maze | When Cloudy turns pink, the controls are **mirrored**. |
 | Speed & Attention | Tap the Star | Tap gold stars before they hide. Red stars cost a point. It speeds up. |
 | Speed & Attention | Cloudy Flock | Which way does the **middle** Cloudy face? The others try to fool you. (flanker task, like Lumosity's Lost in Migration) |
 | Language | Cloudle | Wordle, with the whole class racing. Solve one and the next word appears. |
 | Language | Word Grid | Drag across touching letters (Boggle / Wordly). The server finds every hidden word first. |
-| Math | Quick Calc | 60-second sprint. It goes + − → × ÷ → two steps → % and equations → 2-digit × 2-digit. |
+| Math | Quick Calc | 60-second sprint. Harder every 5 questions: one-digit + − → times tables → two-digit + − → two steps and % → squares and equations. |
 | Math | SAT Sprint | SAT Math styles (linear, systems, slope, %, quadratics, functions, exponents, mean), plus easy derivatives as questions 3 and 6. |
 
 ## Code
@@ -67,7 +67,7 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 | `src/room.hpp/.cpp` | A match: `enum class Phase`, players, timer, points (par = 1000), Elo class rating, CSV results. |
 | `src/main.cpp` | Web routes (cpp-httplib). One `std::mutex` guards all rooms. |
 | `public/` | `host.html` (projector), `index.html` (players), `games.js` (the 12 game screens), `cloudy.js` (avatars), sound made with WebAudio. |
-| `data/words.txt` | 115,855 English words, 3–8 letters, from *an-array-of-english-words* (MIT). `cloudle_answers.txt` = 523 common 5-letter words. |
+| `data/words.txt` | 115,855 English words, 3–8 letters, from *an-array-of-english-words* (MIT). `cloudle_campus.txt` = Cloudle's secret words, one per line as `word|Category|clue` (happy campus-life words, 3–10 letters). |
 | `third_party/httplib.h` | cpp-httplib 0.18.3 (MIT). The only C++ we didn't write. |
 
 ## Points and difficulty

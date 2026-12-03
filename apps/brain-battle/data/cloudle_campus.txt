@@ -1,0 +1,34 @@
+breakfast|Meal|What meal do students often skip in the morning because of early classes?
+canteen|Place|Where does everyone run the second the lunch break starts?
+library|Place|Where do you go to study quietly (or secretly nap between books)?
+gym|Place|Where do students lift weights after classes?
+coffee|Drink|What keeps students awake before a 9 am exam?
+chill|Mood|Last exam is over. Now it is time to just ...?
+tennis|Sport|Which sport has a racket, a net and a fuzzy yellow ball?
+basketball|Sport|Which sport is about throwing a ball through a hoop?
+football|Sport|The world's favourite sport, played with your feet?
+weekend|Time|The two best days of every student's week?
+holiday|Time|Days with no classes at all, hooray!
+friday|Day|The happiest weekday, the last one before the weekend?
+lunch|Meal|The midday meal everyone waits for after morning classes?
+pizza|Food|Round, cheesy food students order late at night?
+snack|Food|A small bite to survive between two lectures?
+music|Fun|What do students play in their headphones on the way to class?
+party|Fun|What do friends throw when the exams are finally over?
+nap|Rest|A short sleep between two lectures?
+sleep|Rest|What students never get enough of during exam week?
+friends|People|The people who make campus life fun?
+campus|Place|The whole university area with all its buildings?
+dorm|Place|Where students live when they stay on campus?
+cafe|Place|A cosy spot to grab a latte and chat?
+vacation|Time|The long break between two semesters?
+graduation|Day|The day you finally throw your cap in the air?
+wifi|Tech|The first thing students look for in a new building?
+tea|Drink|A hot drink, green or black, served in every Uzbek home?
+plov|Food|Uzbekistan's famous rice dish with carrots and meat?
+chess|Game|A board game with kings, queens and knights?
+movie|Fun|What do friends watch together on a Friday night?
+laptop|Tech|What every student carries to class to take notes?
+sunshine|Weather|What makes a walk across campus feel happy?
+dessert|Food|The sweet thing that comes after the main meal?
+icecream|Food|A cold sweet treat, perfect on a hot day?

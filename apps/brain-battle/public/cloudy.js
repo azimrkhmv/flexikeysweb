@@ -3,13 +3,15 @@
 // cloudySVG(code) draws it; the same code is shown on the phone and on the big screen.
 
 const CLOUDY = {
+  // [name, colour, moving effect]. New colours go at the END so old avatar codes keep their colour.
   colours: [
-    ["Snow", "#FFFFFF"], ["Sky", "#9FD0FF"], ["Mint", "#97E6C4"], ["Lilac", "#CDB8FF"], ["Rose", "#FFB8D2"],
-    ["Peach", "#FFC99E"], ["Lemon", "#FFE57F"], ["Coral", "#FF9B94"], ["Ocean", "#6E9BE8"], ["Storm", "#A9B4C6"],
-    // plain colours (added at the end so old avatar codes keep their colour); the 3rd item is a moving effect
-    ["Green", "#3DBE5F", "wind"], ["Red", "#EF4444"], ["Yellow", "#FFD21F", "lightning"], ["Orange", "#FF9124"],
+    ["White", "#FFFFFF", "breeze"], ["Sky", "#9FD0FF"], ["Mint", "#97E6C4"], ["Lilac", "#CDB8FF"], ["Pink", "#FFB8D2", "sakura"],
+    ["Peach", "#FFC99E"], ["Lemon", "#FFE57F"], ["Coral", "#FF9B94"], ["Ocean", "#6E9BE8"], ["Grey", "#A9B4C6"],
+    ["Green", "#3DBE5F", "wind"], ["Red", "#EF4444", "fire"], ["Yellow", "#FFD21F", "lightning"], ["Orange", "#FF9124"],
     ["Black", "#2A2E37", "storm"],
   ],
+  // The order on the Colour tab: white first, then the animated ones, then the plain ones.
+  colourOrder: [0, 4, 11, 12, 14, 10, 1, 2, 3, 5, 6, 7, 8, 9, 13],
   hats: ["None", "Cap", "Beanie", "Crown", "Top hat", "Headphones", "Bow", "Flowers", "Tiara", "Cat ears"],
   eyes: ["Happy", "Open", "Wink", "Lashes", "Brave"],
   necks: ["None", "Scarf", "Bow tie", "Pearls", "Tie"],
@@ -66,11 +68,42 @@ function cloudySVG(code, opts = {}) {
         <animateTransform attributeName="transform" type="translate" values="0 0;-4 14" dur=".7s" begin="${(i * 0.23 % 0.7).toFixed(2)}s" repeatCount="indefinite"/></path>`).join(""));
     p.push(bolt("M64 68 L56 84 L63 84 L57 98 L73 80 L66 80 L71 68 Z", "0;0;0;0;1;0;1;0;0;0", "2.4s", "0s"));
   }
+  let bodyFill = body;
+  if (fx === "fire") {
+    // flames licking up behind the cloud, each one flickering on its own beat, and sparks rising
+    const flame = (x, y, s, dur, begin) => `<g transform="translate(${x} ${y}) scale(${s})">
+      <path d="M-10 0 Q-13 -14 -3 -24 Q-4 -13 2 -11 Q5 -20 1 -30 Q15 -16 10 0 Z" fill="#FF7A1A">
+        <animateTransform attributeName="transform" type="scale" values="1 1;1.08 1.22;.94 .9;1 1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/></path>
+      <path d="M-5 0 Q-7 -9 0 -16 Q1 -9 4 -8 Q6 -4 5 0 Z" fill="#FFD23F">
+        <animateTransform attributeName="transform" type="scale" values="1 1;.9 1.25;1.05 .9;1 1" dur="${dur * 0.8}s" begin="${begin}s" repeatCount="indefinite"/></path></g>`;
+    p.push(flame(22, 50, 0.8, 0.7, 0) + flame(38, 34, 1, 0.9, 0.2) + flame(60, 22, 1.25, 0.8, 0.1) + flame(80, 32, 1.05, 0.75, 0.35) +
+      flame(100, 46, 0.85, 0.85, 0.15));
+    p.push([[34, 0], [58, 0.5], [76, 0.9], [92, 0.3], [48, 1.2]].map(([x, b]) =>
+      `<circle cx="${x}" cy="20" r="1.8" fill="#FFB43A" opacity="0">
+        <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="${b}s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0;${x % 2 ? 4 : -4} -26" dur="1.4s" begin="${b}s" repeatCount="indefinite"/></circle>`).join(""));
+    // the cloud itself glows from yellow at the bottom to red at the top
+    const id = "fire" + Math.random().toString(36).slice(2, 8);
+    p.push(`<defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFB02E"/><stop offset=".55" stop-color="#FF5A2A"/><stop offset="1" stop-color="#E0302F"/></linearGradient></defs>`);
+    bodyFill = `url(#${id})`;
+  }
   // body
   p.push(`<path d="M28 70 C10 70 6 52 18 46 C14 30 34 22 44 32 C48 14 76 12 82 30 C98 24 112 40 102 52 C114 60 106 72 92 70 Z"
-    fill="${body}" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>`);
+    fill="${bodyFill}" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>`);
   p.push(`<ellipse cx="46" cy="36" rx="9" ry="5" fill="#fff" opacity="${dark ? ".18" : ".55"}"/>`);
   if (fx === "storm") p.push(`<path d="M24 66 Q62 80 100 66 L100 70 Q62 84 24 70 Z" fill="#fff" opacity="0">${flash("0;0;0;0;.35;0;.35;0;0;0", "2.4s")}</path>`);
+  if (fx === "breeze") {  // soft, slow curls of air
+    p.push([["M2 40 q8 -6 16 0 t16 0", "0s", "2.6s"], ["M88 62 q8 -6 16 0 t16 0", "1.1s", "2.6s"], ["M30 22 q10 -6 20 0 t20 0", "1.8s", "3s"]].map(([d, b, dur]) =>
+      `<path d="${d}" fill="none" stroke="#9CC6EC" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="14 60" opacity=".85">
+        <animate attributeName="stroke-dashoffset" values="74;0" dur="${dur}" begin="${b}" repeatCount="indefinite"/></path>`).join(""));
+  }
+  if (fx === "sakura") {  // cherry blossom petals drifting down
+    p.push([[20, 0, 3.4], [44, 1.3, 3.8], [70, 0.6, 3.2], [92, 2.0, 3.6], [58, 2.7, 4], [32, 1.9, 3.5]].map(([x, b, dur], i) =>
+      `<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" dur="${dur}s" begin="${b}s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="translate" values="${x} -12;${x + 10} 40;${x - 4} 92" dur="${dur}s" begin="${b}s" repeatCount="indefinite"/>
+        <path d="M0 8 Q-8 2 -6 -5 Q-4 -9 -1.5 -6.5 L0 -4 L1.5 -6.5 Q4 -9 6 -5 Q8 2 0 8 Z" fill="${i % 2 ? "#FF7FB4" : "#FFC2DA"}" stroke="#D9558E" stroke-width="1">
+          <animateTransform attributeName="transform" type="rotate" values="0;180;360" dur="${dur * 0.7}s" repeatCount="indefinite"/></path></g>`).join(""));
+  }
   if (fx === "wind") {  // gusts sweeping across, and a leaf blowing past
     p.push([["M4 30 Q26 22 44 30 T84 28", "0s"], ["M10 64 Q40 56 66 64 T118 60", ".5s"], ["M2 48 Q14 44 24 48", ".9s"]].map(([d, b]) =>
       `<path d="${d}" fill="none" stroke="#E9FFF0" stroke-width="3" stroke-linecap="round" stroke-dasharray="18 90" opacity=".9">

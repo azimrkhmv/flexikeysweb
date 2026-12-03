@@ -41,8 +41,8 @@ Download everything: on GitHub open the branch `brain-battle` → **Code → Dow
 | 4:30–9:00 | Live demo: 2 short rounds with the class + one invalid input | Bekzod at the laptop, Azim plays on a phone and points at the leaderboard |
 | 9:00–10:00 | Final podium, the results file, thank you | both |
 
-**Do not press ⚡ Quick match in class**: 6 rounds take about 9 minutes, and you only have about 5 for the demo.
-Instead, on `host.html` press **Clear**, then click two short games, for example **Tap the Star** (40 s) and
+**Do not play all of "Today's 6" in the graded demo**: 6 rounds take about 10 minutes, and you only have about 5.
+Instead, on `host.html` press **✕ Clear**, then click two short games, for example **Tap the Star** (40 s) and
 **Quick Calc** (60 s), then **Create game**. Each round has a 9-second rules card; press **Space** to skip it.
 
 ### 1.2 The 8 slides (what to put on each)
@@ -86,7 +86,8 @@ Create yet** (a game left alone for 3 hours is removed). Keep the tab open. Volu
      (`main.cpp`, route `/api/join`).
    - A **5-digit PIN** → "The PIN has 6 digits." (checked on the phone before it is even sent).
    - **The same nickname twice** → the second one becomes "Azim 2" (`Room::join` in `room.cpp`).
-   - In **Cloudle**, a word that is not a word (`qwxyz`) → it is refused, and it costs no try (`isWord`).
+   - In **Cloudle**, a word that is not a word (for a 5-letter answer, `qwxyz`) → it is refused, and it costs no try
+     (`isWord`). A guess of the wrong length is refused too.
    - On the big screen, **click a Cloudy** to remove a player with a rude name (`Room::kick`).
 4. **Start** (Space). Rules card, 3-2-1, then everyone plays. Point at the **live leaderboard**: the points are
    computed in C++ while people play.
@@ -209,9 +210,10 @@ next boards are also the same for everyone.
 points = 1000 × (your score ÷ par), kept between 0 and 1500
 ```
 
-Example from our test: Quick Calc at level 5 has par 18 + 0.4 × 5 = 20 (each right answer is worth 1 or a bit more,
-harder sums more). The tester answered 48 right, far over 1.5 × 20 = 30, so the result is capped at
-**1500 points**, the maximum. With a score of 10 it would be 1000 × 10 ÷ 20 = 500 points.
+Example: Quick Calc at level 5 has par 18 + 0.3 × 5 = 19.5 (each right answer is worth 1, plus 0.25 for every
+difficulty step, so about 15 right answers). A bot that answered 48 right is far over 1.5 × 19.5 = 29.25, so it is
+capped at **1500 points**, the maximum. A score of 10 gives 1000 × 10 ÷ 19.5 ≈ 513 points.
+(The CSV line below was recorded before 3 Dec, when the par was still 18 + 0.4 × level; the Elo maths is the same.)
 
 **Elo class rating θ** (`Room::endRound`), the same idea as chess ratings. θ starts at 5.
 
@@ -252,7 +254,8 @@ times) until it hides at least 45 words (4×4) or 90 words (5×5). A word is che
 **d) Cloudle colours (Wordle) with repeated letters** (`games_language.cpp`, `score`). First pass: mark greens and
 count the target's other letters in `int left[26]`. Second pass: a letter is yellow only if one is still left.
 Example: target `cloud`, guess `color` → `g y y x x`: the first `o` is yellow, the second `o` is grey because the
-target has only one `o`.
+target has only one `o`. Since 3 Dec the secret words are campus-life words of 3–10 letters (`data/cloudle_campus.txt`,
+one `word|Category|clue` per line, read with `std::getline` and split at `|`), and the clue is shown from the start.
 
 Others, in one sentence each: **Mirror Maze** makes a "perfect" maze (exactly one route between any two cells) with a
 DFS that knocks down walls; the phone sends its path and the server replays it and checks every wall. **Card Pairs**

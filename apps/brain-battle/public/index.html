@@ -32,8 +32,13 @@
   .topbar .me { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .topbar .me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
   .topbar .grow { flex: 1; }
-  .time { background: var(--btn); color: #fff; border-radius: 999px; min-width: 46px; padding: 4px 10px; text-align: center; }
+  .time { background: var(--btn); color: #fff; border: 1px solid var(--btn); border-radius: 999px; min-width: 64px; padding: 5px 12px; text-align: center; font-size: 1.15rem; cursor: pointer; user-select: none; }
   .time:empty { visibility: hidden; }
+  .time.low { background: var(--bad); border-color: var(--bad); }
+  .time.off { background: #fff; color: var(--muted); border-color: var(--line); font-size: .9rem; }
+  .timebar { height: 8px; border-radius: 999px; background: #E3EEF9; overflow: hidden; margin: -2px 0 8px; }
+  .timebar i { display: block; height: 100%; width: 100%; background: var(--btn); border-radius: 999px; }
+  .timebar.low i { background: var(--bad); }
   .pts { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
   #gameRoot { flex: 1; display: flex; flex-direction: column; align-items: stretch; min-height: 420px; position: relative; }
   .intro { text-align: center; }
@@ -82,9 +87,10 @@
       <div class="me"><span id="meAv"></span><span id="meName"></span></div>
       <div class="grow"></div>
       <span class="pts" id="meRound"></span>
-      <span class="time" id="timer"></span>
+      <span class="time" id="timer" title="Tap to hide or show the time"></span>
       <span class="pts" id="meScore"></span>
     </div>
+    <div class="timebar hidden" id="timebar"><i></i></div>
 
     <div id="sWait" class="card center">
       <div id="waitAv" class="bob" style="display:grid;place-items:center"></div>
@@ -124,7 +130,7 @@
 <script src="games.js"></script>
 <script>
 // ---------------------------------------------------------------- Cloudy builder
-let look = cloudyParse(load("bb_av") || cloudyCode(cloudyRandom(Math.random() < .5 ? "boy" : "girl")));
+let look = cloudyParse(load("bb_av") || cloudyCode({ ...cloudyRandom(Math.random() < .5 ? "boy" : "girl"), c: 0 }));  // starts white
 let tab = "h";
 const TABS = [["c", "Colour", CLOUDY.colours.map(c => c[0])], ["h", "Top", CLOUDY.hats], ["e", "Eyes", CLOUDY.eyes],
               ["n", "Neck", CLOUDY.necks], ["g", "Glasses", CLOUDY.glasses]];
@@ -139,7 +145,10 @@ function drawBuilder() {
   });
   const [, , names] = TABS.find(t => t[0] === tab);
   $("options").innerHTML = "";
-  names.forEach((n, i) => {
+  // Colours: white first, then the ones with animations, then the rest (CLOUDY.colourOrder).
+  const order = tab === "c" ? CLOUDY.colourOrder : names.map((_, i) => i);
+  order.forEach(i => {
+    const n = names[i];
     const b = document.createElement("button");
     b.className = "opt" + (look[tab] === i ? " on" : "");
     b.innerHTML = cloudySVG(cloudyCode({ ...look, [tab]: i }), { size: 52 }) + `<span>${esc(n)}</span>`;
@@ -179,7 +188,18 @@ $("join").onclick = async () => {
 };
 
 // ---------------------------------------------------------------- the match
-const timer = makeTimer($("timer"));
+// Time left in the round: a big "⏱ 34s" and a shrinking bar. Tap the time to hide it (remembered on this phone).
+let hideTime = load("bb_hide_time") === "1", roundMs = 0;
+const timer = makeTimer(null, ms => {
+  const on = ms > 0, low = ms < 10000, el = $("timer"), bar = $("timebar");
+  el.textContent = !on ? "" : hideTime ? "⏱ show time" : `⏱ ${Math.ceil(ms / 1000)}s`;
+  el.classList.toggle("off", hideTime);
+  el.classList.toggle("low", on && low && !hideTime);
+  bar.classList.toggle("hidden", !on || hideTime);
+  bar.classList.toggle("low", low);
+  if (on && roundMs) bar.firstChild.style.width = Math.min(100, 100 * ms / roundMs) + "%";
+});
+$("timer").onclick = () => { hideTime = !hideTime; store("bb_hide_time", hideTime ? "1" : "0"); };
 let current = null;   // { index, stop }
 let lastKey = "";
 
@@ -234,6 +254,7 @@ function render(s) {
   $("meScore").textContent = s.score + " pts";
   $("meRound").textContent = s.phase === "play" ? "+" + s.live : "";
   $("meRound").classList.toggle("hidden", s.phase !== "play");
+  if (s.game) roundMs = s.game.seconds * 1000;
   timer.set(s.phase === "play" ? s.msLeft : 0);
 
   if (s.phase === "play") {

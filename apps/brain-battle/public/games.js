@@ -189,7 +189,7 @@ GAMES.pipes = (root, data, ctx) => {
       }
       wrap.appendChild(el("div", "p-side", r === b.dst ? (finished ? "🌺" : "🌱") : ""));
     }
-    info.textContent = `Boards done: ${b.boards}`;
+    info.textContent = `Boards done: ${b.boards} · solve as many as you can before the time runs out`;
   }
   async function turn(i, t) {
     if (busy) return;
@@ -212,12 +212,18 @@ GAMES.pipes = (root, data, ctx) => {
 // ============================================================== Ebb and Flow (Flexibility)
 GAMES.ebb = (root, data, ctx) => {
   let alive = true, i = data.next || 0, t0 = 0;
-  const rule = el("div", "g-banner", `<span class="dot y"></span> YELLOW: way they <b>MOVE</b> &nbsp; <span class="dot g"></span> GREEN: way they <b>POINT</b>`);
+  const rule = el("div", "g-banner", `<span class="dot y"></span> YELLOW: way they <b>MOVE</b> &nbsp; <span class="dot g"></span> GREEN: way their <b>TIPS POINT</b>`);
   const pond = el("div", "pond");
   root.append(rule, pond);
   const W = Math.min(root.clientWidth - 8, 620), H = Math.max(200, Math.min(W * 0.72, root.clientHeight - 190));
   pond.style.cssText = `width:${W}px;height:${H}px`;
-  const leafSVG = (colour) => `<svg viewBox="0 0 60 30" width="58" height="29"><path d="M2 15 Q20 0 46 6 Q58 15 46 24 Q20 30 2 15 Z" fill="${colour === "y" ? "#F4B63F" : "#46A86B"}" stroke="${colour === "y" ? "#B67E12" : "#22693F"}" stroke-width="2"/><path d="M4 15 L54 15" stroke="${colour === "y" ? "#B67E12" : "#22693F"}" stroke-width="1.6"/></svg>`;
+  // The leaf points to the RIGHT before rotation: a long sharp tip on the right, the round end and stem on the left.
+  const leafSVG = (colour) => {
+    const fill = colour === "y" ? "#F4B63F" : "#46A86B", ink = colour === "y" ? "#B67E12" : "#1E5E37";
+    return `<svg viewBox="0 0 64 30" width="62" height="29"><path d="M1 15 L9 15" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<path d="M63 15 Q46 3 22 4 Q8 7 8 15 Q8 23 22 26 Q46 27 63 15 Z" fill="${fill}" stroke="${ink}" stroke-width="2" stroke-linejoin="miter"/>` +
+      `<path d="M9 15 L60 15" stroke="${ink}" stroke-width="1.6"/><path d="M50 9 L63 15 L50 21" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linejoin="miter" stroke-linecap="round"/></svg>`;
+  };
   let leaves = [], raf = 0;
   function showTrial() {
     const t = data.trials[i];
@@ -240,7 +246,7 @@ GAMES.ebb = (root, data, ctx) => {
       const [vx, vy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][t.m];
       leaves.forEach(({ l, x, y }) => {
         let px = ((x + vx * dist) % W + W) % W, py = ((y + vy * dist) % H + H) % H;
-        l.style.left = px - 29 + "px"; l.style.top = py - 15 + "px";
+        l.style.left = px - 31 + "px"; l.style.top = py - 15 + "px";
       });
     }
     raf = requestAnimationFrame(frame);
@@ -428,23 +434,25 @@ GAMES.flock = (root, data, ctx) => {
 
 // ============================================================== Cloudle (Language)
 GAMES.cloudle = (root, data, ctx) => {
-  let alive = true, row = 0, cur = "", busy = false;
+  let alive = true, row = 0, cur = "", busy = false, len = data.len || 5;
   const info = el("div", "g-banner");
+  const hint = el("div", "w-hint");
   const board = el("div", "w-board");
   const kb = el("div", "w-kb");
-  root.append(info, board, kb);
+  root.append(info, hint, board, kb);
   const keyState = {};
-  const tileSize = Math.max(34, Math.min(58, (root.clientHeight - 230) / 6.4, (root.clientWidth - 40) / 5.6));
   function reset(state) {
-    row = 0; cur = "";
+    row = 0; cur = ""; len = state.len || 5;
+    const tileSize = Math.max(28, Math.min(54, (root.clientHeight - 300) / 6.4, (root.clientWidth - 24) / (len + 0.8)));
     board.innerHTML = "";
     for (let r = 0; r < 6; r++) {
       const line = el("div", "w-row");
-      for (let c = 0; c < 5; c++) { const t = el("div", "w-tile"); t.style.width = t.style.height = tileSize + "px"; t.style.fontSize = tileSize * 0.55 + "px"; line.appendChild(t); }
+      for (let c = 0; c < len; c++) { const t = el("div", "w-tile"); t.style.width = t.style.height = tileSize + "px"; t.style.fontSize = tileSize * 0.55 + "px"; line.appendChild(t); }
       board.appendChild(line);
     }
     Object.keys(keyState).forEach(k => delete keyState[k]);
-    info.textContent = `Word ${state.word} · solved ${state.solved}`;
+    info.textContent = `Word ${state.word} · solved ${state.solved} · ${len} letters`;
+    hint.innerHTML = state.clue ? `<span class="tag">${esc(state.category)}</span> ${esc(state.clue)}` : "";
     (state.guesses || []).forEach(([g, c]) => paint(g, c, false));
     drawKeys();
   }
@@ -480,7 +488,7 @@ GAMES.cloudle = (root, data, ctx) => {
     if (busy || !alive) return;
     if (ch === "⌫") cur = cur.slice(0, -1);
     else if (ch === "⏎") {
-      if (cur.length < 5) return;
+      if (cur.length < len) return;
       busy = true;
       const r = await ctx.act("guess", cur);
       busy = false;
@@ -497,7 +505,7 @@ GAMES.cloudle = (root, data, ctx) => {
         if (alive) reset(r.next);
       }
       return;
-    } else if (cur.length < 5 && /^[a-z]$/.test(ch)) cur += ch;
+    } else if (cur.length < len && /^[a-z]$/.test(ch)) cur += ch;
     typed();
   }
   const key = e => {

@@ -41,9 +41,10 @@ public:
         std::vector<int> busyUntil(r->grid * r->grid, 0);
         while (t < end) {
             double progress = static_cast<double>(t) / end;  // 0 at the start, 1 at the end
-            int gap = static_cast<int>(820 - 380 * progress) - level * 25;
-            int life = static_cast<int>(1250 - 450 * progress) - level * 35;
-            int burst = (level >= 4 && rng.chance(static_cast<int>(15 + 25 * progress))) ? 2 : 1;
+            // A gentle speed-up (3 Dec class feedback: the old one was too fast at the end for most players).
+            int gap = static_cast<int>(900 - 260 * progress) - level * 15;
+            int life = static_cast<int>(1500 - 330 * progress) - level * 25;
+            int burst = (level >= 6 && rng.chance(static_cast<int>(8 + 17 * progress))) ? 2 : 1;
             for (int b = 0; b < burst; ++b) {
                 int cell = -1;
                 for (int tries = 0; tries < 20 && cell < 0; ++tries) {
@@ -51,12 +52,12 @@ public:
                     if (busyUntil[c] <= t) cell = c;
                 }
                 if (cell < 0) continue;
-                char kind = (level >= 2 && rng.chance(28)) ? 'r' : 'g';
+                char kind = (level >= 2 && rng.chance(22)) ? 'r' : 'g';
                 busyUntil[cell] = t + life + 150;
                 r->spawns.push_back({id++, t, cell, life, kind});
                 if (kind == 'g') r->gold++;
             }
-            t += std::max(260, gap);
+            t += std::max(450, gap);
         }
         return r;
     }
