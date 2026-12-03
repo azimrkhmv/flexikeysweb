@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>FlexiKeys Brain Battle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="games.css">
+<style>
+  body { overscroll-behavior: none; }
+  main { max-width: 980px; margin: 0 auto; padding: 12px 12px 20px; min-height: 100vh; display: flex; flex-direction: column; }
+  input { font: inherit; font-weight: 800; font-size: 1.25rem; width: 100%; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); text-align: center; color: var(--ink); }
+  input:focus { outline: 3px solid var(--accent); }
+  h1 { margin: 4px 0; font-size: 1.8rem; } h2 { margin: 6px 0; }
+  .err { color: var(--bad); font-weight: 800; min-height: 1.3em; margin: 6px 0; }
+  /* join + Cloudy builder */
+  .join { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 820px) { .join { grid-template-columns: 1.15fr 1fr; align-items: start; } }
+  .preview { display: grid; place-items: center; padding: 6px 0; }
+  .styles { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; flex-wrap: wrap; }
+  .chip { padding: 8px 14px; border-radius: 999px; background: #fff; border: 2px solid var(--line); font-weight: 800; }
+  .chip.on { background: var(--btn); color: #fff; border-color: var(--btn); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .tabs .chip { white-space: nowrap; font-size: .9rem; padding: 6px 12px; }
+  .options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+  .opt { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 4px 2px 2px; display: grid; place-items: center; font-size: .7rem; font-weight: 800; color: var(--muted); }
+  .opt.on { border-color: var(--btn); box-shadow: 0 0 0 3px rgba(47,120,196,.2); }
+  /* in game */
+  .topbar { display: flex; align-items: center; gap: 8px; font-weight: 800; margin-bottom: 8px; }
+  .topbar .me { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .topbar .me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+  .topbar .grow { flex: 1; }
+  .time { background: var(--btn); color: #fff; border-radius: 999px; min-width: 46px; padding: 4px 10px; text-align: center; }
+  .time:empty { visibility: hidden; }
+  .pts { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  #gameRoot { flex: 1; display: flex; flex-direction: column; align-items: stretch; min-height: 420px; position: relative; }
+  .intro { text-align: center; }
+  .intro .art { height: 150px; border-radius: 22px; display: grid; place-items: center; font-size: 84px; color: #fff;
+                background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.3), transparent 60%), var(--area); }
+  .count { font-size: 4rem; font-weight: 900; color: var(--accent); }
+  .result { text-align: center; padding: 28px 18px; border-radius: 26px; color: #fff; }
+  .result .gain { font-size: 3.6rem; font-weight: 900; }
+  .r-good { background: linear-gradient(160deg, #3FB27A, #2E8F62); } .r-mid { background: linear-gradient(160deg, #F0A93C, #D9822B); } .r-low { background: linear-gradient(160deg, #8C9AAB, #6B7A8C); }
+  .toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; font-weight: 900; color: #fff; z-index: 20; pointer-events: none; animation: toast .7s ease-out forwards; }
+  .toast.good { background: var(--good); } .toast.bad { background: var(--bad); }
+  @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+  .ring { box-shadow: 0 0 0 6px var(--ringc) !important; transition: box-shadow .2s; }
+  .top3 { display: flex; justify-content: center; gap: 14px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <!-- join: build your Cloudy -->
+  <section id="vJoin">
+    <div class="center"><h1>Brain Battle</h1><p class="muted" style="margin:0 0 10px">FlexiKeys games · hard mode</p></div>
+    <div class="join">
+      <div class="card">
+        <div class="preview"><div id="preview" class="bob"></div></div>
+        <div class="styles">
+          <button class="chip" data-style="boy">🧢 Boy style</button>
+          <button class="chip" data-style="girl">🎀 Girl style</button>
+          <button class="chip" id="random">🎲 Random</button>
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="options" id="options"></div>
+      </div>
+      <div class="card center">
+        <input id="pin" inputmode="numeric" maxlength="6" placeholder="Game PIN" autocomplete="off">
+        <div style="height:10px"></div>
+        <input id="name" maxlength="16" placeholder="Your nickname" autocomplete="off">
+        <div class="err" id="err"></div>
+        <button class="btn" id="join" style="width:100%;font-size:1.3rem">Join ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- in a match -->
+  <section id="vGame" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <div class="topbar">
+      <div class="me"><span id="meAv"></span><span id="meName"></span></div>
+      <div class="grow"></div>
+      <span class="pts" id="meRound"></span>
+      <span class="time" id="timer"></span>
+      <span class="pts" id="meScore"></span>
+    </div>
+
+    <div id="sWait" class="card center">
+      <div id="waitAv" class="bob" style="display:grid;place-items:center"></div>
+      <h2 id="waitText">You're in! Watch the big screen.</h2>
+    </div>
+
+    <div id="sIntro" class="card intro hidden">
+      <div class="art" id="introArt"></div>
+      <h1 id="introName"></h1>
+      <div><span class="tag" id="introArea"></span> <span class="tag" id="introRound"></span></div>
+      <p style="font-size:1.15rem;font-weight:700" id="introRules"></p>
+      <div class="count" id="introCount"></div>
+    </div>
+
+    <div id="gameRoot" class="hidden"></div>
+
+    <div id="sResult" class="hidden">
+      <div class="result" id="resBox">
+        <div style="font-weight:800" id="resTitle"></div>
+        <div class="gain" id="resGain"></div>
+        <div style="font-weight:800;font-size:1.2rem" id="resRank"></div>
+      </div>
+      <p class="center muted" style="font-weight:700">Watch the big screen for the leaderboard.</p>
+    </div>
+
+    <div id="sEnd" class="hidden card center">
+      <div style="font-size:3.4rem" id="endIcon"></div>
+      <h1 id="endRank"></h1>
+      <p style="font-weight:800" id="endScore"></p>
+      <div class="top3" id="endTop"></div>
+    </div>
+  </section>
+</main>
+
+<script src="shared.js"></script>
+<script src="cloudy.js"></script>
+<script src="games.js"></script>
+<script>
+// ---------------------------------------------------------------- Cloudy builder
+let look = cloudyParse(load("bb_av") || cloudyCode(cloudyRandom(Math.random() < .5 ? "boy" : "girl")));
+let tab = "h";
+const TABS = [["c", "Colour", CLOUDY.colours.map(c => c[0])], ["h", "Top", CLOUDY.hats], ["e", "Eyes", CLOUDY.eyes],
+              ["n", "Neck", CLOUDY.necks], ["g", "Glasses", CLOUDY.glasses]];
+function drawBuilder() {
+  $("preview").innerHTML = cloudySVG(cloudyCode(look), { size: 150 });
+  $("tabs").innerHTML = "";
+  TABS.forEach(([k, label]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (k === tab ? " on" : ""); b.textContent = label;
+    b.onclick = () => { tab = k; drawBuilder(); };
+    $("tabs").appendChild(b);
+  });
+  const [, , names] = TABS.find(t => t[0] === tab);
+  $("options").innerHTML = "";
+  names.forEach((n, i) => {
+    const b = document.createElement("button");
+    b.className = "opt" + (look[tab] === i ? " on" : "");
+    b.innerHTML = cloudySVG(cloudyCode({ ...look, [tab]: i }), { size: 52 }) + `<span>${esc(n)}</span>`;
+    b.onclick = () => { look[tab] = i; store("bb_av", cloudyCode(look)); drawBuilder(); };
+    $("options").appendChild(b);
+  });
+}
+document.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { look = cloudyRandom(b.dataset.style); store("bb_av", cloudyCode(look)); drawBuilder(); });
+$("random").onclick = () => {
+  look = { c: rnd(10), h: rnd(10), e: rnd(5), n: rnd(5), g: Math.random() < .6 ? 0 : rnd(4) };
+  store("bb_av", cloudyCode(look)); drawBuilder();
+};
+const rnd = n => Math.floor(Math.random() * n);
+drawBuilder();
+
+// ---------------------------------------------------------------- joining
+const params = new URLSearchParams(location.search);
+if (params.get("pin")) $("pin").value = params.get("pin");
+$("name").value = load("bb_name") || "";
+let me = { pin: load("bb_p_pin"), id: load("bb_p_id"), token: load("bb_p_token") };
+
+function showJoin(message) {
+  me = {}; store("bb_p_pin", null); store("bb_p_id", null); store("bb_p_token", null);
+  stopGame();
+  $("vJoin").classList.remove("hidden"); $("vGame").classList.add("hidden");
+  $("err").textContent = message || "";
+}
+$("join").onclick = async () => {
+  const pin = $("pin").value.trim(), name = $("name").value.trim();
+  if (pin.length !== 6) return ($("err").textContent = "The PIN has 6 digits.");
+  if (!name) return ($("err").textContent = "Type a nickname.");
+  const r = await api("/api/join", { pin, name, av: cloudyCode(look) });
+  if (r.error) return ($("err").textContent = r.error === "wrong_pin" ? "No game with this PIN." : "Could not join (" + r.error + ").");
+  me = { pin, id: String(r.id), token: r.token };
+  store("bb_p_pin", pin); store("bb_p_id", me.id); store("bb_p_token", r.token); store("bb_name", name);
+  poll();
+};
+
+// ---------------------------------------------------------------- the match
+const timer = makeTimer($("timer"));
+let current = null;   // { index, stop }
+let lastKey = "";
+
+function part(name) { ["sWait", "sIntro", "gameRoot", "sResult", "sEnd"].forEach(p => $(p).classList.toggle("hidden", p !== name)); }
+
+function stopGame() {
+  if (current && current.stop) current.stop();
+  current = null;
+  $("gameRoot").innerHTML = "";
+}
+
+function flash(good, text, target) {
+  const t = document.createElement("div");
+  t.className = "toast " + (good ? "good" : "bad");
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 750);
+  if (target) {
+    target.style.setProperty("--ringc", good ? "rgba(46,158,91,.55)" : "rgba(217,70,76,.55)");
+    target.classList.add("ring");
+    setTimeout(() => target.classList.remove("ring"), 220);
+  }
+  if (!good && navigator.vibrate) navigator.vibrate(60);
+}
+
+async function startGame(s) {
+  stopGame();
+  const index = s.index;
+  current = { index, stop: null };
+  part("gameRoot");
+  const data = await api("/api/act", { pin: me.pin, id: me.id, token: me.token, a: "start" });
+  if (!current || current.index !== index || data.error) return;
+  const roundStart = Date.now() - (s.game.seconds * 1000 - s.msLeft);
+  const ctx = {
+    av: s.av,
+    elapsed: () => Date.now() - roundStart,
+    flash,
+    act: (a, v) => api("/api/act", { pin: me.pin, id: me.id, token: me.token, a, v: v === undefined ? "" : v }),
+  };
+  current.stop = GAMES[s.game.id]($("gameRoot"), data, ctx);
+}
+
+function render(s) {
+  if (!s) return;
+  if (s.error) {
+    if (s.error === "not_in_room" || s.error === "no_room") showJoin("You left the game (or it ended). Join again with a PIN.");
+    return;
+  }
+  $("vJoin").classList.add("hidden"); $("vGame").classList.remove("hidden");
+  $("meAv").innerHTML = cloudySVG(s.av, { size: 34 });
+  $("meName").textContent = s.name;
+  $("meScore").textContent = s.score + " pts";
+  $("meRound").textContent = s.phase === "play" ? "+" + s.live : "";
+  $("meRound").classList.toggle("hidden", s.phase !== "play");
+  timer.set(s.phase === "play" ? s.msLeft : 0);
+
+  if (s.phase === "play") {
+    if (!current || current.index !== s.index) startGame(s);
+    return;
+  }
+  if (current) stopGame();
+
+  const key = s.phase + "|" + s.index;
+  if (s.phase === "intro") {
+    part("sIntro");
+    $("introCount").textContent = Math.max(1, Math.ceil(s.msLeft / 1000));
+    if (key === lastKey) return;
+    $("sIntro").className = "card intro " + areaClass(s.game.area);
+    $("introArt").textContent = ICONS[s.game.id] || "🎮";
+    $("introName").textContent = s.game.name;
+    $("introArea").textContent = s.game.area;
+    $("introRound").textContent = `Round ${s.index + 1} of ${s.total} · level ${s.game.level}`;
+    $("introRules").textContent = s.game.rules;
+  } else if (s.phase === "lobby") {
+    part("sWait");
+    $("waitAv").innerHTML = cloudySVG(s.av, { size: 130 });
+    $("waitText").textContent = `You're in, ${s.name}! Watch the big screen.`;
+  } else if (s.phase === "results") {
+    part("sResult");
+    const level = s.gain >= 700 ? "r-good" : s.gain >= 300 ? "r-mid" : "r-low";
+    $("resBox").className = "result pop " + level;
+    $("resTitle").textContent = s.game.name;
+    $("resGain").textContent = "+" + s.gain;
+    const move = s.move > 0 ? ` · ▲ up ${s.move}` : s.move < 0 ? ` · ▼ down ${-s.move}` : "";
+    $("resRank").textContent = `You are #${s.rank} of ${s.players}${move}`;
+  } else if (s.phase === "finished") {
+    part("sEnd");
+    if (key === lastKey) return;
+    $("endIcon").textContent = s.rank === 1 ? "🏆" : s.rank <= 3 ? "🏅" : "🎉";
+    $("endRank").textContent = `#${s.rank} of ${s.players}`;
+    $("endScore").textContent = `${s.score} points`;
+    $("endTop").innerHTML = s.top.map((t, i) => `<div>${cloudySVG(t.av, { size: 70 })}<b>${["🥇", "🥈", "🥉"][i]} ${esc(t.name)}</b><br><span class="muted">${t.score}</span></div>`).join("");
+  }
+  lastKey = key;
+}
+
+async function poll() {
+  if (me.pin && me.id && me.token) render(await api("/api/state", { pin: me.pin, id: me.id, token: me.token }, "GET"));
+}
+setInterval(poll, 700);
+poll();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+// room.hpp — one live match: players, rounds, timer, points and the adaptive (Elo) level.
+#pragma once
+#include <chrono>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "games.hpp"
+
+using Clock = std::chrono::steady_clock;
+
+// LOBBY -> (INTRO -> PLAY -> RESULTS) for each round -> FINISHED
+enum class Phase { Lobby, Intro, Play, Results, Finished };
+
+struct Player {
+    int id = 0;
+    std::string name, avatar, token;
+    long long score = 0;       // total points
+    long long gain = 0;        // points from the last round
+    double roundRaw = 0;       // the game's own score in the last round
+    int rankBefore = 0, rank = 0;
+    std::unique_ptr<Run> run;  // progress in the current round
+};
+
+class Room {
+public:
+    Room(std::string pin, std::string hostKey, std::vector<const Game*> playlist);
+
+    int join(const std::string& name, const std::string& avatar, std::string& tokenOut);
+    bool kick(int playerId);
+
+    bool start();  // host: LOBBY -> first round
+    bool next();   // host: RESULTS -> next round (or FINISHED)
+    bool skip();   // host: end the rules card or the round early
+
+    // One move in the current game. Returns the game's JSON answer, or an error.
+    std::string act(int playerId, const std::string& token, const Params& params);
+
+    void tick();  // moves the phase on when a timer runs out
+    std::string hostJson();
+    std::string playerJson(int playerId, const std::string& token);
+
+    const std::string pin, hostKey;
+    Clock::time_point lastActivity;
+
+private:
+    std::vector<const Game*> playlist;
+    int index = -1;
+    Phase phase = Phase::Lobby;
+    Clock::time_point phaseEnds;
+    uint32_t roundSeed = 0;
+    int level = 5;
+    double theta = 5.0;  // class rating, updated like an Elo rating after each round
+    std::map<int, Player> players;
+    int nextId = 1;
+    std::vector<std::string> history;
+    bool saved = false;
+
+    const Game* game() const { return index >= 0 ? playlist[index] : nullptr; }
+    bool lastRound() const { return index == static_cast<int>(playlist.size()) - 1; }
+    void beginIntro();
+    void beginPlay();
+    void endRound();
+    void rankPlayers();
+    long long livePoints(const Player& p) const;
+    long long msLeft() const;
+    void saveResults();
+    std::string gameJson() const;
+};
+
+std::string phaseName(Phase p);

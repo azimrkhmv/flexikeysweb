@@ -1,0 +1,5 @@
+battle.{$FK_DOMAIN:flexikeys.org} {
+	import headers
+	encode zstd gzip
+	reverse_proxy battle:8080
+}

@@ -1,0 +1,181 @@
+// main.cpp — the web server. The projector and the phones talk to it over plain HTTP.
+//
+//   Build:  make
+//   Run:    ./battle 8080      (from this folder, so it finds public/ and data/)
+//
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <random>
+
+#include "../third_party/httplib.h"
+#include "games.hpp"
+#include "json.hpp"
+#include "room.hpp"
+
+namespace {
+
+std::mutex lock;  // many phones at once; a room is changed by one request at a time
+std::map<std::string, std::unique_ptr<Room>> rooms;
+
+std::string randomDigits(int n) {
+    static std::mt19937 rng(std::random_device{}());
+    std::string s;
+    for (int i = 0; i < n; ++i) s += static_cast<char>('0' + rng() % 10);
+    return s;
+}
+
+std::string randomKey() {
+    static std::mt19937_64 rng(std::random_device{}());
+    std::string s;
+    for (int i = 0; i < 24; ++i) s += "0123456789abcdef"[rng() % 16];
+    return s;
+}
+
+void sendJson(httplib::Response& res, const std::string& body, int status = 200) {
+    res.status = status;
+    res.set_header("Cache-Control", "no-store");
+    res.set_content(body, "application/json; charset=utf-8");
+}
+
+void sendError(httplib::Response& res, int status, const std::string& code) {
+    sendJson(res, "{\"error\":" + jstr(code) + "}", status);
+}
+
+int toInt(const std::string& s, int fallback) {
+    try {
+        return std::stoi(s);
+    } catch (...) {
+        return fallback;
+    }
+}
+
+Room* findRoom(const httplib::Request& req, bool needHostKey) {
+    auto it = rooms.find(req.get_param_value("pin"));
+    if (it == rooms.end()) return nullptr;
+    if (needHostKey && req.get_param_value("key") != it->second->hostKey) return nullptr;
+    return it->second.get();
+}
+
+void cleanUp() {
+    auto now = Clock::now();
+    for (auto it = rooms.begin(); it != rooms.end();) {
+        if (now - it->second->lastActivity > std::chrono::hours(3)) it = rooms.erase(it);
+        else ++it;
+    }
+}
+
+Params paramsOf(const httplib::Request& req) {
+    Params p;
+    for (const auto& [k, v] : req.params) p[k] = v;
+    return p;
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    int port = argc > 1 ? toInt(argv[1], 8080) : 8080;
+    std::string publicDir = argc > 2 ? argv[2] : "public";
+    std::string dataDir = argc > 3 ? argv[3] : "data";
+
+    if (!loadWords(dataDir)) {
+        std::cerr << "Can't read the word list in " << dataDir << "/\n";
+        return 1;
+    }
+    httplib::Server server;
+    // Every phone keeps its connection open between polls, and each open connection holds one worker thread.
+    // The default is only 8 threads (= 8 phones), so give the class plenty and close idle connections fast.
+    server.new_task_queue = [] { return new httplib::ThreadPool(96); };
+    server.set_keep_alive_timeout(2);
+    if (!server.set_mount_point("/", publicDir)) {
+        std::cerr << "Can't find the web pages folder: " << publicDir << "\n";
+        return 1;
+    }
+    server.Get("/host", [](const httplib::Request&, httplib::Response& res) { res.set_redirect("/host.html"); });
+
+    // The game menu for the host's picker.
+    server.Get("/api/games", [](const httplib::Request&, httplib::Response& res) {
+        std::vector<std::string> list;
+        for (const auto& g : allGames())
+            list.push_back("{\"id\":" + jstr(g->id()) + ",\"name\":" + jstr(g->name()) + ",\"area\":" + jstr(g->area()) +
+                           ",\"rules\":" + jstr(g->rules()) + ",\"seconds\":" + std::to_string(g->seconds()) + "}");
+        sendJson(res, jarr(list));
+    });
+
+    // ---- big screen (host)
+    server.Post("/api/host/create", [](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> guard(lock);
+        cleanUp();
+        std::vector<const Game*> playlist;
+        std::string ids = req.get_param_value("games");
+        size_t start = 0;
+        while (start <= ids.size() && playlist.size() < 24) {
+            size_t comma = ids.find(',', start);
+            std::string id = ids.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+            if (const Game* g = findGame(id)) playlist.push_back(g);
+            if (comma == std::string::npos) break;
+            start = comma + 1;
+        }
+        if (playlist.empty()) return sendError(res, 400, "no_games");
+        std::string pin;
+        do pin = randomDigits(6);
+        while (rooms.count(pin));
+        std::string key = randomKey();
+        rooms[pin] = std::make_unique<Room>(pin, key, playlist);
+        std::cout << "Room " << pin << " created with " << playlist.size() << " rounds\n";
+        sendJson(res, "{\"pin\":" + jstr(pin) + ",\"key\":" + jstr(key) + "}");
+    });
+
+    server.Get("/api/host/state", [](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> guard(lock);
+        Room* room = findRoom(req, true);
+        if (!room) return sendError(res, 404, "no_room");
+        sendJson(res, room->hostJson());
+    });
+
+    server.Post(R"(/api/host/(start|next|skip|kick))", [](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> guard(lock);
+        Room* room = findRoom(req, true);
+        if (!room) return sendError(res, 404, "no_room");
+        std::string action = req.matches[1];
+        bool ok = action == "start" ? room->start()
+                : action == "next"  ? room->next()
+                : action == "skip"  ? room->skip()
+                                    : room->kick(toInt(req.get_param_value("id"), -1));
+        if (!ok) return sendError(res, 409, "not_now");
+        sendJson(res, room->hostJson());
+    });
+
+    // ---- phones (players)
+    server.Post("/api/join", [](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> guard(lock);
+        Room* room = findRoom(req, false);
+        if (!room) return sendError(res, 404, "wrong_pin");
+        std::string token;
+        int id = room->join(req.get_param_value("name"), req.get_param_value("av"), token);
+        if (id < 0) return sendError(res, 409, "room_full");
+        sendJson(res, "{\"id\":" + std::to_string(id) + ",\"token\":" + jstr(token) + "}");
+    });
+
+    server.Get("/api/state", [](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> guard(lock);
+        Room* room = findRoom(req, false);
+        if (!room) return sendError(res, 404, "no_room");
+        sendJson(res, room->playerJson(toInt(req.get_param_value("id"), -1), req.get_param_value("token")));
+    });
+
+    server.Post("/api/act", [](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> guard(lock);
+        Room* room = findRoom(req, false);
+        if (!room) return sendError(res, 404, "no_room");
+        sendJson(res, room->act(toInt(req.get_param_value("id"), -1), req.get_param_value("token"), paramsOf(req)));
+    });
+
+    std::cout << "FlexiKeys Brain Battle is running.\n"
+              << "  Big screen: http://<this-computer>:" << port << "/host.html\n"
+              << "  Phones:     http://<this-computer>:" << port << "/\n";
+    if (!server.listen("0.0.0.0", port)) {
+        std::cerr << "Port " << port << " is busy or not allowed.\n";
+        return 1;
+    }
+}
