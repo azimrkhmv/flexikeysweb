@@ -15,7 +15,7 @@ make                 # needs g++ with C++17
 ./battle 8080        # run from this folder, so it finds public/ and data/
 ```
 
-- Big screen: `http://<server>:8080/host.html`. Pick rounds (⚡ Quick match = one game per area), then **Create game**.
+- Big screen: `http://<server>:8080/host.html`. Today's 6 games are already picked (↺ Today's 6 resets them), then **Create game**.
 - Phones and laptops: `http://<server>:8080`. Build your Cloudy, type the PIN and a nickname. The QR code on the big screen fills in the PIN.
 - **Space** on the big screen = Start / Start now / End round / Next.
 - Click a Cloudy in the lobby to remove it (rude nicknames).
@@ -24,6 +24,21 @@ make                 # needs g++ with C++17
 ## Match flow (from Kahoot and Wayground)
 Lobby (avatars, music, PIN, QR) → for each round: rules card + 3-2-1 → everyone plays the same game
 (live leaderboard on the projector) → round podium + "biggest climber" + leaderboard → … → final podium with confetti.
+
+## Today's match (6 games)
+
+The host page starts with these 6 selected, in this order (one per skill area, about 10 minutes):
+
+| # | Game | Area | Why it is in |
+|---|---|---|---|
+| 1 | Tap the Star | Speed & Attention | Rules in one sentence, 40 s: a fun warm-up while people settle in |
+| 2 | Water Pipes | Reasoning | Very visual, and the water flowing is satisfying |
+| 3 | Ebb and Flow | Flexibility | The cleverest rule switch of all 12 |
+| 4 | In Order | Memory | The "BACKWARDS" twist makes it more than a plain memory test |
+| 5 | Cloudle | Language | Everyone knows Wordle: easy to follow, a calm break before the end |
+| 6 | Quick Calc | Math | The finale: everyone understands it at once, and it is a pure speed race |
+
+All 12 games stay in the code; the other 6 are under "Show 6 more games".
 
 ## The 12 games (2 per area)
 

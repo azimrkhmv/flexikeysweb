@@ -83,15 +83,16 @@
   <!-- 1. pick the games -->
   <section id="vPick">
     <div class="picker-head">
-      <div><h1>Choose the rounds</h1><p class="muted" style="margin:0;font-weight:700">Click games in the order you want them. 2 games for each skill area.</p></div>
+      <div><h1>Choose the rounds</h1><p class="muted" style="margin:0;font-weight:700">Today's match: 6 games, one per skill area, about 10 minutes. Click a card to add or remove it.</p></div>
       <div class="presets">
-        <button class="icon-btn" id="quick">⚡ Quick match (6)</button>
-        <button class="icon-btn" id="all">🏆 All 12</button>
+        <button class="icon-btn" id="today">↺ Today's 6</button>
         <button class="icon-btn" id="clear">✕ Clear</button>
         <button class="btn" id="create">Create game ▶</button>
       </div>
     </div>
     <div class="gcards" id="gcards"></div>
+    <div style="text-align:center;margin-top:14px"><button class="icon-btn" id="more" style="background:transparent">＋ Show 6 more games</button></div>
+    <div class="gcards hidden" id="gmore" style="margin-top:14px"></div>
   </section>
 
   <!-- 2. lobby -->
@@ -175,7 +176,7 @@
 <script>
 $("logo").innerHTML = cloudySVG("c1-h0-e0", { size: 40 });
 let GAMELIST = [], picked = [], room = { pin: load("bb_pin"), key: load("bb_key") }, last = null;
-const QUICK = ["ebb", "pipes", "pairs", "stars", "cloudle", "sat"];
+const TODAY = ["stars", "pipes", "ebb", "order", "cloudle", "calc"];  // today's match: one game per skill area
 
 // ---------------------------------------------------------------- sound (made in the browser, no audio files)
 const Sound = {
@@ -219,21 +220,26 @@ function musicFor(phase) {
 }
 
 // ---------------------------------------------------------------- 1. picker
+let showMore = false;
 function drawPicker() {
-  $("gcards").innerHTML = "";
-  GAMELIST.forEach(g => {
+  $("gcards").innerHTML = ""; $("gmore").innerHTML = "";
+  const byId = id => GAMELIST.find(g => g.id === id);
+  const today = TODAY.map(byId).filter(Boolean), rest = GAMELIST.filter(g => !TODAY.includes(g.id));
+  $("gmore").classList.toggle("hidden", !showMore);
+  $("more").textContent = showMore ? "− Hide" : `＋ Show ${rest.length} more games`;
+  [[today, "gcards"], [rest, "gmore"]].forEach(([games, box]) => games.forEach(g => {
     const c = document.createElement("div");
     const n = picked.indexOf(g.id);
     c.className = "gcard " + areaClass(g.area) + (n >= 0 ? " sel" : "");
     c.innerHTML = `<div class="art">${ICONS[g.id]}</div>${n >= 0 ? `<div class="badge">${n + 1}</div>` : ""}
       <div class="gname">${esc(g.name)}</div><div class="garea">${esc(g.area)} · ${g.seconds}s</div><div class="rule">${esc(g.rules)}</div>`;
     c.onclick = () => { n >= 0 ? picked.splice(n, 1) : picked.push(g.id); drawPicker(); };
-    $("gcards").appendChild(c);
-  });
+    $(box).appendChild(c);
+  }));
   $("create").textContent = `Create game (${picked.length}) ▶`;
 }
-$("quick").onclick = () => { picked = QUICK.slice(); drawPicker(); };
-$("all").onclick = () => { picked = GAMELIST.map(g => g.id); drawPicker(); };
+$("today").onclick = () => { picked = TODAY.slice(); drawPicker(); };
+$("more").onclick = () => { showMore = !showMore; drawPicker(); };
 $("clear").onclick = () => { picked = []; drawPicker(); };
 $("create").onclick = async () => {
   if (!picked.length) return;
@@ -244,7 +250,7 @@ $("create").onclick = async () => {
   store("bb_pin", r.pin); store("bb_key", r.key);
   poll();
 };
-api("/api/games", {}, "GET").then(list => { GAMELIST = list; picked = QUICK.slice(); drawPicker(); });
+api("/api/games", {}, "GET").then(list => { GAMELIST = list; picked = TODAY.slice(); drawPicker(); });
 
 // ---------------------------------------------------------------- buttons
 const act = a => { Sound.ensure(); return api("/api/host/" + a, { pin: room.pin, key: room.key }).then(render); };
