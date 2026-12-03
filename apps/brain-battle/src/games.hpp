@@ -45,6 +45,7 @@ public:
     virtual std::string startJson(Run& run) const = 0;                   // first screen of the round
     virtual std::string act(Run& run, const Params& p) const = 0;        // one move
     virtual double finalRaw(const Run& run) const { return run.raw; }    // + partial credit when time ends
+    virtual std::string reveal(const Run&) const { return ""; }          // after the round: an answer to show (Cloudle)
 };
 
 // All 12 games, in menu order (two per area).

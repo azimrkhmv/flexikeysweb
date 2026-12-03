@@ -334,6 +334,10 @@ std::string Room::playerJson(int playerId, const std::string& token) {
       << ",\"live\":" << (phase == Phase::Play       ? livePoints(me)
                           : phase == Phase::Practice ? points(me.practice.get(), PRACTICE_LEVEL)
                                                      : 0);
+    if (phase == Phase::Results && me.run) {
+        std::string answer = game()->reveal(*me.run);
+        if (!answer.empty()) o << ",\"reveal\":" << jstr(answer);
+    }
     if (phase == Phase::Finished) {
         std::vector<const Player*> board;
         for (const auto& [id, p] : players) board.push_back(&p);

@@ -75,6 +75,7 @@
 /* Cloudle */
 .w-hint { font-weight: 800; font-size: 1.1rem; text-align: center; background: #FFF6D8; border: 2px solid #F3D27A; border-radius: 16px; padding: 10px 14px; margin: 0 auto 10px; max-width: 620px; line-height: 1.35; }
 .w-hint:empty { display: none; }
+.w-answer { color: var(--accent); letter-spacing: .12em; font-size: 1.3em; }
 .w-board { display: grid; gap: 6px; justify-content: center; margin: 0 auto 10px; }
 .w-row { display: flex; gap: 6px; }
 .w-tile { border: 2px solid #C7D7E8; border-radius: 8px; display: grid; place-items: center; font-weight: 900; background: #fff; transition: background .25s, border-color .25s, color .25s; }

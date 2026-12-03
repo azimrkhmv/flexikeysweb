@@ -497,8 +497,10 @@ GAMES.cloudle = (root, data, ctx) => {
       drawKeys();
       if (r.finished) {
         ctx.flash(r.win, r.win ? `${r.answer.toUpperCase()}! +${7 - row}` : `It was ${r.answer.toUpperCase()}`);
+        // Out of tries: show the answer in the clue box long enough to read it.
+        if (!r.win) hint.innerHTML = `The word was <b class="w-answer">${esc(r.answer.toUpperCase())}</b>`;
         busy = true;
-        await sleep(1400);
+        await sleep(r.win ? 1400 : 2600);
         busy = false;
         if (alive) reset(r.next);
       }

@@ -99,6 +99,9 @@ public:
         return r.raw + best * 0.4;
     }
 
+    // When the time runs out, the word the player was on is shown on the results screen (never during play).
+    std::string reveal(const Run& run) const override { return static_cast<const CloudleRun&>(run).target; }
+
 private:
     // Wordle colouring, handling repeated letters: greens first, then yellows from what is left.
     static std::string score(const std::string& g, const std::string& t) {
