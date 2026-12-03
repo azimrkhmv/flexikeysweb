@@ -46,7 +46,7 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 | Area | Game | The trick |
 |---|---|---|
 | Memory | In Order | Tap tiles in the order they lit up. Red banner = **backwards**. Each success = one tile longer. |
-| Memory | Card Pairs | All faces on a board come from one family (all fruit…), so they look alike. Bigger boards follow. |
+| Memory | Card Pairs | All faces on a board come from one family (all fruit…), so they look alike. Small, fast boards: 3×4 first, then 4×4. |
 | Reasoning | Sliding Puzzle | The 8-puzzle. The server scrambles with legal moves, so every board can be solved. |
 | Reasoning | Water Pipes | Turn pipes to join the tap and the flower. The server builds a real path first, then adds decoys and turns every tile. |
 | Flexibility | Ebb and Flow | Yellow leaves: answer the way they **move**. Green: the way their sharp **tips point**. (Lumosity task switching) |

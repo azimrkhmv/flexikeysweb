@@ -53,7 +53,8 @@ private:
     Clock::time_point phaseEnds;
     uint32_t roundSeed = 0;
     int level = 5;
-    double theta = 5.0;  // class rating, updated like an Elo rating after each round
+    double theta = 5.0;        // class rating, updated like an Elo rating after each round
+    double thetaBefore = 5.0;  // the rating before the last round, to show the change
     std::map<int, Player> players;
     int nextId = 1;
     std::vector<std::string> history;

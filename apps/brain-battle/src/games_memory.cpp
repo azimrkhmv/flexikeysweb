@@ -105,7 +105,7 @@ private:
 
 // ============================================================== Card Pairs
 // Classic memory cards, but the faces on one board all come from one family
-// (all fruit, all animals...) so they look alike. Clear a board and a bigger one appears.
+// (all fruit, all animals...) so they look alike. Clear a board and a new one appears (3×4 first, then 4×4).
 // The server keeps the faces secret: the phone only learns a face when it flips that card.
 struct PairsRun : Run {
     std::vector<std::string> faces;
@@ -121,7 +121,7 @@ public:
     std::string name() const override { return "Card Pairs"; }
     std::string area() const override { return "Memory"; }
     std::string rules() const override {
-        return "Flip two cards at a time and find the matching pairs. Clear the board and a bigger one appears.";
+        return "Flip two cards at a time and find the matching pairs. Clear the board and a new one appears.";
     }
     int seconds() const override { return 60; }
     double par(int level) const override { return 14 - level * 0.3; }
@@ -172,8 +172,10 @@ private:
             {"🚗", "🚕", "🚙", "🚌", "🚑", "🚒", "🚓", "🚚", "🚜", "🚲", "🛵", "🚂", "🚀", "🚁"},
         };
         Rng rng(r.seed + 1000u * static_cast<uint32_t>(r.board));
-        int pairs = std::min(12, (r.level <= 3 ? 6 : r.level <= 7 ? 8 : 10) + r.board * 2);
-        r.cols = pairs <= 6 ? 4 : pairs <= 8 ? 4 : pairs <= 10 ? 5 : 6;
+        // Small, fast boards keep the round in "flow" (3 Dec feedback): a 3×4 warm-up board (6 pairs),
+        // then 4×4 boards (8 pairs) from then on. A strong class (level 7+) starts at 4×4. Never bigger.
+        int pairs = (r.board == 0 && r.level <= 6) ? 6 : 8;
+        r.cols = pairs == 6 ? 3 : 4;
         std::vector<std::string> fam = families[rng.range(0, 3)];
         std::shuffle(fam.begin(), fam.end(), rng.g);
         r.faces.clear();

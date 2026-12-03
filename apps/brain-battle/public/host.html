@@ -408,7 +408,10 @@ function render(s) {
     const climber = s.leaders.filter(p => p.move >= 2).sort((a, b) => b.move - a.move)[0];
     $("climber").innerHTML = climber ? `<div class="climb">${cloudySVG(climber.av, { size: 48 })} 🚀 <span></span></div>` : "";
     if (climber) $("climber").querySelector("span:last-child").textContent = `${climber.name} climbed ${climber.move} places!`;
-    $("rating").textContent = `Class level is now ${s.classRating} / 10 — the next round adapts to it (Elo).`;
+    // This is the difficulty the game sets for the whole class, not anyone's score (it starts at 5 every match).
+    const before = s.classRatingBefore, after = s.classRating;
+    const trend = after > before ? "▲ the class did great, so it gets harder" : after < before ? "▼ a bit easier next time" : "the class is right on target";
+    $("rating").textContent = `Difficulty for the next round: ${before} → ${after} / 10 (${trend})`;
     $("board").innerHTML = "";
     s.leaders.slice(0, 6).forEach((p, i) => $("board").appendChild(row(p, p.rank, p.score, Math.max(1, s.leaders[0].score), moveTag(p.move))));
     $("next").textContent = s.last ? "Final podium 🏆" : "Next round ▶";

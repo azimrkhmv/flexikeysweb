@@ -206,6 +206,7 @@ void Room::endRound() {
     double S = players.empty() ? 0.5 : shareSum / players.size();
     double E = 1.0 / (1.0 + std::pow(10.0, (level - theta) / 4.0));
     double before = theta;
+    thetaBefore = theta;
     theta = std::clamp(theta + 2.5 * (S - E), 1.0, 10.0);
     std::ostringstream line;
     line << (index + 1) << "," << game()->area() << "," << game()->name() << "," << level << ","
@@ -282,6 +283,7 @@ std::string Room::hostJson() {
     std::ostringstream o;
     o << "{\"phase\":" << jstr(phaseName(phase)) << ",\"pin\":" << jstr(pin) << ",\"index\":" << index
       << ",\"total\":" << playlist.size() << ",\"msLeft\":" << msLeft() << ",\"classRating\":" << std::lround(theta * 10) / 10.0
+      << ",\"classRatingBefore\":" << std::lround(thetaBefore * 10) / 10.0
       << ",\"phaseMs\":" << phaseMs() << ",\"practiceTries\":" << jbool(practiceTries)
       << ",\"game\":" << gameJson() << ",\"last\":" << jbool(lastRound());
 
