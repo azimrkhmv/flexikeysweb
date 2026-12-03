@@ -2,3 +2,4 @@
 deploy/Caddyfile text eol=lf
 deploy/battle.caddy.template text eol=lf
 apps/brain-battle/** text eol=lf
+apps/brain-battle/**/*.png binary

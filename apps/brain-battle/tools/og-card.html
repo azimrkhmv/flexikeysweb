@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- The link-preview picture (public/og.png, 1200×630) that Telegram, WhatsApp etc. show for battle.flexikeys.org.
+     To remake it: open this file in a browser window of exactly 1200×630 and save a screenshot as public/og.png. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/style.css">
+<style>
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { background: radial-gradient(circle at 18% 12%, #FFFFFF 0, transparent 38%), linear-gradient(160deg, #DDF0FF 0%, #BFE0FF 55%, #9FCBF5 100%); position: relative; }
+  .sun { position: absolute; right: -60px; top: -60px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, #FFF3B0 0, #FFE07A 45%, transparent 70%); opacity: .8; }
+  .top { position: absolute; left: 70px; top: 54px; }
+  .badge { display: inline-block; background: #E25A5F; color: #fff; font-weight: 900; font-size: 26px; padding: 8px 22px; border-radius: 999px; box-shadow: 0 5px 0 #B23A40; letter-spacing: .04em; }
+  h1 { font-size: 104px; line-height: .95; margin: 22px 0 8px; font-weight: 900; color: #17324D; letter-spacing: -.01em; }
+  h1 b { color: #2361A5; }
+  .sub { font-size: 36px; font-weight: 800; color: #2F4E6E; }
+  .crowd { position: absolute; left: 40px; right: 40px; bottom: 26px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .crowd > div { filter: drop-shadow(0 10px 10px rgba(23,50,77,.18)); }
+  .chips { position: absolute; right: 70px; top: 70px; display: grid; grid-template-columns: repeat(3, 84px); gap: 14px; }
+  .chip { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; font-size: 46px; color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.15); background: var(--area); transform: rotate(var(--r)); }
+  .pin { position: absolute; right: 70px; top: 284px; width: 280px; text-align: center; white-space: nowrap; box-sizing: border-box; padding: 12px 8px !important; font-size: 27px !important; background: #fff; border-radius: 22px; padding: 12px 24px; font-weight: 900; font-size: 30px; color: #17324D; box-shadow: 0 6px 18px rgba(23,50,77,.15); }
+  .pin span { color: #2361A5; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+  <div class="sun"></div>
+  <div class="top">
+    <span class="badge">⚡ LIVE CLASS GAME</span>
+    <h1>FlexiKeys<br><b>Brain Battle</b></h1>
+    <div class="sub">6 mini-games · your phone · one winner 🏆</div>
+  </div>
+  <div class="chips">
+    <div class="chip area-Speed-Attention" style="--r:-6deg">⭐</div>
+    <div class="chip area-Reasoning" style="--r:4deg">🚰</div>
+    <div class="chip area-Flexibility" style="--r:-3deg">🍃</div>
+    <div class="chip area-Memory" style="--r:5deg">🃏</div>
+    <div class="chip area-Language" style="--r:-5deg">🔤</div>
+    <div class="chip area-Math" style="--r:3deg">⚡</div>
+  </div>
+  <div class="pin">📱 Join with a <span>PIN</span></div>
+  <div class="crowd" id="crowd"></div>
+<script src="../public/cloudy.js"></script>
+<script>
+  // Fire, sakura, lightning, white breeze, storm and wind Cloudies, each with its own look.
+  const looks = [["c11-h3-e4-n2-g0", 168], ["c4-h7-e3-n3-g0", 150], ["c12-h5-e1-n0-g2", 176], ["c0-h4-e0-n2-g1", 160],
+                 ["c14-h1-e4-n4-g2", 172], ["c10-h9-e2-n1-g0", 150]];
+  document.getElementById("crowd").innerHTML = looks.map(([code, size]) => `<div>${cloudySVG(code, { size })}</div>`).join("");
+</script>
+</body>
+</html>
