@@ -39,7 +39,9 @@ public:
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<SlideRun&>(run);
         if (get(p, "a") != "move") return "{\"error\":\"bad_action\"}";
-        int cell = parseInts(get(p, "v")).front();
+        auto v = parseInts(get(p, "v"));
+        if (v.empty()) return "{\"error\":\"not_next_to_gap\"}";  // an empty move used to crash the server
+        int cell = v[0];
         int gap = static_cast<int>(std::find(r.board.begin(), r.board.end(), 0) - r.board.begin());
         bool next = cell >= 0 && cell < 9 && std::abs(cell / 3 - gap / 3) + std::abs(cell % 3 - gap % 3) == 1;
         if (!next) return "{\"error\":\"not_next_to_gap\"}";
@@ -133,7 +135,9 @@ public:
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PipesRun&>(run);
         if (get(p, "a") != "rot") return "{\"error\":\"bad_action\"}";
-        int i = parseInts(get(p, "v")).front();
+        auto v = parseInts(get(p, "v"));
+        if (v.empty()) return "{\"error\":\"bad_tile\"}";  // an empty move used to crash the server
+        int i = v[0];
         if (i < 0 || i >= r.n * r.n) return "{\"error\":\"bad_tile\"}";
         r.turns[i] = (r.turns[i] + 1) % 4;
         std::vector<int> filled;

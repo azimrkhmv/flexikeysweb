@@ -147,7 +147,10 @@ void Room::beginIntro() {
 void Room::beginPractice() {
     phase = Phase::Practice;
     phaseEnds = Clock::now() + std::chrono::milliseconds(PRACTICE_MS);
-    for (auto& [id, p] : players) p.practice = game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL);
+    for (auto& [id, p] : players) {
+        p.practice = game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL);
+        p.practice->started = Clock::now();
+    }
 }
 
 void Room::beginReady() {
@@ -162,6 +165,7 @@ void Room::beginPlay() {
     for (auto& [id, p] : players) {
         p.practice.reset();
         p.run = game()->newRun(roundSeed, level);
+        p.run->started = Clock::now();
     }
 }
 
@@ -227,8 +231,11 @@ std::string Room::act(int playerId, const std::string& token, const Params& para
     lastActivity = Clock::now();
     // Joined during the round (or the practice try): make the run now.
     std::unique_ptr<Run>& run = phase == Phase::Practice ? p.practice : p.run;
-    if (!run) run = phase == Phase::Practice ? game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL)
-                                             : game()->newRun(roundSeed, level);
+    if (!run) {
+        run = phase == Phase::Practice ? game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL)
+                                         : game()->newRun(roundSeed, level);
+        run->started = phaseEnds - std::chrono::milliseconds(phaseMs());  // a late joiner keeps the round's clock
+    }
     if (get(params, "a") == "start") return game()->startJson(*run);
     return game()->act(*run, params);
 }

@@ -139,7 +139,9 @@ public:
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PairsRun&>(run);
         if (get(p, "a") != "flip") return "{\"error\":\"bad_action\"}";
-        int i = parseInts(get(p, "v")).front();
+        auto v = parseInts(get(p, "v"));
+        if (v.empty()) return "{\"error\":\"bad_card\"}";  // an empty move used to crash the server
+        int i = v[0];
         if (i < 0 || i >= static_cast<int>(r.faces.size()) || r.done[i] || i == r.open)
             return "{\"error\":\"bad_card\"}";
         if (r.open < 0) {

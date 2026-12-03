@@ -1,5 +1,7 @@
 // games_speed.cpp — Speed & Attention: Tap the Star, Cloudy Flock.
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <set>
 
 #include "games.hpp"
@@ -80,6 +82,11 @@ public:
         auto v = parseInts(get(p, "v"));  // spawn id, ms since the phone started the round
         if (v.size() < 2 || v[0] < 0 || v[0] >= static_cast<int>(r.spawns.size()) || r.tapped.count(v[0]))
             return "{\"error\":\"bad_tap\"}";
+        // The phone says when it tapped (v[1]); the server's own clock must agree to within 2 s.
+        // Without this, a script could "tap" every gold star at once with made-up times.
+        long long serverMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                 std::chrono::steady_clock::now() - r.started).count();
+        if (std::llabs(v[1] - serverMs) > 2000) return "{\"error\":\"bad_time\"}";
         const Spawn& x = r.spawns[v[0]];
         if (v[1] < x.t - 150 || v[1] > x.t + x.life + 400) return "{\"error\":\"too_late\"}";
         r.tapped.insert(x.id);

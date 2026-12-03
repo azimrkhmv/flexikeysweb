@@ -5,6 +5,7 @@
 //   - every move comes to act(), and act() decides if it was right and how many points it earns.
 // Everyone in a round gets the same seed, so everyone plays the same boards: a fair race.
 #pragma once
+#include <chrono>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -29,6 +30,7 @@ struct Run {
     double raw = 0;       // the game's own score (pairs found, words, mazes...)
     int level = 1;        // difficulty 1..10 for this round
     uint32_t seed = 0;    // same for every player in the round
+    std::chrono::steady_clock::time_point started;  // when the round began, by the server's clock (set by Room)
 };
 
 class Game {

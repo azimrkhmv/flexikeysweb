@@ -4,7 +4,7 @@ Run the server first (./battle 8090), then:  python3 tests/bots.py 8090
 Each bot plays well (solves mazes, pipes, puzzles, Cloudle...) so we can check that every
 board the C++ server makes can really be solved, and that scoring works end to end.
 """
-import collections, json, random, re, sys, threading, urllib.parse, urllib.request
+import collections, json, random, re, sys, threading, time, urllib.parse, urllib.request
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8090
 B = f"http://127.0.0.1:{PORT}"
@@ -41,7 +41,10 @@ class Bot:
 
     def play(self, game, budget):
         s = self.act("start")
+        self.t0 = time.time()  # about when the round began
         assert "error" not in s, (game, s)
+        if game in ("pairs", "slide", "pipes", "sat"):  # an empty move must be refused, not crash the server
+            assert "error" in self.act({"pairs": "flip", "slide": "move", "pipes": "rot", "sat": "ans"}[game], ""), game
         getattr(self, "play_" + game)(s, budget)
 
     # ---- memory
@@ -164,8 +167,12 @@ class Bot:
 
     # ---- speed
     def play_stars(self, s, budget):
+        golds = [sp for sp in s["spawns"] if sp["k"] == "g"]
+        late = golds[-1]  # a cheat: tap the last star now, with a made-up time
+        assert self.act("tap", f"{late['id']},{late['t'] + 200}").get("error") == "bad_time"
         for sp in s["spawns"][:budget]:
             if sp["k"] == "g":
+                time.sleep(max(0, self.t0 + (sp["t"] + 200) / 1000 - time.time()))  # wait until it shows
                 r = self.act("tap", f"{sp['id']},{sp['t'] + 200}")
                 assert r.get("good"), r
 
