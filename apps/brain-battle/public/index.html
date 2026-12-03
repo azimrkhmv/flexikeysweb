@@ -147,9 +147,9 @@ function drawBuilder() {
     $("options").appendChild(b);
   });
 }
-document.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { look = cloudyRandom(b.dataset.style); store("bb_av", cloudyCode(look)); drawBuilder(); });
+document.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { look = cloudyStyle(b.dataset.style, look.c); store("bb_av", cloudyCode(look)); drawBuilder(); });
 $("random").onclick = () => {
-  look = { c: rnd(10), h: rnd(10), e: rnd(5), n: rnd(5), g: Math.random() < .6 ? 0 : rnd(4) };
+  look = { c: rnd(CLOUDY.colours.length), h: rnd(CLOUDY.hats.length), e: rnd(5), n: rnd(5), g: Math.random() < .6 ? 0 : rnd(4) };
   store("bb_av", cloudyCode(look)); drawBuilder();
 };
 const rnd = n => Math.floor(Math.random() * n);

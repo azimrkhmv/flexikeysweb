@@ -6,6 +6,9 @@ const CLOUDY = {
   colours: [
     ["Snow", "#FFFFFF"], ["Sky", "#9FD0FF"], ["Mint", "#97E6C4"], ["Lilac", "#CDB8FF"], ["Rose", "#FFB8D2"],
     ["Peach", "#FFC99E"], ["Lemon", "#FFE57F"], ["Coral", "#FF9B94"], ["Ocean", "#6E9BE8"], ["Storm", "#A9B4C6"],
+    // plain colours (added at the end so old avatar codes keep their colour); the 3rd item is a moving effect
+    ["Green", "#3DBE5F", "wind"], ["Red", "#EF4444"], ["Yellow", "#FFD21F", "lightning"], ["Orange", "#FF9124"],
+    ["Black", "#2A2E37", "storm"],
   ],
   hats: ["None", "Cap", "Beanie", "Crown", "Top hat", "Headphones", "Bow", "Flowers", "Tiara", "Cat ears"],
   eyes: ["Happy", "Open", "Wink", "Lashes", "Brave"],
@@ -41,14 +44,40 @@ function shade(hex, amount) {  // amount < 0 darker, > 0 lighter
 function cloudySVG(code, opts = {}) {
   const v = cloudyParse(code);
   const body = opts.tint || CLOUDY.colours[v.c][1];
-  const line = shade(body === "#FFFFFF" ? "#9DB8D6" : body, body === "#FFFFFF" ? 0 : -0.38);
-  const ink = "#17324D";
+  const fx = opts.tint ? "" : CLOUDY.colours[v.c][2] || "";  // no effects in Cloudy Flock (it tints the birds)
+  const dark = parseInt(body.slice(1, 3), 16) + parseInt(body.slice(3, 5), 16) + parseInt(body.slice(5, 7), 16) < 240;
+  const line = dark ? "#6B7486" : shade(body === "#FFFFFF" ? "#9DB8D6" : body, body === "#FFFFFF" ? 0 : -0.38);
+  const ink = dark ? "#F4F7FB" : "#17324D";  // face lines: white on a black Cloudy
   const dx = { left: -4, right: 4 }[opts.face] || 0, dy = { up: -3, down: 3 }[opts.face] || 0;
   const p = [];
+  const flash = (values, dur, begin = "0s") =>
+    `<animate attributeName="opacity" values="${values}" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>`;
+  const bolt = (d, values, dur, begin) => `<path d="${d}" fill="#FFE14D" stroke="#D99A00" stroke-width="1.4" stroke-linejoin="round" opacity="0">${flash(values, dur, begin)}</path>`;
+  // effects behind the body
+  if (fx === "lightning") {
+    p.push(`<ellipse cx="62" cy="46" rx="58" ry="40" fill="#FFF3A6" opacity=".35">${flash(".15;.55;.15", "1.6s")}</ellipse>`);
+    p.push(bolt("M18 -8 L31 -8 L24 6 L33 6 L11 32 L18 13 L9 13 Z", "0;1;1;0;0;1;0;0", "1.6s", "0s"));
+    p.push(bolt("M103 -4 L116 -4 L109 9 L118 9 L96 34 L103 16 L94 16 Z", "0;0;0;1;1;0;1;0", "1.6s", "0.3s"));
+  }
+  if (fx === "storm") {
+    p.push([30, 44, 58, 72, 86, 98].map((x, i) =>
+      `<path d="M${x} 72 l-3 9" stroke="#7FB8F0" stroke-width="2.4" stroke-linecap="round" opacity="0">
+        <animate attributeName="opacity" values="0;1;0" dur=".7s" begin="${(i * 0.23 % 0.7).toFixed(2)}s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0;-4 14" dur=".7s" begin="${(i * 0.23 % 0.7).toFixed(2)}s" repeatCount="indefinite"/></path>`).join(""));
+    p.push(bolt("M64 68 L56 84 L63 84 L57 98 L73 80 L66 80 L71 68 Z", "0;0;0;0;1;0;1;0;0;0", "2.4s", "0s"));
+  }
   // body
   p.push(`<path d="M28 70 C10 70 6 52 18 46 C14 30 34 22 44 32 C48 14 76 12 82 30 C98 24 112 40 102 52 C114 60 106 72 92 70 Z"
     fill="${body}" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>`);
-  p.push(`<ellipse cx="46" cy="36" rx="9" ry="5" fill="#fff" opacity=".55"/>`);
+  p.push(`<ellipse cx="46" cy="36" rx="9" ry="5" fill="#fff" opacity="${dark ? ".18" : ".55"}"/>`);
+  if (fx === "storm") p.push(`<path d="M24 66 Q62 80 100 66 L100 70 Q62 84 24 70 Z" fill="#fff" opacity="0">${flash("0;0;0;0;.35;0;.35;0;0;0", "2.4s")}</path>`);
+  if (fx === "wind") {  // gusts sweeping across, and a leaf blowing past
+    p.push([["M4 30 Q26 22 44 30 T84 28", "0s"], ["M10 64 Q40 56 66 64 T118 60", ".5s"], ["M2 48 Q14 44 24 48", ".9s"]].map(([d, b]) =>
+      `<path d="${d}" fill="none" stroke="#E9FFF0" stroke-width="3" stroke-linecap="round" stroke-dasharray="18 90" opacity=".9">
+        <animate attributeName="stroke-dashoffset" values="108;0" dur="1.4s" begin="${b}" repeatCount="indefinite"/></path>`).join(""));
+    p.push(`<path d="M0 0 q6 -6 12 0 q-6 6 -12 0 Z" fill="#2E9E4E" stroke="#1F7A38" stroke-width="1">
+      <animateTransform attributeName="transform" type="translate" values="10 18;60 8;116 20" dur="2.8s" repeatCount="indefinite"/></path>`);
+  }
   // neck items (drawn before the face so the face stays on top)
   const N = v.n;
   if (N === 1) p.push(`<path d="M30 62 Q62 74 96 62 L97 70 Q62 82 29 70 Z" fill="#E2565C"/><path d="M78 68 l6 18 l8 -3 l-5 -16 Z" fill="#C9434A"/>
@@ -75,8 +104,9 @@ function cloudySVG(code, opts = {}) {
   p.push(`<circle cx="${42 + dx}" cy="${56 + dy}" r="4" fill="#F4A9B5" opacity=".75"/><circle cx="${80 + dx}" cy="${56 + dy}" r="4" fill="#F4A9B5" opacity=".75"/>`);
   // glasses
   const G = v.g;
-  if (G === 1) p.push(`<g fill="none" stroke="#3B2A20" stroke-width="2.2"><circle cx="${ex[0]}" cy="${ey}" r="7.5"/><circle cx="${ex[1]}" cy="${ey}" r="7.5"/><path d="M${ex[0] + 7.5} ${ey} L${ex[1] - 7.5} ${ey}"/></g>`);
-  if (G === 2) p.push(`<rect x="${ex[0] - 9}" y="${ey - 6}" width="18" height="11" rx="4" fill="#1D2530"/><rect x="${ex[1] - 9}" y="${ey - 6}" width="18" height="11" rx="4" fill="#1D2530"/>
+  if (G === 1) p.push(`<g fill="none" stroke="${dark ? ink : "#3B2A20"}" stroke-width="2.2"><circle cx="${ex[0]}" cy="${ey}" r="7.5"/><circle cx="${ex[1]}" cy="${ey}" r="7.5"/><path d="M${ex[0] + 7.5} ${ey} L${ex[1] - 7.5} ${ey}"/></g>`);
+  const rim = dark ? ` stroke="${ink}" stroke-width="1.4"` : "";
+  if (G === 2) p.push(`<rect x="${ex[0] - 9}" y="${ey - 6}" width="18" height="11" rx="4" fill="#1D2530"${rim}/><rect x="${ex[1] - 9}" y="${ey - 6}" width="18" height="11" rx="4" fill="#1D2530"${rim}/>
     <path d="M${ex[0] + 9} ${ey - 2} L${ex[1] - 9} ${ey - 2}" stroke="#1D2530" stroke-width="2.4"/><path d="M${ex[0] - 6} ${ey - 3} l5 0" stroke="#fff" stroke-width="1.6" opacity=".7"/>`);
   if (G === 3) p.push(ex.map(x => `<path d="M${x} ${ey - 9} L${x + 2.6} ${ey - 2.6} L${x + 9} ${ey - 2} L${x + 4} ${ey + 2.4} L${x + 5.6} ${ey + 9} L${x} ${ey + 5.2} L${x - 5.6} ${ey + 9} L${x - 4} ${ey + 2.4} L${x - 9} ${ey - 2} L${x - 2.6} ${ey - 2.6} Z" fill="#FF7EB6" stroke="#C44A86" stroke-width="1.2" opacity=".92"/>`).join(""));
   // hats / tops
@@ -100,4 +130,10 @@ function cloudyRandom(style) {
   const list = CLOUDY.styles[style] || CLOUDY.styles.boy;
   const [c, h, e, n, g] = list[Math.floor(Math.random() * list.length)];
   return { c: (c + Math.floor(Math.random() * 3)) % CLOUDY.colours.length, h, e, n, g };
+}
+
+// Boy / Girl style buttons: always the same look (the first one in the list), keeping the colour already chosen.
+function cloudyStyle(style, keepColour) {
+  const [, h, e, n, g] = (CLOUDY.styles[style] || CLOUDY.styles.boy)[0];
+  return { c: keepColour, h, e, n, g };
 }
