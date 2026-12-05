@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BarChart3, BookOpen, Clapperboard, CreditCard, MessageSquare, Package, ScrollText, Users } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Clapperboard, CreditCard, MessageSquare, Package, ScrollText, UserCog, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useT } from "@/lib/i18n";
 
@@ -19,6 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { href: "/admin/audit", label: t("admin.nav.audit"), icon: ScrollText },
         { href: "/admin/feedback", label: t("admin.nav.feedback"), icon: MessageSquare },
         { href: "/physio", label: t("review.nav"), icon: Clapperboard },
+        { href: "/admin/account", label: t("admin.nav.account"), icon: UserCog },
       ]}
     >
       {() => children}

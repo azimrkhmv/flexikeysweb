@@ -92,7 +92,10 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
     await api.logout();
     router.replace("/");
   };
-  const initial = me.name.trim().charAt(0).toUpperCase() || "?";
+  // B160: no name yet (staff made with the create-admin command): the email's first letter, not "?".
+  const shownName = me.name.trim() || me.email || me.phone || "";
+  const initial = shownName.charAt(0).toUpperCase() || "?";
+  const accountHref = me.role === "parent" || me.role === "admin" ? `/${me.role}/account` : null;
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -144,10 +147,17 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-btn text-sm font-extrabold text-btn-text" aria-hidden>
               {initial}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-extrabold text-ink">{me.name}</span>
-              <span className="block truncate text-xs text-muted">{t(`role.${me.role}`)}</span>
-            </span>
+            {accountHref ? (
+              <Link href={accountHref} className="min-w-0 flex-1 rounded-xl hover:underline" title={t("admin.nav.account")}>
+                <span className="block truncate text-sm font-extrabold text-ink">{shownName}</span>
+                <span className="block truncate text-xs text-muted">{t(`role.${me.role}`)}</span>
+              </Link>
+            ) : (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-extrabold text-ink">{shownName}</span>
+                <span className="block truncate text-xs text-muted">{t(`role.${me.role}`)}</span>
+              </span>
+            )}
             <button type="button" onClick={logout} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface" aria-label={t("nav.logout")} title={t("nav.logout")}>
               <LogOut className="size-5" />
             </button>
