@@ -121,7 +121,8 @@ way.
    "Send Mail token". It is a long password that lets anyone send email as FlexiKeys. **Never paste it in a chat, a
    GitHub issue or a commit.** If it leaks, delete it on the same Zoho page and make a new one.
 2. **Put it on the server:** `nano ~/flexikeysweb/deploy/.env.prod` and set these lines (the token after the `=`, no
-   quotes, no spaces; with or without the `Zoho-enczapikey ` in front, both work):
+   quotes, no spaces; **delete the `Zoho-enczapikey ` that Zoho's copy button puts in front**: `deploy.sh` reads
+   this file as a shell script and the space stops it):
    ```
    MAIL_PROVIDER=zeptomail
    ZEPTOMAIL_TOKEN=<paste here>
