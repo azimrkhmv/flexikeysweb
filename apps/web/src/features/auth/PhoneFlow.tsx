@@ -6,6 +6,7 @@ import { homeFor } from "@/components/brand";
 import { Button, Checkbox, Field, Input, Select, useAction } from "@/components/ui";
 import { districtName, REGIONS, regionById, regionName } from "@/content/districts";
 import { AuthTitle, FormError, FormNote } from "@/features/auth/parts";
+import { verifySecondStep } from "@/features/auth/secondStep";
 import { api, DEMO_EMAILS, sel, useDb } from "@/lib/api";
 import { applyAccountLang, LANG_NAMES, LANGS, useLangChosen, useT, useLang } from "@/lib/i18n";
 import { readRef } from "@/lib/ref";
@@ -46,7 +47,7 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   const send = useAction(api.requestCode);
   const verify = useAction(api.verifyCode);
-  const second = useAction(api.verifySecondStep);
+  const second = useAction(verifySecondStep);
 
   useEffect(() => {
     if (step !== "code") return;

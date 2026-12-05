@@ -11,9 +11,10 @@ import { HelpButton } from "@/features/parent/Offer";
 import { Toasts } from "@/components/Toasts";
 import { api, sel, useDb } from "@/lib/api";
 import { useT, useLang } from "@/lib/i18n";
+import { gateRedirect } from "@/lib/gate";
 import { useMounted } from "@/lib/store";
 import type { Role, User } from "@/lib/types";
-import { homeFor, LangSwitch, Logo } from "./brand";
+import { LangSwitch, Logo } from "./brand";
 import { Spinner } from "./ui";
 
 export interface NavItem {
@@ -38,14 +39,12 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
   const router = useRouter();
   const path = usePathname();
   const roles = Array.isArray(role) ? role : [role];
-  const ok = !!me && roles.includes(me.role) && me.status !== "disabled" && !sel.needsSignup(me);
+  const redirect = gateRedirect(me, roles, path, childMode);
+  const ok = !!me && !redirect && me.status !== "disabled";
 
   useEffect(() => {
     if (!mounted || sel.loading(db)) return; // live mode: wait for the server before deciding
-    if (childMode) router.replace("/play");
-    else if (!me) router.replace(`/login?next=${encodeURIComponent(path)}`);
-    else if (!roles.includes(me.role)) router.replace(homeFor(me.role));
-    else if (sel.needsSignup(me)) router.replace("/signup"); // sign-up not finished (consent, district)
+    if (redirect) router.replace(redirect);
   });
 
   // Live mode: the spinner covers the first load only. A page on screen stays mounted while more data loads behind
