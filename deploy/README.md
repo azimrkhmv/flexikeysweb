@@ -110,27 +110,42 @@ server's IPv4 address (the same as `FK_SERVER_IP`).
    few hours. Only then run `./deploy.sh` for the first time.
 7. **After it works,** raise the TTL to 3600 (fewer lookups; nothing else changes).
 
-## Email (Zoho)
+## Email (Zoho CPaaS)
 
-People sign in with their email and a 6-digit code sent there (B124), from the team mailbox `info@flexikeys.org` at
-Zoho Mail (`MAIL_PROVIDER=smtp`). With `ENV=prod` the server refuses the simulated email (it would show codes on
-screen to anyone). Helper and therapist invites go by email too.
+People sign in with their email and a 6-digit code sent there (B124). The codes go from `no-reply@flexikeys.org`
+through Zoho CPaaS (ex-ZeptoMail, EU region) and its HTTP API (`MAIL_PROVIDER=zeptomail`, B158). With `ENV=prod` the
+server refuses the simulated email (it would show codes on screen to anyone). Helper and therapist invites go the same
+way.
 
-1. **Check that the Zoho plan allows SMTP.** `https://mailadmin.zoho.eu` → Subscription / Billing. The old "Forever
-   Free" plan has no SMTP; Mail Lite and up have it. Without it, use a sending service instead (Zoho ZeptoMail or
-   Brevo): set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` to what that service gives.
-2. **Make an app password** (the normal password does not work once two-factor sign-in is on, and should never sit on
-   the server): sign in to `https://accounts.zoho.eu` as `info@flexikeys.org` → Security → App passwords → Generate,
-   name it `flexikeys-server`. Zoho shows it once.
-3. **Type it on the server, never in a chat:** `nano ~/flexikeysweb/deploy/.env.prod`, set `MAIL_PROVIDER=smtp`,
-   `SMTP_USER=info@flexikeys.org`, `SMTP_PASSWORD=<the app password>`, save, then `./deploy.sh`.
-4. **Test:** sign in on `https://flexikeys.org` with your own email. The code arrives in a few seconds; look in Spam
-   the first time and mark it "Not spam". Nothing arrives: `fk logs api | grep -i mail` shows the reason
-   (`SMTPAuthenticationError` = wrong app password or SMTP not in the plan).
-5. **Delivery:** the Zoho SPF and DKIM records at ahost.uz (section "DNS at ahost.uz", step 5) make Gmail trust the
-   emails. Keep them.
-6. If sending fails, the person sees "We could not send the email. Please try again in a few minutes" and no code.
-   Revoking the app password in Zoho stops the server's sending at once.
+1. **Copy the token from Zoho.** `https://cpaas.zoho.eu` → Mail Agents → `flexikeys` → SMTP/API → API tab → copy the
+   "Send Mail token". It is a long password that lets anyone send email as FlexiKeys. **Never paste it in a chat, a
+   GitHub issue or a commit.** If it leaks, delete it on the same Zoho page and make a new one.
+2. **Put it on the server:** `nano ~/flexikeysweb/deploy/.env.prod` and set these lines (the token after the `=`, no
+   quotes, no spaces; with or without the `Zoho-enczapikey ` in front, both work):
+   ```
+   MAIL_PROVIDER=zeptomail
+   ZEPTOMAIL_TOKEN=<paste here>
+   MAIL_FROM="FlexiKeys <no-reply@flexikeys.org>"
+   MAIL_REPLY_TO=info@flexikeys.org
+   ```
+   Save with Ctrl+O, Enter, then Ctrl+X.
+3. **Restart:** `cd ~/flexikeysweb/deploy && ./deploy.sh`. If the api does not start, `fk logs api | tail -40`;
+   "needs ZEPTOMAIL_TOKEN" means the line is missing or misspelled.
+4. **Test:** on `https://flexikeys.org`, sign up with your own Gmail and also a Mail.ru or Yandex address (many parents
+   use them), once in each language. The code arrives in a few seconds from `FlexiKeys <no-reply@flexikeys.org>`. The
+   first time, check Spam and press "Not spam". Nothing arrives: `fk logs api | grep -i mail` shows Zoho's reason (for
+   example 401 = wrong token, or a limit while the account is still in review).
+5. **Zoho review.** New CPaaS accounts may send only a few emails, or only to the team's own addresses, until Zoho
+   approves them. If codes fail with a limit error, finish the review form on the Zoho CPaaS account page ("one-time
+   sign-in codes for a children's therapy app, about 50–100 a day, no marketing").
+6. **The first week:** the Zoho dashboard shows delivered and bounced. Bounces above about 5% mean people mistype
+   emails or a provider blocks us.
+7. If sending fails, the person sees "We could not send the email. Please try again in a few minutes" and no code.
+   Deleting the token in Zoho stops the server's sending at once.
+
+**Fallback (SMTP).** The old way still works: `MAIL_PROVIDER=smtp` with the `info@flexikeys.org` Zoho Mail mailbox
+(`SMTP_USER=info@flexikeys.org`, `SMTP_PASSWORD=<a Zoho app password>`, host `smtppro.zoho.eu`, port 465, and
+`MAIL_FROM="FlexiKeys <info@flexikeys.org>"`). The Zoho Mail plan must include SMTP.
 
 ## SMS (Eskiz)
 

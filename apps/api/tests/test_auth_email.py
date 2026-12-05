@@ -23,12 +23,14 @@ class Outbox:
 
     def __init__(self, fail: bool = False) -> None:
         self.sent: list[tuple[str, str, str]] = []
+        self.html: list[str | None] = []
         self.fail = fail
 
-    async def send(self, to: str, subject: str, text: str) -> None:
+    async def send(self, to: str, subject: str, text: str, html: str | None = None) -> None:
         if self.fail:
             raise MailError("SMTPAuthenticationError: wrong password")
         self.sent.append((to, subject, text))
+        self.html.append(html)
 
 
 @pytest.fixture
@@ -78,6 +80,8 @@ def test_the_code_goes_by_email_in_the_persons_language(client: TestClient, outb
     assert (body["email"], body["resendAfterMs"]) == ("mail1@example.com", 60000)
     [(to, subject, text)] = outbox.sent
     assert to == "mail1@example.com" and "kirish kodi" in subject and body["demoCode"] in text
+    [html] = outbox.html
+    assert html and body["demoCode"] in html and 'lang="uz"' in html and "{code}" not in html
 
 
 def test_first_sign_in_makes_a_parent_and_the_second_finds_them(client: TestClient) -> None:

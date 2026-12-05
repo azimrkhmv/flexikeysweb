@@ -18,7 +18,7 @@ from app.db import get_session
 from app.errors import AppError, problem
 from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, Role, User, UserStatus
 from app.modules.auth import otp, session, tokens, totp
-from app.modules.auth.mail import CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
+from app.modules.auth.mail import CODE_HTML, CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
 from app.modules.auth.otp import Check
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.therapists.models import link_for_code, pending_for
@@ -125,7 +125,12 @@ async def email_start(
     ip = request.client.host if request.client else "unknown"
     code = await otp.new_code(redis, f"email:{email}", ip)
     try:
-        await mail.send(email, CODE_SUBJECT[body.lang], CODE_TEXT[body.lang].format(code=code))
+        await mail.send(
+            email,
+            CODE_SUBJECT[body.lang],
+            CODE_TEXT[body.lang].format(code=code),
+            html=CODE_HTML[body.lang].replace("{code}", code),
+        )
     except MailError as e:
         log.error("sign-in email failed: %s", e)
         raise AppError(503, "email_unavailable") from e
