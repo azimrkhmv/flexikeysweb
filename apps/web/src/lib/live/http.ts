@@ -24,6 +24,8 @@ const BY_TITLE: Record<string, string> = {
     // the admins' second sign-in step (A13.1)
     second_step_not_set: "second_step_not_set",
     second_step_required: "second_step_required",
+    // an admin changing or deleting their own account (accounts/admin.py)
+    cannot_change_self: "cannot_change_self",
     // helpers (apps/api accounts/helpers.py)
     owner_only: "owner_only",
     too_many_helpers: "too_many_helpers",

@@ -6,7 +6,7 @@ finds that account instead of making them a parent by accident."""
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,7 @@ from app.modules.accounts.models import Lang, Role, User, UserStatus
 from app.modules.audit import models as audit
 from app.modules.auth import tokens
 from app.modules.auth.router import UserOut, normalize_email, normalize_phone
+from app.modules.privacy.router import erase_user
 from app.schemas import ApiModel
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -98,3 +99,17 @@ async def change_user(
             await tokens.revoke_all(db, user.id)  # signed out on every device, at once
     await db.commit()
     return UserOut.model_validate(user, from_attributes=True)
+
+
+@router.delete("/users/{user_id}", status_code=204)
+async def delete_user(user_id: uuid.UUID, admin: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> Response:
+    """Delete a person's account for good (B161): a parent with the family they own, its children and everything about
+    them (files follow overnight); a staff account with its sign-ins and links. Recorded in the audit log.
+    404 not_found, 409 cannot_change_self (an admin cannot delete their own account here)."""
+    user = await db.get(User, user_id)
+    if user is None:
+        raise AppError(404, "not_found")
+    if user.id == admin.id:
+        raise AppError(409, "cannot_change_self")
+    await erase_user(db, user, actor_id=admin.id)
+    return Response(status_code=204)

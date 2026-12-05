@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Trash } from "lucide-react";
+import { Modal } from "@/components/overlays";
+import { notify } from "@/components/Toasts";
 import { Button, Card, Chip, Empty, Input, PageHeader, Select, useAction, type Tone } from "@/components/ui";
 import { Table, td, th, useMe } from "@/features/pro/shared";
 import { fmtDate } from "@/lib/format";
 import { api, sel } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
-import type { Role, UserStatus } from "@/lib/types";
+import type { Role, User, UserStatus } from "@/lib/types";
 
 const STATUS_TONE: Record<UserStatus, Tone> = { active: "leaf", pending_verification: "sun", disabled: "gray" };
 const ROLES: Role[] = ["parent", "therapist", "physio", "clinic", "admin"];
@@ -20,6 +22,8 @@ export default function AdminUsers() {
   const [role, setRole] = useState<Role | "">("");
   const status = useAction(api.setUserStatus);
   const comp = useAction(api.grantComp);
+  const del = useAction(api.deleteUser);
+  const [doomed, setDoomed] = useState<User | null>(null);
 
   const needle = q.trim().toLowerCase();
   const users = sel.admin.users(db)
@@ -94,6 +98,9 @@ export default function AdminUsers() {
                             {t("admin.users.comp")}
                           </Button>
                         )}
+                        <Button size="sm" variant="danger" onClick={() => setDoomed(u)}>
+                          <Trash className="size-4" aria-hidden /> {t("admin.users.delete")}
+                        </Button>
                       </div>
                     )}
                   </td>
@@ -103,6 +110,29 @@ export default function AdminUsers() {
           </Table>
         )}
       </Card>
+
+      {/* B161: delete for good, after a confirmation that names the account. */}
+      <Modal open={!!doomed} onClose={() => setDoomed(null)} title={t("admin.users.deleteTitle")}>
+        <p className="mb-4 text-muted">{t("admin.users.deleteConfirm", { who: doomed ? `${doomed.name || doomed.email || doomed.phone} (${doomed.email ?? doomed.phone ?? ""})` : "" })}</p>
+        {del.error && <p role="alert" className="mb-3 text-sm font-semibold text-primary">{del.error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setDoomed(null)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            pending={del.pending}
+            onClick={async () => {
+              if (doomed && (await del.run(doomed.id)) !== undefined) {
+                notify.ok(t("admin.users.deleted"));
+                setDoomed(null);
+              }
+            }}
+          >
+            <Trash className="size-4" aria-hidden /> {t("admin.users.delete")}
+          </Button>
+        </div>
+      </Modal>
     </>
   );
 }

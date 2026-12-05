@@ -623,6 +623,12 @@ export const liveApi = {
     await queryClient.invalidateQueries({ queryKey: ["admin"] });
     return true;
   },
+  /** DELETE /admin/users/{id} (B161): the account for good (a parent with the family they own and its children). */
+  async deleteUser(userId: string) {
+    await http("DELETE", `/admin/users/${userId}`);
+    await queryClient.invalidateQueries({ queryKey: ["admin"] });
+    return true;
+  },
   async setFlag(key: string, enabled: boolean) {
     await http("PUT", "/admin/feature-flags", { key, enabled });
     await queryClient.invalidateQueries({ queryKey: ["admin"] });

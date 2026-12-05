@@ -1103,6 +1103,41 @@
       }
      }
     }
+   },
+   "delete": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Delete User",
+    "description": "Delete a person's account for good (B161): a parent with the family they own, its children and everything about\nthem (files follow overnight); a staff account with its sign-ins and links. Recorded in the audit log.\n404 not_found, 409 cannot_change_self (an admin cannot delete their own account here).",
+    "operationId": "delete_user_api_v1_admin_users__user_id__delete",
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/admin/overview": {

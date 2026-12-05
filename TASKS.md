@@ -1298,6 +1298,9 @@ a rehab center), the white-warm look and the UI libraries. Order: B111 to B120, 
   - Note (5 Dec 2026): **Cause.** `RequireRole` (components/AppShell.tsx) checked only the role, so the "Dashboard" button opened /admin with empty boxes. The server was never open: every admin call answered 403 `second_step_required` (live log). The gate is now `lib/gate.ts` (`gateRedirect`, tested in `gate.test.ts`); the message is `err.invalid_second_code` (`features/auth/secondStep.ts`).
 - [x] **Bekzod** — `B160` Admins have an Account page, and the menu shows a name instead of "?" (Bekzod, 5 Dec 2026)
   - Done when: `/admin/account` (name, email shown, interface language, sign out everywhere; no account delete: staff are managed in Users) is in the admin menu; clicking the name in the corner opens it (parents too); with no name the corner shows the email and its first letter
+- [x] **Bekzod** — `B161` An admin deletes an account from the Users page (Bekzod, 5 Dec 2026)
+  - Done when: `DELETE /admin/users/{id}` (admin with the second step) deletes a parent with the family they own and its children (files in the nightly cleanup), or a staff account; not yourself (409 `cannot_change_self`); audit `user.deleted` with the admin; the Users page has a Delete button with a confirmation naming the account (uz/ru/en); tests
+  - Note: the Uzbek "Disable" button said "Oʻchirish" (also "delete"); it is now "Bloklash".
 - [ ] **Bekzod** — `B125` `check-dns.sh` stops `deploy.sh` on one stale DNS answer (found during B124, 28 Nov 2026)
   - Done when: a name counts as WRONG only if it is wrong on two tries a few seconds apart (one public DNS node kept the old parking address for `@` and stopped two deploys, while every other answer was right), and `deploy.sh` after the first start can go on with a warning once the certificates exist
   - Needs: —

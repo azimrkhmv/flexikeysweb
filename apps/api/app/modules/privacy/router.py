@@ -22,7 +22,7 @@ from app import (
 from app.crypto import decrypt_json
 from app.db import Base, get_session
 from app.errors import AppError
-from app.modules.accounts.models import Family, FamilyMember, MemberRole, Role
+from app.modules.accounts.models import Family, FamilyMember, MemberRole, Role, User
 from app.modules.audit import models as audit
 from app.modules.auth import session
 from app.modules.auth.session import CurrentUser
@@ -95,6 +95,16 @@ async def delete_account(user: CurrentUser, db: Annotated[AsyncSession, Depends(
     are closed by an admin (403 ask_admin)."""
     if user.role != Role.parent:
         raise AppError(403, "ask_admin")
+    await erase_user(db, user)
+    response = Response(status_code=204)
+    session.clear(response)
+    return response
+
+
+async def erase_user(db: AsyncSession, user: User, actor_id: uuid.UUID | None = None) -> None:
+    """Delete an account for good: the family they own with its children and everything about them (files follow
+    overnight), then the account. Sign-ins, helper places and their other links go with it (ON DELETE CASCADE / SET
+    NULL). Used by a parent's own delete and by an admin (accounts/admin.py, B161)."""
     family_id = await db.scalar(
         select(FamilyMember.family_id).where(FamilyMember.user_id == user.id, FamilyMember.role == MemberRole.owner)
     )
@@ -103,12 +113,9 @@ async def delete_account(user: CurrentUser, db: Annotated[AsyncSession, Depends(
             forget_files(db, child_id)
         await db.execute(delete(Child).where(Child.family_id == family_id))
         await db.execute(delete(Family).where(Family.id == family_id))
-    audit.record(db, None, "user.deleted", user.id)
+    audit.record(db, actor_id, "user.deleted", user.id, role=user.role.value)
     await db.delete(user)
     await db.commit()
-    response = Response(status_code=204)
-    session.clear(response)
-    return response
 
 
 async def purge_files(db: AsyncSession) -> int:

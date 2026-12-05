@@ -4,7 +4,7 @@
 
 import { extendPro } from "./billing";
 import { dbStore, net, read, syncSession, write } from "./db";
-import { requireUser, audit, notify } from "./guards";
+import { requireUser, audit, notify, purgeChild } from "./guards";
 import { ApiError } from "./schema";
 import { sel } from "./selectors";
 import { seed } from "./seed";
@@ -29,6 +29,21 @@ export const adminApi = {
       audit(db, u.id, "user.status", target.id, `${target.status} → ${status}`);
       target.status = status;
       if (status === "active") notify(db, target.id, "notif.account_approved");
+    });
+    return net(true);
+  },
+  /** DELETE /admin/users/{id} (B161) — the account for good: a parent with the family they own and its children. */
+  async deleteUser(userId: string) {
+    const u = requireUser(["admin"]);
+    if (userId === u.id) throw new ApiError("cannot_change_self");
+    write((db) => {
+      const target = db.users.find((x) => x.id === userId);
+      if (!target) return;
+      const family = sel.ownFamily(db, target.id);
+      db.children.filter((c) => c.familyId !== null && c.familyId === family).forEach((c) => purgeChild(db, c.id));
+      db.familyMembers = db.familyMembers.filter((m) => m.userId !== target.id && m.familyId !== family);
+      db.users = db.users.filter((x) => x.id !== target.id);
+      audit(db, u.id, "user.deleted", target.id, target.role);
     });
     return net(true);
   },
