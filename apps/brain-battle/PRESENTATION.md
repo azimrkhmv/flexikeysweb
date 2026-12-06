@@ -89,7 +89,7 @@ Create yet** (a game left alone for 3 hours is removed). Keep the tab open. Volu
    - **The same nickname twice** → the second one becomes "Azim 2" (`Room::join` in `room.cpp`).
    - In **Cloudle**, a word that is not a word (for a 5-letter answer, `qwxyz`) → it is refused, and it costs no try
      (`isWord`). A guess of the wrong length is refused too.
-   - On the big screen, **click a Cloudy** to remove a player with a rude name (`Room::kick`).
+   - On the big screen, **click a Cloudy** and confirm **Remove** to remove a player with a rude name (`Room::kick`, lobby only).
 4. **Start** (Space). Rules card, 3-2-1, then everyone plays. Point at the **live leaderboard**: the points are
    computed in C++ while people play.
 5. **End of a round:** the podium, "biggest climber", the leaderboard. Say one sentence about the points formula and

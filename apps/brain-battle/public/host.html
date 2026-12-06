@@ -77,6 +77,14 @@
   .confetti { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear forwards; z-index: 5; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
   .bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  /* "Remove this player?" box (a click on a Cloudy in the lobby never removes anyone straight away) */
+  dialog.confirm { border: none; padding: 0; background: transparent; }
+  dialog.confirm::backdrop { background: rgba(23,50,77,.45); }
+  dialog.confirm .card { width: 420px; text-align: center; background: #fff; }
+  dialog.confirm #kickAv { display: flex; justify-content: center; }
+  dialog.confirm h2 { margin: 8px 0 6px; overflow-wrap: anywhere; }
+  dialog.confirm .row { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+  .btn.danger { background: var(--bad); box-shadow: 0 5px 0 #9b2c2c; }
 </style>
 </head>
 <body>
@@ -116,6 +124,14 @@
       </div>
       <h2 style="margin-top:16px"><span id="count">0</span> players <span class="muted" style="font-size:.6em">(click a Cloudy to remove it)</span></h2>
       <div class="crowd" id="crowd"></div>
+      <dialog class="confirm" id="kickDlg">
+        <div class="card">
+          <div id="kickAv"></div>
+          <h2>Remove <span id="kickName"></span>?</h2>
+          <div class="muted" style="font-weight:700">They leave this game. They can join again with the PIN.</div>
+          <div class="row"><button class="btn ghost" id="kickNo">Cancel</button><button class="btn danger" id="kickYes">Remove</button></div>
+        </div>
+      </dialog>
       <div class="bottom"><span class="muted" style="font-weight:700">Space = Start</span><button class="btn" id="start" style="font-size:1.3rem">Start ▶</button></div>
     </div>
     <div class="card center">
@@ -277,8 +293,25 @@ $("skipIntro").onclick = () => act("skip");
 $("endRound").onclick = () => act("skip");
 $("next").onclick = () => act("next");
 $("again").onclick = () => { store("bb_pin", null); store("bb_key", null); room = {}; last = null; show("vPick"); musicFor(null); };
+// A click on a Cloudy only asks; the player is removed after "Remove". Cancel has the focus, so Enter, Space,
+// Escape or a click outside the box all keep the player.
+let kickId = null;
+function askKick(p) {
+  kickId = p.id;
+  $("kickName").textContent = p.name;
+  $("kickAv").innerHTML = cloudySVG(p.av, { size: 72 });
+  $("kickDlg").showModal();
+  $("kickNo").focus();
+}
+$("kickNo").onclick = () => $("kickDlg").close();
+$("kickDlg").onclick = e => { if (e.target === $("kickDlg")) $("kickDlg").close(); };
+$("kickYes").onclick = () => {
+  const id = kickId;
+  $("kickDlg").close();
+  if (id !== null) api("/api/host/kick", { pin: room.pin, key: room.key, id }).then(render);
+};
 document.addEventListener("keydown", e => {
-  if ((e.key !== " " && e.key !== "Enter") || !last) return;
+  if ((e.key !== " " && e.key !== "Enter") || !last || $("kickDlg").open) return;  // the box handles its own keys
   e.preventDefault();
   const what = { lobby: "start", intro: "skip", practice: "skip", ready: "skip", play: "skip", results: "next" }[last.phase];
   if (what) act(what);
@@ -353,7 +386,7 @@ function render(s) {
         d.className = "p"; d.title = "Remove " + p.name;
         d.innerHTML = `<div class="bob" style="animation-delay:${(i % 7) * .3}s">${cloudySVG(p.av, { size: 72 })}</div><span></span>`;
         d.querySelector("span").textContent = p.name;
-        d.onclick = () => api("/api/host/kick", { pin: room.pin, key: room.key, id: p.id }).then(render);
+        d.onclick = () => askKick(p);
         $("crowd").appendChild(d);
       });
     }

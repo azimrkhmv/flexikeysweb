@@ -94,7 +94,7 @@ int Room::join(const std::string& rawName, const std::string& avatar, std::strin
     return p.id;
 }
 
-bool Room::kick(int playerId) { return players.erase(playerId) > 0; }
+bool Room::kick(int playerId) { return phase == Phase::Lobby && players.erase(playerId) > 0; }  // lobby only, like the screen
 
 // ---------------------------------------------------------------- host buttons
 
