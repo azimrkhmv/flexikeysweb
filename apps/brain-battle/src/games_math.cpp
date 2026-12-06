@@ -1,4 +1,4 @@
-// games_math.cpp — Math: Quick Calc and SAT Sprint.
+// games_math.cpp — Math: Quick Calc and Math Sprint.
 // Both games make every question fresh from the round's seed, so the class races through the same questions,
 // and both keep the right answer on the server until the player has answered.
 #include <algorithm>
@@ -137,8 +137,8 @@ private:
     std::string qJson(CalcRun& r) const { return Json().add("q", r.text).add("k", r.k + 1).add("tier", r.tier).str(); }
 };
 
-// ============================================================== SAT Sprint
-// Real SAT Math styles, made fresh each time, plus 1–2 easy calculus derivatives
+// ============================================================== Math Sprint
+// Exam-style math questions, made fresh each time, plus 1–2 easy calculus derivatives
 // (question 3 and question 6). Four answer tiles, just like Kahoot.
 
 // One multiple-choice question. The wrong choices are the mistakes students really make.
@@ -263,34 +263,34 @@ Question derivativeQuestion(Rng& rng) {
     return q;
 }
 
-struct SatRun : Run {
+struct SprintRun : Run {
     Question q;  // the question on the screen now
     int k = 0;   // question number, from 0
 };
 
-class SatSprint : public Game {
+class MathSprint : public Game {
 public:
     std::string id() const override { return "sat"; }
-    std::string name() const override { return "SAT Sprint"; }
+    std::string name() const override { return "Math Sprint"; }
     std::string area() const override { return "Math"; }
     std::string rules() const override {
-        return "SAT Math questions, plus a couple of easy derivatives. Tap the right tile. Fast and right wins.";
+        return "Algebra, percent and function questions, plus a couple of easy derivatives. Tap the right tile. Fast and right wins.";
     }
     int seconds() const override { return 90; }
     double par(int) const override { return 8; }  // 8 right answers in 90 seconds, at every level
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
-        auto r = std::make_unique<SatRun>();
+        auto r = std::make_unique<SprintRun>();
         r->seed = seed;
         r->level = level;
         make(*r);
         return r;
     }
-    std::string startJson(Run& run) const override { return qJson(static_cast<SatRun&>(run)); }
+    std::string startJson(Run& run) const override { return qJson(static_cast<SprintRun&>(run)); }
 
     // Checks the tapped tile, then sends the right tile, a short explanation and the next question.
     std::string act(Run& run, const Params& p) const override {
-        auto& r = static_cast<SatRun&>(run);
+        auto& r = static_cast<SprintRun&>(run);
         if (get(p, "a") != "ans") return errorJson("bad_action");
         std::string v = get(p, "v");
         if (v.empty()) return errorJson("bad_answer");  // an empty "v" must not crash the server
@@ -305,8 +305,8 @@ public:
 
 private:
     // Picks question number k. Questions 3 and 6 (k = 2 and 5) are the calculus bonus. The others cycle through
-    // the 8 SAT types, starting at a different type each round (seed % 8); a step of 5 visits all 8 before repeating.
-    void make(SatRun& r) const {
+    // the 8 question types, starting at a different type each round (seed % 8); a step of 5 visits all 8 before repeating.
+    void make(SprintRun& r) const {
         using Maker = Question (*)(Rng&);
         static const Maker types[8] = {linearQuestion,    systemQuestion,   slopeQuestion,    percentQuestion,
                                        quadraticQuestion, functionQuestion, exponentQuestion, meanQuestion};
@@ -314,7 +314,7 @@ private:
         if (r.k == 2 || r.k == 5) r.q = derivativeQuestion(rng);
         else r.q = types[(r.k * 5 + static_cast<int>(r.seed % 8)) % 8](rng);
     }
-    std::string qJson(SatRun& r) const {
+    std::string qJson(SprintRun& r) const {
         std::vector<std::string> options;
         for (const std::string& o : r.q.choice.options) options.push_back(jstr(o));
         return Json().add("q", r.q.text).add("topic", r.q.topic).raw("options", jarr(options)).add("k", r.k + 1).str();
@@ -324,4 +324,4 @@ private:
 }  // namespace
 
 std::unique_ptr<Game> makeQuickCalc() { return std::make_unique<QuickCalc>(); }
-std::unique_ptr<Game> makeSatSprint() { return std::make_unique<SatSprint>(); }
+std::unique_ptr<Game> makeMathSprint() { return std::make_unique<MathSprint>(); }

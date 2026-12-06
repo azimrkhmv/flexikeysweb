@@ -56,7 +56,7 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 | Language | Cloudle | Wordle, with the whole class racing. Solve one and the next word appears. |
 | Language | Word Grid | Drag across touching letters (Boggle / Wordly). The server finds every hidden word first. |
 | Math | Quick Calc | 60-second sprint. Harder every 5 questions: one-digit + − → times tables → two-digit + − → two steps and % → squares and equations. |
-| Math | SAT Sprint | SAT Math styles (linear, systems, slope, %, quadratics, functions, exponents, mean), plus easy derivatives as questions 3 and 6. |
+| Math | Math Sprint | Exam-style math (linear, systems, slope, %, quadratics, functions, exponents, mean), plus easy derivatives as questions 3 and 6. |
 
 ## Code
 

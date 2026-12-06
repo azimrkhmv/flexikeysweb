@@ -610,7 +610,7 @@ GAMES.calc = (root, data, ctx) => {
   return () => { alive = false; document.removeEventListener("keydown", key); };
 };
 
-// ============================================================== SAT Sprint (Math)
+// ============================================================== Math Sprint
 GAMES.sat = (root, data, ctx) => {
   let alive = true, busy = false;
   const info = el("div", "g-banner");

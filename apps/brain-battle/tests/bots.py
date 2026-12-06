@@ -280,4 +280,4 @@ if __name__ == "__main__":
         post("/api/host/next", {"pin": pin, "key": key})
     h = get("/api/host/state", {"pin": pin, "key": key})
     print("final:", h["phase"], [(l["rank"], l["name"], l["score"]) for l in h["leaders"]])
-    print("SAT sample:", bots[5].log[:6])
+    print("Math Sprint sample:", bots[5].log[:6])

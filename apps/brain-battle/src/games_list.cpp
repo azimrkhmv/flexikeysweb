@@ -13,7 +13,7 @@ std::unique_ptr<Game> makeCloudyFlock();
 std::unique_ptr<Game> makeCloudle();
 std::unique_ptr<Game> makeWordGrid();
 std::unique_ptr<Game> makeQuickCalc();
-std::unique_ptr<Game> makeSatSprint();
+std::unique_ptr<Game> makeMathSprint();
 
 // Built once, the first time it is called (a function-local static), then shared by every room.
 const std::vector<std::unique_ptr<Game>>& allGames() {
@@ -24,7 +24,7 @@ const std::vector<std::unique_ptr<Game>>& allGames() {
         g.push_back(makeEbbAndFlow());    g.push_back(makeMirrorMaze());    // Flexibility
         g.push_back(makeTapTheStar());    g.push_back(makeCloudyFlock());   // Speed & Attention
         g.push_back(makeCloudle());       g.push_back(makeWordGrid());      // Language
-        g.push_back(makeQuickCalc());     g.push_back(makeSatSprint());     // Math
+        g.push_back(makeQuickCalc());     g.push_back(makeMathSprint());     // Math
         return g;
     }();
     return games;

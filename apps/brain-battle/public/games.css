@@ -108,7 +108,7 @@
 .c-key { height: 58px; border-radius: 14px; background: #fff; font-size: 1.6rem; font-weight: 900; box-shadow: 0 4px 0 var(--line); touch-action: manipulation; }
 .c-key.ok { grid-column: span 3; background: var(--math); color: #fff; box-shadow: 0 4px 0 #11626E; font-size: 1.3rem; }
 
-/* SAT Sprint */
+/* Math Sprint (the game id stays "sat") */
 .sat-q { font-size: clamp(1.15rem, 4.6vw, 1.6rem); font-weight: 800; text-align: center; background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 12px; border: 1px solid var(--line); }
 .sat-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sat-tile { color: #fff; border-radius: 16px; min-height: 74px; font-size: 1.5rem; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 5px 0 rgba(0,0,0,.18); }
