@@ -5,6 +5,7 @@
 #include <random>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -13,9 +14,9 @@ using Params = std::map<std::string, std::string>;
 
 // ---------------------------------------------------------------- JSON
 
-// Text as a JSON string, in quotes, with " and \ escaped: He said "hi" -> "He said \"hi\"".
-inline std::string jstr(const std::string& s) {
-    std::string out = "\"";
+// Adds text to `out` as a JSON string, in quotes, with " and \ escaped: He said "hi" -> "He said \"hi\"".
+inline void appendJstr(std::string& out, const std::string& s) {
+    out += '"';
     for (unsigned char c : s) {
         switch (c) {
             case '"':  out += "\\\""; break;
@@ -27,7 +28,14 @@ inline std::string jstr(const std::string& s) {
                 if (c >= 0x20) out += static_cast<char>(c);  // other control characters are dropped
         }
     }
-    return out + "\"";
+    out += '"';
+}
+
+// The same, as a new string.
+inline std::string jstr(const std::string& s) {
+    std::string out;
+    appendJstr(out, s);
+    return out;
 }
 
 // true / false as JSON.
@@ -44,31 +52,46 @@ inline std::string jnum(double v) {
 // Values that are already JSON, joined into an array: {"1", "\"a\""} -> [1,"a"].
 inline std::string jarr(const std::vector<std::string>& items) {
     std::string out = "[";
-    for (size_t i = 0; i < items.size(); ++i) out += (i ? "," : "") + items[i];
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (i) out += ',';
+        out += items[i];
+    }
     return out + "]";
 }
 
 // Builds one JSON object, one field at a time, so the code reads like a list of fields:
 // Json().add("pin", pin).add("index", 3).raw("game", gameJson).str()  ->  {"pin":"123456","index":3,"game":{...}}
+// Keys are always names from our own code ("pin", "score", a card number), never text a player typed,
+// so they are written as they are; values that are text always go through appendJstr.
 class Json {
 public:
-    Json& add(const std::string& key, const std::string& value) { return raw(key, jstr(value)); }
-    Json& add(const std::string& key, const char* value) { return raw(key, jstr(value)); }  // text, not a bool
-    Json& add(const std::string& key, char value) { return raw(key, jstr(std::string(1, value))); }  // 'y' -> "y"
-    Json& add(const std::string& key, bool value) { return raw(key, jbool(value)); }
-    Json& add(const std::string& key, double value) { return raw(key, jnum(value)); }
+    Json& add(std::string_view key, const std::string& value) { appendJstr(field(key), value); return *this; }
+    Json& add(std::string_view key, const char* value) { return add(key, std::string(value)); }  // text, not a bool
+    Json& add(std::string_view key, char value) { return add(key, std::string(1, value)); }       // 'y' -> "y"
+    Json& add(std::string_view key, bool value) { field(key) += value ? "true" : "false"; return *this; }
+    Json& add(std::string_view key, double value) { field(key) += jnum(value); return *this; }
     // Any whole number (int, long long, size_t...). One template, so the compiler never has to guess.
     template <class T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool> && !std::is_same_v<T, char>, int> = 0>
-    Json& add(const std::string& key, T value) { return raw(key, std::to_string(value)); }
+    Json& add(std::string_view key, T value) { field(key) += std::to_string(value); return *this; }
     // A value that is already JSON: an array, another object, or null.
-    Json& raw(const std::string& key, const std::string& json) {
-        body += (body.empty() ? "" : ",") + jstr(key) + ":" + json;
-        return *this;
+    Json& raw(std::string_view key, const std::string& json) { field(key) += json; return *this; }
+    // The finished object. Call it last: it hands its text over (std::move) instead of copying it.
+    std::string str() {
+        body += '}';
+        return std::move(body);
     }
-    std::string str() const { return "{" + body + "}"; }
 
 private:
-    std::string body;  // the fields so far, without the { }
+    std::string body = "{";  // the object so far, without the closing }
+
+    // Writes `,"key":` (no comma before the first field) and returns the text, ready for the value.
+    std::string& field(std::string_view key) {
+        if (body.size() > 1) body += ',';
+        body += '"';
+        body += key;
+        body += "\":";
+        return body;
+    }
 };
 
 // The answer for a refused request: {"error":"<code>"}. The web pages show a message for each code.
@@ -76,9 +99,12 @@ inline std::string errorJson(const std::string& code) { return Json().add("error
 
 // A list of whole numbers as a JSON array: {1,2,3} -> [1,2,3].
 inline std::string intList(const std::vector<int>& v) {
-    std::vector<std::string> items;
-    for (int x : v) items.push_back(std::to_string(x));
-    return jarr(items);
+    std::string out = "[";
+    for (size_t i = 0; i < v.size(); ++i) {
+        if (i) out += ',';
+        out += std::to_string(v[i]);
+    }
+    return out + "]";
 }
 
 // ---------------------------------------------------------------- reading requests
