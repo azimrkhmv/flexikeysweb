@@ -9,7 +9,7 @@
 #include <random>
 #include <sstream>
 
-#include "json.hpp"
+#include "helpers.hpp"
 
 namespace {
 
@@ -18,13 +18,6 @@ const int GRACE_MS = 1500;   // moves that were on their way when the time ran o
 const int PRACTICE_MS = 20000;  // the practice try
 const int READY_MS = 10000;     // the break between the practice try and the real round
 const int PRACTICE_LEVEL = 3;   // easy-to-medium, whatever the class level is
-
-std::string randomHex(int length) {
-    static std::mt19937_64 rng(std::random_device{}());
-    std::string s;
-    for (int i = 0; i < length; ++i) s += "0123456789abcdef"[rng() % 16];
-    return s;
-}
 
 std::string cutUtf8(const std::string& s, size_t maxBytes) {
     if (s.size() <= maxBytes) return s;
@@ -88,7 +81,7 @@ int Room::join(const std::string& rawName, const std::string& avatar, std::strin
     p.id = nextId++;
     p.name = unique;
     p.avatar = cleanAvatar(avatar);
-    p.token = randomHex(16);
+    p.token = randomString("0123456789abcdef", 16);  // the phone sends it with every move, so nobody can play as someone else
     tokenOut = p.token;
     lastActivity = Clock::now();
     return p.id;
@@ -225,8 +218,8 @@ void Room::endRound() {
 std::string Room::act(int playerId, const std::string& token, const Params& params) {
     tick();
     auto it = players.find(playerId);
-    if (it == players.end() || it->second.token != token) return "{\"error\":\"not_in_room\"}";
-    if (phase != Phase::Play && phase != Phase::Practice) return "{\"error\":\"not_playing\"}";
+    if (it == players.end() || it->second.token != token) return errorJson("not_in_room");
+    if (phase != Phase::Play && phase != Phase::Practice) return errorJson("not_playing");
     Player& p = it->second;
     lastActivity = Clock::now();
     // Joined during the round (or the practice try): make the run now.
@@ -279,24 +272,20 @@ int Room::phaseMs() const {
 
 std::string Room::gameJson() const {
     const Game* g = game();
-    if (!g) return "null";
-    return "{\"id\":" + jstr(g->id()) + ",\"name\":" + jstr(g->name()) + ",\"area\":" + jstr(g->area()) +
-           ",\"rules\":" + jstr(g->rules()) + ",\"seconds\":" + std::to_string(g->seconds()) +
-           ",\"level\":" + std::to_string(level) + "}";
+    return g ? gameInfo(*g).add("level", level).str() : "null";
 }
 
 std::string Room::hostJson() {
     tick();
-    std::ostringstream o;
-    o << "{\"phase\":" << jstr(phaseName(phase)) << ",\"pin\":" << jstr(pin) << ",\"index\":" << index
-      << ",\"total\":" << playlist.size() << ",\"msLeft\":" << msLeft() << ",\"classRating\":" << std::lround(theta * 10) / 10.0
-      << ",\"classRatingBefore\":" << std::lround(thetaBefore * 10) / 10.0
-      << ",\"phaseMs\":" << phaseMs() << ",\"practiceTries\":" << jbool(practiceTries)
-      << ",\"game\":" << gameJson() << ",\"last\":" << jbool(lastRound());
+    Json o;
+    o.add("phase", phaseName(phase)).add("pin", pin).add("index", index).add("total", playlist.size())
+     .add("msLeft", msLeft()).add("classRating", std::lround(theta * 10) / 10.0)  // one decimal, e.g. 5.3
+     .add("classRatingBefore", std::lround(thetaBefore * 10) / 10.0).add("phaseMs", phaseMs())
+     .add("practiceTries", practiceTries).raw("game", gameJson()).add("last", lastRound());
 
     std::vector<std::string> list;
-    for (const auto& g : playlist) list.push_back("{\"id\":" + jstr(g->id()) + ",\"name\":" + jstr(g->name()) + "}");
-    o << ",\"playlist\":" << jarr(list);
+    for (const auto& g : playlist) list.push_back(Json().add("id", g->id()).add("name", g->name()).str());
+    o.raw("playlist", jarr(list));
 
     // Everyone, with live points during a round.
     std::vector<const Player*> ps;
@@ -308,10 +297,9 @@ std::string Room::hostJson() {
     std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     std::vector<std::string> rows;
     for (const auto& [pts, p] : order)
-        rows.push_back("{\"id\":" + std::to_string(p->id) + ",\"name\":" + jstr(p->name) + ",\"av\":" + jstr(p->avatar) +
-                       ",\"round\":" + std::to_string(pts) + ",\"score\":" + std::to_string(p->score) +
-                       ",\"rank\":" + std::to_string(p->rank) + ",\"move\":" + std::to_string(p->rankBefore - p->rank) + "}");
-    o << ",\"players\":" << jarr(rows);
+        rows.push_back(Json().add("id", p->id).add("name", p->name).add("av", p->avatar).add("round", pts)
+                             .add("score", p->score).add("rank", p->rank).add("move", p->rankBefore - p->rank).str());
+    o.raw("players", jarr(rows));
 
     // Overall leaderboard (by total score).
     std::vector<const Player*> board = ps;
@@ -320,30 +308,28 @@ std::string Room::hostJson() {
     });
     std::vector<std::string> leaders;
     for (const Player* p : board)
-        leaders.push_back("{\"name\":" + jstr(p->name) + ",\"av\":" + jstr(p->avatar) + ",\"score\":" +
-                          std::to_string(p->score) + ",\"gain\":" + std::to_string(p->gain) + ",\"rank\":" +
-                          std::to_string(p->rank) + ",\"move\":" + std::to_string(p->rankBefore - p->rank) + "}");
-    o << ",\"leaders\":" << jarr(leaders);
-    return o.str() + "}";
+        leaders.push_back(Json().add("name", p->name).add("av", p->avatar).add("score", p->score).add("gain", p->gain)
+                                .add("rank", p->rank).add("move", p->rankBefore - p->rank).str());
+    o.raw("leaders", jarr(leaders));
+    return o.str();
 }
 
 std::string Room::playerJson(int playerId, const std::string& token) {
     tick();
     auto it = players.find(playerId);
-    if (it == players.end() || it->second.token != token) return "{\"error\":\"not_in_room\"}";
+    if (it == players.end() || it->second.token != token) return errorJson("not_in_room");
     const Player& me = it->second;
-    std::ostringstream o;
-    o << "{\"phase\":" << jstr(phaseName(phase)) << ",\"index\":" << index << ",\"total\":" << playlist.size()
-      << ",\"msLeft\":" << msLeft() << ",\"name\":" << jstr(me.name) << ",\"av\":" << jstr(me.avatar)
-      << ",\"score\":" << me.score << ",\"gain\":" << me.gain << ",\"rank\":" << me.rank
-      << ",\"move\":" << (me.rankBefore - me.rank) << ",\"players\":" << players.size() << ",\"game\":" << gameJson()
-      << ",\"phaseMs\":" << phaseMs()
-      << ",\"live\":" << (phase == Phase::Play       ? livePoints(me)
-                          : phase == Phase::Practice ? points(me.practice.get(), PRACTICE_LEVEL)
-                                                     : 0);
+    Json o;
+    o.add("phase", phaseName(phase)).add("index", index).add("total", playlist.size()).add("msLeft", msLeft())
+     .add("name", me.name).add("av", me.avatar).add("score", me.score).add("gain", me.gain).add("rank", me.rank)
+     .add("move", me.rankBefore - me.rank).add("players", players.size()).raw("game", gameJson())
+     .add("phaseMs", phaseMs())
+     .add("live", phase == Phase::Play       ? livePoints(me)
+                : phase == Phase::Practice ? points(me.practice.get(), PRACTICE_LEVEL)
+                                           : 0LL);
     if (phase == Phase::Results && me.run) {
         std::string answer = game()->reveal(*me.run);
-        if (!answer.empty()) o << ",\"reveal\":" << jstr(answer);
+        if (!answer.empty()) o.add("reveal", answer);
     }
     if (phase == Phase::Finished) {
         std::vector<const Player*> board;
@@ -352,9 +338,9 @@ std::string Room::playerJson(int playerId, const std::string& token) {
         std::vector<std::string> top;
         for (const Player* p : board) {
             if (top.size() == 3) break;
-            top.push_back("{\"name\":" + jstr(p->name) + ",\"av\":" + jstr(p->avatar) + ",\"score\":" + std::to_string(p->score) + "}");
+            top.push_back(Json().add("name", p->name).add("av", p->avatar).add("score", p->score).str());
         }
-        o << ",\"top\":" << jarr(top);
+        o.raw("top", jarr(top));
     }
-    return o.str() + "}";
+    return o.str();
 }

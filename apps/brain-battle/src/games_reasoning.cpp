@@ -3,7 +3,6 @@
 #include <queue>
 
 #include "games.hpp"
-#include "json.hpp"
 
 namespace {
 
@@ -38,11 +37,11 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<SlideRun&>(run);
-        if (get(p, "a") != "move") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "move") return errorJson("bad_action");
         int cell = firstInt(get(p, "v"));  // an empty "v" must not crash the server
         int gap = static_cast<int>(std::find(r.board.begin(), r.board.end(), 0) - r.board.begin());
         bool next = cell >= 0 && cell < 9 && std::abs(cell / 3 - gap / 3) + std::abs(cell % 3 - gap % 3) == 1;
-        if (!next) return "{\"error\":\"not_next_to_gap\"}";
+        if (!next) return errorJson("not_next_to_gap");
         std::swap(r.board[cell], r.board[gap]);
         r.moves++;
         bool done = isSolved(r.board);
@@ -88,8 +87,8 @@ private:
         }
     }
     std::string boardJson(SlideRun& r, bool solvedNow) const {
-        return "{\"board\":" + intList(r.board) + ",\"solved\":" + std::to_string(r.solved) +
-               ",\"solvedNow\":" + jbool(solvedNow) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return Json().raw("board", intList(r.board)).add("solved", r.solved).add("solvedNow", solvedNow)
+                     .add("raw", r.raw).str();
     }
 };
 
@@ -132,9 +131,9 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PipesRun&>(run);
-        if (get(p, "a") != "rot") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "rot") return errorJson("bad_action");
         int i = firstInt(get(p, "v"));  // an empty "v" must not crash the server
-        if (i < 0 || i >= r.n * r.n) return "{\"error\":\"bad_tile\"}";
+        if (i < 0 || i >= r.n * r.n) return errorJson("bad_tile");
         r.turns[i] = (r.turns[i] + 1) % 4;
         std::vector<int> filled;
         bool done = flow(r, filled);
@@ -144,8 +143,8 @@ public:
             r.boards++;
             std::string finished = intList(filled);
             build(r);
-            return "{\"solvedNow\":true,\"finished\":" + finished + ",\"next\":" + boardJson(r, false) +
-                   ",\"raw\":" + std::to_string(r.raw) + "}";
+            return Json().add("solvedNow", true).raw("finished", finished).raw("next", boardJson(r, false))
+                         .add("raw", r.raw).str();
         }
         return boardJson(r, false);
     }
@@ -266,9 +265,8 @@ private:
         std::vector<int> masks(r.n * r.n), filled;
         for (int i = 0; i < r.n * r.n; ++i) masks[i] = rotate(r.base[i], r.turns[i]);
         flow(r, filled);
-        return "{\"n\":" + std::to_string(r.n) + ",\"src\":" + std::to_string(r.src) + ",\"dst\":" +
-               std::to_string(r.dst) + ",\"masks\":" + intList(masks) + ",\"filled\":" + intList(filled) +
-               ",\"boards\":" + std::to_string(r.boards) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return Json().add("n", r.n).add("src", r.src).add("dst", r.dst).raw("masks", intList(masks))
+                     .raw("filled", intList(filled)).add("boards", r.boards).add("raw", r.raw).str();
     }
 };
 

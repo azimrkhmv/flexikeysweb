@@ -7,13 +7,12 @@
 #pragma once
 #include <chrono>
 #include <cstdint>
-#include <map>
 #include <memory>
 #include <random>
 #include <string>
 #include <vector>
 
-using Params = std::map<std::string, std::string>;
+#include "helpers.hpp"
 
 // A small random-number helper so every game uses the same simple calls.
 struct Rng {
@@ -57,8 +56,5 @@ const Game* findGame(const std::string& id);
 // The dictionary for the word games (loaded once from data/words.txt).
 bool loadWords(const std::string& folder);
 
-// Helpers shared by the game files.
-std::string intList(const std::vector<int>& v);       // [1,2,3]
-std::vector<int> parseInts(const std::string& s);     // "1,2,3" -> {1,2,3}
-int firstInt(const std::string& s);                   // "4,5" -> 4, and "" -> -1
-std::string get(const Params& p, const std::string& key);
+// The game's id, name, area, rules and seconds: the menu entry for /api/games and the room's "game" field.
+Json gameInfo(const Game& g);

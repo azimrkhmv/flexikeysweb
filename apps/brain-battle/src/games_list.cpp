@@ -33,3 +33,8 @@ const Game* findGame(const std::string& id) {
         if (g->id() == id) return g.get();
     return nullptr;
 }
+
+Json gameInfo(const Game& g) {
+    return Json().add("id", g.id()).add("name", g.name()).add("area", g.area()).add("rules", g.rules())
+                 .add("seconds", g.seconds());
+}

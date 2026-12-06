@@ -6,7 +6,6 @@
 #include <unordered_set>
 
 #include "games.hpp"
-#include "json.hpp"
 
 namespace {
 
@@ -64,28 +63,29 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<CloudleRun&>(run);
-        if (get(p, "a") != "guess") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "guess") return errorJson("bad_action");
+        const std::string invalid = Json().add("invalid", true).str();
         std::string g = get(p, "v");
         std::transform(g.begin(), g.end(), g.begin(), ::tolower);
-        if (g.size() != r.target.size() || !std::all_of(g.begin(), g.end(), ::islower)) return "{\"invalid\":true}";
+        if (g.size() != r.target.size() || !std::all_of(g.begin(), g.end(), ::islower)) return invalid;
         // Real words only: the dictionary (3-8 letters) or any campus word. Longer guesses are always allowed.
         bool campus = std::any_of(cloudleAnswers.begin(), cloudleAnswers.end(), [&](const CampusWord& w) { return w.word == g; });
-        if (!campus && g.size() <= 8 && !isWord(g)) return "{\"invalid\":true}";
+        if (!campus && g.size() <= 8 && !isWord(g)) return invalid;
         r.guesses.push_back(g);
-        std::string colours = score(g, r.target);
-        std::string out = "{\"guess\":" + jstr(g) + ",\"colours\":" + jstr(colours);
+        Json out;
+        out.add("guess", g).add("colours", score(g, r.target));
         bool win = g == r.target;
         if (win || r.guesses.size() == 6) {
             if (win) {
                 r.raw += 7 - static_cast<int>(r.guesses.size());  // 6 points for a first-try guess
                 r.solved++;
             }
-            out += ",\"finished\":true,\"win\":" + jbool(win) + ",\"answer\":" + jstr(r.target);
+            out.add("finished", true).add("win", win).add("answer", r.target);
             r.word++;
             pickWord(r);
-            out += ",\"next\":" + stateJson(r);
+            out.raw("next", stateJson(r));
         }
-        return out + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return out.add("raw", r.raw).str();
     }
 
     double finalRaw(const Run& run) const override {
@@ -130,12 +130,10 @@ private:
     }
     // Guesses so far are sent back too, so a phone that reloads the page sees its board again.
     std::string stateJson(CloudleRun& r) const {
-        std::string g = "[";
-        for (size_t i = 0; i < r.guesses.size(); ++i)
-            g += (i ? "," : "") + std::string("[") + jstr(r.guesses[i]) + "," + jstr(score(r.guesses[i], r.target)) + "]";
-        return "{\"word\":" + std::to_string(r.word + 1) + ",\"tries\":6,\"len\":" + std::to_string(r.target.size()) +
-               ",\"category\":" + jstr(r.category) + ",\"clue\":" + jstr(r.clue) +
-               ",\"solved\":" + std::to_string(r.solved) + ",\"guesses\":" + g + "]}";
+        std::vector<std::string> guesses;  // each one as ["guess","colours"]
+        for (const std::string& g : r.guesses) guesses.push_back(jarr({jstr(g), jstr(score(g, r.target))}));
+        return Json().add("word", r.word + 1).add("tries", 6).add("len", r.target.size()).add("category", r.category)
+                     .add("clue", r.clue).add("solved", r.solved).raw("guesses", jarr(guesses)).str();
     }
 };
 
@@ -183,17 +181,17 @@ public:
 
     std::string startJson(Run& run) const override {
         auto& r = static_cast<GridRun&>(run);
-        std::string found = "[";
-        for (const auto& w : r.found) found += (found.size() > 1 ? "," : "") + jstr(w);
-        return "{\"n\":" + std::to_string(r.n) + ",\"letters\":" + jstr(r.letters) + ",\"total\":" +
-               std::to_string(r.all.size()) + ",\"found\":" + found + "],\"raw\":" + std::to_string(r.raw) + "}";
+        std::vector<std::string> found;
+        for (const std::string& w : r.found) found.push_back(jstr(w));
+        return Json().add("n", r.n).add("letters", r.letters).add("total", r.all.size()).raw("found", jarr(found))
+                     .add("raw", r.raw).str();
     }
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<GridRun&>(run);
-        if (get(p, "a") != "word") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "word") return errorJson("bad_action");
         std::vector<int> path = parseInts(get(p, "v"));
-        auto no = [](const std::string& why) { return "{\"ok\":false,\"why\":" + jstr(why) + "}"; };
+        auto no = [](const std::string& why) { return Json().add("ok", false).add("why", why).str(); };
         if (path.size() < 3) return no("too short");
         std::string word;
         std::vector<bool> used(r.n * r.n, false);
@@ -212,8 +210,7 @@ public:
         r.found.insert(word);
         int pts = points(word.size());
         r.raw += pts;
-        return "{\"ok\":true,\"word\":" + jstr(word) + ",\"pts\":" + std::to_string(pts) + ",\"raw\":" +
-               std::to_string(r.raw) + "}";
+        return Json().add("ok", true).add("word", word).add("pts", pts).add("raw", r.raw).str();
     }
 
 private:

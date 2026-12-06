@@ -4,7 +4,6 @@
 #include <set>
 
 #include "games.hpp"
-#include "json.hpp"
 
 namespace {
 
@@ -64,12 +63,12 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<CalcRun&>(run);
-        if (get(p, "a") != "ans") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "ans") return errorJson("bad_action");
         long long given;
         try {
             given = std::stoll(get(p, "v"));
         } catch (...) {
-            return "{\"error\":\"not_a_number\"}";
+            return errorJson("not_a_number");
         }
         bool ok = given == r.answer;
         long long was = r.answer;
@@ -79,8 +78,7 @@ public:
         }
         r.k++;
         make(r);
-        return "{\"ok\":" + jbool(ok) + ",\"answer\":" + std::to_string(was) + ",\"raw\":" + std::to_string(r.raw) +
-               ",\"next\":" + qJson(r) + "}";
+        return Json().add("ok", ok).add("answer", was).add("raw", r.raw).raw("next", qJson(r)).str();
     }
 
 private:
@@ -134,7 +132,7 @@ private:
         }
     }
     std::string qJson(CalcRun& r) const {
-        return "{\"q\":" + jstr(r.text) + ",\"k\":" + std::to_string(r.k + 1) + ",\"tier\":" + std::to_string(r.tier) + "}";
+        return Json().add("q", r.text).add("k", r.k + 1).add("tier", r.tier).str();
     }
 };
 
@@ -169,19 +167,19 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<SatRun&>(run);
-        if (get(p, "a") != "ans") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "ans") return errorJson("bad_action");
         std::string v = get(p, "v");
-        if (v.empty()) return "{\"error\":\"bad_answer\"}";  // an empty "v" must not crash the server
+        if (v.empty()) return errorJson("bad_answer");  // an empty "v" must not crash the server
         bool ok = firstInt(v) == r.choice.correct;
         if (ok) {
             r.raw += 1;
             r.right++;
         }
-        std::string out = "{\"ok\":" + jbool(ok) + ",\"correct\":" + std::to_string(r.choice.correct) +
-                          ",\"explain\":" + jstr(r.explain);
+        Json out;
+        out.add("ok", ok).add("correct", r.choice.correct).add("explain", r.explain);
         r.k++;
         make(r);
-        return out + ",\"raw\":" + std::to_string(r.raw) + ",\"next\":" + qJson(r) + "}";
+        return out.add("raw", r.raw).raw("next", qJson(r)).str();
     }
 
 private:
@@ -298,10 +296,9 @@ private:
         }
     }
     std::string qJson(SatRun& r) const {
-        std::string opts = "[";
-        for (int i = 0; i < 4; ++i) opts += (i ? "," : "") + jstr(r.choice.options[i]);
-        return "{\"q\":" + jstr(r.text) + ",\"topic\":" + jstr(r.topic) + ",\"options\":" + opts + "],\"k\":" +
-               std::to_string(r.k + 1) + "}";
+        std::vector<std::string> options;
+        for (const std::string& o : r.choice.options) options.push_back(jstr(o));
+        return Json().add("q", r.text).add("topic", r.topic).raw("options", jarr(options)).add("k", r.k + 1).str();
     }
 };
 

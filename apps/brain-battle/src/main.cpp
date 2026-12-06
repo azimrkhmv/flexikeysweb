@@ -6,11 +6,10 @@
 #include <iostream>
 #include <memory>
 #include <mutex>
-#include <random>
 
 #include "../third_party/httplib.h"
 #include "games.hpp"
-#include "json.hpp"
+#include "helpers.hpp"
 #include "room.hpp"
 
 namespace {
@@ -18,29 +17,13 @@ namespace {
 std::mutex lock;  // many phones at once; a room is changed by one request at a time
 std::map<std::string, std::unique_ptr<Room>> rooms;
 
-std::string randomDigits(int n) {
-    static std::mt19937 rng(std::random_device{}());
-    std::string s;
-    for (int i = 0; i < n; ++i) s += static_cast<char>('0' + rng() % 10);
-    return s;
-}
-
-std::string randomKey() {
-    static std::mt19937_64 rng(std::random_device{}());
-    std::string s;
-    for (int i = 0; i < 24; ++i) s += "0123456789abcdef"[rng() % 16];
-    return s;
-}
-
 void sendJson(httplib::Response& res, const std::string& body, int status = 200) {
     res.status = status;
     res.set_header("Cache-Control", "no-store");
     res.set_content(body, "application/json; charset=utf-8");
 }
 
-void sendError(httplib::Response& res, int status, const std::string& code) {
-    sendJson(res, "{\"error\":" + jstr(code) + "}", status);
-}
+void sendError(httplib::Response& res, int status, const std::string& code) { sendJson(res, errorJson(code), status); }
 
 int toInt(const std::string& s, int fallback) {
     try {
@@ -96,9 +79,7 @@ int main(int argc, char* argv[]) {
     // The game menu for the host's picker.
     server.Get("/api/games", [](const httplib::Request&, httplib::Response& res) {
         std::vector<std::string> list;
-        for (const auto& g : allGames())
-            list.push_back("{\"id\":" + jstr(g->id()) + ",\"name\":" + jstr(g->name()) + ",\"area\":" + jstr(g->area()) +
-                           ",\"rules\":" + jstr(g->rules()) + ",\"seconds\":" + std::to_string(g->seconds()) + "}");
+        for (const auto& g : allGames()) list.push_back(gameInfo(*g).str());
         sendJson(res, jarr(list));
     });
 
@@ -118,14 +99,14 @@ int main(int argc, char* argv[]) {
         }
         if (playlist.empty()) return sendError(res, 400, "no_games");
         std::string pin;
-        do pin = randomDigits(6);
+        do pin = randomString("0123456789", 6);
         while (rooms.count(pin));
-        std::string key = randomKey();
+        std::string key = randomString("0123456789abcdef", 24);  // only the host's screen knows it
         bool practice = req.get_param_value("practice") == "1";  // a 20-second try before each round
         rooms[pin] = std::make_unique<Room>(pin, key, playlist, practice);
         std::cout << "Room " << pin << " created with " << playlist.size() << " rounds"
                   << (practice ? " (practice tries on)" : "") << "\n";
-        sendJson(res, "{\"pin\":" + jstr(pin) + ",\"key\":" + jstr(key) + "}");
+        sendJson(res, Json().add("pin", pin).add("key", key).str());
     });
 
     server.Get("/api/host/state", [](const httplib::Request& req, httplib::Response& res) {
@@ -156,7 +137,7 @@ int main(int argc, char* argv[]) {
         std::string token;
         int id = room->join(req.get_param_value("name"), req.get_param_value("av"), token);
         if (id < 0) return sendError(res, 409, "room_full");
-        sendJson(res, "{\"id\":" + std::to_string(id) + ",\"token\":" + jstr(token) + "}");
+        sendJson(res, Json().add("id", id).add("token", token).str());
     });
 
     server.Get("/api/state", [](const httplib::Request& req, httplib::Response& res) {

@@ -1,39 +1,7 @@
-// games_memory.cpp — Memory: In Order, Card Pairs. Also small helpers used by every game file.
+// games_memory.cpp — Memory: In Order, Card Pairs.
 #include <algorithm>
-#include <sstream>
 
 #include "games.hpp"
-#include "json.hpp"
-
-std::string intList(const std::vector<int>& v) {
-    std::string s = "[";
-    for (size_t i = 0; i < v.size(); ++i) s += (i ? "," : "") + std::to_string(v[i]);
-    return s + "]";
-}
-
-std::vector<int> parseInts(const std::string& s) {
-    std::vector<int> out;
-    std::stringstream ss(s);
-    std::string part;
-    while (std::getline(ss, part, ',')) {
-        try {
-            out.push_back(std::stoi(part));
-        } catch (...) {
-            out.push_back(-1);
-        }
-    }
-    return out;
-}
-
-int firstInt(const std::string& s) {
-    std::vector<int> v = parseInts(s);
-    return v.empty() ? -1 : v[0];
-}
-
-std::string get(const Params& p, const std::string& key) {
-    auto it = p.find(key);
-    return it == p.end() ? "" : it->second;
-}
 
 namespace {
 
@@ -74,7 +42,7 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<OrderRun&>(run);
-        if (get(p, "a") != "answer") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "answer") return errorJson("bad_action");
         std::vector<int> want = r.seq;
         if (r.reverse) std::reverse(want.begin(), want.end());
         bool ok = parseInts(get(p, "v")) == want;
@@ -86,8 +54,7 @@ public:
         }
         std::string expected = intList(want);
         nextTrial(r);
-        return "{\"ok\":" + jbool(ok) + ",\"expected\":" + expected + ",\"raw\":" + std::to_string(r.raw) +
-               ",\"next\":" + trialJson(r) + "}";
+        return Json().add("ok", ok).raw("expected", expected).add("raw", r.raw).raw("next", trialJson(r)).str();
     }
 
 private:
@@ -103,8 +70,7 @@ private:
     }
     std::string trialJson(OrderRun& r) const {
         int showMs = std::max(330, 650 - r.level * 30);
-        return "{\"size\":" + std::to_string(r.size) + ",\"seq\":" + intList(r.seq) + ",\"reverse\":" +
-               jbool(r.reverse) + ",\"showMs\":" + std::to_string(showMs) + "}";
+        return Json().add("size", r.size).raw("seq", intList(r.seq)).add("reverse", r.reverse).add("showMs", showMs).str();
     }
 };
 
@@ -143,29 +109,29 @@ public:
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PairsRun&>(run);
-        if (get(p, "a") != "flip") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "flip") return errorJson("bad_action");
         int i = firstInt(get(p, "v"));  // an empty "v" must not crash the server
-        if (i < 0 || i >= static_cast<int>(r.faces.size()) || r.done[i] || i == r.open)
-            return "{\"error\":\"bad_card\"}";
-        if (r.open < 0) {
+        if (i < 0 || i >= static_cast<int>(r.faces.size()) || r.done[i] || i == r.open) return errorJson("bad_card");
+        Json out;
+        out.add("i", i).add("face", r.faces[i]);
+        if (r.open < 0) {  // the first card of a try: just show it
             r.open = i;
-            return "{\"i\":" + std::to_string(i) + ",\"face\":" + jstr(r.faces[i]) + "}";
+            return out.str();
         }
         int j = r.open;
         r.open = -1;
         bool match = r.faces[i] == r.faces[j];
-        std::string out = "{\"i\":" + std::to_string(i) + ",\"face\":" + jstr(r.faces[i]) +
-                          ",\"j\":" + std::to_string(j) + ",\"match\":" + jbool(match);
+        out.add("j", j).add("match", match);
         if (match) {
             r.done[i] = r.done[j] = true;
             r.raw += 1;
             if (std::all_of(r.done.begin(), r.done.end(), [](bool b) { return b; })) {
                 r.board++;
                 deal(r);
-                out += ",\"newBoard\":" + boardJson(r);
+                out.raw("newBoard", boardJson(r));
             }
         }
-        return out + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return out.add("raw", r.raw).str();
     }
 
 private:
@@ -194,11 +160,10 @@ private:
     }
     // Cards already matched are sent face up, so a phone that reloads the page sees the same board.
     std::string boardJson(PairsRun& r) const {
-        std::string done = "{";
+        Json done;  // {"3":"🍎","7":"🍎"}: card number -> face
         for (size_t i = 0; i < r.faces.size(); ++i)
-            if (r.done[i]) done += (done.size() > 1 ? "," : "") + jstr(std::to_string(i)) + ":" + jstr(r.faces[i]);
-        return "{\"n\":" + std::to_string(r.faces.size()) + ",\"cols\":" + std::to_string(r.cols) +
-               ",\"board\":" + std::to_string(r.board + 1) + ",\"done\":" + done + "}}";
+            if (r.done[i]) done.add(std::to_string(i), r.faces[i]);
+        return Json().add("n", r.faces.size()).add("cols", r.cols).add("board", r.board + 1).raw("done", done.str()).str();
     }
 };
 

@@ -1,10 +1,8 @@
 // games_flex.cpp — Flexibility: Ebb and Flow, Mirror Maze.
 #include <algorithm>
 #include <queue>
-#include <sstream>
 
 #include "games.hpp"
-#include "json.hpp"
 
 namespace {
 
@@ -53,24 +51,20 @@ public:
 
     std::string startJson(Run& run) const override {
         auto& r = static_cast<EbbRun&>(run);
-        std::string s = "[";
-        for (size_t i = 0; i < r.trials.size(); ++i) {
-            const Trial& t = r.trials[i];
-            s += (i ? "," : "") + std::string("{\"c\":\"") + t.colour + "\",\"m\":" + std::to_string(t.move) +
-                 ",\"p\":" + std::to_string(t.point) + ",\"k\":" + std::to_string(t.count) + "}";
-        }
+        std::vector<std::string> trials;
+        for (const Trial& t : r.trials)
+            trials.push_back(Json().add("c", t.colour).add("m", t.move).add("p", t.point).add("k", t.count).str());
         // Faster leaves at higher levels.
         int speed = 60 + r.level * 12;
-        return "{\"trials\":" + s + "],\"speed\":" + std::to_string(speed) + ",\"next\":" +
-               std::to_string(r.next) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return Json().raw("trials", jarr(trials)).add("speed", speed).add("next", r.next).add("raw", r.raw).str();
     }
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<EbbRun&>(run);
-        if (get(p, "a") != "ans") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "ans") return errorJson("bad_action");
         auto v = parseInts(get(p, "v"));  // trial index, direction
         if (v.size() < 2 || v[0] != static_cast<int>(r.next) || r.next >= r.trials.size())
-            return "{\"error\":\"out_of_order\"}";
+            return errorJson("out_of_order");
         const Trial& t = r.trials[r.next++];
         int want = t.colour == 'y' ? t.move : t.point;
         bool ok = v[1] == want;
@@ -82,7 +76,7 @@ public:
             r.wrong++;
             r.streak = 0;
         }
-        return "{\"ok\":" + jbool(ok) + ",\"want\":" + std::to_string(want) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return Json().add("ok", ok).add("want", want).add("raw", r.raw).str();
     }
 };
 
@@ -126,25 +120,25 @@ public:
 
     std::string startJson(Run& run) const override {
         auto& r = static_cast<MazeRun&>(run);
-        return "{\"flips\":" + intList(r.flips) + ",\"maze\":" + mazeJson(r) + "}";
+        return Json().raw("flips", intList(r.flips)).raw("maze", mazeJson(r)).str();
     }
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<MazeRun&>(run);
         std::string a = get(p, "a");
-        if (a != "done" && a != "prog") return "{\"error\":\"bad_action\"}";
+        if (a != "done" && a != "prog") return errorJson("bad_action");
         int cell = walk(r, get(p, "v"));
-        if (cell < 0) return "{\"error\":\"walked_through_a_wall\"}";
+        if (cell < 0) return errorJson("walked_through_a_wall");
         int goal = r.n * r.n - 1;
         if (a == "prog" || cell != goal) {
             r.progress = 1.0 - static_cast<double>(r.dist[cell]) / std::max(1, r.dist[0]);
-            return "{\"ok\":true,\"progress\":" + std::to_string(r.progress) + "}";
+            return Json().add("ok", true).add("progress", r.progress).str();
         }
         r.raw += 10;
         r.mazes++;
         r.progress = 0;
         build(r);
-        return "{\"ok\":true,\"solvedNow\":true,\"raw\":" + std::to_string(r.raw) + ",\"maze\":" + mazeJson(r) + "}";
+        return Json().add("ok", true).add("solvedNow", true).add("raw", r.raw).raw("maze", mazeJson(r)).str();
     }
 
     double finalRaw(const Run& run) const override {
@@ -208,8 +202,7 @@ private:
         }
     }
     std::string mazeJson(MazeRun& r) const {
-        return "{\"n\":" + std::to_string(r.n) + ",\"open\":" + intList(r.open) + ",\"mazes\":" +
-               std::to_string(r.mazes) + "}";
+        return Json().add("n", r.n).raw("open", intList(r.open)).add("mazes", r.mazes).str();
     }
 };
 

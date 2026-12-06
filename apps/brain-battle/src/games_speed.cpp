@@ -5,7 +5,6 @@
 #include <set>
 
 #include "games.hpp"
-#include "json.hpp"
 
 namespace {
 
@@ -66,33 +65,29 @@ public:
 
     std::string startJson(Run& run) const override {
         auto& r = static_cast<StarsRun&>(run);
-        std::string s = "[";
-        for (size_t i = 0; i < r.spawns.size(); ++i) {
-            const Spawn& x = r.spawns[i];
-            s += (i ? "," : "") + std::string("{\"id\":") + std::to_string(x.id) + ",\"t\":" + std::to_string(x.t) +
-                 ",\"cell\":" + std::to_string(x.cell) + ",\"life\":" + std::to_string(x.life) + ",\"k\":\"" +
-                 x.kind + "\"}";
-        }
-        return "{\"grid\":" + std::to_string(r.grid) + ",\"spawns\":" + s + "],\"raw\":" + std::to_string(r.raw) + "}";
+        std::vector<std::string> spawns;
+        for (const Spawn& x : r.spawns)
+            spawns.push_back(Json().add("id", x.id).add("t", x.t).add("cell", x.cell).add("life", x.life).add("k", x.kind).str());
+        return Json().add("grid", r.grid).raw("spawns", jarr(spawns)).add("raw", r.raw).str();
     }
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<StarsRun&>(run);
-        if (get(p, "a") != "tap") return "{\"error\":\"bad_action\"}";
+        if (get(p, "a") != "tap") return errorJson("bad_action");
         auto v = parseInts(get(p, "v"));  // spawn id, ms since the phone started the round
         if (v.size() < 2 || v[0] < 0 || v[0] >= static_cast<int>(r.spawns.size()) || r.tapped.count(v[0]))
-            return "{\"error\":\"bad_tap\"}";
+            return errorJson("bad_tap");
         // The phone says when it tapped (v[1]); the server's own clock must agree to within 2 s.
         // Without this, a script could "tap" every gold star at once with made-up times.
         long long serverMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                                  std::chrono::steady_clock::now() - r.started).count();
-        if (std::llabs(v[1] - serverMs) > 2000) return "{\"error\":\"bad_time\"}";
+        if (std::llabs(v[1] - serverMs) > 2000) return errorJson("bad_time");
         const Spawn& x = r.spawns[v[0]];
-        if (v[1] < x.t - 150 || v[1] > x.t + x.life + 400) return "{\"error\":\"too_late\"}";
+        if (v[1] < x.t - 150 || v[1] > x.t + x.life + 400) return errorJson("too_late");
         r.tapped.insert(x.id);
         bool good = x.kind == 'g';
         r.raw += good ? 1 : -1;
-        return "{\"ok\":true,\"good\":" + jbool(good) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return Json().add("ok", true).add("good", good).add("raw", r.raw).str();
     }
 
     double finalRaw(const Run& run) const override {
@@ -145,22 +140,19 @@ public:
 
     std::string startJson(Run& run) const override {
         auto& r = static_cast<FlockRun&>(run);
-        std::string s = "[";
-        for (size_t i = 0; i < r.trials.size(); ++i) {
-            const auto& t = r.trials[i];
-            s += (i ? "," : "") + std::string("{\"c\":") + std::to_string(t.centre) + ",\"f\":" +
-                 std::to_string(t.flank) + ",\"s\":" + std::to_string(t.shape) + ",\"d\":" + std::to_string(t.drift) +
-                 ",\"k\":" + std::to_string(t.count) + "}";
-        }
-        return "{\"trials\":" + s + "],\"next\":" + std::to_string(r.next) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        std::vector<std::string> trials;
+        for (const FlockTrial& t : r.trials)
+            trials.push_back(Json().add("c", t.centre).add("f", t.flank).add("s", t.shape).add("d", t.drift)
+                                   .add("k", t.count).str());
+        return Json().raw("trials", jarr(trials)).add("next", r.next).add("raw", r.raw).str();
     }
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<FlockRun&>(run);
-        if (get(p, "a") != "ans") return "{\"error\":\"bad_action\"}";
-        auto v = parseInts(get(p, "v"));
+        if (get(p, "a") != "ans") return errorJson("bad_action");
+        auto v = parseInts(get(p, "v"));  // trial index, direction
         if (v.size() < 2 || v[0] != static_cast<int>(r.next) || r.next >= r.trials.size())
-            return "{\"error\":\"out_of_order\"}";
+            return errorJson("out_of_order");
         const auto& t = r.trials[r.next++];
         bool ok = v[1] == t.centre;
         if (ok) {
@@ -169,7 +161,7 @@ public:
         } else {
             r.streak = 0;
         }
-        return "{\"ok\":" + jbool(ok) + ",\"want\":" + std::to_string(t.centre) + ",\"raw\":" + std::to_string(r.raw) + "}";
+        return Json().add("ok", ok).add("want", t.centre).add("raw", r.raw).str();
     }
 };
 
