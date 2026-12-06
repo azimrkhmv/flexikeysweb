@@ -170,10 +170,9 @@ public:
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<SatRun&>(run);
         if (get(p, "a") != "ans") return "{\"error\":\"bad_action\"}";
-        auto v = parseInts(get(p, "v"));
-        if (v.empty()) return "{\"error\":\"bad_answer\"}";  // an empty move used to crash the server
-        int i = v[0];
-        bool ok = i == r.choice.correct;
+        std::string v = get(p, "v");
+        if (v.empty()) return "{\"error\":\"bad_answer\"}";  // an empty "v" must not crash the server
+        bool ok = firstInt(v) == r.choice.correct;
         if (ok) {
             r.raw += 1;
             r.right++;

@@ -25,6 +25,11 @@ std::vector<int> parseInts(const std::string& s) {
     return out;
 }
 
+int firstInt(const std::string& s) {
+    std::vector<int> v = parseInts(s);
+    return v.empty() ? -1 : v[0];
+}
+
 std::string get(const Params& p, const std::string& key) {
     auto it = p.find(key);
     return it == p.end() ? "" : it->second;
@@ -139,9 +144,7 @@ public:
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PairsRun&>(run);
         if (get(p, "a") != "flip") return "{\"error\":\"bad_action\"}";
-        auto v = parseInts(get(p, "v"));
-        if (v.empty()) return "{\"error\":\"bad_card\"}";  // an empty move used to crash the server
-        int i = v[0];
+        int i = firstInt(get(p, "v"));  // an empty "v" must not crash the server
         if (i < 0 || i >= static_cast<int>(r.faces.size()) || r.done[i] || i == r.open)
             return "{\"error\":\"bad_card\"}";
         if (r.open < 0) {
