@@ -177,53 +177,57 @@ private:
         return seen[end] && (mask(end) & 2);
     }
 
+    // A random path of touching cells from the left edge (row startRow) to the right edge (row endRow),
+    // or an empty list if none was found within the step budget.
+    static std::vector<int> findPath(Rng& rng, int n, int startRow, int endRow) {
+        std::vector<int> path = {startRow * n};
+        std::vector<bool> used(n * n, false);
+        used[path[0]] = true;
+        int budget = 4000;  // steps forward and back, so building a board can never take long
+        return extendPath(rng, n, endRow * n + n - 1, path, used, budget) ? path : std::vector<int>{};
+    }
+
+    // Depth-first search with backtracking: try the neighbours of the path's last cell in random order and go on
+    // from each one; if every way is blocked, step back. Returns true when the path reaches `goal`.
+    static bool extendPath(Rng& rng, int n, int goal, std::vector<int>& path, std::vector<bool>& used, int& budget) {
+        int cell = path.back();
+        std::vector<int> next;
+        for (int d = 0; d < 4; ++d)
+            if (neighbour(cell, d, n) >= 0) next.push_back(neighbour(cell, d, n));
+        std::shuffle(next.begin(), next.end(), rng.g);
+        if (cell == goal) return true;
+        for (auto it = next.rbegin(); it != next.rend(); ++it) {
+            if (used[*it]) continue;
+            if (budget-- <= 0) return false;  // out of steps: give up on this try
+            used[*it] = true;
+            path.push_back(*it);
+            if (extendPath(rng, n, goal, path, used, budget)) return true;
+        }
+        if (budget-- <= 0) return false;
+        used[cell] = false;  // a dead end: step back
+        path.pop_back();
+        return false;
+    }
+
+    // A new board: find a path -> give the path's tiles their openings -> fill the rest with random pipes
+    // -> turn every tile until the board is not already solved.
     void build(PipesRun& r) const {
         Rng rng(boardSeed(r.seed, r.boards));
         r.n = r.level <= 3 ? 5 : r.level <= 7 ? 6 : 7;
         int n = r.n;
+        // The longest path of 12 random tries, but at most 2/3 of the cells, so there is room for decoy pipes.
         std::vector<int> best;
-        // Random walk with backtracking from the left side to the right side; keep the longest of a few tries.
         for (int attempt = 0; attempt < 12; ++attempt) {
-            int s = rng.range(0, n - 1), e = rng.range(0, n - 1);
-            std::vector<int> path = {s * n};
-            std::vector<bool> used(n * n, false);
-            used[s * n] = true;
-            std::vector<std::vector<int>> choices(1);
-            auto options = [&](int c) {
-                std::vector<int> o;
-                for (int d = 0; d < 4; ++d)
-                    if (neighbour(c, d, n) >= 0) o.push_back(neighbour(c, d, n));
-                std::shuffle(o.begin(), o.end(), rng.g);
-                return o;
-            };
-            choices[0] = options(path[0]);
-            int guard = 0;
-            while (!path.empty() && path.back() != e * n + n - 1 && guard++ < 4000) {
-                auto& opts = choices.back();
-                int nextCell = -1;
-                while (!opts.empty()) {
-                    int c = opts.back();
-                    opts.pop_back();
-                    if (!used[c]) { nextCell = c; break; }
-                }
-                if (nextCell < 0) {
-                    used[path.back()] = false;
-                    path.pop_back();
-                    choices.pop_back();
-                    continue;
-                }
-                used[nextCell] = true;
-                path.push_back(nextCell);
-                choices.push_back(options(nextCell));
-            }
-            if (path.empty() || path.back() != e * n + n - 1) continue;
+            int s = rng.range(0, n - 1);
+            int e = rng.range(0, n - 1);
+            std::vector<int> path = findPath(rng, n, s, e);
             if (path.size() > best.size() && static_cast<int>(path.size()) <= n * n * 2 / 3) {
                 best = path;
                 r.src = s;
                 r.dst = e;
             }
         }
-        if (best.empty()) {  // straight line, never really used
+        if (best.empty()) {  // a straight line; only if all 12 tries failed, which never happens in practice
             r.src = r.dst = n / 2;
             for (int c = 0; c < n; ++c) best.push_back(r.src * n + c);
         }
@@ -240,6 +244,7 @@ private:
             m |= k + 1 == best.size() ? 1 << Right : dirTo(c, best[k + 1]);  // the last tile opens to the flower
             r.base[c] = m;
         }
+        // Straight pipes (5, 10) and corners (3, 6, 12, 9) are the most common; a few T-pieces (7, 14, 13, 11).
         const std::vector<int> fillers = {5, 10, 3, 6, 12, 9, 3, 6, 7, 14, 13, 11};
         for (int c = 0; c < n * n; ++c)
             if (r.base[c] == 0) r.base[c] = rng.pick(fillers);

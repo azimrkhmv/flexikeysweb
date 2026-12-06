@@ -1,7 +1,6 @@
 // games_language.cpp — Language: Cloudle, Word Grid. Plus the dictionary both of them use.
 #include <algorithm>
 #include <fstream>
-#include <functional>
 #include <set>
 #include <unordered_set>
 
@@ -218,28 +217,33 @@ private:
         static const int table[] = {0, 0, 0, 1, 1, 2, 3, 5, 11};
         return table[std::min<size_t>(len, 8)];
     }
-    // Finds every word in the grid: depth-first search that stops as soon as no word starts with the letters so far.
+    // Finds every word hidden in the grid, starting a search from every cell.
     static std::set<std::string> solve(int n, const std::string& letters) {
         std::set<std::string> out;
         std::vector<bool> used(n * n, false);
-        std::string cur;
-        std::function<void(int)> dfs = [&](int c) {
-            used[c] = true;
-            cur += letters[c];
-            if (isPrefix(cur)) {
-                if (cur.size() >= 3 && isWord(cur)) out.insert(cur);
-                if (cur.size() < 8)
-                    for (int dr = -1; dr <= 1; ++dr)
-                        for (int dc = -1; dc <= 1; ++dc) {
-                            int r = c / n + dr, k = c % n + dc;
-                            if ((dr || dc) && r >= 0 && r < n && k >= 0 && k < n && !used[r * n + k]) dfs(r * n + k);
-                        }
-            }
-            cur.pop_back();
-            used[c] = false;
-        };
-        for (int c = 0; c < n * n; ++c) dfs(c);
+        std::string word;
+        for (int cell = 0; cell < n * n; ++cell) search(cell, n, letters, used, word, out);
         return out;
+    }
+
+    // Depth-first search: add the letter in `cell` to `word`, then try every touching cell (8 neighbours, diagonals too).
+    // It stops as soon as no dictionary word starts with `word`, which cuts millions of paths down to a few thousand.
+    static void search(int cell, int n, const std::string& letters, std::vector<bool>& used, std::string& word,
+                       std::set<std::string>& out) {
+        used[cell] = true;
+        word += letters[cell];
+        if (isPrefix(word)) {
+            if (word.size() >= 3 && isWord(word)) out.insert(word);
+            if (word.size() < 8)  // the dictionary has no longer words
+                for (int dr = -1; dr <= 1; ++dr)
+                    for (int dc = -1; dc <= 1; ++dc) {
+                        int row = cell / n + dr, col = cell % n + dc;
+                        if ((dr || dc) && row >= 0 && row < n && col >= 0 && col < n && !used[row * n + col])
+                            search(row * n + col, n, letters, used, word, out);
+                    }
+        }
+        word.pop_back();
+        used[cell] = false;
     }
 };
 

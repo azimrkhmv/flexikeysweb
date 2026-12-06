@@ -1,4 +1,6 @@
-// games_math.cpp — Math: Quick Calc, SAT Sprint.
+// games_math.cpp — Math: Quick Calc and SAT Sprint.
+// Both games make every question fresh from the round's seed, so the class races through the same questions,
+// and both keep the right answer on the server until the player has answered.
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -10,9 +12,11 @@ namespace {
 // Four answer choices: the right one plus three different wrong ones, in random places.
 struct Choice {
     std::vector<std::string> options;
-    int correct = 0;
+    int correct = 0;  // which of the four is right
 };
 
+// Builds a Choice from the right answer and the typical mistakes. If two mistakes are equal (or equal the
+// right answer), a near number fills the gap, so the four tiles are always different.
 Choice makeChoice(Rng& rng, long long right, std::vector<long long> wrong) {
     std::set<long long> used = {right};
     std::vector<long long> picked;
@@ -50,7 +54,7 @@ public:
         return "Solve as many as you can in 60 seconds. It starts easy and gets harder. Type the answer, press Enter (or ✓).";
     }
     int seconds() const override { return 60; }
-    double par(int level) const override { return 18 + level * 0.3; }  // about 15 right answers
+    double par(int level) const override { return 18 + level * 0.3; }  // about 15 right answers (harder ones count more)
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<CalcRun>();
@@ -61,6 +65,7 @@ public:
     }
     std::string startJson(Run& run) const override { return qJson(static_cast<CalcRun&>(run)); }
 
+    // Checks a typed answer and sends the next question with it, so there is no wait between questions.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<CalcRun&>(run);
         if (get(p, "a") != "ans") return errorJson("bad_action");
@@ -79,16 +84,17 @@ public:
     }
 
 private:
+    // Makes question number k. Each question has its own seed, so question 7 is the same for everyone.
     void make(CalcRun& r) const {
         Rng rng(boardSeed(r.seed, r.k + 1));
         // Every question should take a few seconds, not 10-15 (3 Dec class feedback). The first 5 are always very easy,
         // then it climbs one step every 5 questions; a high class level only makes the climb start a little sooner.
         int steps = r.k < 5 ? 0 : (r.k - 5 + (r.level >= 7 ? 2 : 0)) / 5 + 1;
         r.tier = std::min(4, steps);
-        int kind = rng.range(0, 1);
+        int kind = rng.range(0, 1);  // two kinds of question on every tier
         auto num = [](long long v) { return std::to_string(v); };
         switch (r.tier) {
-            case 0: {  // one-digit sums, or a two-digit number ± a one-digit number
+            case 0: {  // one-digit sums, or a two-digit number − a one-digit number
                 long long a = rng.range(2, 9), b = rng.range(2, 9);
                 if (kind) { r.text = num(a) + " + " + num(b); r.answer = a + b; }
                 else { long long big = rng.range(11, 30); r.text = num(big) + " − " + num(a); r.answer = big - a; }
@@ -112,7 +118,7 @@ private:
                     r.text = num(a) + " × " + num(b) + " + " + num(c); r.answer = a * b + c;
                 } else {
                     static const std::vector<int> pct = {10, 25, 50};
-                    long long p = rng.pick(pct), base = 20LL * rng.range(1, 10);
+                    long long p = rng.pick(pct), base = 20LL * rng.range(1, 10);  // a multiple of 20, so the answer is whole
                     r.text = num(p) + "% of " + num(base); r.answer = p * base / 100;
                 }
                 break;
@@ -128,18 +134,138 @@ private:
             }
         }
     }
-    std::string qJson(CalcRun& r) const {
-        return Json().add("q", r.text).add("k", r.k + 1).add("tier", r.tier).str();
-    }
+    std::string qJson(CalcRun& r) const { return Json().add("q", r.text).add("k", r.k + 1).add("tier", r.tier).str(); }
 };
 
 // ============================================================== SAT Sprint
 // Real SAT Math styles, made fresh each time, plus 1–2 easy calculus derivatives
 // (question 3 and question 6). Four answer tiles, just like Kahoot.
-struct SatRun : Run {
-    std::string text, topic, explain;
+
+// One multiple-choice question. The wrong choices are the mistakes students really make.
+struct Question {
+    std::string topic, text, explain;
     Choice choice;
-    int k = 0;  // question number, from 0
+};
+
+std::string num(long long v) { return std::to_string(v); }
+std::string plus(long long v) { return v >= 0 ? " + " + num(v) : " − " + num(-v); }  // 3 -> " + 3", -3 -> " − 3"
+
+// ax + c = bx + d. The answer x is chosen first, then d is worked out, so x is always a whole number.
+Question linearQuestion(Rng& rng) {
+    long long x = rng.range(-6, 12), a = rng.range(3, 9), b = rng.range(1, a - 1), c = rng.range(-9, 15);
+    long long d = (a - b) * x + c;
+    Question q{"Linear equations", "If " + num(a) + "x" + plus(c) + " = " + num(b) + "x" + plus(d) + ", what is x?",
+               "Move the x terms to one side and the numbers to the other: " + num(a - b) + "x = " + num(d - c) + ".", {}};
+    q.choice = makeChoice(rng, x, {-x, x + 1, (d - c) / std::max(1LL, a + b)});
+    return q;
+}
+
+// x + y and x − y are given; the question asks for xy, so solving for x alone is not enough.
+Question systemQuestion(Rng& rng) {
+    long long x = rng.range(2, 12), y = rng.range(1, 9);
+    Question q{"Systems",
+               "x + y = " + num(x + y) + " and x − y = " + (x - y < 0 ? "−" + num(y - x) : num(x - y)) + ". What is xy?",
+               "Add the equations: 2x = " + num(2 * x) + ", so x = " + num(x) + ", y = " + num(y) + ".", {}};
+    q.choice = makeChoice(rng, x * y, {x + y, x * x, (x + 1) * (y - 1)});
+    return q;
+}
+
+// The slope of a line through two points.
+Question slopeQuestion(Rng& rng) {
+    long long m = rng.range(-4, 6), x1 = rng.range(-3, 4), y1 = rng.range(-5, 8), dx = rng.range(2, 5);
+    if (m == 0) m = 3;  // a flat line would be too easy
+    Question q{"Lines",
+               "A line passes through (" + num(x1) + ", " + num(y1) + ") and (" + num(x1 + dx) + ", " + num(y1 + m * dx) +
+                   "). What is its slope?",
+               "Slope = rise ÷ run = " + num(m * dx) + " ÷ " + num(dx) + " = " + num(m) + ".", {}};
+    q.choice = makeChoice(rng, m, {-m, m * dx, m + 1});
+    return q;
+}
+
+// A price goes up a percent, then down a percent. The classic mistake is to just add the two percents.
+Question percentQuestion(Rng& rng) {
+    static const std::vector<int> ups = {10, 20, 25, 50};
+    static const std::vector<int> downs = {10, 20, 25, 40};
+    long long base, up, down;
+    do {  // try again until the new price is a whole number of dollars
+        base = 20LL * rng.range(2, 15);
+        up = rng.pick(ups);
+        down = rng.pick(downs);
+    } while ((base * (100 + up) * (100 - down)) % 10000 != 0);
+    long long right = base * (100 + up) * (100 - down) / 10000;
+    Question q{"Percents", "A $" + num(base) + " jacket goes up " + num(up) + "%, then down " + num(down) + "%. New price in $?",
+               num(base) + " × " + num(100 + up) + "% × " + num(100 - down) + "% = " + num(right) + ". Percents don't just add.", {}};
+    q.choice = makeChoice(rng, right, {base * (100 + up - down) / 100, base, right + 4});
+    return q;
+}
+
+// x² + bx + c = 0 made from its two solutions p and q, then asks for their sum or their product.
+Question quadraticQuestion(Rng& rng) {
+    long long p = rng.range(-6, 9), q = rng.range(-6, 9);
+    if (p == q) q += 2;  // two different solutions
+    long long b = -(p + q), c = p * q;
+    std::string bx = b == 0 ? "" : plus(b) + "x";
+    bool sum = rng.chance(50);
+    Question out{"Quadratics", "x²" + bx + plus(c) + " = 0. What is the " + std::string(sum ? "sum" : "product") + " of the solutions?",
+                 "The solutions are " + num(p) + " and " + num(q) + ".", {}};
+    out.choice = sum ? makeChoice(rng, p + q, {-(p + q), p * q, p + q + 1}) : makeChoice(rng, p * q, {-(p * q), p + q, p * q + 1});
+    return out;
+}
+
+// f(g(x)) with f(x) = ax + b and g(x) = x². The usual mistake is g(f(x)).
+Question functionQuestion(Rng& rng) {
+    long long a = rng.range(2, 5), b = rng.range(-5, 7), x = rng.range(2, 5);
+    long long right = a * x * x + b;
+    Question q{"Functions", "f(x) = " + num(a) + "x" + plus(b) + " and g(x) = x². What is f(g(" + num(x) + "))?",
+               "g(" + num(x) + ") = " + num(x * x) + ", then f(" + num(x * x) + ") = " + num(right) + ".", {}};
+    q.choice = makeChoice(rng, right, {(a * x + b) * (a * x + b), a * x + b, right + a});
+    return q;
+}
+
+// 2ᵃ and 3ᵇ are given as numbers; find a + b.
+Question exponentQuestion(Rng& rng) {
+    long long a = rng.range(3, 6), b = rng.range(2, 4);
+    long long pa = 1, pb = 1;
+    for (int i = 0; i < a; ++i) pa *= 2;
+    for (int i = 0; i < b; ++i) pb *= 3;
+    Question q{"Exponents", "If 2ᵃ = " + num(pa) + " and 3ᵇ = " + num(pb) + ", what is a + b?",
+               "a = " + num(a) + " and b = " + num(b) + ".", {}};
+    q.choice = makeChoice(rng, a + b, {a * b, a + b + 1, a + b - 1});
+    return q;
+}
+
+// The mean of 5 numbers and four of them are given; find the fifth.
+Question meanQuestion(Rng& rng) {
+    long long mean = rng.range(10, 20), n = 5;
+    std::vector<long long> v;
+    long long sum = 0;
+    for (int i = 0; i < 4; ++i) {
+        v.push_back(mean + rng.range(-6, 6));
+        sum += v.back();
+    }
+    long long missing = mean * n - sum;
+    Question q{"Statistics",
+               "The mean of 5 numbers is " + num(mean) + ". Four of them are " + num(v[0]) + ", " + num(v[1]) + ", " +
+                   num(v[2]) + " and " + num(v[3]) + ". What is the fifth?",
+               "Total = " + num(mean) + " × 5 = " + num(mean * n) + "; " + num(mean * n) + " − " + num(sum) + " = " + num(missing) + ".", {}};
+    q.choice = makeChoice(rng, missing, {mean, missing + 5, mean * n - missing});
+    return q;
+}
+
+// The bonus: f(x) = ax² + bx, find f′(x) at one point. f′(x) = 2ax + b.
+Question derivativeQuestion(Rng& rng) {
+    long long a = rng.range(2, 5), b = rng.range(-6, 8), x = rng.range(1, 4);
+    if (b == 0) b = 3;
+    long long right = 2 * a * x + b;
+    Question q{"Calculus (bonus)", "f(x) = " + num(a) + "x²" + plus(b) + "x. What is f′(" + num(x) + ")?",
+               "f′(x) = " + num(2 * a) + "x" + plus(b) + ", so f′(" + num(x) + ") = " + num(right) + ".", {}};
+    q.choice = makeChoice(rng, right, {a * x * x + b * x, a * x + b, 2 * a * x});
+    return q;
+}
+
+struct SatRun : Run {
+    Question q;  // the question on the screen now
+    int k = 0;   // question number, from 0
 };
 
 class SatSprint : public Game {
@@ -151,7 +277,7 @@ public:
         return "SAT Math questions, plus a couple of easy derivatives. Tap the right tile. Fast and right wins.";
     }
     int seconds() const override { return 90; }
-    double par(int) const override { return 8; }
+    double par(int) const override { return 8; }  // 8 right answers in 90 seconds, at every level
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<SatRun>();
@@ -162,137 +288,36 @@ public:
     }
     std::string startJson(Run& run) const override { return qJson(static_cast<SatRun&>(run)); }
 
+    // Checks the tapped tile, then sends the right tile, a short explanation and the next question.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<SatRun&>(run);
         if (get(p, "a") != "ans") return errorJson("bad_action");
         std::string v = get(p, "v");
         if (v.empty()) return errorJson("bad_answer");  // an empty "v" must not crash the server
-        bool ok = firstInt(v) == r.choice.correct;
+        bool ok = firstInt(v) == r.q.choice.correct;
         if (ok) r.raw += 1;
         Json out;
-        out.add("ok", ok).add("correct", r.choice.correct).add("explain", r.explain);
+        out.add("ok", ok).add("correct", r.q.choice.correct).add("explain", r.q.explain);
         r.k++;
         make(r);
         return out.add("raw", r.raw).raw("next", qJson(r)).str();
     }
 
 private:
+    // Picks question number k. Questions 3 and 6 (k = 2 and 5) are the calculus bonus. The others cycle through
+    // the 8 SAT types, starting at a different type each round (seed % 8); a step of 5 visits all 8 before repeating.
     void make(SatRun& r) const {
+        using Maker = Question (*)(Rng&);
+        static const Maker types[8] = {linearQuestion,    systemQuestion,   slopeQuestion,    percentQuestion,
+                                       quadraticQuestion, functionQuestion, exponentQuestion, meanQuestion};
         Rng rng(boardSeed(r.seed, r.k + 1));
-        auto s = [](long long v) { return std::to_string(v); };
-        auto plus = [&](long long v) { return v >= 0 ? " + " + s(v) : " − " + s(-v); };
-        int type;
-        if (r.k == 2 || r.k == 5) type = 99;  // the derivative questions
-        else type = (r.k * 5 + static_cast<int>(r.seed % 8)) % 8;
-        switch (type) {
-            case 0: {  // linear equation
-                long long x = rng.range(-6, 12), a = rng.range(3, 9), b = rng.range(1, a - 1), c = rng.range(-9, 15);
-                long long d = (a - b) * x + c;
-                r.topic = "Linear equations";
-                r.text = "If " + s(a) + "x" + plus(c) + " = " + s(b) + "x" + plus(d) + ", what is x?";
-                r.choice = makeChoice(rng, x, {-x, x + 1, (d - c) / std::max(1LL, a + b)});
-                r.explain = "Move the x terms to one side and the numbers to the other: " + s(a - b) + "x = " + s(d - c) + ".";
-                break;
-            }
-            case 1: {  // system
-                long long x = rng.range(2, 12), y = rng.range(1, 9);
-                r.topic = "Systems";
-                r.text = "x + y = " + s(x + y) + " and x − y = " + (x - y < 0 ? "−" + s(y - x) : s(x - y)) + ". What is xy?";
-                r.choice = makeChoice(rng, x * y, {x + y, x * x, (x + 1) * (y - 1)});
-                r.explain = "Add the equations: 2x = " + s(2 * x) + ", so x = " + s(x) + ", y = " + s(y) + ".";
-                break;
-            }
-            case 2: {  // slope
-                long long m = rng.range(-4, 6), x1 = rng.range(-3, 4), y1 = rng.range(-5, 8), dx = rng.range(2, 5);
-                if (m == 0) m = 3;
-                r.topic = "Lines";
-                r.text = "A line passes through (" + s(x1) + ", " + s(y1) + ") and (" + s(x1 + dx) + ", " + s(y1 + m * dx) +
-                         "). What is its slope?";
-                r.choice = makeChoice(rng, m, {-m, m * dx, m + 1});
-                r.explain = "Slope = rise ÷ run = " + s(m * dx) + " ÷ " + s(dx) + " = " + s(m) + ".";
-                break;
-            }
-            case 3: {  // percent up then down
-                static const std::vector<int> ups = {10, 20, 25, 50};
-                static const std::vector<int> downs = {10, 20, 25, 40};
-                long long base, up, down;
-                do {
-                    base = 20LL * rng.range(2, 15);
-                    up = rng.pick(ups);
-                    down = rng.pick(downs);
-                } while ((base * (100 + up) * (100 - down)) % 10000 != 0);
-                long long right = base * (100 + up) * (100 - down) / 10000;
-                r.topic = "Percents";
-                r.text = "A $" + s(base) + " jacket goes up " + s(up) + "%, then down " + s(down) + "%. New price in $?";
-                r.choice = makeChoice(rng, right, {base * (100 + up - down) / 100, base, right + 4});
-                r.explain = s(base) + " × " + s(100 + up) + "% × " + s(100 - down) + "% = " + s(right) + ". Percents don't just add.";
-                break;
-            }
-            case 4: {  // quadratic: sum or product of solutions
-                long long p = rng.range(-6, 9), q = rng.range(-6, 9);
-                if (p == q) q += 2;
-                long long b = -(p + q), c = p * q;
-                std::string bs = b == 0 ? "" : (b > 0 ? " + " + s(b) : " − " + s(-b)) + "x";
-                std::string cs = c >= 0 ? " + " + s(c) : " − " + s(-c);
-                bool sum = rng.chance(50);
-                r.topic = "Quadratics";
-                r.text = "x²" + bs + cs + " = 0. What is the " + std::string(sum ? "sum" : "product") + " of the solutions?";
-                r.choice = sum ? makeChoice(rng, p + q, {-(p + q), p * q, p + q + 1})
-                               : makeChoice(rng, p * q, {-(p * q), p + q, p * q + 1});
-                r.explain = "The solutions are " + s(p) + " and " + s(q) + ".";
-                break;
-            }
-            case 5: {  // composition
-                long long a = rng.range(2, 5), b = rng.range(-5, 7), x = rng.range(2, 5);
-                r.topic = "Functions";
-                r.text = "f(x) = " + s(a) + "x " + (b >= 0 ? "+ " + s(b) : "− " + s(-b)) + " and g(x) = x². What is f(g(" + s(x) + "))?";
-                long long right = a * x * x + b;
-                r.choice = makeChoice(rng, right, {(a * x + b) * (a * x + b), a * x + b, right + a});
-                r.explain = "g(" + s(x) + ") = " + s(x * x) + ", then f(" + s(x * x) + ") = " + s(right) + ".";
-                break;
-            }
-            case 6: {  // exponents
-                long long a = rng.range(3, 6), b = rng.range(2, 4);
-                long long pa = 1, pb = 1;
-                for (int i = 0; i < a; ++i) pa *= 2;
-                for (int i = 0; i < b; ++i) pb *= 3;
-                r.topic = "Exponents";
-                r.text = "If 2ᵃ = " + s(pa) + " and 3ᵇ = " + s(pb) + ", what is a + b?";
-                r.choice = makeChoice(rng, a + b, {a * b, a + b + 1, a + b - 1});
-                r.explain = "a = " + s(a) + " and b = " + s(b) + ".";
-                break;
-            }
-            case 7: {  // mean
-                long long mean = rng.range(10, 20), n = 5, missing;
-                std::vector<long long> v;
-                long long sum = 0;
-                for (int i = 0; i < 4; ++i) {
-                    v.push_back(mean + rng.range(-6, 6));
-                    sum += v.back();
-                }
-                missing = mean * n - sum;
-                r.topic = "Statistics";
-                r.text = "The mean of 5 numbers is " + s(mean) + ". Four of them are " + s(v[0]) + ", " + s(v[1]) + ", " + s(v[2]) +
-                         " and " + s(v[3]) + ". What is the fifth?";
-                r.choice = makeChoice(rng, missing, {mean, missing + 5, mean * n - missing});
-                r.explain = "Total = " + s(mean) + " × 5 = " + s(mean * n) + "; " + s(mean * n) + " − " + s(sum) + " = " + s(missing) + ".";
-                break;
-            }
-            default: {  // easy derivative
-                long long a = rng.range(2, 5), b = rng.range(-6, 8), x = rng.range(1, 4);
-                if (b == 0) b = 3;
-                r.topic = "Calculus (bonus)";
-                r.text = "f(x) = " + s(a) + "x² " + (b >= 0 ? "+ " + s(b) : "− " + s(-b)) + "x. What is f′(" + s(x) + ")?";
-                long long right = 2 * a * x + b;
-                r.choice = makeChoice(rng, right, {a * x * x + b * x, a * x + b, 2 * a * x});
-                r.explain = "f′(x) = " + s(2 * a) + "x " + (b >= 0 ? "+ " : "− ") + s(std::llabs(b)) + ", so f′(" + s(x) + ") = " + s(right) + ".";
-            }
-        }
+        if (r.k == 2 || r.k == 5) r.q = derivativeQuestion(rng);
+        else r.q = types[(r.k * 5 + static_cast<int>(r.seed % 8)) % 8](rng);
     }
     std::string qJson(SatRun& r) const {
         std::vector<std::string> options;
-        for (const std::string& o : r.choice.options) options.push_back(jstr(o));
-        return Json().add("q", r.text).add("topic", r.topic).raw("options", jarr(options)).add("k", r.k + 1).str();
+        for (const std::string& o : r.q.choice.options) options.push_back(jstr(o));
+        return Json().add("q", r.q.text).add("topic", r.q.topic).raw("options", jarr(options)).add("k", r.k + 1).str();
     }
 };
 
