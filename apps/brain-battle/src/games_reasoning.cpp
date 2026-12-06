@@ -12,7 +12,6 @@ namespace {
 struct SlideRun : Run {
     std::vector<int> board;  // 9 cells, 0 = the empty cell
     int solved = 0;
-    int moves = 0;
 };
 
 class SlidingPuzzle : public Game {
@@ -43,7 +42,6 @@ public:
         bool next = cell >= 0 && cell < 9 && std::abs(cell / 3 - gap / 3) + std::abs(cell % 3 - gap % 3) == 1;
         if (!next) return errorJson("not_next_to_gap");
         std::swap(r.board[cell], r.board[gap]);
-        r.moves++;
         bool done = isSolved(r.board);
         if (done) {
             r.raw += 10;
@@ -124,7 +122,7 @@ public:
         build(*r);
         return r;
     }
-    std::string startJson(Run& run) const override { return boardJson(static_cast<PipesRun&>(run), false); }
+    std::string startJson(Run& run) const override { return boardJson(static_cast<PipesRun&>(run)); }
 
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PipesRun&>(run);
@@ -133,21 +131,18 @@ public:
         if (i < 0 || i >= r.n * r.n) return errorJson("bad_tile");
         r.turns[i] = (r.turns[i] + 1) % 4;
         std::vector<int> filled;
-        bool done = flow(r, filled);
-        std::string solvedPath;
-        if (done) {
+        if (flow(r, filled)) {
             r.raw += 10;
             r.boards++;
-            std::string finished = intList(filled);
             build(r);
-            return Json().add("solvedNow", true).raw("finished", finished).raw("next", boardJson(r, false))
+            return Json().add("solvedNow", true).raw("finished", intList(filled)).raw("next", boardJson(r))
                          .add("raw", r.raw).str();
         }
-        return boardJson(r, false);
+        return boardJson(r);
     }
 
     double finalRaw(const Run& run) const override {
-        auto r = static_cast<const PipesRun&>(run);
+        const auto& r = static_cast<const PipesRun&>(run);
         std::vector<int> filled;
         flow(r, filled);
         return r.raw + std::min(4.0, filled.size() * 0.4);
@@ -256,7 +251,7 @@ private:
         } while (flow(r, filled));
     }
 
-    std::string boardJson(PipesRun& r, bool) const {
+    std::string boardJson(PipesRun& r) const {
         std::vector<int> masks(r.n * r.n), filled;
         for (int i = 0; i < r.n * r.n; ++i) masks[i] = rotate(r.base[i], r.turns[i]);
         flow(r, filled);

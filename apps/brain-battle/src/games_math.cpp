@@ -38,7 +38,7 @@ Choice makeChoice(Rng& rng, long long right, std::vector<long long> wrong) {
 struct CalcRun : Run {
     std::string text;
     long long answer = 0;
-    int k = 0, tier = 0, right = 0;
+    int k = 0, tier = 0;  // question number (from 0) and how hard it is (0..4)
 };
 
 class QuickCalc : public Game {
@@ -72,10 +72,7 @@ public:
         }
         bool ok = given == r.answer;
         long long was = r.answer;
-        if (ok) {
-            r.raw += 1 + 0.25 * r.tier;
-            r.right++;
-        }
+        if (ok) r.raw += 1 + 0.25 * r.tier;  // harder questions are worth a little more
         r.k++;
         make(r);
         return Json().add("ok", ok).add("answer", was).add("raw", r.raw).raw("next", qJson(r)).str();
@@ -142,7 +139,7 @@ private:
 struct SatRun : Run {
     std::string text, topic, explain;
     Choice choice;
-    int k = 0, right = 0;
+    int k = 0;  // question number, from 0
 };
 
 class SatSprint : public Game {
@@ -171,10 +168,7 @@ public:
         std::string v = get(p, "v");
         if (v.empty()) return errorJson("bad_answer");  // an empty "v" must not crash the server
         bool ok = firstInt(v) == r.choice.correct;
-        if (ok) {
-            r.raw += 1;
-            r.right++;
-        }
+        if (ok) r.raw += 1;
         Json out;
         out.add("ok", ok).add("correct", r.choice.correct).add("explain", r.explain);
         r.k++;

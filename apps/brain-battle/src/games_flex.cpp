@@ -21,7 +21,7 @@ struct Trial {
 struct EbbRun : Run {
     std::vector<Trial> trials;
     size_t next = 0;
-    int right = 0, wrong = 0, streak = 0;
+    int streak = 0;  // right answers in a row
 };
 
 class EbbAndFlow : public Game {
@@ -69,11 +69,9 @@ public:
         int want = t.colour == 'y' ? t.move : t.point;
         bool ok = v[1] == want;
         if (ok) {
-            r.right++;
             r.streak++;
             r.raw += r.streak >= 10 ? 1.5 : 1.0;  // a long streak is worth more
         } else {
-            r.wrong++;
             r.streak = 0;
         }
         return Json().add("ok", ok).add("want", want).add("raw", r.raw).str();
