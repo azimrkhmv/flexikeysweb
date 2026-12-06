@@ -23,6 +23,29 @@ struct Rng {
     template <class T> const T& pick(const std::vector<T>& v) { return v[range(0, static_cast<int>(v.size()) - 1)]; }
 };
 
+// Directions on a square grid, also used as bits for openings: 1 << Up = 1, Right = 2, Down = 4, Left = 8.
+enum Dir { Up = 0, Right = 1, Down = 2, Left = 3 };
+inline int opposite(int dir) { return (dir + 2) % 4; }
+
+// The cell next to `cell` in direction `dir` on an n×n grid, or -1 if that is off the board.
+// Cells are numbered row by row: cell = row * n + column.
+inline int neighbour(int cell, int dir, int n) {
+    int row = cell / n, col = cell % n;
+    switch (dir) {
+        case Up:    return row > 0 ? cell - n : -1;
+        case Right: return col < n - 1 ? cell + 1 : -1;
+        case Down:  return row < n - 1 ? cell + n : -1;
+        default:    return col > 0 ? cell - 1 : -1;
+    }
+}
+
+// The seed for board number `n` of a round: every player who reaches board n gets the same board.
+// 7919 is just a prime, so boards 0, 1, 2... get seeds far apart.
+inline uint32_t boardSeed(uint32_t seed, int n) { return seed + 7919u * static_cast<uint32_t>(n); }
+
+// Mixes a seed into a different one (practice boards, Mirror Maze flip times). 0x9E3779B9 is just a well-known mixing constant.
+const uint32_t SEED_MIX = 0x9E3779B9u;
+
 // One player's progress inside one round. Each game adds its own fields in a derived struct.
 struct Run {
     virtual ~Run() = default;

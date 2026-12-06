@@ -68,17 +68,14 @@ private:
         return true;
     }
     void scramble(SlideRun& r) const {
-        Rng rng(r.seed + 7919u * static_cast<uint32_t>(r.solved));
+        Rng rng(boardSeed(r.seed, r.solved));
         r.board = {1, 2, 3, 4, 5, 6, 7, 8, 0};
         int gap = 8, last = -1;
         int steps = 10 + 3 * r.level + 4 * r.solved;  // later boards are harder
         for (int s = 0; s < steps || isSolved(r.board); ++s) {
-            std::vector<int> options;
-            int row = gap / 3, col = gap % 3;
-            if (row > 0) options.push_back(gap - 3);
-            if (row < 2) options.push_back(gap + 3);
-            if (col > 0) options.push_back(gap - 1);
-            if (col < 2) options.push_back(gap + 1);
+            std::vector<int> options;  // the tiles next to the gap
+            for (int d = 0; d < 4; ++d)
+                if (neighbour(gap, d, 3) >= 0) options.push_back(neighbour(gap, d, 3));
             options.erase(std::remove(options.begin(), options.end(), last), options.end());  // no undo
             int c = rng.pick(options);
             std::swap(r.board[c], r.board[gap]);
@@ -168,17 +165,14 @@ private:
             q.push(start);
             seen[start] = true;
         }
-        const int dr[4] = {-1, 0, 1, 0}, dc[4] = {0, 1, 0, -1};
         while (!q.empty()) {
             int c = q.front();
             q.pop();
             filled.push_back(c);
             for (int d = 0; d < 4; ++d) {
-                if (!(mask(c) & (1 << d))) continue;
-                int nr = c / n + dr[d], nc = c % n + dc[d];
-                if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
-                int nb = nr * n + nc;
-                if (!seen[nb] && (mask(nb) & (1 << ((d + 2) % 4)))) {
+                int nb = neighbour(c, d, n);
+                if (!(mask(c) & (1 << d)) || nb < 0) continue;
+                if (!seen[nb] && (mask(nb) & (1 << opposite(d)))) {
                     seen[nb] = true;
                     q.push(nb);
                 }
@@ -189,7 +183,7 @@ private:
     }
 
     void build(PipesRun& r) const {
-        Rng rng(r.seed + 104729u * static_cast<uint32_t>(r.boards));
+        Rng rng(boardSeed(r.seed, r.boards));
         r.n = r.level <= 3 ? 5 : r.level <= 7 ? 6 : 7;
         int n = r.n;
         std::vector<int> best;
@@ -202,11 +196,8 @@ private:
             std::vector<std::vector<int>> choices(1);
             auto options = [&](int c) {
                 std::vector<int> o;
-                int row = c / n, col = c % n;
-                if (row > 0) o.push_back(c - n);
-                if (row < n - 1) o.push_back(c + n);
-                if (col > 0) o.push_back(c - 1);
-                if (col < n - 1) o.push_back(c + 1);
+                for (int d = 0; d < 4; ++d)
+                    if (neighbour(c, d, n) >= 0) o.push_back(neighbour(c, d, n));
                 std::shuffle(o.begin(), o.end(), rng.g);
                 return o;
             };
@@ -242,12 +233,16 @@ private:
             for (int c = 0; c < n; ++c) best.push_back(r.src * n + c);
         }
         r.base.assign(n * n, 0);
-        auto dirTo = [&](int a, int b) { return b == a - n ? 1 : b == a + 1 ? 2 : b == a + n ? 4 : 8; };
+        auto dirTo = [&](int a, int b) {  // the opening bit in cell a that faces its neighbour b
+            for (int d = 0; d < 4; ++d)
+                if (neighbour(a, d, n) == b) return 1 << d;
+            return 0;
+        };
         for (size_t k = 0; k < best.size(); ++k) {
             int c = best[k];
             int m = 0;
-            m |= k == 0 ? 8 : dirTo(c, best[k - 1]);
-            m |= k + 1 == best.size() ? 2 : dirTo(c, best[k + 1]);
+            m |= k == 0 ? 1 << Left : dirTo(c, best[k - 1]);                 // the first tile opens to the tap
+            m |= k + 1 == best.size() ? 1 << Right : dirTo(c, best[k + 1]);  // the last tile opens to the flower
             r.base[c] = m;
         }
         const std::vector<int> fillers = {5, 10, 3, 6, 12, 9, 3, 6, 7, 14, 13, 11};

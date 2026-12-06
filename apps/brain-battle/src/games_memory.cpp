@@ -142,7 +142,7 @@ private:
             {"⚽", "🏀", "🏈", "⚾", "🎾", "🏐", "🏉", "🎱", "🏓", "🏸", "🥊", "🎳", "🥏", "🎯"},
             {"🚗", "🚕", "🚙", "🚌", "🚑", "🚒", "🚓", "🚚", "🚜", "🚲", "🛵", "🚂", "🚀", "🚁"},
         };
-        Rng rng(r.seed + 1000u * static_cast<uint32_t>(r.board));
+        Rng rng(boardSeed(r.seed, r.board));
         // Small, fast boards keep the round in "flow" (3 Dec feedback): a 3×4 warm-up board (6 pairs),
         // then 4×4 boards (8 pairs) from then on. A strong class (level 7+) starts at 4×4. Never bigger.
         int pairs = (r.board == 0 && r.level <= 6) ? 6 : 8;

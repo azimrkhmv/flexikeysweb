@@ -6,7 +6,7 @@
 
 namespace {
 
-// Directions used by both games: 0 = up, 1 = right, 2 = down, 3 = left.
+// Directions used by both games are Dir from games.hpp: 0 = up, 1 = right, 2 = down, 3 = left.
 
 // ============================================================== Ebb and Flow
 // Leaves drift across a pond. YELLOW leaves: answer the way they MOVE.
@@ -108,7 +108,7 @@ public:
         auto r = std::make_unique<MazeRun>();
         r->seed = seed;
         r->level = level;
-        Rng rng(seed ^ 0x9E3779B9u);
+        Rng rng(seed ^ SEED_MIX);  // flip times use their own seed, so they do not change the mazes
         int t = 0, gap = std::max(3500, 8000 - level * 450);
         while (t < seconds() * 1000) {
             t += gap + rng.range(-1200, 1200);
@@ -151,16 +151,16 @@ private:
     static int walk(const MazeRun& r, const std::string& path) {
         int c = 0;
         for (char m : path) {
-            int bit = m == 'U' ? 1 : m == 'R' ? 2 : m == 'D' ? 4 : m == 'L' ? 8 : 0;
-            if (!bit || !(r.open[c] & bit)) return -1;
-            c += m == 'U' ? -r.n : m == 'R' ? 1 : m == 'D' ? r.n : -1;
+            size_t d = std::string("URDL").find(m);  // the letters in Dir order: Up, Right, Down, Left
+            if (d == std::string::npos || !(r.open[c] & (1 << d))) return -1;
+            c = neighbour(c, static_cast<int>(d), r.n);  // an opening never leads off the board
         }
         return c;
     }
 
     // A "perfect" maze: depth-first search that knocks down walls (exactly one route between any two cells).
     void build(MazeRun& r) const {
-        Rng rng(r.seed + 15485863u * static_cast<uint32_t>(r.mazes));
+        Rng rng(boardSeed(r.seed, r.mazes));
         r.n = std::min(13, (r.level <= 3 ? 7 : r.level <= 7 ? 9 : 11) + 2 * (r.mazes / 2));
         int n = r.n;
         r.open.assign(n * n, 0);
@@ -169,19 +169,19 @@ private:
         seen[0] = true;
         while (!stack.empty()) {
             int c = stack.back();
-            std::vector<int> dirs;
-            if (c / n > 0 && !seen[c - n]) dirs.push_back(0);
-            if (c % n < n - 1 && !seen[c + 1]) dirs.push_back(1);
-            if (c / n < n - 1 && !seen[c + n]) dirs.push_back(2);
-            if (c % n > 0 && !seen[c - 1]) dirs.push_back(3);
-            if (dirs.empty()) {
+            std::vector<int> dirs;  // the ways to a cell we have not visited yet
+            for (int d = 0; d < 4; ++d) {
+                int nb = neighbour(c, d, n);
+                if (nb >= 0 && !seen[nb]) dirs.push_back(d);
+            }
+            if (dirs.empty()) {  // a dead end: step back
                 stack.pop_back();
                 continue;
             }
             int d = rng.pick(dirs);
-            int nb = d == 0 ? c - n : d == 1 ? c + 1 : d == 2 ? c + n : c - 1;
-            r.open[c] |= 1 << d;
-            r.open[nb] |= 1 << ((d + 2) % 4);
+            int nb = neighbour(c, d, n);
+            r.open[c] |= 1 << d;  // knock down the wall on both sides
+            r.open[nb] |= 1 << opposite(d);
             seen[nb] = true;
             stack.push_back(nb);
         }
@@ -193,12 +193,13 @@ private:
         while (!q.empty()) {
             int c = q.front();
             q.pop();
-            const int step[4] = {-n, 1, n, -1};
-            for (int d = 0; d < 4; ++d)
-                if ((r.open[c] & (1 << d)) && r.dist[c + step[d]] < 0) {
-                    r.dist[c + step[d]] = r.dist[c] + 1;
-                    q.push(c + step[d]);
+            for (int d = 0; d < 4; ++d) {
+                int nb = neighbour(c, d, n);
+                if ((r.open[c] & (1 << d)) && r.dist[nb] < 0) {
+                    r.dist[nb] = r.dist[c] + 1;
+                    q.push(nb);
                 }
+            }
         }
     }
     std::string mazeJson(MazeRun& r) const {

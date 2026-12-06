@@ -1,4 +1,4 @@
-// room.cpp — the rules of a live match.
+// room.cpp вЂ” the rules of a live match.
 #include "room.hpp"
 
 #include <algorithm>
@@ -141,7 +141,7 @@ void Room::beginPractice() {
     phase = Phase::Practice;
     phaseEnds = Clock::now() + std::chrono::milliseconds(PRACTICE_MS);
     for (auto& [id, p] : players) {
-        p.practice = game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL);
+        p.practice = game()->newRun(roundSeed ^ SEED_MIX, PRACTICE_LEVEL);
         p.practice->started = Clock::now();
     }
 }
@@ -225,7 +225,7 @@ std::string Room::act(int playerId, const std::string& token, const Params& para
     // Joined during the round (or the practice try): make the run now.
     std::unique_ptr<Run>& run = phase == Phase::Practice ? p.practice : p.run;
     if (!run) {
-        run = phase == Phase::Practice ? game()->newRun(roundSeed ^ 0x9E3779B9u, PRACTICE_LEVEL)
+        run = phase == Phase::Practice ? game()->newRun(roundSeed ^ SEED_MIX, PRACTICE_LEVEL)
                                          : game()->newRun(roundSeed, level);
         run->started = phaseEnds - std::chrono::milliseconds(phaseMs());  // a late joiner keeps the round's clock
     }

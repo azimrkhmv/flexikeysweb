@@ -83,7 +83,7 @@ public:
 
 private:
     void make(CalcRun& r) const {
-        Rng rng(r.seed + 2246822519u * static_cast<uint32_t>(r.k + 1));
+        Rng rng(boardSeed(r.seed, r.k + 1));
         // Every question should take a few seconds, not 10-15 (3 Dec class feedback). The first 5 are always very easy,
         // then it climbs one step every 5 questions; a high class level only makes the climb start a little sooner.
         int steps = r.k < 5 ? 0 : (r.k - 5 + (r.level >= 7 ? 2 : 0)) / 5 + 1;
@@ -184,7 +184,7 @@ public:
 
 private:
     void make(SatRun& r) const {
-        Rng rng(r.seed + 3266489917u * static_cast<uint32_t>(r.k + 1));
+        Rng rng(boardSeed(r.seed, r.k + 1));
         auto s = [](long long v) { return std::to_string(v); };
         auto plus = [&](long long v) { return v >= 0 ? " + " + s(v) : " − " + s(-v); };
         int type;
