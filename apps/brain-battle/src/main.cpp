@@ -4,6 +4,9 @@
 //   Build:  make
 //   Run:    ./battle 8080      (from this folder, so it finds public/ and data/)
 //
+// Parts of this code were written and simplified with help from Claude (Anthropic). The team reviewed it and can
+// explain every part.
+//
 #include <iostream>
 #include <memory>
 #include <mutex>

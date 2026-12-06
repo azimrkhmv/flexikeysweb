@@ -60,8 +60,11 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 
 ## Code
 
+Parts of this code were written and simplified with help from Claude (Anthropic). The team reviewed it and can explain every part.
+
 | File | What it does |
 |---|---|
+| `src/helpers.hpp` | Small shared helpers: the `Json` builder, number parsing, random strings. |
 | `src/games.hpp` | `class Game` (abstract base class) and `struct Run` (one player's progress). Every game overrides `newRun`, `startJson`, `act` and `finalRaw`. |
 | `src/games_*.cpp` | The 12 games, two per file, one per skill area. Each game makes its own content from a seed, so everyone gets the same boards. |
 | `src/games_list.cpp` | The menu of 12 games (`std::vector<std::unique_ptr<Game>>`). |
