@@ -14,8 +14,13 @@
 
 namespace {
 
-std::mutex lock;  // many phones at once; a room is changed by one request at a time
-std::map<std::string, std::unique_ptr<Room>> rooms;
+// Many phones send requests at the same time, each on its own thread. One lock for all rooms keeps it simple:
+// a request holds it for well under a millisecond, so even a full class never waits noticeably.
+std::mutex lock;
+std::map<std::string, std::unique_ptr<Room>> rooms;  // PIN -> room
+
+const size_t MAX_ROUNDS = 24;
+const auto ROOM_LIFETIME = std::chrono::hours(3);  // a room nobody has used for 3 hours is deleted
 
 void sendJson(httplib::Response& res, const std::string& body, int status = 200) {
     res.status = status;
@@ -43,7 +48,7 @@ Room* findRoom(const httplib::Request& req, bool needHostKey) {
 void cleanUp() {
     auto now = Clock::now();
     for (auto it = rooms.begin(); it != rooms.end();) {
-        if (now - it->second->lastActivity > std::chrono::hours(3)) it = rooms.erase(it);
+        if (now - it->second->lastActivity > ROOM_LIFETIME) it = rooms.erase(it);
         else ++it;
     }
 }
@@ -87,15 +92,10 @@ int main(int argc, char* argv[]) {
     server.Post("/api/host/create", [](const httplib::Request& req, httplib::Response& res) {
         std::lock_guard<std::mutex> guard(lock);
         cleanUp();
-        std::vector<const Game*> playlist;
-        std::string ids = req.get_param_value("games");
-        size_t start = 0;
-        while (start <= ids.size() && playlist.size() < 24) {
-            size_t comma = ids.find(',', start);
-            std::string id = ids.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+        std::vector<const Game*> playlist;  // "stars,pipes,ebb" -> the games, unknown names skipped
+        for (const std::string& id : splitCommas(req.get_param_value("games"))) {
+            if (playlist.size() == MAX_ROUNDS) break;
             if (const Game* g = findGame(id)) playlist.push_back(g);
-            if (comma == std::string::npos) break;
-            start = comma + 1;
         }
         if (playlist.empty()) return sendError(res, 400, "no_games");
         std::string pin;
