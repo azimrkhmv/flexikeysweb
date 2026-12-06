@@ -1,4 +1,5 @@
 // games_list.cpp — the menu of all 12 games, two per skill area.
+// Each games_*.cpp file hides its classes and offers one make...() function; this file puts them in a list.
 #include "games.hpp"
 
 std::unique_ptr<Game> makeInOrder();
@@ -14,6 +15,7 @@ std::unique_ptr<Game> makeWordGrid();
 std::unique_ptr<Game> makeQuickCalc();
 std::unique_ptr<Game> makeSatSprint();
 
+// Built once, the first time it is called (a function-local static), then shared by every room.
 const std::vector<std::unique_ptr<Game>>& allGames() {
     static std::vector<std::unique_ptr<Game>> games = [] {
         std::vector<std::unique_ptr<Game>> g;

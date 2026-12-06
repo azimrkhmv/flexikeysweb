@@ -1,4 +1,5 @@
-// games_reasoning.cpp — Reasoning: Sliding Puzzle, Water Pipes.
+// games_reasoning.cpp — Reasoning: Sliding Puzzle and Water Pipes.
+// Both are puzzles that the server builds so that they can always be solved, and both check every move itself.
 #include <algorithm>
 #include <queue>
 
@@ -11,7 +12,7 @@ namespace {
 // so every board can be solved. More moves = harder.
 struct SlideRun : Run {
     std::vector<int> board;  // 9 cells, 0 = the empty cell
-    int solved = 0;
+    int solved = 0;          // boards solved so far
 };
 
 class SlidingPuzzle : public Game {
@@ -23,7 +24,7 @@ public:
         return "Tap a tile next to the gap to slide it. Put 1 to 8 in order. Solve as many boards as you can.";
     }
     int seconds() const override { return 75; }
-    double par(int level) const override { return 30 - level; }
+    double par(int level) const override { return 30 - level; }  // 10 raw per board: about 2-3 boards
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<SlideRun>();
@@ -34,6 +35,7 @@ public:
     }
     std::string startJson(Run& run) const override { return boardJson(static_cast<SlideRun&>(run), false); }
 
+    // Slides one tile into the gap. Only a tile right next to the gap (not diagonal) may move.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<SlideRun&>(run);
         if (get(p, "a") != "move") return errorJson("bad_action");
@@ -43,7 +45,7 @@ public:
         if (!next) return errorJson("not_next_to_gap");
         std::swap(r.board[cell], r.board[gap]);
         bool done = isSolved(r.board);
-        if (done) {
+        if (done) {  // solved: 10 points and the next, harder board
             r.raw += 10;
             r.solved++;
             scramble(r);
@@ -51,7 +53,7 @@ public:
         return boardJson(r, done);
     }
 
-    // Partial credit: tiles already in their place on the unfinished board.
+    // Partial credit: tiles already in their place on the unfinished board (all 8 = 4 points).
     double finalRaw(const Run& run) const override {
         const auto& r = static_cast<const SlideRun&>(run);
         int inPlace = 0;
@@ -60,11 +62,14 @@ public:
     }
 
 private:
+    // 1 2 3 / 4 5 6 / 7 8 gap.
     static bool isSolved(const std::vector<int>& b) {
         for (int i = 0; i < 8; ++i)
             if (b[i] != i + 1) return false;
         return true;
     }
+    // Scrambles a solved board with legal moves only, because half of all random 8-puzzle boards cannot be solved.
+    // A move never undoes the one before, and the loop goes on until the board is really mixed up.
     void scramble(SlideRun& r) const {
         Rng rng(boardSeed(r.seed, r.solved));
         r.board = {1, 2, 3, 4, 5, 6, 7, 8, 0};
@@ -96,9 +101,10 @@ struct PipesRun : Run {
     int src = 0, dst = 0;        // rows of the tap (left side) and the flower (right side)
     std::vector<int> base;       // shape of each tile before turning
     std::vector<int> turns;      // how many quarter turns each tile has now
-    int boards = 0;
+    int boards = 0;              // boards solved so far
 };
 
+// A tile's openings after `turns` quarter turns clockwise: each turn moves every bit one place (up -> right ...).
 int rotate(int mask, int turns) {
     for (int t = 0; t < turns % 4; ++t) mask = ((mask << 1) | (mask >> 3)) & 15;
     return mask;
@@ -113,7 +119,7 @@ public:
         return "Tap a pipe to turn it. Connect the tap on the left to the flower on the right.";
     }
     int seconds() const override { return 75; }
-    double par(int level) const override { return 32 - level * 1.2; }
+    double par(int level) const override { return 32 - level * 1.2; }  // 10 raw per board; bigger grids at high levels
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<PipesRun>();
@@ -124,6 +130,7 @@ public:
     }
     std::string startJson(Run& run) const override { return boardJson(static_cast<PipesRun&>(run)); }
 
+    // Turns one tile a quarter turn. If the water now reaches the flower, the board is done and a new one comes.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PipesRun&>(run);
         if (get(p, "a") != "rot") return errorJson("bad_action");
@@ -141,6 +148,7 @@ public:
         return boardJson(r);
     }
 
+    // Partial credit: 0.4 for every tile the water reaches on the unfinished board, at most 4.
     double finalRaw(const Run& run) const override {
         const auto& r = static_cast<const PipesRun&>(run);
         std::vector<int> filled;
@@ -149,14 +157,15 @@ public:
     }
 
 private:
-    // Water spreads from the tap through every pair of tiles whose openings face each other.
+    // Water spreads from the tap through every pair of tiles whose openings face each other (a breadth-first search).
+    // `filled` gets every wet tile; returns true when the water reaches the flower.
     static bool flow(const PipesRun& r, std::vector<int>& filled) {
         int n = r.n;
         auto mask = [&](int i) { return rotate(r.base[i], r.turns[i]); };
         std::vector<bool> seen(n * n, false);
         std::queue<int> q;
         int start = r.src * n;
-        if (mask(start) & 8) {
+        if (mask(start) & (1 << Left)) {  // the first tile must open towards the tap
             q.push(start);
             seen[start] = true;
         }
@@ -174,7 +183,7 @@ private:
             }
         }
         int end = r.dst * n + n - 1;
-        return seen[end] && (mask(end) & 2);
+        return seen[end] && (mask(end) & (1 << Right));  // ...and the last one towards the flower
     }
 
     // A random path of touching cells from the left edge (row startRow) to the right edge (row endRow),
@@ -256,6 +265,7 @@ private:
         } while (flow(r, filled));
     }
 
+    // The board as the phone draws it: each tile's openings after turning, and which tiles are wet.
     std::string boardJson(PipesRun& r) const {
         std::vector<int> masks(r.n * r.n), filled;
         for (int i = 0; i < r.n * r.n; ++i) masks[i] = rotate(r.base[i], r.turns[i]);

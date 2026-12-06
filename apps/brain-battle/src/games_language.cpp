@@ -1,4 +1,6 @@
-// games_language.cpp — Language: Cloudle, Word Grid. Plus the dictionary both of them use.
+// games_language.cpp — Language: Cloudle and Word Grid, plus the dictionary both of them use.
+// The dictionary is an unordered_set (is this a word? in constant time) and a sorted vector (does any word
+// start with these letters? by binary search), loaded once when the server starts.
 #include <algorithm>
 #include <fstream>
 #include <set>
@@ -16,6 +18,7 @@ struct CampusWord {
 };
 std::vector<CampusWord> cloudleAnswers;
 
+// True if `w` is in the dictionary.
 bool isWord(const std::string& w) { return dictionary.count(w) > 0; }
 
 // True if some dictionary word starts with `prefix` (binary search in the sorted list).
@@ -31,9 +34,9 @@ bool isPrefix(const std::string& prefix) {
 struct CloudleRun : Run {
     std::string target, category, clue;
     std::vector<int> order;  // the words in this round's shuffled order (same for everyone)
-    std::vector<std::string> guesses;
-    int word = 0;
-    int solved = 0;
+    std::vector<std::string> guesses;  // guesses on the current word
+    int word = 0;    // which word of the round (from 0)
+    int solved = 0;  // words guessed so far
 };
 
 class Cloudle : public Game {
@@ -45,8 +48,9 @@ public:
         return "Read the clue and guess the campus word in 6 tries. Green = right spot, yellow = wrong spot, grey = not in the word.";
     }
     int seconds() const override { return 100; }
-    double par(int level) const override { return 17 - level * 0.4; }
+    double par(int level) const override { return 17 - level * 0.4; }  // up to 6 raw per word: about 4 words
 
+    // The round's secret words in a shuffled order (the same order for everyone), then the first word.
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<CloudleRun>();
         r->seed = seed;
@@ -60,6 +64,8 @@ public:
 
     std::string startJson(Run& run) const override { return stateJson(static_cast<CloudleRun&>(run)); }
 
+    // One guess. A wrong length or a made-up word is refused without using a try. After a win or the 6th try,
+    // the answer comes back together with the next word.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<CloudleRun&>(run);
         if (get(p, "a") != "guess") return errorJson("bad_action");
@@ -87,8 +93,8 @@ public:
         return out.add("raw", r.raw).str();
     }
 
+    // Partial credit: 0.4 for each green letter in the best guess on the unfinished word.
     double finalRaw(const Run& run) const override {
-        // A little credit for green letters in the unfinished word.
         const auto& r = static_cast<const CloudleRun&>(run);
         int best = 0;
         for (const auto& g : r.guesses) {
@@ -103,6 +109,7 @@ public:
 
 private:
     // Wordle colouring, handling repeated letters: greens first, then yellows from what is left.
+    // Returns one letter per position: 'g' green, 'y' yellow, 'x' grey.
     static std::string score(const std::string& g, const std::string& t) {
         const size_t n = t.size();
         std::string c(n, 'x');
@@ -118,8 +125,9 @@ private:
             }
         return c;
     }
+    // Sets the current word from the round's order (it starts again from the top if someone solves them all).
     void pickWord(CloudleRun& r) const {
-        if (r.order.empty()) {
+        if (r.order.empty()) {  // no campus words loaded: one built-in word, so the game still works
             r.target = "cloud", r.category = "Weather", r.clue = "Fluffy and white, it floats in the sky?";
         } else {
             const CampusWord& w = cloudleAnswers[r.order[r.word % r.order.size()]];
@@ -140,10 +148,10 @@ private:
 // Like Boggle / Wordly: drag across touching letters (also diagonally) to spell words.
 // Each letter tile can be used once per word. Longer words score much more.
 struct GridRun : Run {
-    int n = 4;
-    std::string letters;
+    int n = 4;                    // 4×4 or 5×5
+    std::string letters;          // row by row
     std::set<std::string> all;    // every word hidden in the grid
-    std::set<std::string> found;
+    std::set<std::string> found;  // words this player has found
 };
 
 class WordGrid : public Game {
@@ -155,8 +163,9 @@ public:
         return "Drag across touching letters to make words (3+ letters). Longer words score much more!";
     }
     int seconds() const override { return 75; }
-    double par(int level) const override { return 22 + level; }
+    double par(int level) const override { return 22 + level; }  // raw = word points (see points())
 
+    // Rolls letter dice until the grid hides enough words (45 on 4×4, 90 on 5×5), at most 40 tries.
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<GridRun>();
         r->level = level;
@@ -178,6 +187,7 @@ public:
         return r;
     }
 
+    // The letters and how many words are hidden, but never the words themselves.
     std::string startJson(Run& run) const override {
         auto& r = static_cast<GridRun&>(run);
         std::vector<std::string> found;
@@ -186,6 +196,8 @@ public:
                      .add("raw", r.raw).str();
     }
 
+    // The phone sends the path of cells, not the word: the server reads the letters itself and checks that the
+    // cells touch, each is used once, and they spell a real word this player has not found yet.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<GridRun&>(run);
         if (get(p, "a") != "word") return errorJson("bad_action");
@@ -213,8 +225,9 @@ public:
     }
 
 private:
+    // Points by word length, as in Boggle: 3-4 letters 1, 5 letters 2, 6 letters 3, 7 letters 5, 8 letters 11.
     static int points(size_t len) {
-        static const int table[] = {0, 0, 0, 1, 1, 2, 3, 5, 11};
+        static const int table[] = {0, 0, 0, 1, 1, 2, 3, 5, 11};  // index = number of letters
         return table[std::min<size_t>(len, 8)];
     }
     // Finds every word hidden in the grid, starting a search from every cell.
@@ -249,6 +262,7 @@ private:
 
 }  // namespace
 
+// Reads data/words.txt (one word per line) and data/cloudle_campus.txt. False if either is missing or empty.
 bool loadWords(const std::string& folder) {
     std::ifstream in(folder + "/words.txt");
     std::string w;
@@ -261,7 +275,7 @@ bool loadWords(const std::string& folder) {
     std::ifstream ans(folder + "/cloudle_campus.txt");
     std::string line;
     while (std::getline(ans, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // a file saved on Windows
         size_t a = line.find('|'), b = line.find('|', a == std::string::npos ? a : a + 1);
         if (a == std::string::npos || b == std::string::npos) continue;
         CampusWord cw{line.substr(0, a), line.substr(a + 1, b - a - 1), line.substr(b + 1)};

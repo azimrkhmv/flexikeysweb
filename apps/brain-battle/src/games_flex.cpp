@@ -1,12 +1,12 @@
-// games_flex.cpp — Flexibility: Ebb and Flow, Mirror Maze.
+// games_flex.cpp — Flexibility: Ebb and Flow and Mirror Maze.
+// Both test "cognitive flexibility": switching rules quickly (move vs point; normal vs mirrored controls).
+// Directions in both games are Dir from games.hpp: 0 = up, 1 = right, 2 = down, 3 = left.
 #include <algorithm>
 #include <queue>
 
 #include "games.hpp"
 
 namespace {
-
-// Directions used by both games are Dir from games.hpp: 0 = up, 1 = right, 2 = down, 3 = left.
 
 // ============================================================== Ebb and Flow
 // Leaves drift across a pond. YELLOW leaves: answer the way they MOVE.
@@ -19,9 +19,9 @@ struct Trial {
 };
 
 struct EbbRun : Run {
-    std::vector<Trial> trials;
-    size_t next = 0;
-    int streak = 0;  // right answers in a row
+    std::vector<Trial> trials;  // all trials are made at the start and sent at once, so the phone never waits
+    size_t next = 0;            // the trial the player must answer next
+    int streak = 0;             // right answers in a row
 };
 
 class EbbAndFlow : public Game {
@@ -33,8 +33,9 @@ public:
         return "YELLOW leaves: swipe the way they MOVE. GREEN leaves: swipe the way their sharp TIPS point.";
     }
     int seconds() const override { return 45; }
-    double par(int level) const override { return 26 + level * 0.8; }
+    double par(int level) const override { return 26 + level * 0.8; }  // raw = right answers (+ streak bonus)
 
+    // 150 trials, more than anyone can answer in 45 seconds. More leaves at higher levels.
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<EbbRun>();
         r->level = level;
@@ -43,7 +44,7 @@ public:
         for (int i = 0; i < 150; ++i) {
             if (rng.chance(50)) colour = colour == 'y' ? 'g' : 'y';  // a switch on about half the trials
             Trial t{colour, rng.range(0, 3), 0, rng.range(1, std::min(6, 2 + level / 2))};
-            t.point = rng.chance(78) ? (t.move + rng.range(1, 3)) % 4 : t.move;  // usually they disagree
+            t.point = rng.chance(78) ? (t.move + rng.range(1, 3)) % 4 : t.move;  // 78%: point and move disagree
             r->trials.push_back(t);
         }
         return r;
@@ -54,11 +55,11 @@ public:
         std::vector<std::string> trials;
         for (const Trial& t : r.trials)
             trials.push_back(Json().add("c", t.colour).add("m", t.move).add("p", t.point).add("k", t.count).str());
-        // Faster leaves at higher levels.
-        int speed = 60 + r.level * 12;
+        int speed = 60 + r.level * 12;  // faster leaves at higher levels
         return Json().raw("trials", jarr(trials)).add("speed", speed).add("next", r.next).add("raw", r.raw).str();
     }
 
+    // One swipe: "trial number, direction". Trials must be answered in order, so a script can't skip the hard ones.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<EbbRun&>(run);
         if (get(p, "a") != "ans") return errorJson("bad_action");
@@ -70,7 +71,7 @@ public:
         bool ok = v[1] == want;
         if (ok) {
             r.streak++;
-            r.raw += r.streak >= 10 ? 1.5 : 1.0;  // a long streak is worth more
+            r.raw += r.streak >= 10 ? 1.5 : 1.0;  // streak bonus: from the 10th right answer in a row, each is worth 1.5
         } else {
             r.streak = 0;
         }
@@ -87,7 +88,7 @@ struct MazeRun : Run {
     std::vector<int> open;      // per cell: bit 1 up, 2 right, 4 down, 8 left
     std::vector<int> flips;     // ms after the round start when the controls flip
     std::vector<int> dist;      // steps from each cell to the goal
-    int mazes = 0;
+    int mazes = 0;              // mazes solved so far
     double progress = 0;        // 0..1 on the current maze
 };
 
@@ -100,14 +101,15 @@ public:
         return "Guide Cloudy to the star. When Cloudy turns PINK, your controls are MIRRORED.";
     }
     int seconds() const override { return 60; }
-    double par(int level) const override { return 30 - level; }
+    double par(int level) const override { return 30 - level; }  // 10 raw per maze: about 2-3 mazes
 
+    // The flip times for the whole round, then the first maze.
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<MazeRun>();
         r->seed = seed;
         r->level = level;
         Rng rng(seed ^ SEED_MIX);  // flip times use their own seed, so they do not change the mazes
-        int t = 0, gap = std::max(3500, 8000 - level * 450);
+        int t = 0, gap = std::max(3500, 8000 - level * 450);  // a flip about every 7.5 s at level 1, never more often than every 3.5 s
         while (t < seconds() * 1000) {
             t += gap + rng.range(-1200, 1200);
             r->flips.push_back(t);
@@ -121,6 +123,8 @@ public:
         return Json().raw("flips", intList(r.flips)).raw("maze", mazeJson(r)).str();
     }
 
+    // "prog": the path so far, for the progress bar. "done": the whole path; if it ends at the star, a new maze.
+    // Either way the server walks the path itself, so nobody can walk through walls.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<MazeRun&>(run);
         std::string a = get(p, "a");
@@ -139,6 +143,7 @@ public:
         return Json().add("ok", true).add("solvedNow", true).add("raw", r.raw).raw("maze", mazeJson(r)).str();
     }
 
+    // Partial credit: up to 8 for how close Cloudy got on the unfinished maze.
     double finalRaw(const Run& run) const override {
         const auto& r = static_cast<const MazeRun&>(run);
         return r.raw + 8.0 * r.progress;
@@ -157,9 +162,10 @@ private:
     }
 
     // A "perfect" maze: depth-first search that knocks down walls (exactly one route between any two cells).
+    // Start at the top-left corner, the star is in the bottom-right corner.
     void build(MazeRun& r) const {
         Rng rng(boardSeed(r.seed, r.mazes));
-        r.n = std::min(13, (r.level <= 3 ? 7 : r.level <= 7 ? 9 : 11) + 2 * (r.mazes / 2));
+        r.n = std::min(13, (r.level <= 3 ? 7 : r.level <= 7 ? 9 : 11) + 2 * (r.mazes / 2));  // bigger every 2 mazes
         int n = r.n;
         r.open.assign(n * n, 0);
         std::vector<bool> seen(n * n, false);
@@ -183,7 +189,7 @@ private:
             seen[nb] = true;
             stack.push_back(nb);
         }
-        // Distance from every cell to the goal, for the progress bar and partial credit.
+        // Distance from every cell to the goal (breadth-first search from the goal), for the progress bar and partial credit.
         r.dist.assign(n * n, -1);
         std::queue<int> q;
         q.push(n * n - 1);
@@ -200,6 +206,7 @@ private:
             }
         }
     }
+    // The maze as the phone draws it: its size and the openings of every cell.
     std::string mazeJson(MazeRun& r) const {
         return Json().add("n", r.n).raw("open", intList(r.open)).add("mazes", r.mazes).str();
     }

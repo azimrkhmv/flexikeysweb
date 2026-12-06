@@ -1,4 +1,5 @@
-// games_memory.cpp — Memory: In Order, Card Pairs.
+// games_memory.cpp — Memory: In Order and Card Pairs.
+// In Order tests working memory (remember a sequence); Card Pairs tests remembering where things are.
 #include <algorithm>
 
 #include "games.hpp"
@@ -9,11 +10,11 @@ namespace {
 // Cells on a grid light up one by one. Tap them in the same order —
 // or BACKWARDS when the round says so. Each success makes the next one longer.
 struct OrderRun : Run {
-    Rng rng{0};
+    Rng rng{0};             // one generator for the whole round: trial 5 is the same for everyone who reaches it
     int size = 4;           // grid is size x size
     int length = 3;         // how many cells light up
-    std::vector<int> seq;
-    bool reverse = false;
+    std::vector<int> seq;   // the cells, in the order they light up
+    bool reverse = false;   // this trial must be tapped backwards
     int trial = 0;
 };
 
@@ -26,8 +27,9 @@ public:
         return "Watch the tiles light up, then tap them in the same order. Red banner = tap them BACKWARDS!";
     }
     int seconds() const override { return 60; }
-    double par(int level) const override { return 36 + level; }
+    double par(int level) const override { return 36 + level; }  // raw = cells remembered; par is about 6 right trials in a row
 
+    // Higher levels: a 5×5 grid from level 6, and longer first sequences.
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<OrderRun>();
         r->rng = Rng(seed);
@@ -40,6 +42,8 @@ public:
 
     std::string startJson(Run& run) const override { return trialJson(static_cast<OrderRun&>(run)); }
 
+    // The phone sends the whole sequence the player tapped. Right: score its length and make the next one longer.
+    // Wrong: the next one is shorter. Either way the answer comes back with the next trial.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<OrderRun&>(run);
         if (get(p, "a") != "answer") return errorJson("bad_action");
@@ -48,7 +52,7 @@ public:
         bool ok = parseInts(get(p, "v")) == want;
         if (ok) {
             r.raw += r.length;
-            r.length = std::min(r.length + 1, r.size * r.size - 2);
+            r.length = std::min(r.length + 1, r.size * r.size - 2);  // never the whole grid
         } else {
             r.length = std::max(3, r.length - 1);
         }
@@ -58,6 +62,7 @@ public:
     }
 
 private:
+    // A new sequence of different cells. From level 4, 40% of trials (never the first) must be tapped backwards.
     void nextTrial(OrderRun& r) const {
         r.seq.clear();
         int cells = r.size * r.size;
@@ -69,7 +74,7 @@ private:
         r.trial++;
     }
     std::string trialJson(OrderRun& r) const {
-        int showMs = std::max(330, 650 - r.level * 30);
+        int showMs = std::max(330, 650 - r.level * 30);  // how long each cell stays lit: faster at higher levels
         return Json().add("size", r.size).raw("seq", intList(r.seq)).add("reverse", r.reverse).add("showMs", showMs).str();
     }
 };
@@ -79,10 +84,10 @@ private:
 // (all fruit, all animals...) so they look alike. Clear a board and a new one appears (3×4 first, then 4×4).
 // The server keeps the faces secret: the phone only learns a face when it flips that card.
 struct PairsRun : Run {
-    std::vector<std::string> faces;
-    std::vector<bool> done;
+    std::vector<std::string> faces;  // the emoji on each card
+    std::vector<bool> done;          // cards already matched
     int open = -1;     // the first card of a try, or -1
-    int board = 0;
+    int board = 0;     // how many boards this player has cleared
     int cols = 4;
 };
 
@@ -95,7 +100,7 @@ public:
         return "Flip two cards at a time and find the matching pairs. Clear the board and a new one appears.";
     }
     int seconds() const override { return 60; }
-    double par(int level) const override { return 14 - level * 0.3; }
+    double par(int level) const override { return 14 - level * 0.3; }  // raw = pairs found; less at high levels (look-alike faces)
 
     std::unique_ptr<Run> newRun(uint32_t seed, int level) const override {
         auto r = std::make_unique<PairsRun>();
@@ -107,6 +112,7 @@ public:
 
     std::string startJson(Run& run) const override { return boardJson(static_cast<PairsRun&>(run)); }
 
+    // One card flip. The first card of a try is just shown; the second says if the two match.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<PairsRun&>(run);
         if (get(p, "a") != "flip") return errorJson("bad_action");
@@ -135,6 +141,7 @@ public:
     }
 
 private:
+    // Lays out a new board: one family of faces, each face twice, shuffled.
     void deal(PairsRun& r) const {
         static const std::vector<std::vector<std::string>> families = {
             {"🍎", "🍌", "🍇", "🍓", "🍒", "🍑", "🍍", "🥝", "🍋", "🍉", "🍐", "🥭", "🍊", "🥥"},

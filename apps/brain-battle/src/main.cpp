@@ -1,4 +1,5 @@
 // main.cpp — the web server. The projector and the phones talk to it over plain HTTP.
+// It serves the pages in public/ and the /api/... routes; each route finds the room by its PIN and calls Room.
 //
 //   Build:  make
 //   Run:    ./battle 8080      (from this folder, so it finds public/ and data/)
@@ -22,6 +23,7 @@ std::map<std::string, std::unique_ptr<Room>> rooms;  // PIN -> room
 const size_t MAX_ROUNDS = 24;
 const auto ROOM_LIFETIME = std::chrono::hours(3);  // a room nobody has used for 3 hours is deleted
 
+// Sends a JSON answer. "no-store" stops phones from showing an old, cached game state.
 void sendJson(httplib::Response& res, const std::string& body, int status = 200) {
     res.status = status;
     res.set_header("Cache-Control", "no-store");
@@ -30,6 +32,7 @@ void sendJson(httplib::Response& res, const std::string& body, int status = 200)
 
 void sendError(httplib::Response& res, int status, const std::string& code) { sendJson(res, errorJson(code), status); }
 
+// A number from a request, or `fallback` when it is not a number (bad input never crashes the server).
 int toInt(const std::string& s, int fallback) {
     try {
         return std::stoi(s);
@@ -38,6 +41,7 @@ int toInt(const std::string& s, int fallback) {
     }
 }
 
+// The room for the request's PIN, or nullptr. Host buttons also need the secret host key, so a player can't press them.
 Room* findRoom(const httplib::Request& req, bool needHostKey) {
     auto it = rooms.find(req.get_param_value("pin"));
     if (it == rooms.end()) return nullptr;
@@ -45,6 +49,7 @@ Room* findRoom(const httplib::Request& req, bool needHostKey) {
     return it->second.get();
 }
 
+// Deletes rooms nobody has used for 3 hours, so the server's memory never fills up. Runs when a room is created.
 void cleanUp() {
     auto now = Clock::now();
     for (auto it = rooms.begin(); it != rooms.end();) {
@@ -53,6 +58,7 @@ void cleanUp() {
     }
 }
 
+// The request's parameters as our own Params map, so the games never depend on the web library.
 Params paramsOf(const httplib::Request& req) {
     Params p;
     for (const auto& [k, v] : req.params) p[k] = v;

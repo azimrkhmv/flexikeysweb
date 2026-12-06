@@ -14,12 +14,14 @@
 
 #include "helpers.hpp"
 
-// A small random-number helper so every game uses the same simple calls.
+// A small random-number helper so every game uses the same simple calls. std::mt19937 (the "Mersenne Twister")
+// gives the same numbers for the same seed every time: that is what makes every player's boards the same.
 struct Rng {
     std::mt19937 g;
     explicit Rng(uint32_t seed) : g(seed) {}
     int range(int lo, int hi) { return std::uniform_int_distribution<int>(lo, hi)(g); }  // lo..hi
-    bool chance(int percent) { return range(1, 100) <= percent; }
+    bool chance(int percent) { return range(1, 100) <= percent; }  // true in `percent` out of 100 calls
+    // One random element of a list.
     template <class T> const T& pick(const std::vector<T>& v) { return v[range(0, static_cast<int>(v.size()) - 1)]; }
 };
 
@@ -55,6 +57,8 @@ struct Run {
     std::chrono::steady_clock::time_point started;  // when the round began, by the server's clock (set by Room)
 };
 
+// The base class of every game. Room only ever talks to a game through these functions (polymorphism),
+// so adding a 13th game means one new class and one line in games_list.cpp.
 class Game {
 public:
     virtual ~Game() = default;
@@ -63,9 +67,9 @@ public:
     virtual std::string area() const = 0;    // "Flexibility"
     virtual std::string rules() const = 0;   // one or two short sentences for the rules card
     virtual int seconds() const = 0;         // length of a round
-    virtual double par(int level) const = 0; // a very good score; par = 1000 points
+    virtual double par(int level) const = 0; // a very good raw score at this level; scoring par earns 1000 points
 
-    virtual std::unique_ptr<Run> newRun(uint32_t seed, int level) const = 0;
+    virtual std::unique_ptr<Run> newRun(uint32_t seed, int level) const = 0;  // a fresh round for one player
     virtual std::string startJson(Run& run) const = 0;                   // first screen of the round
     virtual std::string act(Run& run, const Params& p) const = 0;        // one move
     virtual double finalRaw(const Run& run) const { return run.raw; }    // + partial credit when time ends
@@ -74,9 +78,9 @@ public:
 
 // All 12 games, in menu order (two per area).
 const std::vector<std::unique_ptr<Game>>& allGames();
-const Game* findGame(const std::string& id);
+const Game* findGame(const std::string& id);  // the game with this id, or nullptr
 
-// The dictionary for the word games (loaded once from data/words.txt).
+// The dictionary for the word games and Cloudle's secret words, loaded once at start-up from the data folder.
 bool loadWords(const std::string& folder);
 
 // The game's id, name, area, rules and seconds: the menu entry for /api/games and the room's "game" field.
