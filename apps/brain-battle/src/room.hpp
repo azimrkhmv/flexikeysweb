@@ -1,4 +1,5 @@
 // room.hpp — one live match: players, rounds, timer, points and the adaptive (Elo) level.
+// main.cpp keeps one Room per PIN; every web request for that PIN calls one of these public functions.
 #pragma once
 #include <chrono>
 #include <map>
@@ -34,7 +35,7 @@ public:
 
     bool start();  // host: LOBBY -> first round
     bool next();   // host: RESULTS -> next round (or FINISHED)
-    bool skip();   // host: end the rules card or the round early
+    bool skip();   // host: end the rules card, the practice try, the break or the round early
 
     // One move in the current game. Returns the game's JSON answer, or an error.
     std::string act(int playerId, const std::string& token, const Params& params);
@@ -57,20 +58,23 @@ private:
     double thetaBefore = 5.0;  // the rating before the last round, to show the change
     std::map<int, Player> players;
     int nextId = 1;
-    std::vector<std::string> history;
+    std::vector<std::string> history;  // one CSV line per round, for the results file
     bool saved = false;
     bool practiceTries = false;
 
     const Game* game() const { return index >= 0 ? playlist[index] : nullptr; }
     bool lastRound() const { return index == static_cast<int>(playlist.size()) - 1; }
+    bool advance();  // goes to the next phase now; false if the phase has no "next" (lobby, results, finished)
     void beginIntro();
     void beginPractice();
     void beginReady();
     void beginPlay();
     void endRound();
-    void rankPlayers();
-    long long livePoints(const Player& p) const;
+    std::unique_ptr<Run> freshRun(bool practice) const;
     long long points(const Run* run, int atLevel) const;
+    long long roundPoints(const Player& p) const;
+    std::vector<Player*> byScore();
+    void rankPlayers();
     long long msLeft() const;
     int phaseMs() const;  // how long the current phase lasts in total
     void saveResults();

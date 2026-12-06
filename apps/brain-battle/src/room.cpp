@@ -1,4 +1,5 @@
-// room.cpp вЂ” the rules of a live match.
+// room.cpp — the rules of a live match: joining, the phases and their timers, points, the Elo class rating,
+// the results file, and the JSON that the projector (hostJson) and each phone (playerJson) ask for every second.
 #include "room.hpp"
 
 #include <algorithm>
@@ -13,26 +14,30 @@
 
 namespace {
 
-const int INTRO_MS = 9000;   // rules card + 3-2-1
-const int GRACE_MS = 1500;   // moves that were on their way when the time ran out still count
+const int INTRO_MS = 9000;      // rules card + 3-2-1
 const int PRACTICE_MS = 20000;  // the practice try
 const int READY_MS = 10000;     // the break between the practice try and the real round
+const int GRACE_MS = 1500;      // moves that were on their way when the time ran out still count
 const int PRACTICE_LEVEL = 3;   // easy-to-medium, whatever the class level is
+const size_t MAX_PLAYERS = 80;
+const size_t MAX_NAME_BYTES = 24;
 
+// Cuts a name to at most maxBytes without cutting a letter in half (UTF-8 letters can be 2-4 bytes).
 std::string cutUtf8(const std::string& s, size_t maxBytes) {
     if (s.size() <= maxBytes) return s;
     size_t end = maxBytes;
-    while (end > 0 && (static_cast<unsigned char>(s[end]) & 0xC0) == 0x80) --end;
+    while (end > 0 && (static_cast<unsigned char>(s[end]) & 0xC0) == 0x80) --end;  // 10xxxxxx = middle of a letter
     return s.substr(0, end);
 }
 
+// Removes spaces at both ends.
 std::string trim(const std::string& s) {
     size_t a = s.find_first_not_of(" \t\r\n");
     if (a == std::string::npos) return "";
     return s.substr(a, s.find_last_not_of(" \t\r\n") - a + 1);
 }
 
-// Avatar codes look like "c3-h2-e1-n0-f1": only small letters, digits and dashes are kept.
+// Avatar codes look like "c3-h2-e1-n0-f1": only small letters, digits and dashes are kept, at most 40.
 std::string cleanAvatar(const std::string& a) {
     std::string out;
     for (char c : a)
@@ -40,6 +45,7 @@ std::string cleanAvatar(const std::string& a) {
     return out.substr(0, 40);
 }
 
+// A name inside "quotes" in the CSV file: a quote is doubled, a line break becomes a space.
 std::string csvSafe(const std::string& s) {
     std::string out;
     for (char c : s) out += c == '"' ? std::string("\"\"") : (c == '\n' || c == '\r') ? std::string(" ") : std::string(1, c);
@@ -67,9 +73,10 @@ Room::Room(std::string pin_, std::string key_, std::vector<const Game*> list, bo
 
 // ---------------------------------------------------------------- lobby
 
+// Adds a player and returns their id (or -1 when the room is full). Two "Ali"s become "Ali" and "Ali 2".
 int Room::join(const std::string& rawName, const std::string& avatar, std::string& tokenOut) {
-    if (players.size() >= 80) return -1;
-    std::string name = cutUtf8(trim(rawName), 24);
+    if (players.size() >= MAX_PLAYERS) return -1;
+    std::string name = cutUtf8(trim(rawName), MAX_NAME_BYTES);
     if (name.empty()) name = "Cloudy";
     std::string unique = name;
     for (int n = 2;; ++n) {
@@ -108,23 +115,34 @@ bool Room::next() {
     return true;
 }
 
-bool Room::skip() {
-    if (phase == Phase::Intro) practiceTries ? beginPractice() : beginPlay();
-    else if (phase == Phase::Practice) beginReady();
-    else if (phase == Phase::Ready) beginPlay();
-    else if (phase == Phase::Play) endRound();
-    else return false;
-    return true;
+bool Room::skip() { return advance(); }
+
+// ---------------------------------------------------------------- phases
+
+// The one place that knows the order of the phases. Used by the host's Skip button and by the timer (tick).
+bool Room::advance() {
+    switch (phase) {
+        case Phase::Intro:    practiceTries ? beginPractice() : beginPlay(); return true;
+        case Phase::Practice: beginReady(); return true;
+        case Phase::Ready:    beginPlay(); return true;
+        case Phase::Play:     endRound(); return true;
+        default:              return false;  // the lobby, results and the end wait for the host
+    }
 }
 
-// ---------------------------------------------------------------- rounds
+// Called before every answer: when the current phase's time is up, move on. The lobby, results and the end
+// have no timer, and advance() refuses them, so nothing happens there.
+void Room::tick() {
+    auto grace = std::chrono::milliseconds(phase == Phase::Play ? GRACE_MS : 0);
+    if (Clock::now() >= phaseEnds + grace) advance();
+}
 
 void Room::beginIntro() {
     ++index;
     // Level: half "where the class is" (theta + 1, always a stretch), half a ramp from 3 to 8 over the match.
     double ramp = 3.0 + 5.0 * index / std::max<size_t>(1, playlist.size() - 1);
     level = std::clamp(static_cast<int>(std::lround(0.5 * (theta + 1.0) + 0.5 * ramp)), 1, 10);
-    roundSeed = static_cast<uint32_t>(std::random_device{}());
+    roundSeed = static_cast<uint32_t>(std::random_device{}());  // a new seed per round, shared by all players
     for (auto& [id, p] : players) {
         p.run.reset();
         p.practice.reset();
@@ -136,12 +154,11 @@ void Room::beginIntro() {
     lastActivity = Clock::now();
 }
 
-// The practice try uses other boards (a different seed) at an easy level, so the real round is still new.
 void Room::beginPractice() {
     phase = Phase::Practice;
     phaseEnds = Clock::now() + std::chrono::milliseconds(PRACTICE_MS);
     for (auto& [id, p] : players) {
-        p.practice = game()->newRun(roundSeed ^ SEED_MIX, PRACTICE_LEVEL);
+        p.practice = freshRun(true);
         p.practice->started = Clock::now();
     }
 }
@@ -154,63 +171,76 @@ void Room::beginReady() {
 void Room::beginPlay() {
     phase = Phase::Play;
     phaseEnds = Clock::now() + std::chrono::seconds(game()->seconds());
-    // Everyone gets the same seed, so everyone plays the same boards.
     for (auto& [id, p] : players) {
         p.practice.reset();
-        p.run = game()->newRun(roundSeed, level);
+        p.run = freshRun(false);
         p.run->started = Clock::now();
     }
 }
 
-void Room::tick() {
-    auto now = Clock::now();
-    if (phase == Phase::Intro && now >= phaseEnds) practiceTries ? beginPractice() : beginPlay();
-    if (phase == Phase::Practice && now >= phaseEnds) beginReady();
-    if (phase == Phase::Ready && now >= phaseEnds) beginPlay();
-    if (phase == Phase::Play && now >= phaseEnds + std::chrono::milliseconds(GRACE_MS)) endRound();
+// A new run of this round's game. Everyone gets the same seed, so everyone plays the same boards.
+// The practice try mixes the seed (other boards, so the real round is still new) and uses an easy level.
+std::unique_ptr<Run> Room::freshRun(bool practice) const {
+    return practice ? game()->newRun(roundSeed ^ SEED_MIX, PRACTICE_LEVEL) : game()->newRun(roundSeed, level);
 }
 
-long long Room::points(const Run* run, int atLevel) const {
-    if (!run) return 0;
-    double share = game()->finalRaw(*run) / std::max(0.5, game()->par(atLevel));
-    return std::lround(1000.0 * std::max(share, 0.0));  // par = 1000 points, no upper limit: beating par keeps paying
-}
-
-long long Room::livePoints(const Player& p) const { return points(p.run.get(), level); }
-
-void Room::rankPlayers() {
-    std::vector<Player*> list;
-    for (auto& [id, p] : players) list.push_back(&p);
-    std::sort(list.begin(), list.end(), [](Player* a, Player* b) {
-        return a->score != b->score ? a->score > b->score : a->name < b->name;
-    });
-    for (size_t i = 0; i < list.size(); ++i)
-        list[i]->rank = (i > 0 && list[i]->score == list[i - 1]->score) ? list[i - 1]->rank : static_cast<int>(i) + 1;
-}
-
+// Adds the round's points, re-ranks everyone and updates the class rating (theta) like an Elo rating.
 void Room::endRound() {
     rankPlayers();
     double shareSum = 0;
     for (auto& [id, p] : players) {
         p.rankBefore = p.rank;
         p.roundRaw = p.run ? game()->finalRaw(*p.run) : 0;
-        p.gain = livePoints(p);
+        p.gain = points(p.run.get(), level);
         p.score += p.gain;
-        shareSum += std::min(1.0, p.gain / 1000.0);
+        shareSum += std::min(1.0, p.gain / 1000.0);  // for the rating, beating par counts as exactly par
     }
     rankPlayers();
-    // Elo update: E = expected share of par for a round at this level, S = what the class really got.
+    // Elo: E = the share of par we expected at this level, S = the share the class really got (0.5 if nobody played).
+    // The 4 sets how fast E falls as the level rises above theta; 2.5 is how far one round can move theta.
     double S = players.empty() ? 0.5 : shareSum / players.size();
     double E = 1.0 / (1.0 + std::pow(10.0, (level - theta) / 4.0));
-    double before = theta;
     thetaBefore = theta;
     theta = std::clamp(theta + 2.5 * (S - E), 1.0, 10.0);
     std::ostringstream line;
     line << (index + 1) << "," << game()->area() << "," << game()->name() << "," << level << ","
-         << std::lround(S * 100) << "%," << before << "," << theta;
+         << std::lround(S * 100) << "%," << thetaBefore << "," << theta;
     history.push_back(line.str());
     phase = Phase::Results;
     lastActivity = Clock::now();
+}
+
+// ---------------------------------------------------------------- points and ranks
+
+// Points for a run: par = 1000 points, and no upper limit (beating par keeps paying).
+long long Room::points(const Run* run, int atLevel) const {
+    if (!run) return 0;
+    double share = game()->finalRaw(*run) / std::max(0.5, game()->par(atLevel));
+    return std::lround(1000.0 * std::max(share, 0.0));
+}
+
+// A player's live points in the current phase: the real round, the practice try, or 0 between rounds.
+long long Room::roundPoints(const Player& p) const {
+    if (phase == Phase::Play) return points(p.run.get(), level);
+    if (phase == Phase::Practice) return points(p.practice.get(), PRACTICE_LEVEL);
+    return 0;
+}
+
+// Everyone, best total score first; equal scores in name order.
+std::vector<Player*> Room::byScore() {
+    std::vector<Player*> list;
+    for (auto& [id, p] : players) list.push_back(&p);
+    std::sort(list.begin(), list.end(), [](const Player* a, const Player* b) {
+        return a->score != b->score ? a->score > b->score : a->name < b->name;
+    });
+    return list;
+}
+
+// Rank 1, 2, 2, 4...: players with the same score share a rank.
+void Room::rankPlayers() {
+    std::vector<Player*> list = byScore();
+    for (size_t i = 0; i < list.size(); ++i)
+        list[i]->rank = (i > 0 && list[i]->score == list[i - 1]->score) ? list[i - 1]->rank : static_cast<int>(i) + 1;
 }
 
 // ---------------------------------------------------------------- moves
@@ -222,11 +252,9 @@ std::string Room::act(int playerId, const std::string& token, const Params& para
     if (phase != Phase::Play && phase != Phase::Practice) return errorJson("not_playing");
     Player& p = it->second;
     lastActivity = Clock::now();
-    // Joined during the round (or the practice try): make the run now.
     std::unique_ptr<Run>& run = phase == Phase::Practice ? p.practice : p.run;
-    if (!run) {
-        run = phase == Phase::Practice ? game()->newRun(roundSeed ^ SEED_MIX, PRACTICE_LEVEL)
-                                         : game()->newRun(roundSeed, level);
+    if (!run) {  // joined during the round (or the practice try): make the run now
+        run = freshRun(phase == Phase::Practice);
         run->started = phaseEnds - std::chrono::milliseconds(phaseMs());  // a late joiner keeps the round's clock
     }
     if (get(params, "a") == "start") return game()->startJson(*run);
@@ -235,6 +263,7 @@ std::string Room::act(int playerId, const std::string& token, const Params& para
 
 // ---------------------------------------------------------------- results file
 
+// Writes results/battle_<pin>_<date>_<time>.csv once, when the match ends: the final ranking, then one line per round.
 void Room::saveResults() {
     if (saved) return;
     saved = true;
@@ -245,10 +274,7 @@ void Room::saveResults() {
     std::strftime(stamp, sizeof stamp, "%Y%m%d_%H%M%S", std::localtime(&t));
     std::ofstream out("results/battle_" + pin + "_" + stamp + ".csv");
     out << "rank,name,score\n";
-    std::vector<const Player*> list;
-    for (const auto& [id, p] : players) list.push_back(&p);
-    std::sort(list.begin(), list.end(), [](const Player* a, const Player* b) { return a->rank < b->rank; });
-    for (const Player* p : list) out << p->rank << ",\"" << csvSafe(p->name) << "\"," << p->score << "\n";
+    for (const Player* p : byScore()) out << p->rank << ",\"" << csvSafe(p->name) << "\"," << p->score << "\n";
     out << "\nround,area,game,level,class_share_of_par,class_rating_before,class_rating_after\n";
     for (const auto& h : history) out << h << "\n";
 }
@@ -270,11 +296,13 @@ int Room::phaseMs() const {
     }
 }
 
+// The current game's menu entry plus this round's level, or null before the first round.
 std::string Room::gameJson() const {
     const Game* g = game();
     return g ? gameInfo(*g).add("level", level).str() : "null";
 }
 
+// What the projector shows: the phase, the playlist, everyone's round points (best first) and the overall leaderboard.
 std::string Room::hostJson() {
     tick();
     Json o;
@@ -284,16 +312,13 @@ std::string Room::hostJson() {
      .add("practiceTries", practiceTries).raw("game", gameJson()).add("last", lastRound());
 
     std::vector<std::string> list;
-    for (const auto& g : playlist) list.push_back(Json().add("id", g->id()).add("name", g->name()).str());
+    for (const Game* g : playlist) list.push_back(Json().add("id", g->id()).add("name", g->name()).str());
     o.raw("playlist", jarr(list));
 
-    // Everyone, with live points during a round.
-    std::vector<const Player*> ps;
-    for (const auto& [id, p] : players) ps.push_back(&p);
-    bool playing = phase == Phase::Play, practising = phase == Phase::Practice;
+    // This round: live points while playing, the points just won on the results screen.
+    bool live = phase == Phase::Play || phase == Phase::Practice;
     std::vector<std::pair<long long, const Player*>> order;
-    for (const Player* p : ps)
-        order.push_back({playing ? livePoints(*p) : practising ? points(p->practice.get(), PRACTICE_LEVEL) : p->gain, p});
+    for (const auto& [id, p] : players) order.push_back({live ? roundPoints(p) : p.gain, &p});
     std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     std::vector<std::string> rows;
     for (const auto& [pts, p] : order)
@@ -301,19 +326,15 @@ std::string Room::hostJson() {
                              .add("score", p->score).add("rank", p->rank).add("move", p->rankBefore - p->rank).str());
     o.raw("players", jarr(rows));
 
-    // Overall leaderboard (by total score).
-    std::vector<const Player*> board = ps;
-    std::sort(board.begin(), board.end(), [](const Player* a, const Player* b) {
-        return a->score != b->score ? a->score > b->score : a->name < b->name;
-    });
-    std::vector<std::string> leaders;
-    for (const Player* p : board)
+    std::vector<std::string> leaders;  // the whole match, by total score
+    for (const Player* p : byScore())
         leaders.push_back(Json().add("name", p->name).add("av", p->avatar).add("score", p->score).add("gain", p->gain)
                                 .add("rank", p->rank).add("move", p->rankBefore - p->rank).str());
     o.raw("leaders", jarr(leaders));
     return o.str();
 }
 
+// What one phone shows: its own score and rank, the game, live points; the missed answer and the podium at the end.
 std::string Room::playerJson(int playerId, const std::string& token) {
     tick();
     auto it = players.find(playerId);
@@ -323,20 +344,14 @@ std::string Room::playerJson(int playerId, const std::string& token) {
     o.add("phase", phaseName(phase)).add("index", index).add("total", playlist.size()).add("msLeft", msLeft())
      .add("name", me.name).add("av", me.avatar).add("score", me.score).add("gain", me.gain).add("rank", me.rank)
      .add("move", me.rankBefore - me.rank).add("players", players.size()).raw("game", gameJson())
-     .add("phaseMs", phaseMs())
-     .add("live", phase == Phase::Play       ? livePoints(me)
-                : phase == Phase::Practice ? points(me.practice.get(), PRACTICE_LEVEL)
-                                           : 0LL);
+     .add("phaseMs", phaseMs()).add("live", roundPoints(me));
     if (phase == Phase::Results && me.run) {
         std::string answer = game()->reveal(*me.run);
         if (!answer.empty()) o.add("reveal", answer);
     }
     if (phase == Phase::Finished) {
-        std::vector<const Player*> board;
-        for (const auto& [id, p] : players) board.push_back(&p);
-        std::sort(board.begin(), board.end(), [](const Player* a, const Player* b) { return a->rank < b->rank; });
-        std::vector<std::string> top;
-        for (const Player* p : board) {
+        std::vector<std::string> top;  // the podium
+        for (const Player* p : byScore()) {
             if (top.size() == 3) break;
             top.push_back(Json().add("name", p->name).add("av", p->avatar).add("score", p->score).str());
         }
