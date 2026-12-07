@@ -6,8 +6,8 @@ For Bekzod and Azim (team FlexiCoders, CAU Computer Programming, final project).
 2. **How the code works**: the parts to explain to the professor, in plain words, with the file and function names.
 3. **Questions the professor may ask**, with short answers.
 
-Download everything: on GitHub open the branch `brain-battle` → **Code → Download ZIP**, or only this folder:
-`https://github.com/azimrkhmv/flexikeysweb/tree/brain-battle/apps/brain-battle`.
+The final code is on the `main` branch, in this folder:
+`https://github.com/azimrkhmv/flexikeysweb/tree/main/apps/brain-battle`.
 
 ---
 
@@ -58,7 +58,7 @@ The professor asked for slides 1–7 in this order. Slide 8 is the jump into the
    with every match's results.
 3. **Program design.** C++17, `g++` with `make`, one library: cpp-httplib (a single-header web server). A flowchart
    (copy the one in 2.1 below). Modules: `main.cpp` (web routes), `room.cpp` (a match), `games_*.cpp` (12 games,
-   two per area), `json.hpp` (JSON text). The web pages (HTML/JS) only draw the screens.
+   two per area), `helpers.hpp` (JSON text and small helpers). The web pages (HTML/JS) only draw the screens.
 4. **C++ concepts and main algorithms.** Classes and inheritance (`Game` → 12 games), virtual functions,
    `std::unique_ptr`, `enum class`, structs, `std::map` / `std::vector` / `std::set` / `std::unordered_set`, strings,
    file I/O (word list in, CSV out), threads and `std::mutex`, exceptions (`try/catch`). Algorithms: BFS (water
@@ -168,7 +168,7 @@ stateDiagram-v2
 | `src/games.hpp` | `class Game` (abstract) and `struct Run` (one player's progress in a round). | "The contract every game signs." |
 | `src/games_*.cpp` | The 12 games, two per file, one file per skill area. | "The players' boards and rules." |
 | `src/games_list.cpp` | The menu: a `std::vector<std::unique_ptr<Game>>` of all 12. | "The game shelf." |
-| `src/json.hpp` | `jstr`, `jbool`, `jarr`: turn C++ strings and lists into JSON text. | "We write JSON by hand, no library." |
+| `src/helpers.hpp` | The `Json` builder and `jstr`, `jarr`: turn C++ strings and lists into JSON text; `parseInts`, `firstInt` read numbers. | "We write JSON by hand, no library." |
 | `public/*.html, *.js, *.css` | The screens: drawing, sound, the Cloudy avatars. They only show what the server says. | "The TV, not the brain." |
 | `data/words.txt` | 115,855 English words (3–8 letters) for Cloudle and Word Grid. | |
 | `third_party/httplib.h` | cpp-httplib 0.18.3 (MIT). The only C++ we didn't write. | |
@@ -283,7 +283,7 @@ would wait. Because many threads can touch the same room at once, every route st
 - **Writing:** at the final podium, `Room::saveResults` makes the `results/` folder (`std::filesystem`) and writes
   `results/battle_<PIN>_<date>_<time>.csv` with `std::ofstream`: the ranking, then one line per round (level, share
   of par, θ before and after).
-- **Strings:** `jstr` (json.hpp) escapes `"` and `\` so a nickname like `He said "hi"` cannot break the JSON.
+- **Strings:** `jstr` (helpers.hpp) escapes `"` and `\` so a nickname like `He said "hi"` cannot break the JSON.
   `cutUtf8` shortens a nickname to 24 bytes without cutting an emoji in half. `csvSafe` doubles quotes for the CSV.
 
 ### 2.9 Errors and unusual input (the professor will ask about this)

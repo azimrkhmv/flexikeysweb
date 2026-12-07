@@ -39,7 +39,7 @@ Then press **Ctrl+B**, let go, press **D**. You are back in the normal shell; th
   if 8080 is blocked there, tell classmates to use mobile data.
 
 ## 6. Tomorrow in class
-1. Before you start talking, open `http://<IP>:8080/host.html`, press **⚡ Quick match (6)** (about 9 minutes), Create game. Keep the tab. Turn the music on (the button top right) once the projector sound works.
+1. Before you start talking, open `http://<IP>:8080/host.html`, today's 6 games are already picked (about 10 minutes), press **Create game**. Keep the tab. Turn the music on (the button top right) once the projector sound works.
 2. Put the real IP on the "Take out your phones" slide (it says `[SERVER IP]`).
 3. On the demo slide, switch to the host tab; Start when most people have joined.
 

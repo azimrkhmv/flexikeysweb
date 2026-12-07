@@ -1,7 +1,13 @@
 # FlexiKeys Brain Battle v2 (C++)
 
-> **Presentation on 3 Dec 2026:** the plan, how the code works and the likely questions are in
-> [PRESENTATION.md](PRESENTATION.md).
+> [!IMPORTANT]
+> **Final project: CAU Computer Programming, team FlexiCoders (Xalilov Bekzod, Rahimov Azimbek), December 2026.**
+>
+> - **This folder holds the final version.** It is the same code that runs live at
+>   [battle.flexikeys.org](https://battle.flexikeys.org).
+> - The C++ server is in [`src/`](src/), and the web pages are in [`public/`](public/).
+> - How the code works, in plain words with file and function names: [PRESENTATION.md](PRESENTATION.md).
+> - The rest of this repository is the FlexiKeys website. Brain Battle uses only this folder.
 
 A live class game, like Kahoot and Wayground combined. The projector runs the match, and every
 classmate plays the same mini-game at the same time on a phone or laptop. Every player is a Cloudy with their own colours and accessories.
