@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlexiKeys Brain Battle — Big screen</title>
+<title>FlexiKeys Brain Battle — Host a game</title>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://battle.flexikeys.org/host.html">
-<meta property="og:title" content="⚡ FlexiKeys Brain Battle: big screen">
-<meta property="og:description" content="Run the live class game on the projector: pick the rounds, show the PIN, watch the leaderboard.">
+<meta property="og:title" content="⚡ FlexiKeys Brain Battle: host a game">
+<meta property="og:description" content="Create a game for your class: pick the rounds, share the PIN, and show the live leaderboard (best on a projector).">
 <meta property="og:image" content="https://battle.flexikeys.org/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,6 +21,9 @@
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
   .brand { font-weight: 900; font-size: 1.5rem; display: flex; align-items: center; gap: 8px; } .brand b { color: var(--accent); }
   .icon-btn { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-weight: 800; }
+  .toolbar { display: flex; gap: 8px; align-items: center; }
+  .toolbar .icon-btn { white-space: nowrap; }
+  a.icon-btn { color: var(--accent); text-decoration: none; }
   h1 { font-size: 3rem; margin: 4px 0; } h2 { font-size: 2rem; margin: 4px 0 14px; }
   /* picker */
   .picker-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -104,7 +107,9 @@
     .btn { padding: 11px 18px; }
     header.top { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .brand { font-size: 1.1rem; } .brand svg { width: 30px; height: 30px; }
-    #status { font-size: .85rem; }
+    .toolbar { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    #status { font-size: .85rem; flex-basis: 100%; }
+    #status:empty { display: none; }
     .icon-btn { padding: 7px 10px; font-size: .85rem; }
     h1 { font-size: 1.6rem; line-height: 1.15; } h2 { font-size: 1.25rem; margin: 4px 0 10px; }
     .keyhint { display: none; }   /* no Space bar on a phone */
@@ -174,8 +179,9 @@
 <main>
   <header class="top">
     <div class="brand"><span id="logo"></span>FlexiKeys <b>Brain Battle</b></div>
-    <div style="display:flex;gap:8px;align-items:center">
+    <div class="toolbar">
       <span id="status" class="muted" style="font-weight:700"></span>
+      <a class="icon-btn" href="./" target="_blank" rel="noopener" title="Opens the join page in a new tab, so this game stays open here">← Join as a player</a>
       <button class="icon-btn" id="sound">🔊 Music on</button>
     </div>
   </header>
