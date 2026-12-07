@@ -45,7 +45,7 @@ public:
     std::string name() const override { return "Cloudle"; }
     std::string area() const override { return "Language"; }
     std::string rules() const override {
-        return "Read the clue and guess the campus word in 6 tries. Green = right spot, yellow = wrong spot, grey = not in the word.";
+        return "Read the clue and guess the campus word in 6 tries. Green = right spot, yellow = wrong spot, grey = not in the word. Too hard? Skip it.";
     }
     int seconds() const override { return 100; }
     double par(int level) const override { return 17 - level * 0.4; }  // up to 6 raw per word: about 4 words
@@ -68,6 +68,15 @@ public:
     // the answer comes back together with the next word.
     std::string act(Run& run, const Params& p) const override {
         auto& r = static_cast<CloudleRun&>(run);
+        // Skip: a word that is too hard ends now with 0 points; the answer and the next word come back.
+        if (get(p, "a") == "skip") {
+            Json out;
+            out.add("finished", true).add("win", false).add("skipped", true).add("answer", r.target);
+            r.word++;
+            pickWord(r);
+            out.raw("next", stateJson(r));
+            return out.add("raw", r.raw).str();
+        }
         if (get(p, "a") != "guess") return errorJson("bad_action");
         const std::string invalid = Json().add("invalid", true).str();
         std::string g = get(p, "v");

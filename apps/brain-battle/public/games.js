@@ -443,12 +443,15 @@ GAMES.cloudle = (root, data, ctx) => {
       spellcheck="false" enterkeyhint="send" placeholder="Type your guess"><button class="btn" type="submit">Guess ▶</button>`);
   const input = form.querySelector("input");
   const used = el("div", "w-used");
-  root.append(info, hint, board, form, used);
+  // Stuck on a hard word? Skip it (0 points for that word) and get the next one.
+  const skip = el("button", "btn ghost w-skip", "Skip this word ⏭");
+  skip.type = "button";
+  root.append(info, hint, board, form, skip, used);
   const keyState = {};
   function reset(state) {
     row = 0; cur = ""; len = state.len || 5;
     input.value = ""; input.maxLength = len; input.placeholder = `Type your ${len}-letter guess`;
-    const tileSize = Math.max(26, Math.min(50, (root.clientHeight - 230) / 6.6, (root.clientWidth - 24) / (len + 0.8)));
+    const tileSize = Math.max(26, Math.min(50, (root.clientHeight - 280) / 6.6, (root.clientWidth - 24) / (len + 0.8)));
     board.innerHTML = "";
     for (let r = 0; r < 6; r++) {
       const line = el("div", "w-row");
@@ -495,17 +498,27 @@ GAMES.cloudle = (root, data, ctx) => {
       paint(r.guess, r.colours, true);
       cur = ""; input.value = "";
       drawKeys();
-      if (r.finished) {
-        ctx.flash(r.win, r.win ? `${r.answer.toUpperCase()}! +${7 - row}` : `It was ${r.answer.toUpperCase()}`);
-        // Out of tries: show the answer in the clue box long enough to read it.
-        if (!r.win) hint.innerHTML = `The word was <b class="w-answer">${esc(r.answer.toUpperCase())}</b>`;
-        busy = true;
-        await sleep(r.win ? 1400 : 2600);
-        busy = false;
-        if (alive) reset(r.next);
-      }
+      if (r.finished) await finish(r);
     }
   }
+  async function finish(r) {
+    ctx.flash(r.win, r.win ? `${r.answer.toUpperCase()}! +${7 - row}` : `It was ${r.answer.toUpperCase()}`);
+    // Out of tries or skipped: show the answer in the clue box long enough to read it.
+    if (!r.win) hint.innerHTML = `The word was <b class="w-answer">${esc(r.answer.toUpperCase())}</b>`;
+    busy = true;
+    await sleep(r.win ? 1400 : 2600);
+    busy = false;
+    if (alive) reset(r.next);
+  }
+  skip.addEventListener("click", async () => {
+    if (busy || !alive) return;
+    busy = true;
+    const r = await ctx.act("skip");
+    busy = false;
+    if (!alive || r.error || !r.finished) return;
+    cur = ""; input.value = "";
+    await finish(r);
+  });
   // Only letters, small, and never longer than the word.
   input.addEventListener("input", () => {
     const clean = input.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, len);

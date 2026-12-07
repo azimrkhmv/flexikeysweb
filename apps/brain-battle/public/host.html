@@ -49,7 +49,9 @@
   .intro .art { height: 360px; border-radius: 32px; display: grid; place-items: center; font-size: 170px;
                 background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.3), transparent 60%), var(--area); }
   .rules { font-size: 2rem; font-weight: 800; line-height: 1.3; }
-  .count { font-size: 7rem; font-weight: 900; color: var(--accent); line-height: 1; }
+  .count { font-size: 7rem; font-weight: 900; color: var(--accent); line-height: 1; } .count.small { font-size: 3rem; }
+  #introName { font-size: 3.6rem; }
+  #roundPodium { margin-top: 110px; }
   /* play */
   .playhead { display: flex; align-items: center; gap: 14px; }
   .bigtime { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-size: 3rem; font-weight: 900; color: #fff;
@@ -80,11 +82,92 @@
   /* "Remove this player?" box (a click on a Cloudy in the lobby never removes anyone straight away) */
   dialog.confirm { border: none; padding: 0; background: transparent; }
   dialog.confirm::backdrop { background: rgba(23,50,77,.45); }
-  dialog.confirm .card { width: 420px; text-align: center; background: #fff; }
+  dialog.confirm .card { width: min(420px, calc(100vw - 32px)); text-align: center; background: #fff; }
   dialog.confirm #kickAv { display: flex; justify-content: center; }
   dialog.confirm h2 { margin: 8px 0 6px; overflow-wrap: anywhere; }
   dialog.confirm .row { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
   .btn.danger { background: var(--bad); box-shadow: 0 5px 0 #9b2c2c; }
+
+  /* ---------- tablets and small laptops */
+  @media (max-width: 1000px) {
+    main { padding: 14px 16px 24px; }
+    .gcards { grid-template-columns: repeat(3, 1fr); }
+    .lobby, .res { grid-template-columns: 1fr; }
+    .intro { grid-template-columns: 1fr; gap: 16px; }
+    .intro .art { height: 220px; font-size: 110px; }
+  }
+
+  /* ---------- phones: the host page opened on a phone */
+  @media (max-width: 640px) {
+    main { padding: 10px 12px 20px; }
+    .card { padding: 14px; border-radius: 18px; }
+    .btn { padding: 11px 18px; }
+    header.top { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .brand { font-size: 1.1rem; } .brand svg { width: 30px; height: 30px; }
+    #status { font-size: .85rem; }
+    .icon-btn { padding: 7px 10px; font-size: .85rem; }
+    h1 { font-size: 1.6rem; line-height: 1.15; } h2 { font-size: 1.25rem; margin: 4px 0 10px; }
+    .keyhint { display: none; }   /* no Space bar on a phone */
+    .bottom { flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+
+    /* picker */
+    .picker-head { flex-direction: column; align-items: stretch; gap: 10px; }
+    .picker-head p { font-size: .9rem; }
+    .presets { gap: 6px; }
+    .presets #create { width: 100%; }
+    .gcards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gcard { padding: 8px 8px 10px; border-radius: 16px; }
+    .gcard .art { height: 64px; font-size: 34px; border-radius: 12px; }
+    .gcard .gname { font-size: .95rem; margin-top: 6px; }
+    .gcard .garea { font-size: .75rem; }
+    .gcard .rule { font-size: .72rem; }
+    .gcard .badge { top: 10px; right: 10px; width: 24px; height: 24px; font-size: .85rem; }
+
+    /* lobby */
+    .lobby { gap: 12px; }
+    .joinbar { gap: 12px; }
+    .pin { font-size: 3.2rem; }
+    #joinUrl { overflow-wrap: anywhere; }
+    .qr { width: 170px; height: 170px; }
+    .crowd { min-height: 80px; gap: 4px 6px; margin-top: 10px; }
+    .crowd .p { width: 64px; font-size: .72rem; }
+    .crowd .p svg { width: 52px; height: 52px; }
+
+    /* rules card */
+    .intro .art { height: 130px; font-size: 72px; border-radius: 22px; }
+    #introName { font-size: 2rem; }
+    .rules { font-size: 1.1rem; }
+    .count { font-size: 4.5rem; } .count.small { font-size: 1.6rem; }
+
+    /* live round */
+    .playhead { gap: 10px; align-items: flex-start; }
+    .bigtime { width: 72px; height: 72px; flex: none; font-size: 1.7rem; box-shadow: 0 4px 0 var(--btn2); }
+    .bigtime::before { inset: 7px; }
+    #playRules { font-size: .85rem; }
+    .tag { font-size: .75em; padding: 3px 9px; }
+    .live { margin-top: 10px; gap: 6px; }
+    .lrow { grid-template-columns: 22px 36px minmax(0, 1.3fr) minmax(30px, 1fr) auto; gap: 6px; padding: 4px 8px; border-radius: 12px; }
+    .lrow svg { width: 36px; height: 36px; }
+    .lrow .rk { font-size: 1rem; }
+    .lrow .nm { font-size: .95rem; }
+    .lrow .bar { height: 10px; }
+    .lrow .pt { font-size: 1rem; }
+
+    /* results and podium */
+    .res { gap: 12px; }
+    #roundPodium { margin-top: 80px; }
+    .podium { gap: 6px; }
+    .step { width: 31%; max-width: 120px; padding: 8px 4px; border-radius: 14px 14px 0 0; }
+    .step .av { top: -70px; } .step .av svg { width: 64px; height: 64px; }
+    .step .n { font-size: .95rem; } .step .s { font-size: .85rem; }
+    .s1 { height: 150px; } .s2 { height: 122px; } .s3 { height: 104px; }
+    .climb { font-size: 1rem; padding: 8px 12px; }
+    .climb svg { width: 36px; height: 36px; }
+    .final .podium { margin-top: 100px; }
+    .final .step { width: 31%; max-width: 130px; }
+    .final .s1 { height: 180px; } .final .s2 { height: 145px; } .final .s3 { height: 120px; }
+    .final .step .av { top: -96px; } .final .step .av svg { width: 90px; height: 90px; }
+  }
 </style>
 </head>
 <body>
@@ -122,7 +205,7 @@
           <div class="pin" id="pin"></div>
         </div>
       </div>
-      <h2 style="margin-top:16px"><span id="count">0</span> players <span class="muted" style="font-size:.6em">(click a Cloudy to remove it)</span></h2>
+      <h2 style="margin-top:16px"><span id="count">0</span> players <span class="muted" style="font-size:.6em">(tap a Cloudy to remove it)</span></h2>
       <div class="crowd" id="crowd"></div>
       <dialog class="confirm" id="kickDlg">
         <div class="card">
@@ -132,7 +215,7 @@
           <div class="row"><button class="btn ghost" id="kickNo">Cancel</button><button class="btn danger" id="kickYes">Remove</button></div>
         </div>
       </dialog>
-      <div class="bottom"><span class="muted" style="font-weight:700">Space = Start</span><button class="btn" id="start" style="font-size:1.3rem">Start ▶</button></div>
+      <div class="bottom"><span class="muted keyhint" style="font-weight:700">Space = Start</span><button class="btn" id="start" style="font-size:1.3rem">Start ▶</button></div>
     </div>
     <div class="card center">
       <img class="qr" id="qr" alt="QR code to join" onerror="this.style.display='none'">
@@ -147,7 +230,7 @@
       <div class="art" id="introArt"></div>
       <div>
         <span class="tag" id="introRound"></span> <span class="tag" id="introArea"></span> <span class="tag" id="introLevel"></span>
-        <h1 id="introName" style="font-size:3.6rem"></h1>
+        <h1 id="introName"></h1>
         <p class="rules" id="introRules"></p>
         <div class="count" id="introCount"></div>
       </div>
@@ -175,7 +258,7 @@
     <div class="res">
       <div class="card">
         <div style="font-weight:900;font-size:1.2rem">Round winners</div>
-        <div class="podium" id="roundPodium" style="margin-top:110px"></div>
+        <div class="podium" id="roundPodium"></div>
         <div id="climber"></div>
         <p class="muted" style="font-weight:700" id="rating"></p>
       </div>
@@ -184,7 +267,7 @@
         <div class="live" id="board" style="margin-top:0"></div>
       </div>
     </div>
-    <div class="bottom"><span class="muted" style="font-weight:700">Space = Next</span><button class="btn" id="next" style="font-size:1.3rem">Next round ▶</button></div>
+    <div class="bottom"><span class="muted keyhint" style="font-weight:700">Space = Next</span><button class="btn" id="next" style="font-size:1.3rem">Next round ▶</button></div>
   </section>
 
   <!-- 6. podium -->
@@ -398,7 +481,7 @@ function render(s) {
     const ready = s.phase === "ready";
     const sec = Math.max(1, Math.ceil(s.msLeft / 1000));
     $("introCount").textContent = ready || sec <= 3 ? sec : (s.practiceTries ? "Practice try first…" : "Get ready…");
-    $("introCount").style.fontSize = ready || sec <= 3 ? "7rem" : "3rem";
+    $("introCount").classList.toggle("small", !(ready || sec <= 3));
     if (sec <= 3 && sec !== lastTick) { lastTick = sec; Sound.tick(); }
     if (!fresh) return;
     $("introBox").className = "intro " + areaClass(g.area);
