@@ -1309,6 +1309,7 @@ a rehab center), the white-warm look and the UI libraries. Order: B111 to B120, 
   - Note (6 Dec 2026): `public/host.html` (native `<dialog>`), `src/room.cpp:97` (one line, so the line-by-line PDFs keep their numbers). Checked in headless Edge: Enter, Space, Escape and a click outside keep, Remove removes, a nickname with HTML shows as text, no console errors; API: lobby kick 200, mid-round kick 409 `not_now`; Linux make 0 warnings; bots ok for all 12 games.
 - [x] **Bekzod** — `B164` Brain Battle: "SAT Sprint" is called "Math Sprint" (the class disliked the word SAT) (6 Dec 2026)
   - Done when: the menu, rules card, round screens, results file and README say "Math Sprint" and no player sees "SAT"; the game id stays `sat` (pages, CSS, bots, saved playlists); no line in `src/` moves (the line-by-line PDFs quote line numbers); make 0 warnings; bots ok for all 12 games
+- [x] **Bekzod** — `B165` Brain Battle has its own public repository (Beka1802/brain-battle), history kept; README with screenshots and sample inputs (9 Dec 2026)
 - [ ] **Bekzod** — `B125` `check-dns.sh` stops `deploy.sh` on one stale DNS answer (found during B124, 28 Nov 2026)
   - Done when: a name counts as WRONG only if it is wrong on two tries a few seconds apart (one public DNS node kept the old parking address for `@` and stopped two deploys, while every other answer was right), and `deploy.sh` after the first start can go on with a warning once the certificates exist
   - Needs: —

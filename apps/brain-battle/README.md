@@ -9,6 +9,8 @@
 > - How the code works, in plain words with file and function names: [PRESENTATION.md](PRESENTATION.md).
 > - The rest of this repository is the FlexiKeys website. Brain Battle uses only this folder.
 
+Brain Battle now has its own repository: https://github.com/Beka1802/brain-battle. New work goes there.
+
 A live class game, like Kahoot and Wayground combined. The projector runs the match, and every
 classmate plays the same mini-game at the same time on a phone or laptop. Every player is a Cloudy with their own colours and accessories.
 
