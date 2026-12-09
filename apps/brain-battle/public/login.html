@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlexiKeys Brain Battle — Log in to host</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%81%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700..800&family=JetBrains+Mono:wght@600&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* The same look as our poster and slides: graph paper, thick dark edges, hard shadows. */
+  :root {
+    --paper: #F3F8FE; --grid: #DCE8F5; --ink: #14283F; --ink2: #4A6481; --bolt: #FFD21F; --sky: #2F78C4; --soft: #A9D1F7;
+    --display: "Bricolage Grotesque", "Arial Black", sans-serif;
+    --body: "Nunito", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --edge: 3px solid var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 700 18px/1.35 var(--body); -webkit-font-smoothing: antialiased;
+         background: var(--paper);
+         background-image: linear-gradient(var(--grid) 2px, transparent 2px), linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+         background-size: 48px 48px; }
+  p, h1, h2 { margin: 0; }
+  main { max-width: 1140px; min-height: 100vh; margin: 0 auto; padding: 48px 28px;
+         display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; }
+
+  /* left: the title, like slide 1 */
+  .course { font: 800 16px/1.4 var(--body); color: var(--ink2); }
+  .wordmark { margin-top: 18px; font: 800 118px/.86 var(--display); font-stretch: 88%; letter-spacing: -.022em;
+              text-shadow: 7px 7px 0 var(--bolt); }
+  .wordmark span { display: block; }
+  .wordmark svg { width: 56px; height: 84px; margin-left: 12px; vertical-align: -2px; transform: rotate(10deg); }
+  .tagline { margin-top: 28px; max-width: 520px; font: 900 24px/1.3 var(--body); }
+  .crowd { display: flex; align-items: flex-end; gap: 4px; margin-top: 26px; }
+  .steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; font: 900 19px/1.25 var(--body); }
+  .steps li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px;
+                      border-radius: 50%; background: var(--ink); color: #fff; font: 800 18px/1 var(--display); }
+
+  /* right: the form, a white panel with a blue top */
+  .panel { background: #fff; border: var(--edge); border-radius: 22px; box-shadow: 8px 8px 0 var(--ink); overflow: hidden; }
+  .head { padding: 22px 28px 20px; background: var(--sky); color: #fff; border-bottom: var(--edge); }
+  .head h2 { font: 800 44px/1 var(--display); letter-spacing: -.015em; }
+  .head p { margin-top: 6px; font: 800 17px/1.3 var(--body); }
+  form { padding: 24px 28px 28px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border: var(--edge); border-radius: 999px; overflow: hidden; }
+  .tabs button { padding: 11px; border: 0; background: #fff; color: var(--ink); font: 900 17px/1 var(--body); cursor: pointer; }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  label { display: block; margin: 18px 0 7px; font: 900 15px/1 var(--body); }
+  .field { position: relative; }
+  input { width: 100%; padding: 13px 16px; border: var(--edge); border-radius: 14px; background: #fff; color: var(--ink);
+          font: 800 18px/1.2 var(--body); }
+  input::placeholder { color: #8FA3B9; }
+  input:focus { outline: none; box-shadow: 5px 5px 0 var(--soft); }
+  .eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 20px; cursor: pointer; }
+  .go { width: 100%; margin-top: 24px; padding: 15px; border: var(--edge); border-radius: 999px; background: var(--sky); color: #fff;
+        box-shadow: 5px 5px 0 var(--ink); font: 800 28px/1 var(--display); letter-spacing: -.01em; cursor: pointer;
+        transition: transform .08s, box-shadow .08s; }
+  .go:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 var(--ink); }
+  .go:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+  .msg { margin-top: 16px; padding: 10px 14px; border: var(--edge); border-radius: 10px; font: 900 16px/1.3 var(--body); }
+  .msg:empty { display: none; }
+  .msg.bad { background: #FFE1E1; }
+  .msg.good { background: #DDF5E6; }
+  .sticky { margin: 24px 4px 0; padding: 12px 16px; background: #E6F1FC; border: var(--edge); border-radius: 8px;
+            box-shadow: 4px 4px 0 var(--ink); font: 800 15px/1.45 var(--body); }
+  .sticky code { display: inline-block; margin-top: 4px; white-space: nowrap; padding: 1px 6px; background: #fff; border: 1.5px solid var(--ink); border-radius: 6px; font: 600 13px/1.6 var(--mono); }
+  .back { display: inline-block; margin-top: 22px; color: var(--ink); font: 900 16px/1.2 var(--body); text-decoration: none;
+          border-bottom: 3px solid var(--soft); }
+
+  @media (max-width: 880px) {  /* phones: one column, a smaller title */
+    main { grid-template-columns: 1fr; gap: 30px; padding: 28px 18px; }
+    .wordmark { font-size: 76px; }
+    .tagline { font-size: 20px; }
+    .crowd, .steps { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <p class="course">FlexiKeys · host a game for your class</p>
+    <h1 class="wordmark"><span>Brain</span><span>Battle<svg viewBox="0 0 64 96" aria-hidden="true"><path d="M40 3 L6 55 H31 L22 93 L58 37 H33 L45 3 Z" fill="#FFD21F" stroke="#14283F" stroke-width="5" stroke-linejoin="round"/></svg></span></h1>
+    <p class="tagline">Log in to run the match. Your class joins from their phones with a PIN.</p>
+    <div class="crowd">
+      <div data-cloudy="c0-h3-e0" data-size="112"></div>
+      <div data-cloudy="c8-h5-e1-n0-g1" data-size="92"></div>
+      <div data-cloudy="c11-h1-e4-n1-g2" data-size="100"></div>
+    </div>
+    <ol class="steps">
+      <li>Sign up once with your email</li>
+      <li>Log in</li>
+      <li>Pick the games and show the PIN</li>
+    </ol>
+  </section>
+
+  <div class="panel">
+    <div class="head">
+      <h2>Host login</h2>
+      <p>Checked by our C++ server (auth.cpp)</p>
+    </div>
+    <form id="form">
+      <div class="tabs">
+        <button type="button" id="tabLogin" class="on">Log in</button>
+        <button type="button" id="tabSignup">Sign up</button>
+      </div>
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="name@mail.com" autocomplete="username">
+      <label for="password">Password</label>
+      <div class="field">
+        <input id="password" type="password" placeholder="6 or more characters" autocomplete="current-password">
+        <button type="button" class="eye" id="eye" title="Show or hide the password">👁</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <button class="go" id="submit">Log in</button>
+      <p class="sticky">🔒 We never save your password. users.txt only keeps a fingerprint:
+        <code>std::hash(email + ":" + password)</code></p>
+      <a class="back" href="./">← Join as a player</a>
+    </form>
+  </div>
+</main>
+<script src="shared.js"></script>
+<script src="cloudy.js"></script>
+<script>
+// Opening this page logs you out, so "Log out" on the host page is just a link to here.
+localStorage.removeItem("bb_user");
+document.querySelectorAll("[data-cloudy]").forEach(e => { e.innerHTML = cloudySVG(e.dataset.cloudy, { size: +e.dataset.size }); });
+
+// What each error code from the server (auth.cpp) means, in plain words.
+const MESSAGES = {
+  bad_email: "Please type a real email, like name@mail.com.",
+  short_password: "The password needs at least 6 characters.",
+  email_taken: "This email already has an account. Log in instead.",
+  wrong_login: "Wrong email or password.",
+  offline: "Can't reach the server.",
+};
+
+let mode = "login";  // which tab is open: "login" or "signup"
+
+function setMode(m) {
+  mode = m;
+  $("tabLogin").classList.toggle("on", m === "login");
+  $("tabSignup").classList.toggle("on", m === "signup");
+  $("submit").textContent = m === "login" ? "Log in" : "Create account";
+}
+
+function show(text, good) {
+  $("msg").textContent = text;
+  $("msg").className = "msg " + (good ? "good" : "bad");
+}
+
+$("tabLogin").onclick = () => { setMode("login"); show(""); };
+$("tabSignup").onclick = () => { setMode("signup"); show(""); };
+$("eye").onclick = () => { $("password").type = $("password").type === "password" ? "text" : "password"; };
+
+// The button (or Enter) sends the email and password to the server.
+$("form").onsubmit = async (e) => {
+  e.preventDefault();  // stay on this page; we talk to the server ourselves
+  const data = { email: $("email").value.trim(), password: $("password").value };
+  if (mode === "signup") {
+    // Sign up: the server saves the account in users.txt. Then switch to the Log in tab.
+    const r = await api("/api/register", data);
+    if (r.error) return show(MESSAGES[r.error] || "Error: " + r.error);
+    setMode("login");
+    show("Account made. Now log in.", true);
+  } else {
+    // Log in: the server checks the email and password against users.txt. If they match, go to the host page.
+    const r = await api("/api/login", data);
+    if (r.error) return show(MESSAGES[r.error] || "Error: " + r.error);
+    localStorage.setItem("bb_user", r.email);
+    location.href = "host.html";
+  }
+};
+</script>
+<!-- Written by Rahimov Azimbek with help from Claude (Anthropic); reviewed by the author. -->
+</body>
+</html>

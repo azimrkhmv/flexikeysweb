@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%81%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700..800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
   main { max-width: 1320px; margin: 0 auto; padding: 18px 28px 30px; }
@@ -174,6 +174,7 @@
     .final .step .av { top: -96px; } .final .step .av svg { width: 90px; height: 90px; }
   }
 </style>
+<link rel="stylesheet" href="theme.css">  <!-- last, so the poster look wins -->
 </head>
 <body>
 <main>
@@ -183,6 +184,7 @@
       <span id="status" class="muted" style="font-weight:700"></span>
       <a class="icon-btn" href="./" target="_blank" rel="noopener" title="Opens the join page in a new tab, so this game stays open here">← Join as a player</a>
       <button class="icon-btn" id="sound">🔊 Music on</button>
+      <a class="icon-btn" href="login.html">Log out</a>
     </div>
   </header>
 
@@ -289,6 +291,7 @@
 <script src="shared.js"></script>
 <script src="cloudy.js"></script>
 <script>
+if (!localStorage.getItem("bb_user")) location.href = "login.html";  // only logged-in users can host (login.html)
 $("logo").innerHTML = cloudySVG("c1-h0-e0", { size: 40 });
 let GAMELIST = [], picked = [], room = { pin: load("bb_pin"), key: load("bb_key") }, last = null;
 const TODAY = ["stars", "pipes", "ebb", "pairs", "cloudle", "calc"];  // today's match: one game per skill area

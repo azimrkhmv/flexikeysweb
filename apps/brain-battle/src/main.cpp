@@ -5,7 +5,7 @@
 //   Run:    ./battle 8080      (from this folder, so it finds public/ and data/)
 //
 // Parts of this code were written and simplified with help from Claude (Anthropic). The team reviewed it and can
-// explain every part.
+// explain most parts of it.
 //
 #include <iostream>
 #include <memory>
@@ -163,6 +163,8 @@ int main(int argc, char* argv[]) {
         sendJson(res, room->act(toInt(req.get_param_value("id"), -1), req.get_param_value("token"), paramsOf(req)));
     });
 
+    void addAuthRoutes(httplib::Server& server);  // sign up and log in for the host page, in auth.cpp
+    addAuthRoutes(server);
     std::cout << "FlexiKeys Brain Battle is running.\n"
               << "  Big screen: http://<this-computer>:" << port << "/host.html\n"
               << "  Phones:     http://<this-computer>:" << port << "/\n";

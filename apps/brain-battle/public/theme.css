@@ -1,0 +1,67 @@
+/* theme.css — the look of our poster and slides on every page: graph paper, dark ink edges, hard shadows.
+   Each page loads it last, so these rules win over the older soft styles in style.css, games.css and the pages. */
+:root {
+  --ink: #14283F; --muted: #4A6481; --grid: #DCE8F5; --sky: #2F78C4; --soft: #A9D1F7; --cream: #FFF6D8;
+  --line: #14283F; --accent: #14283F; --btn2: #14283F;  /* old soft lines and shadows become dark ink */
+  --memory: #6A4BC4; --reasoning: #2869AE; --flexibility: #1F7F54; --speed: #B85A14; --language: #B23A72; --math: #157480;
+  --edge: 3px solid var(--ink);
+  --display: "Bricolage Grotesque", "Arial Black", sans-serif;
+}
+
+/* graph paper instead of a plain background */
+body { background: #F3F8FE;
+       background-image: linear-gradient(var(--grid) 2px, transparent 2px), linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+       background-size: 48px 48px; background-attachment: fixed; }
+h1, h2, .brand, .pin, .count, #introName { font-family: var(--display); letter-spacing: -.015em; }
+
+/* ---------------------------------------------------------------- shared parts */
+.card { background: #fff; border: var(--edge); box-shadow: 7px 7px 0 var(--ink); }
+.btn { background: var(--sky); color: #fff; border: var(--edge); border-radius: 999px; box-shadow: 5px 5px 0 var(--ink); font-weight: 900; }
+.btn:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.ghost { background: #fff; color: var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.btn.danger { background: var(--bad); color: #fff; box-shadow: 5px 5px 0 var(--ink); }
+.tag { border: 2px solid var(--ink); color: var(--ink); }
+input:focus { outline: none; box-shadow: 5px 5px 0 var(--soft); }
+
+/* ---------------------------------------------------------------- host page (big screen) */
+.brand b { color: var(--sky); }
+.icon-btn { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+a.icon-btn { color: var(--ink); }
+.gcard { border: var(--edge); box-shadow: 5px 5px 0 var(--ink); }
+.gcard.sel { border-color: var(--area); box-shadow: 5px 5px 0 var(--area); }
+.gcard .art { border: 2.5px solid var(--ink); }
+.gcard .badge { background: var(--area); color: #fff; border: 2px solid var(--ink); box-shadow: none; }
+.pin, .count { color: var(--ink); text-shadow: 5px 5px 0 var(--soft); }
+.qr { border: var(--edge); box-shadow: 5px 5px 0 var(--ink); }
+.roundlist div { border: 2px solid var(--ink); border-left: 8px solid var(--area); }
+.intro .art { border: var(--edge); box-shadow: 7px 7px 0 var(--ink); }
+.bigtime { background: conic-gradient(var(--sky) var(--p, 100%), #DCE8F5 0); border: var(--edge); box-shadow: 5px 5px 0 var(--ink); }
+.bigtime::before { background: var(--ink); }
+.lrow { border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.lrow .bar { background: #fff; border: 2px solid var(--ink); }
+.step { border: var(--edge); border-bottom: 0; }
+.climb, .reveal, .w-hint { background: var(--cream); border: var(--edge); box-shadow: 4px 4px 0 var(--ink); }
+
+/* ---------------------------------------------------------------- player page (phones) */
+.chip { border: 2px solid var(--ink); }
+.chip.on { background: var(--sky); color: #fff; border-color: var(--ink); }
+.opt.on { background: #DCEBFA; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.time { background: var(--sky); color: #fff; border: 2px solid var(--ink); }
+.time.low { background: var(--bad); color: #fff; }
+.time.off { background: #fff; color: var(--muted); }
+.timebar { height: 12px; background: #fff; border: 2px solid var(--ink); }
+.timebar i { background: var(--sky); }
+.pts { border: 2px solid var(--ink); }
+.result { border: var(--edge); box-shadow: 7px 7px 0 var(--ink); }
+.toast { border: 2px solid var(--ink); }
+
+/* ---------------------------------------------------------------- the 12 game screens */
+.g-banner { border: 2px solid var(--ink); }
+.padbtn, .o-cell, .c-key, .wg-tile { border: 2.5px solid var(--ink); }
+.p-card .back, .p-card .face { border: 2.5px solid var(--ink); }
+.s-tile { border: var(--edge); box-shadow: 0 5px 0 var(--ink); }
+.pipes-wrap { border: var(--edge); box-shadow: 5px 5px 0 var(--ink); }
+.pond, .flock-sky { border: var(--edge); }
+.w-tile.typed { border-color: var(--ink); }
+.c-display, .sat-q { border: var(--edge); box-shadow: 5px 5px 0 var(--ink); }
+.sat-tile { border: var(--edge); box-shadow: 0 5px 0 var(--ink); }

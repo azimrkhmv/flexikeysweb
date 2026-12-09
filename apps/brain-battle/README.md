@@ -7,14 +7,13 @@
 >   [battle.flexikeys.org](https://battle.flexikeys.org).
 > - The C++ server is in [`src/`](src/), and the web pages are in [`public/`](public/).
 > - How the code works, in plain words with file and function names: [PRESENTATION.md](PRESENTATION.md).
-> - The rest of this repository is the FlexiKeys website. Brain Battle uses only this folder.
-
-Brain Battle now has its own repository: https://github.com/Beka1802/brain-battle. New work goes there.
+> - The main repository is now [Beka1802/brain-battle](https://github.com/Beka1802/brain-battle); this folder is a
+>   copy of it, and the live site at battle.flexikeys.org is deployed from this folder.
 
 A live class game, like Kahoot and Wayground combined. The projector runs the match, and every
 classmate plays the same mini-game at the same time on a phone or laptop. Every player is a Cloudy with their own colours and accessories.
 
-Team FlexiCoders: Xalilov Bekzod, Rahimov Azimbek. CAU Computer Programming, final project.
+**Team:** Xalilov Bekzod, Rahimov Azimbek (team FlexiCoders). CAU Computer Programming, final project.
 
 ## Build and run
 
@@ -23,11 +22,69 @@ make                 # needs g++ with C++17
 ./battle 8080        # run from this folder, so it finds public/ and data/
 ```
 
-- Big screen: `http://<server>:8080/host.html`. Today's 6 games are already picked (↺ Today's 6 resets them), then **Create game**.
+- Big screen: `http://<server>:8080/host.html`. The first time, **Sign up** with an email and a password, then **Log in**
+  (accounts are saved in `results/users.txt`). Today's 6 games are already picked (↺ Today's 6 resets them), then **Create game**.
 - Phones and laptops: `http://<server>:8080`. Build your Cloudy, type the PIN and a nickname. The QR code on the big screen fills in the PIN.
 - **Space** on the big screen = Start / Start now / End round / Next.
 - Click a Cloudy in the lobby to remove it (rude nicknames).
 - Results go to `results/battle_<PIN>_<time>.csv` when the podium shows.
+
+## Screenshots
+
+**Host: choose the rounds.**
+![Host page: choose the rounds](docs/screenshots/01_host_picker.png)
+
+**Host: the lobby with the PIN and QR code.**
+![Host lobby with the PIN](docs/screenshots/04_host_lobby.png)
+
+**Phone: build a Cloudy and join** · **Phone: playing Tap the Star** · **Phone: a wrong PIN is refused**
+
+<img src="docs/screenshots/02_join_page.png" width="260" alt="Phone: build a Cloudy and join"> <img src="docs/screenshots/07_phone_play.png" width="260" alt="Phone: Tap the Star"> <img src="docs/screenshots/03_wrong_pin.png" width="260" alt="Phone: a wrong PIN is refused">
+
+**Host: live points during a round.**
+![Host: live points](docs/screenshots/08_host_play.png)
+
+**Host: the round podium.**
+![Round podium](docs/screenshots/09_round_results.png)
+
+## How it works
+
+The parts of the program: the host and player pages talk to the C++17 server over HTTP, and the server keeps each match in a `Room` that uses the 12 `Game` classes.
+
+![Program structure](docs/flow_structure.png)
+
+One match: the lobby, then for each game a rules card, an optional practice try, the timed round and its podium, until the final podium writes the CSV.
+
+![Match flow](docs/flow_match.png)
+
+One move from a phone: the server locks the rooms, checks the PIN, the player, the phase and the move itself, and refuses anything wrong with a clear error.
+
+![A move](docs/flow_move.png)
+
+## Sample inputs
+
+Each line was checked on 9 Dec 2026 against the real server. Wrong inputs get a clear answer, and the server keeps
+running.
+
+| Input | Result |
+|---|---|
+| Join with PIN `000000` | "No game with this PIN." (`wrong_pin`) |
+| Two players named `Azim` | the second becomes `Azim 2` |
+| Empty nickname | joins as `Cloudy` |
+| Cloudle guess `qwxzq` | refused, no try lost (`invalid`) |
+| A move before the round starts | `not_playing` |
+| `id=abc` in a request | `not_in_room`, the server keeps running |
+| Host removes a player during a round | `not_now` (lobby only) |
+| Sign up with an email that already has an account | "This email already has an account." (`email_taken`) |
+| Log in with a wrong password | "Wrong email or password." (`wrong_login`) |
+
+## Feedback and changes
+
+| Who | Feedback | What we changed |
+|---|---|---|
+| Nurislom | Links between the host and join pages | Join page has "Host a game →", host page has "← Join as a player"; the Telegram preview title and description say "Host a game" ([b37055d](https://github.com/Beka1802/brain-battle/commit/b37055d)) |
+| Nurislom | A preview when the link is shared in Telegram | Link preview card: picture and first wording ([cae6d8b](https://github.com/Beka1802/brain-battle/commit/cae6d8b)) |
+| Classmates, 3 Dec | Some games were too hard | Easier Tap the Star and Quick Calc, campus words with clues in Cloudle, a big timer ([ed86715](https://github.com/Beka1802/brain-battle/commit/ed86715)) |
 
 ## Match flow (from Kahoot and Wayground)
 Lobby (avatars, music, PIN, QR) → for each round: rules card + 3-2-1 → **practice try** (20 s at an easy level, points
@@ -68,7 +125,9 @@ All 12 games stay in the code; the other 6 are under "Show 6 more games".
 
 ## Code
 
-Parts of this code were written and simplified with help from Claude (Anthropic). The team reviewed it and can explain every part.
+How Azim's games work: [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
+
+Parts of this code were written and simplified with help from Claude (Anthropic). The team reviewed it and can explain most parts of it.
 
 | File | What it does |
 |---|---|
@@ -78,7 +137,8 @@ Parts of this code were written and simplified with help from Claude (Anthropic)
 | `src/games_list.cpp` | The menu of 12 games (`std::vector<std::unique_ptr<Game>>`). |
 | `src/room.hpp/.cpp` | A match: `enum class Phase`, players, timer, points (par = 1000), Elo class rating, CSV results. |
 | `src/main.cpp` | Web routes (cpp-httplib). One `std::mutex` guards all rooms. |
-| `public/` | `host.html` (projector), `index.html` (players), `games.js` (the 12 game screens), `cloudy.js` (avatars), sound made with WebAudio. |
+| `src/auth.cpp` | Sign up and log in for the host page. Accounts go in `results/users.txt`, one line each: the email and a fingerprint (`std::hash`) of the password, never the password itself. |
+| `public/` | `host.html` (projector), `login.html` (host sign up / log in), `index.html` (players), `games.js` (the 12 game screens), `theme.css` (the poster look: graph paper, dark edges, yellow), `cloudy.js` (avatars), sound made with WebAudio. |
 | `data/words.txt` | 115,855 English words, 3–8 letters, from *an-array-of-english-words* (MIT). `cloudle_campus.txt` = Cloudle's secret words, one per line as `word|Category|clue` (happy campus-life words, 3–10 letters). |
 | `third_party/httplib.h` | cpp-httplib 0.18.3 (MIT). The only C++ we didn't write. |
 

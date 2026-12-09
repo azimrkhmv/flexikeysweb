@@ -6,8 +6,8 @@ For Bekzod and Azim (team FlexiCoders, CAU Computer Programming, final project).
 2. **How the code works**: the parts to explain to the professor, in plain words, with the file and function names.
 3. **Questions the professor may ask**, with short answers.
 
-The final code is on the `main` branch, in this folder:
-`https://github.com/azimrkhmv/flexikeysweb/tree/main/apps/brain-battle`.
+The final code is on the `main` branch, in this repository:
+`https://github.com/Beka1802/brain-battle`.
 
 ---
 

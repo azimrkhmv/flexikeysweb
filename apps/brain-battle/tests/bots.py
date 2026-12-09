@@ -257,8 +257,22 @@ def score(g, t):
     return "".join(c)
 
 
+def check_auth():
+    """Sign up and log in (src/auth.cpp): good and bad inputs."""
+    email = "bot%d@test.local" % random.randint(0, 10**9)
+    assert post("/api/register", {"email": email, "password": "secret1"}).get("ok")
+    assert post("/api/register", {"email": email, "password": "secret1"}).get("error") == "email_taken"
+    assert post("/api/register", {"email": "no-at-sign", "password": "secret1"}).get("error") == "bad_email"
+    assert post("/api/register", {"email": "a" + email, "password": "123"}).get("error") == "short_password"
+    assert post("/api/login", {"email": email, "password": "secret1"}).get("email") == email
+    assert post("/api/login", {"email": email, "password": "wrong!!"}).get("error") == "wrong_login"
+    assert post("/api/login", {"email": "a" + email, "password": "secret1"}).get("error") == "wrong_login"
+    print("auth     ok")
+
+
 if __name__ == "__main__":
-    games = [g["id"] for g in get("/api/games", {})]
+    check_auth()
+    games =[g["id"] for g in get("/api/games", {})]
     r = post("/api/host/create", {"games": ",".join(games)})
     pin, key = r["pin"], r["key"]
     bots = [Bot(pin, f"Bot{i}") for i in range(6)]
