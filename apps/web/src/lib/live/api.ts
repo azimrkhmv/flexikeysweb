@@ -17,6 +17,7 @@ import { playOf, rewardFor, updatePlay } from "./device";
 import { KIT } from "@/content/kits";
 import { LEVEL_BY_ID } from "@/content/levels";
 import type { KitOrderInput } from "@/lib/api/kits";
+import type { TelegramFinished } from "@/lib/api/auth";
 import type { childrenApi } from "@/lib/api/children";
 import { localDate } from "@/lib/api/schema";
 import { ownWordsHints } from "@/lib/hints";
@@ -66,6 +67,28 @@ export const liveApi = {
   async verifyCode(rawEmail: string, code: string, uiLang: Lang, invite?: string) {
     const r = await http<{ isNew: boolean }>("POST", "/auth/email/verify", { email: rawEmail.trim(), code: code.trim(), lang: uiLang, inviteCode: invite || null });
     return { user: await signedIn(), isNew: r.isNew };
+  },
+  /** GET /auth/methods (B168) — the Telegram button shows only when the server has Telegram on. */
+  async authMethods() {
+    return http<{ email: boolean; telegram: boolean }>("GET", "/auth/methods");
+  },
+  /** POST /auth/telegram/finish (B168) — the ticket from /login/telegram?ticket=…; sets the session cookies. Signed
+   *  in already (an email parent who chose "I have an account")? Then Telegram is attached to that account. */
+  async telegramFinish(ticket: string, uiLang: Lang, opts: { create?: boolean; invite?: string | null } = {}): Promise<TelegramFinished> {
+    const r = await http<{ needsChoice?: boolean; name?: string; isNew?: boolean }>("POST", "/auth/telegram/finish", {
+      ticket,
+      lang: uiLang,
+      create: !!opts.create,
+      inviteCode: opts.invite || null,
+    });
+    if (r.needsChoice) return { needsChoice: true, name: r.name ?? "" };
+    return { user: await signedIn(), isNew: !!r.isNew };
+  },
+  /** DELETE /auth/telegram (B168) — refused (last_sign_in_method) when Telegram is the only way in. */
+  async unlinkTelegram() {
+    await http("DELETE", "/auth/telegram");
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
+    return true;
   },
   /** POST /auth/second-step — an admin's code from the authenticator app (A13.1). */
   async verifySecondStep(code: string) {

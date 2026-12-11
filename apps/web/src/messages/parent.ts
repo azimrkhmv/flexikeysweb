@@ -402,6 +402,7 @@ export const parent = {
     "parent.account.deleteConfirm": "Everything will be removed: your account, all children's profiles, progress and My Voice cards. This can't be undone.",
     "parent.account.phone": "Email",
     "parent.account.typePhone": "Type your email to confirm",
+    "parent.account.typeWord": "Type {word} to confirm",
   },
   uz: {
     "parent.therapist.former": "avvalgi mutaxassis",
@@ -805,6 +806,7 @@ export const parent = {
     "parent.account.deleteConfirm": "Hammasi oʻchiriladi: hisobingiz, farzandlar profillari, natijalar va “Mening ovozim” kartalari. Buni qaytarib boʻlmaydi.",
     "parent.account.phone": "Email",
     "parent.account.typePhone": "Tasdiqlash uchun emailingizni yozing",
+    "parent.account.typeWord": "Tasdiqlash uchun {word} deb yozing",
   },
   ru: {
     "parent.therapist.former": "бывший специалист",
@@ -1208,5 +1210,6 @@ export const parent = {
     "parent.account.deleteConfirm": "Будет удалено всё: аккаунт, профили детей, прогресс и карточки «Моего голоса». Это нельзя отменить.",
     "parent.account.phone": "Email",
     "parent.account.typePhone": "Введите свой email для подтверждения",
+    "parent.account.typeWord": "Введите «{word}» для подтверждения",
   },
 };

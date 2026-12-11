@@ -7,6 +7,7 @@ import { Button, Checkbox, Field, Input, Select, useAction } from "@/components/
 import { districtName, REGIONS, regionById, regionName } from "@/content/districts";
 import { AuthTitle, FormError, FormNote } from "@/features/auth/parts";
 import { verifySecondStep } from "@/features/auth/secondStep";
+import { TelegramSignIn, telegramProblem, telegramStartHref, useTelegramOn } from "@/features/auth/telegram";
 import { api, DEMO_EMAILS, sel, useDb } from "@/lib/api";
 import { applyAccountLang, LANG_NAMES, LANGS, useLangChosen, useT, useLang } from "@/lib/i18n";
 import { readRef } from "@/lib/ref";
@@ -28,6 +29,20 @@ const DEMOS = [
   ["clinic", DEMO_EMAILS.clinic],
   ["admin", DEMO_EMAILS.admin],
 ] as const;
+
+/** After any sign-in (email code, Telegram): the step still to do ("details" = sign-up not finished, "second" = an
+ *  admin's authenticator code), or null once the person was sent on (`next`, else their home). A therapist's invite
+ *  (?invite=…) is accepted on the way. */
+export async function afterSignIn(u: User, replace: (href: string) => void): Promise<"details" | "second" | null> {
+  applyAccountLang(u.uiLang);
+  if (sel.needsSignup(u)) return "details";
+  if (u.needsSecondStep) return "second";
+  const q = new URLSearchParams(window.location.search);
+  const invite = q.get("invite");
+  if (invite && u.role === "therapist") await api.acceptInvite(invite).catch(() => {}); // already accepted: fine
+  replace(safeNext(q.get("next")) ?? homeFor(u.role));
+  return null;
+}
 
 export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
   const t = useT();
@@ -56,14 +71,14 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
   }, [step]);
 
   // A therapist's invite link (/login?invite=…, B30): signing in with it accepts the invite in the same step.
-  const invite = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("invite");
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  const invite = new URLSearchParams(search).get("invite");
   const go = async (u: User) => {
-    applyAccountLang(u.uiLang);
-    if (sel.needsSignup(u)) return setStep("details");
-    if (u.needsSecondStep) return setStep("second");
-    if (invite && u.role === "therapist") await api.acceptInvite(invite).catch(() => {}); // already accepted: fine
-    router.replace(safeNext(new URLSearchParams(window.location.search).get("next")) ?? homeFor(u.role));
+    const left = await afterSignIn(u, router.replace);
+    if (left) setStep(left);
   };
+  const telegramOn = useTelegramOn();
+  const tgProblem = telegramProblem(search); // B168: back from Telegram without signing in
   const requestCode = async (p = email) => {
     const r = await send.run(p, lang);
     if (!r) return false;
@@ -126,23 +141,34 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
 
   return (
     <>
-      <AuthTitle title={t("auth.phone.title")} lead={t("auth.phone.lead")} />
+      {step === "phone" && telegramOn ? (
+        <AuthTitle title={t("auth.tg.title")} lead={t("auth.tg.lead")} />
+      ) : (
+        <AuthTitle title={t("auth.phone.title")} lead={t("auth.phone.lead")} />
+      )}
       {step === "phone" ? (
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await requestCode();
-          }}
-        >
-          <Field label={t("auth.phone.number")}>
-            <Input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="name@gmail.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <FormError>{send.error}</FormError>
-          <Button type="submit" size="lg" className="w-full" pending={send.pending}>
-            {t("auth.phone.send")}
-          </Button>
-        </form>
+        <>
+          {telegramOn && (
+            <TelegramSignIn href={telegramStartHref({ lang, next: safeNext(new URLSearchParams(search).get("next")), invite })} />
+          )}
+          {tgProblem && <div className="mb-4"><FormError>{t(tgProblem)}</FormError></div>}
+          <form
+            className="space-y-4"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await requestCode();
+            }}
+          >
+            <Field label={t("auth.phone.number")}>
+              <Input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="name@gmail.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+            <FormError>{send.error}</FormError>
+            {/* With Telegram on top, the email way is the second choice: an outline button (B168). */}
+            <Button type="submit" size={telegramOn ? "md" : "lg"} variant={telegramOn ? "outline" : "primary"} className="w-full" pending={send.pending}>
+              {t("auth.phone.send")}
+            </Button>
+          </form>
+        </>
       ) : (
         <form
           className="space-y-4"
@@ -223,9 +249,10 @@ function Details() {
   const t = useT();
   const [lang] = useLang();
   const router = useRouter();
+  const me = sel.me(useDb());
   const [region, setRegion] = useState(""); // B113: chosen by the parent, never preset
   const [district, setDistrict] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(me?.name ?? ""); // B168: Telegram's name, the parent can change it
   const [consent, setConsent] = useState(false);
   const save = useAction(api.completeSignup);
   return (

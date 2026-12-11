@@ -4,6 +4,7 @@ import "@/messages/adult";
 import type { ReactNode } from "react";
 import { LangSwitch, Logo } from "@/components/brand";
 import { Mascot } from "@/components/Mascot";
+import { Toasts } from "@/components/Toasts";
 import { useFixedLook } from "@/lib/appearance";
 import { useT } from "@/lib/i18n";
 
@@ -27,6 +28,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      <Toasts /> {/* B168: "Telegram linked" shows here too; the app's own Toaster replays it after the move */}
     </div>
   );
 }

@@ -22,7 +22,22 @@ export function normalizeEmail(raw: string): string | null {
 }
 const OTP_TTL_MS = 5 * 60_000;
 
+/** POST /auth/telegram/finish (B168): signed in, or "this Telegram has no account yet: new, or link to an email?". */
+export type TelegramFinished = { needsChoice: true; name: string } | { needsChoice?: false; user: User; isNew: boolean };
+
 export const authApi = {
+  /** GET /auth/methods (B168) — which sign-in buttons to show. The demo signs in by email only. */
+  async authMethods(): Promise<{ email: boolean; telegram: boolean }> {
+    return { email: true, telegram: false };
+  },
+  /** Live only (B168): the demo has no Telegram button. */
+  async telegramFinish(_ticket: string, _lang: Lang, _opts?: { create?: boolean; invite?: string | null }): Promise<TelegramFinished> {
+    throw new ApiError("not_available");
+  },
+  /** Live only (B168): DELETE /auth/telegram. */
+  async unlinkTelegram(): Promise<boolean> {
+    throw new ApiError("not_available");
+  },
   /** POST /auth/email/start — sends a 6-digit code by email (B124). Mock: the code comes back so the demo can show it. */
   async requestCode(rawEmail: string, _uiLang?: Lang) {
     const email = normalizeEmail(rawEmail);

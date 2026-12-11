@@ -23,6 +23,10 @@ BEFORE_CONSENT = {
     ("POST", "/auth/phone/verify"),
     ("POST", "/auth/email/start"),
     ("POST", "/auth/email/verify"),
+    ("GET", "/auth/methods"),  # B168: Log in with Telegram
+    ("GET", "/auth/telegram/start"),
+    ("GET", "/auth/telegram/callback"),
+    ("POST", "/auth/telegram/finish"),
     ("POST", "/auth/refresh"),
     ("POST", "/auth/logout"),
     ("POST", "/auth/logout-all"),

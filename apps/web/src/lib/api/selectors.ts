@@ -151,7 +151,7 @@ export const sel = {
 
   me: (db: DB) => db.users.find((u) => u.id === db.auth.userId) ?? null,
   /** A parent who signed in by phone but has not given the basic consent and district yet. Staff skip it (A1.9). */
-  needsSignup: (u: Pick<User, "role" | "email" | "phone" | "consentVersion">) => u.role === "parent" && !!(u.email || u.phone) && !u.consentVersion,
+  needsSignup: (u: Pick<User, "role" | "email" | "phone" | "consentVersion" | "telegramLinked">) => u.role === "parent" && !!(u.email || u.phone || u.telegramLinked) && !u.consentVersion, // B168: a Telegram-only parent too
   /** An invite made for this person: their email (B124), or the phone of an older account. Never matches on empty. */
   isInvited: (i: { email?: string; phone?: string }, u?: Pick<User, "email" | "phone">) =>
     !!u && ((!!u.email && i.email === u.email) || (!!u.phone && i.phone === u.phone)),

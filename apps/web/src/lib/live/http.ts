@@ -49,6 +49,10 @@ const BY_TITLE: Record<string, string> = {
     invalid_code: "invalid_code",
     code_expired: "code_expired",
     too_many_tries: "too_many_tries",
+    telegram_failed: "telegram_failed", // Log in with Telegram (B168)
+    telegram_unavailable: "telegram_unavailable",
+    telegram_expired: "telegram_expired",
+    last_sign_in_method: "last_sign_in_method",
     invalid_district: "invalid_district",
     invalid_token: "invalid_token",
     token_used: "token_used",

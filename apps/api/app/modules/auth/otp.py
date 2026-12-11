@@ -27,7 +27,7 @@ def _hash(who: str, code: str) -> str:
     return hashlib.sha256(f"{who}:{code}".encode()).hexdigest()
 
 
-async def _count(redis: Redis, key: str, limit: int) -> bool:
+async def count(redis: Redis, key: str, limit: int) -> bool:
     """Add one to an hourly counter; False once it is over the limit."""
     n = await redis.incr(key)
     if n == 1:
@@ -50,9 +50,9 @@ async def _check_limits(redis: Redis, who: str, ip: str) -> None:
     if not await redis.set(f"otp:cooldown:{who}", 1, ex=RESEND_AFTER, nx=True):
         wait = await redis.ttl(f"otp:cooldown:{who}")
         raise AppError(429, "code_too_soon", retryAfterMs=max(wait, 1) * 1000)
-    if not await _count(redis, f"otp:hour:who:{who}", PER_WHO_PER_HOUR):
+    if not await count(redis, f"otp:hour:who:{who}", PER_WHO_PER_HOUR):
         raise AppError(429, "too_many_codes")
-    if not await _count(redis, f"otp:hour:ip:{ip}", settings.otp_per_ip_per_hour):
+    if not await count(redis, f"otp:hour:ip:{ip}", settings.otp_per_ip_per_hour):
         raise AppError(429, "too_many_codes")
 
 

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, IdTimeMixin
@@ -52,6 +52,11 @@ class User(IdTimeMixin, Base):
     # A phone checked by SMS (E.164, for example +998901234567): the sign-in of accounts made before B124, and again
     # once a real SMS provider exists. Never a number someone only typed in: invites are matched on it.
     phone: Mapped[str | None] = mapped_column(String(16), unique=True)
+    # Log in with Telegram (B168): the Telegram user id (the id token's `id`; the same number as a Mini App's
+    # initData.user.id) and the @username, only to show "Linked as @name". A Telegram-only account has no email and
+    # no phone.
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    telegram_username: Mapped[str | None] = mapped_column(String(64))
     role: Mapped[Role] = mapped_column(enum_column(Role))
     status: Mapped[UserStatus] = mapped_column(enum_column(UserStatus), default=UserStatus.active)
     lang: Mapped[Lang] = mapped_column(enum_column(Lang), default=Lang.uz)
@@ -71,6 +76,10 @@ class User(IdTimeMixin, Base):
     # code works once).
     totp_secret: Mapped[str | None] = mapped_column(Text)
     totp_last_step: Mapped[int | None]
+
+    @property
+    def telegram_linked(self) -> bool:
+        return self.telegram_id is not None
 
 
 class Family(IdTimeMixin, Base):

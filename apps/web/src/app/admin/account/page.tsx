@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { Button, Card, Field, Input, PageHeader, Select, useAction } from "@/components/ui";
+import { SignInCard } from "@/features/auth/SignInCard";
 import { api, sel, useDb } from "@/lib/api";
 import { LANGS, useLang, useT, type Lang } from "@/lib/i18n";
 
@@ -36,7 +37,7 @@ export default function AdminAccount() {
             <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="name" />
           </Field>
           <Field label={t("parent.account.phone")}>
-            <Input value={me.email ?? me.phone ?? ""} readOnly disabled />
+            <Input value={me.email ?? me.phone ?? "—"} readOnly disabled />
           </Field>
           <Field label={t("parent.account.uiLang")}>
             <Select
@@ -60,6 +61,8 @@ export default function AdminAccount() {
           </Button>
         </form>
       </Card>
+
+      <SignInCard me={me} accountPath="/admin/account" />
 
       <Card className="space-y-3">
         <h2 className="text-lg font-extrabold">{t("parent.account.sessions")}</h2>

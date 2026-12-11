@@ -28,6 +28,9 @@ export interface User {
   ref?: string;
   /** Live: an admin signed in with the SMS code only; the authenticator code comes next (A13.1). */
   needsSecondStep?: boolean;
+  /** Live: "Log in with Telegram" works for this account (B168), and its @username if Telegram gave one. */
+  telegramLinked?: boolean;
+  telegramUsername?: string;
   createdAt: string;
 }
 

@@ -14,5 +14,8 @@ export const TOOTHBRUSH = { handle: "#a9c8ec", head: "#dfe8f8", line: "#5b86c4",
 /** Google's sign-in logo: Google's own colours (their brand rules do not allow other colours). */
 export const GOOGLE_LOGO = { yellow: "#FFC107", red: "#FF3D00", green: "#4CAF50", blue: "#1976D2" } as const;
 
+/** Telegram's own blue and white, for the "Log in with Telegram" button only (B168): people know the button by it. */
+export const TELEGRAM_BUTTON = { background: "#2AABEE", color: "#FFFFFF" } as const;
+
 /** A QR code for a therapist to scan: always dark on white, the only way every phone camera reads it. */
 export const QR_CODE = { dark: "#27406b", light: "#ffffff" } as const;

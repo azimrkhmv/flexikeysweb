@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     zeptomail_url: str = "https://cpaas.zoho.eu/v1.1/email"
     mail_from: str = "FlexiKeys <info@flexikeys.org>"
     mail_reply_to: str = ""  # optional, e.g. info@flexikeys.org, so a parent's reply reaches the team
+    # Log in with Telegram (B168, app/modules/auth/telegram.py): off (no button), fake (tests and a computer without
+    # a bot: the "code" is the identity as JSON), oidc (production: Telegram's OpenID Connect). @BotFather > the bot >
+    # Login Widget shows the client id and secret; never in git. The bot token is for the Mini App later (unused yet).
+    telegram_provider: Literal["off", "fake", "oidc"] = "off"
+    telegram_client_id: str = ""
+    telegram_client_secret: str = ""
+    telegram_redirect_uri: str = ""  # prod: https://flexikeys.org/api/v1/auth/telegram/callback
+    telegram_bot_token: str = ""
     site_url: str = "http://localhost:3000"  # the website, for links in SMS (deploy: https://<domain>)
     # Websites allowed to call the server from the browser at its own address (api.<domain>), comma-separated.
     # Empty = none. The website itself calls /api/v1 on its own domain, so it needs no CORS there.
@@ -93,8 +101,17 @@ class Settings(BaseSettings):
                 "MAIL_PROVIDER=zeptomail needs ZEPTOMAIL_TOKEN (Zoho CPaaS > Mail Agents > flexikeys > SMTP/API > "
                 "Send Mail token)."
             )
+        if self.telegram_provider == "oidc" and not (
+            self.telegram_client_id.strip() and self.telegram_client_secret.strip() and self.telegram_redirect_uri
+        ):
+            raise ValueError(
+                "TELEGRAM_PROVIDER=oidc needs TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET and TELEGRAM_REDIRECT_URI "
+                "(@BotFather > the bot > Login Widget)."
+            )
         if self.env != "prod":
             return self
+        if self.telegram_provider == "fake":
+            raise ValueError("TELEGRAM_PROVIDER=fake would let anyone sign in as anyone. Use oidc or off.")
         if self.fk_loadtest_secret and len(self.fk_loadtest_secret) < 32:
             raise ValueError(
                 "FK_LOADTEST_SECRET is too short to keep the load-test sign-in safe; use 32+ random characters."

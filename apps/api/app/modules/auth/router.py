@@ -1,12 +1,16 @@
 import hmac
+import json
 import logging
 import re
+import secrets
 import time
 import uuid
+from dataclasses import asdict, dataclass
 from typing import Annotated
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy import select
@@ -21,6 +25,7 @@ from app.modules.auth import otp, session, tokens, totp
 from app.modules.auth.mail import CODE_HTML, CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
 from app.modules.auth.otp import Check
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
+from app.modules.auth.telegram import TelegramIdentity, fake_page, get_telegram, pkce_challenge
 from app.modules.therapists.models import link_for_code, pending_for
 from app.redis import get_redis
 from app.schemas import ApiModel
@@ -162,6 +167,8 @@ class UserOut(ApiModel):
     lang: Lang
     region: str | None
     district: str | None
+    telegram_linked: bool = False  # B168: "Log in with Telegram" works for this account
+    telegram_username: str | None = None  # only to show "Linked as @name"
 
 
 class SignedIn(ApiModel):
@@ -266,6 +273,12 @@ async def _sign_in(
             await db.rollback()
             user = (await db.execute(select(User).where(same))).scalar_one()
             is_new = False
+    return await _session(request, response, db, user, is_new)
+
+
+async def _session(request: Request, response: Response, db: AsyncSession, user: User, is_new: bool) -> SignedIn:
+    """Sign in an account that was already found (or made): tokens, commit, cookies or the app's tokens. An admin
+    still has to give the authenticator code afterwards (tokens without mfa)."""
     if user.status != UserStatus.active:
         raise AppError(403, "account_disabled")
     pair = await tokens.issue(db, user)
@@ -367,3 +380,254 @@ async def logout_all(
     await tokens.revoke_all(db, user.id)
     await db.commit()
     session.clear(response)
+
+
+# ---------------------------------------------------------------- Log in with Telegram (B168, telegram.py)
+
+TG_STATE_COOKIE = "fk_tg_state"
+TG_COOKIE_PATH = "/api/v1/auth/telegram/"
+TG_TTL = 600  # seconds: the state, the ticket and the cookie
+TG_STARTS_PER_IP_PER_HOUR = 20
+
+
+class AuthMethods(ApiModel):
+    email: bool = True
+    telegram: bool
+
+
+@router.get("/methods")
+async def auth_methods() -> AuthMethods:
+    """Which sign-in buttons the website shows (B168)."""
+    return AuthMethods(telegram=settings.telegram_provider != "off")
+
+
+def _safe_next(next_path: str | None) -> str | None:
+    """Only same-site paths, never "//host" or "/\\host" (same rule as the website's safeNext)."""
+    return next_path if next_path and re.match(r"^/(?![/\\])", next_path) and len(next_path) <= 512 else None
+
+
+def _site(path: str, **query: str | None) -> RedirectResponse:
+    """A 302 to a page of the website."""
+    params = {k: v for k, v in query.items() if v}
+    url = settings.site_url.rstrip("/") + path + (f"?{urlencode(params)}" if params else "")
+    return RedirectResponse(url, status_code=302)
+
+
+async def _optional_user(request: Request, db: AsyncSession) -> User | None:
+    """The signed-in person, or None when nobody (or only an expired session) is signed in. A write with a session but
+    without the CSRF header still fails (403): another website must not attach its Telegram to this account."""
+    has_bearer = request.headers.get("authorization", "").lower().startswith("bearer ")
+    if not has_bearer and not request.cookies.get(session.ACCESS_COOKIE):
+        return None
+    try:
+        return await session.signed_in_user(request, db)
+    except AppError as e:
+        if e.code == "unauthorized":
+            return None
+        raise
+
+
+@router.get("/telegram/start", response_class=RedirectResponse, status_code=302)
+async def telegram_start(
+    request: Request,
+    redis: Annotated[Redis, Depends(get_redis)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    lang: Lang = Lang.uz,
+    next: Annotated[str | None, Query(max_length=512)] = None,
+    invite: Annotated[str | None, Query(max_length=64)] = None,
+    link: int = 0,
+) -> RedirectResponse:
+    """The "Log in with Telegram" button (a plain link) → 302 to Telegram's confirm page. `link=1` while signed in:
+    link Telegram to this account instead of signing in. Sets the fk_tg_state cookie that ties Telegram's answer to
+    this browser. 429 too_many_codes past 20 starts per IP per hour."""
+    if settings.telegram_provider == "off":
+        return _site("/login", tg="unavailable")
+    ip = request.client.host if request.client else "unknown"
+    if not await otp.count(redis, f"tg:start:ip:{ip}", TG_STARTS_PER_IP_PER_HOUR):
+        raise AppError(429, "too_many_codes")
+    link_user = await _optional_user(request, db) if link == 1 else None
+    state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
+    saved = {
+        "verifier": verifier,
+        "lang": lang.value,
+        "next": _safe_next(next),
+        "invite": invite,
+        "link_user_id": str(link_user.id) if link_user else None,
+    }
+    await redis.set(f"tg:state:{state}", json.dumps(saved), ex=TG_TTL)
+    response = RedirectResponse(get_telegram().authorize_url(state, pkce_challenge(verifier)), status_code=302)
+    _set_state_cookie(response, state)
+    return response
+
+
+def _set_state_cookie(response: Response, state: str) -> None:
+    response.set_cookie(
+        TG_STATE_COOKIE,
+        state,
+        max_age=TG_TTL,
+        httponly=True,
+        secure=settings.env == "prod",
+        samesite="lax",  # Telegram's redirect back is a cross-site top-level GET: Lax cookies go with it
+        path=TG_COOKIE_PATH,
+    )
+
+
+@router.get("/telegram/fake", response_class=HTMLResponse, include_in_schema=False)
+async def telegram_fake(state: str = "") -> HTMLResponse:
+    """TELEGRAM_PROVIDER=fake only: our own stand-in for Telegram's confirm page (local trials)."""
+    if settings.telegram_provider != "fake":
+        raise AppError(404, "not_found")
+    return HTMLResponse(fake_page(state))
+
+
+@router.get("/telegram/callback", response_class=RedirectResponse, status_code=302)
+async def telegram_callback(
+    request: Request,
+    redis: Annotated[Redis, Depends(get_redis)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    code: Annotated[str | None, Query(max_length=4096)] = None,
+    state: Annotated[str | None, Query(max_length=128)] = None,
+    error: Annotated[str | None, Query(max_length=256)] = None,
+) -> RedirectResponse:
+    """Telegram sends the browser here. Always a 302 to the website: /login?tg=failed|cancelled|unavailable, the
+    Account page with ?tg=linked|taken (link mode), or /login/telegram?ticket=… (sign-in mode; the session cookies are
+    set there by a same-site POST, because the refresh cookie is SameSite=Strict)."""
+    cookie = request.cookies.get(TG_STATE_COOKIE, "")
+    raw = await redis.getdel(f"tg:state:{state}") if state and hmac.compare_digest(cookie, state) else None
+    if raw is None:
+        return _site("/login", tg="failed")
+    saved = json.loads(raw)
+    link_id = saved.get("link_user_id")
+    back: str = (saved.get("next") or "/parent/account") if link_id else "/login"  # where an answer goes
+    if error or not code:
+        return _site(back, tg="cancelled" if error else "failed")
+    provider = get_telegram()
+    try:
+        who = await provider.identity(await provider.exchange(code, saved["verifier"]))
+    except AppError as e:
+        failed = "unavailable" if e.code == "telegram_unavailable" else "failed"
+        return _site(back, tg=failed)
+
+    if link_id:  # link Telegram to the signed-in account (Account page)
+        user = await db.get(User, uuid.UUID(link_id))
+        if user is None or user.status != UserStatus.active:
+            return _site("/login", tg="failed")
+        other = await db.scalar(select(User).where(User.telegram_id == who.id))
+        if other is not None and other.id != user.id:
+            return _site(back, tg="taken")
+        user.telegram_id, user.telegram_username = who.id, who.username
+        try:
+            await db.commit()
+        except IntegrityError:  # linked to another account a moment ago
+            await db.rollback()
+            return _site(back, tg="taken")
+        return _site(back, tg="linked")
+
+    ticket = secrets.token_urlsafe(24)
+    held = {"identity": asdict(who), "state": state, "lang": saved["lang"], "invite": saved.get("invite")}
+    await redis.set(f"tg:ticket:{ticket}", json.dumps(held), ex=TG_TTL)
+    response = _site("/login/telegram", ticket=ticket, next=saved.get("next"), invite=saved.get("invite"))
+    _set_state_cookie(response, state or "")  # the ticket only works in this browser (see telegram_finish)
+    return response
+
+
+@dataclass
+class NeedsChoice:
+    name: str
+
+
+async def telegram_account(
+    db: AsyncSession,
+    who: TelegramIdentity,
+    *,
+    lang: Lang,
+    invite_code: str | None,
+    create: bool,
+    signed_in: User | None,
+) -> tuple[User, bool] | NeedsChoice:
+    """The account for a Telegram identity, and whether it is new. Used by /telegram/finish (and the Mini App later,
+    telegram.py). Nothing is committed here.
+
+    1. An account already linked to this Telegram id.
+    2. An older phone account with the phone Telegram verified (and no Telegram yet): Telegram is attached.
+    3. The person is signed in (an email parent who chose "I already have an account"): Telegram is attached.
+    4. Else, without `create`: NeedsChoice (no account made yet). With `create`: a new account, as for an email.
+    """
+    user = await db.scalar(select(User).where(User.telegram_id == who.id))
+    if user is not None:
+        user.telegram_username = who.username
+        return user, False
+    by_phone = await db.scalar(select(User).where(User.phone == who.phone)) if who.phone else None
+    for candidate in (by_phone, signed_in):
+        if candidate is not None and candidate.telegram_id is None:
+            candidate.telegram_id, candidate.telegram_username = who.id, who.username
+            await db.flush()
+            return candidate, False
+    if not create:
+        return NeedsChoice(name=who.name)
+    user = await _new_account(db, lang, invite_code, phone=who.phone if by_phone is None else None)
+    user.telegram_id, user.telegram_username = who.id, who.username
+    user.name = who.name[:80] or None
+    await db.flush()
+    return user, True
+
+
+class TelegramFinish(ApiModel):
+    ticket: str = Field(max_length=64)
+    lang: Lang = Lang.uz
+    invite_code: str | None = Field(default=None, max_length=64)
+    create: bool = False  # "I'm new to FlexiKeys"
+
+
+class TelegramChoice(ApiModel):
+    needs_choice: bool = True
+    name: str  # Telegram's name, to greet the person while they choose
+
+
+@router.post("/telegram/finish", response_model=SignedIn | TelegramChoice, response_model_exclude_none=True)
+async def telegram_finish(
+    body: TelegramFinish,
+    request: Request,
+    response: Response,
+    redis: Annotated[Redis, Depends(get_redis)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> SignedIn | TelegramChoice:
+    """Finish a Telegram sign-in with the ticket from /login/telegram?ticket=…: SignedIn (like /email/verify) or
+    {needsChoice: true, name} when this Telegram has no account yet (send again with create=true, or after signing in
+    by email to attach it). The ticket works for 10 minutes, once, and only in the browser that started (the
+    fk_tg_state cookie). 400 telegram_expired, 403 account_disabled / csrf_failed."""
+    raw = await redis.get(f"tg:ticket:{body.ticket}")
+    held = json.loads(raw) if raw else None
+    if held is None or not hmac.compare_digest(request.cookies.get(TG_STATE_COOKIE, ""), str(held.get("state"))):
+        raise AppError(400, "telegram_expired")
+    who = TelegramIdentity(**held["identity"])
+    signed_in = await _optional_user(request, db)
+    invite = body.invite_code or held.get("invite")
+    try:
+        found = await telegram_account(
+            db, who, lang=body.lang, invite_code=invite, create=body.create, signed_in=signed_in
+        )
+    except IntegrityError:  # the same Telegram finished a moment ago in another request
+        await db.rollback()
+        user = await db.scalar(select(User).where(User.telegram_id == who.id))
+        if user is None:
+            raise
+        found = (user, False)
+    if isinstance(found, NeedsChoice):
+        return TelegramChoice(name=found.name)
+    user, is_new = found
+    signed = await _session(request, response, db, user, is_new)
+    await redis.delete(f"tg:ticket:{body.ticket}")
+    response.delete_cookie(TG_STATE_COOKIE, path=TG_COOKIE_PATH)
+    return signed
+
+
+@router.delete("/telegram", status_code=204)
+async def telegram_unlink(user: session.CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]) -> None:
+    """Unlink Telegram from this account. 409 last_sign_in_method when the account would have no way in (no email,
+    and no phone that can sign in: the phone sign-in is off in production while SMS is simulated)."""
+    phone_works = user.phone is not None and not (get_sms().simulated and settings.env == "prod")
+    if user.telegram_id is not None and not user.email and not phone_works:
+        raise AppError(409, "last_sign_in_method")
+    user.telegram_id, user.telegram_username = None, None
+    await db.commit()

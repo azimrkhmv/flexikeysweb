@@ -148,6 +148,38 @@ way.
 (`SMTP_USER=info@flexikeys.org`, `SMTP_PASSWORD=<a Zoho app password>`, host `smtppro.zoho.eu`, port 465, and
 `MAIL_FROM="FlexiKeys <info@flexikeys.org>"`). The Zoho Mail plan must include SMTP.
 
+## Telegram login
+
+"Log in with Telegram" (B168) is the big first button on `/login` and `/signup`; the email code stays below it. It is
+Telegram's OpenID Connect login (a plain redirect to `oauth.telegram.org` and back, no Telegram script on our pages).
+While `TELEGRAM_PROVIDER=off` (the default) there is no button.
+
+1. **Make the bot.** In Telegram, open @BotFather → `/newbot` → name **FlexiKeys**, username for example
+   `FlexiKeysBot`. Set the FlexiKeys logo as its photo (`/setuserpic`): parents see the bot's name and photo in the
+   confirm box.
+2. **Allow our addresses.** @BotFather → the bot → **Login Widget** → Allowed URLs: `https://flexikeys.org` and
+   `https://flexikeys.org/api/v1/auth/telegram/callback` (a test server: its two addresses too).
+3. **Leave the signing algorithm on RS256** (Login Widget → Advanced). ES256 also works; EdDSA and ES256K would
+   drop the name and the phone.
+4. **Put the keys on the server.** BotFather shows the **Client ID** and **Client Secret**. They go only into
+   `nano ~/flexikeysweb/deploy/.env.prod`, never into a chat, a GitHub issue or a commit:
+   ```
+   TELEGRAM_PROVIDER=oidc
+   TELEGRAM_CLIENT_ID=<the Client ID>
+   TELEGRAM_CLIENT_SECRET=<the Client Secret>
+   TELEGRAM_REDIRECT_URI=https://flexikeys.org/api/v1/auth/telegram/callback
+   TELEGRAM_BOT_TOKEN=<the bot token from /newbot; not used yet, the Mini App will need it>
+   ```
+   Then `cd ~/flexikeysweb/deploy && ./deploy.sh`. "needs TELEGRAM_CLIENT_ID" in `fk logs api` means a line is
+   missing. If the secret leaks: BotFather → Login Widget → make a new secret, put it here, `./deploy.sh`.
+5. **Test on a phone:** sign up with Telegram in a fresh browser; sign out; sign in again; on another device, sign in
+   with an email account and press Account → "Link Telegram"; open the flexikeys.org link from a Telegram chat
+   (Telegram's own browser) and log in there too. Problems: `fk logs api | grep -i telegram` (no tokens are logged).
+
+How it decides the account: a Telegram already linked → that account; else an old phone account with the phone
+Telegram verified → Telegram is added to it; else the person chooses "I'm new" (a new account, the name from
+Telegram) or "I already have an account with email" (the email code once, then Telegram is added to that account).
+
 ## SMS (Eskiz)
 
 Later, once the team can open an Eskiz account (it needs a YATT or a company). Until then `SMS_PROVIDER=fake`, and in

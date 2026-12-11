@@ -1311,6 +1311,10 @@ a rehab center), the white-warm look and the UI libraries. Order: B111 to B120, 
   - Done when: the menu, rules card, round screens, results file and README say "Math Sprint" and no player sees "SAT"; the game id stays `sat` (pages, CSS, bots, saved playlists); no line in `src/` moves (the line-by-line PDFs quote line numbers); make 0 warnings; bots ok for all 12 games
 - [x] **Bekzod** — `B165` Brain Battle has its own public repository (Beka1802/brain-battle), history kept; README with screenshots and sample inputs (9 Dec 2026)
 - [x] **Bekzod** — `B167` Brain Battle live copy updated from Beka1802/brain-battle: host sign-up and log-in, new look, docs (9 Dec 2026)
+- [x] **Bekzod** — `B168` Log in with Telegram (OpenID Connect, PKCE): first button on /login and /signup, email code below; link Telegram to an email account; old phone accounts found by the verified phone (11 Dec 2026)
+  - Done when: a new parent signs up with Telegram only; an email parent links Telegram on Account and then signs in with either; the secret only in deploy/.env.prod; tests pass with no network; mock mode unchanged
+  - Needs: —
+  - Note (11 Dec 2026): server `app/modules/auth/telegram.py` (TelegramOidc, FakeTelegram, Mini App note) and `/auth/methods`, `/auth/telegram/start|callback|finish`, `DELETE /auth/telegram` in `auth/router.py` (`telegram_account` is the one function the Mini App will reuse); migration 0049 (`users.telegram_id` unique, `telegram_username`). The ticket only works in the browser that started (it must match the `fk_tg_state` cookie), so a `/login/telegram?ticket=…` link sent to someone else does nothing; a signed-in website caller must send the CSRF header before Telegram is attached. Unlink is refused when there would be no way in (no email, and no phone that can sign in: phone sign-in is off in production). Website: Telegram button + "or" + email (secondary) on /login and /signup, `/login/telegram` (choice "I'm new" / "I already have an account with email", 20 s limit with Try again), Sign-in card on the parent and admin Account pages, texts uz/ru/en. Found on the way: `sel.needsSignup` skipped parents without email/phone (a Telegram-only parent would have missed consent and district) — fixed; toasts now also show on the sign-in pages. Checked by hand in Edge against a local server with `TELEGRAM_PROVIDER=fake` (sign up, sign in again, cancel, stale ticket, link to an email account). Live switch: deploy/README.md "Telegram login" (Bekzod: BotFather, then `.env.prod`). Not tried against the real Telegram yet (no bot). The button uses Telegram blue #2AABEE with white text (contrast 2.6:1, below WCAG AA; Telegram's own buttons look the same) — question Q23. uz/ru texts drafted by Claude: native-speaker check
 - [ ] **Bekzod** — `B125` `check-dns.sh` stops `deploy.sh` on one stale DNS answer (found during B124, 28 Nov 2026)
   - Done when: a name counts as WRONG only if it is wrong on two tries a few seconds apart (one public DNS node kept the old parking address for `@` and stopped two deploys, while every other answer was right), and `deploy.sh` after the first start can go on with a warning once the certificates exist
   - Needs: —
@@ -1597,6 +1601,8 @@ These are not programming. The named developer asks the right person and writes 
   - Needed for: B112 (the `/privacy` page is a draft until answered)
 - [ ] **Bekzod** — `Q21` flexikeys.org expires 25.10.2027 (ahost.uz) — auto-renew on? Who pays the renewal?
   - Needed for: keeping the live site up (deploy/README.md "Domain renewal")
+- [ ] **Bekzod** — `Q23` The "Log in with Telegram" button is Telegram blue #2AABEE with white text: contrast 2.6:1, below WCAG AA (3:1 for big bold text). Keep it (people know Telegram's button by it), or use Telegram's darker #0088CC (3.9:1, passes for the big bold label)? One value in `content/pictureColors.ts` `TELEGRAM_BUTTON`.
+  - Needed for: nothing (B168 ships with #2AABEE until answered)
 
 ---
 

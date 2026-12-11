@@ -7,6 +7,7 @@ import { LogOut, Trash } from "lucide-react";
 import { AppearanceSettings } from "@/components/AppearanceSettings";
 import { Button, Card, Field, Input, PageHeader, Select, useAction } from "@/components/ui";
 import { Modal } from "@/components/overlays";
+import { SignInCard } from "@/features/auth/SignInCard";
 import { CloudySwitch } from "@/features/parent/CloudyRoam";
 import { askForTour } from "@/features/parent/cloudyStore";
 import { api, sel, useDb } from "@/lib/api";
@@ -40,7 +41,7 @@ export default function Account() {
             <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
           </Field>
           <Field label={t("parent.account.phone")}>
-            <Input value={me.email ?? me.phone ?? ""} readOnly disabled />
+            <Input value={me.email ?? me.phone ?? "—"} readOnly disabled />
           </Field>
           <Field label={t("parent.account.uiLang")} hint={t("parent.account.uiLangHint")}>
             <Select
@@ -66,6 +67,8 @@ export default function Account() {
           </div>
         </form>
       </Card>
+
+      <SignInCard me={me} accountPath="/parent/account" />
 
       <Card className="space-y-3">
         <h2 className="text-lg font-extrabold">{t("look.appearance")}</h2>
@@ -115,7 +118,7 @@ export default function Account() {
         title={t("parent.account.deleteTitle")}
       >
         <p className="mb-4 text-muted">{t("parent.account.deleteConfirm")}</p>
-        <Field label={t("parent.account.typePhone")}>
+        <Field label={me.email || me.phone ? t("parent.account.typePhone") : t("parent.account.typeWord", { word: t("common.delete") })}>
           <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
         </Field>
         {del.error && <p role="alert" className="mt-3 text-sm font-semibold text-primary">{del.error}</p>}
@@ -125,7 +128,13 @@ export default function Account() {
           </Button>
           <Button
             variant="danger"
-            disabled={me.email ? normalizeEmail(typed) !== me.email : !me.phone || normalizePhone(typed) !== me.phone}
+            disabled={
+              me.email
+                ? normalizeEmail(typed) !== me.email
+                : me.phone
+                  ? normalizePhone(typed) !== me.phone
+                  : typed.trim().toLocaleLowerCase() !== t("common.delete").toLocaleLowerCase() // B168: a Telegram-only account
+            }
             pending={del.pending}
             onClick={async () => {
               if ((await del.run()) !== undefined) router.replace("/");

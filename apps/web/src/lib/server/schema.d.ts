@@ -209,6 +209,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auth Methods
+         * @description Which sign-in buttons the website shows (B168).
+         */
+        get: operations["auth_methods_api_v1_auth_methods_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Telegram Start
+         * @description The "Log in with Telegram" button (a plain link) → 302 to Telegram's confirm page. `link=1` while signed in:
+         *     link Telegram to this account instead of signing in. Sets the fk_tg_state cookie that ties Telegram's answer to
+         *     this browser. 429 too_many_codes past 20 starts per IP per hour.
+         */
+        get: operations["telegram_start_api_v1_auth_telegram_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Telegram Callback
+         * @description Telegram sends the browser here. Always a 302 to the website: /login?tg=failed|cancelled|unavailable, the
+         *     Account page with ?tg=linked|taken (link mode), or /login/telegram?ticket=… (sign-in mode; the session cookies are
+         *     set there by a same-site POST, because the refresh cookie is SameSite=Strict).
+         */
+        get: operations["telegram_callback_api_v1_auth_telegram_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telegram Finish
+         * @description Finish a Telegram sign-in with the ticket from /login/telegram?ticket=…: SignedIn (like /email/verify) or
+         *     {needsChoice: true, name} when this Telegram has no account yet (send again with create=true, or after signing in
+         *     by email to attach it). The ticket works for 10 minutes, once, and only in the browser that started (the
+         *     fk_tg_state cookie). 400 telegram_expired, 403 account_disabled / csrf_failed.
+         */
+        post: operations["telegram_finish_api_v1_auth_telegram_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Telegram Unlink
+         * @description Unlink Telegram from this account. 409 last_sign_in_method when the account would have no way in (no email,
+         *     and no phone that can sign in: the phone sign-in is off in production while SMS is simulated).
+         */
+        delete: operations["telegram_unlink_api_v1_auth_telegram_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/consents/basic": {
         parameters: {
             query?: never;
@@ -2427,6 +2535,13 @@ export interface components {
             region: string | null;
             /** District */
             district: string | null;
+            /**
+             * Telegramlinked
+             * @default false
+             */
+            telegramLinked: boolean;
+            /** Telegramusername */
+            telegramUsername?: string | null;
             /** Name */
             name: string | null;
             /**
@@ -2494,6 +2609,16 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
+        };
+        /** AuthMethods */
+        AuthMethods: {
+            /**
+             * Email
+             * @default true
+             */
+            email: boolean;
+            /** Telegram */
+            telegram: boolean;
         };
         /** BookingIn */
         BookingIn: {
@@ -3450,6 +3575,13 @@ export interface components {
             region: string | null;
             /** District */
             district: string | null;
+            /**
+             * Telegramlinked
+             * @default false
+             */
+            telegramLinked: boolean;
+            /** Telegramusername */
+            telegramUsername?: string | null;
             /** Name */
             name: string | null;
             /** Consentversion */
@@ -4360,6 +4492,30 @@ export interface components {
             /** Step */
             step: number;
         };
+        /** TelegramChoice */
+        TelegramChoice: {
+            /**
+             * Needschoice
+             * @default true
+             */
+            needsChoice: boolean;
+            /** Name */
+            name: string;
+        };
+        /** TelegramFinish */
+        TelegramFinish: {
+            /** Ticket */
+            ticket: string;
+            /** @default uz */
+            lang: components["schemas"]["Lang"];
+            /** Invitecode */
+            inviteCode?: string | null;
+            /**
+             * Create
+             * @default false
+             */
+            create: boolean;
+        };
         /** TherapistAreaProgress */
         TherapistAreaProgress: {
             area: components["schemas"]["SkillArea"];
@@ -4518,6 +4674,13 @@ export interface components {
             region: string | null;
             /** District */
             district: string | null;
+            /**
+             * Telegramlinked
+             * @default false
+             */
+            telegramLinked: boolean;
+            /** Telegramusername */
+            telegramUsername?: string | null;
         };
         /**
          * UserStatus
@@ -4985,6 +5148,140 @@ export interface operations {
         };
     };
     logout_all_api_v1_auth_logout_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_methods_api_v1_auth_methods_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthMethods"];
+                };
+            };
+        };
+    };
+    telegram_start_api_v1_auth_telegram_start_get: {
+        parameters: {
+            query?: {
+                lang?: components["schemas"]["Lang"];
+                next?: string | null;
+                invite?: string | null;
+                link?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_callback_api_v1_auth_telegram_callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_finish_api_v1_auth_telegram_finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramFinish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"] | components["schemas"]["TelegramChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_unlink_api_v1_auth_telegram_delete: {
         parameters: {
             query?: never;
             header?: never;

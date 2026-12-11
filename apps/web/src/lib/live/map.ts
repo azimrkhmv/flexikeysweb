@@ -54,6 +54,8 @@ export function userFrom(u: BUser): User {
     consentVersion: u.consentVersion ?? undefined,
     signedUpAt: u.signedUpAt ?? undefined, // B114: the free month runs from here
     needsSecondStep: u.needsSecondStep || undefined,
+    telegramLinked: u.telegramLinked || undefined, // B168
+    telegramUsername: u.telegramUsername ?? undefined,
     createdAt: u.createdAt ?? "",
   };
 }

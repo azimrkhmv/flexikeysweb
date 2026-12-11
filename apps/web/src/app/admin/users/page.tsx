@@ -68,7 +68,7 @@ export default function AdminUsers() {
                 <tr key={u.id}>
                   <td className={td}>
                     <div className="font-bold">{u.name}</div>
-                    <div className="text-xs text-muted">{u.email ?? u.phone}</div>
+                    <div className="text-xs text-muted">{u.email ?? u.phone ?? (u.telegramLinked ? `Telegram${u.telegramUsername ? ` @${u.telegramUsername}` : ""}` : "—")}</div>
                   </td>
                   <td className={td}>{t(`role.${u.role}`)}</td>
                   <td className={td}>
@@ -113,7 +113,7 @@ export default function AdminUsers() {
 
       {/* B161: delete for good, after a confirmation that names the account. */}
       <Modal open={!!doomed} onClose={() => setDoomed(null)} title={t("admin.users.deleteTitle")}>
-        <p className="mb-4 text-muted">{t("admin.users.deleteConfirm", { who: doomed ? `${doomed.name || doomed.email || doomed.phone} (${doomed.email ?? doomed.phone ?? ""})` : "" })}</p>
+        <p className="mb-4 text-muted">{t("admin.users.deleteConfirm", { who: doomed ? `${doomed.name || doomed.email || doomed.phone || "—"} (${doomed.email ?? doomed.phone ?? (doomed.telegramLinked ? "Telegram" : "—")})` : "" })}</p>
         {del.error && <p role="alert" className="mb-3 text-sm font-semibold text-primary">{del.error}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setDoomed(null)}>

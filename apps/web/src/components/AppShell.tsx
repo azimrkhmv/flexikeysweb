@@ -93,7 +93,7 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
     router.replace("/");
   };
   // B160: no name yet (staff made with the create-admin command): the email's first letter, not "?".
-  const shownName = me.name.trim() || me.email || me.phone || "";
+  const shownName = me.name.trim() || me.email || me.phone || (me.telegramUsername ? `@${me.telegramUsername}` : "");
   const initial = shownName.charAt(0).toUpperCase() || "?";
   const accountHref = me.role === "parent" || me.role === "admin" ? `/${me.role}/account` : null;
 

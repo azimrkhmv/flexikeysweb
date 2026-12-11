@@ -367,6 +367,251 @@
     }
    }
   },
+  "/api/v1/auth/methods": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Auth Methods",
+    "description": "Which sign-in buttons the website shows (B168).",
+    "operationId": "auth_methods_api_v1_auth_methods_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthMethods"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/telegram/start": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Telegram Start",
+    "description": "The \"Log in with Telegram\" button (a plain link) → 302 to Telegram's confirm page. `link=1` while signed in:\nlink Telegram to this account instead of signing in. Sets the fk_tg_state cookie that ties Telegram's answer to\nthis browser. 429 too_many_codes past 20 starts per IP per hour.",
+    "operationId": "telegram_start_api_v1_auth_telegram_start_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/Lang",
+       "default": "uz"
+      }
+     },
+     {
+      "name": "next",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 512
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Next"
+      }
+     },
+     {
+      "name": "invite",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Invite"
+      }
+     },
+     {
+      "name": "link",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 0,
+       "title": "Link"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/telegram/callback": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Telegram Callback",
+    "description": "Telegram sends the browser here. Always a 302 to the website: /login?tg=failed|cancelled|unavailable, the\nAccount page with ?tg=linked|taken (link mode), or /login/telegram?ticket=… (sign-in mode; the session cookies are\nset there by a same-site POST, because the refresh cookie is SameSite=Strict).",
+    "operationId": "telegram_callback_api_v1_auth_telegram_callback_get",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 4096
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Code"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 128
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "error",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 256
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Error"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/telegram/finish": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Telegram Finish",
+    "description": "Finish a Telegram sign-in with the ticket from /login/telegram?ticket=…: SignedIn (like /email/verify) or\n{needsChoice: true, name} when this Telegram has no account yet (send again with create=true, or after signing in\nby email to attach it). The ticket works for 10 minutes, once, and only in the browser that started (the\nfk_tg_state cookie). 400 telegram_expired, 403 account_disabled / csrf_failed.",
+    "operationId": "telegram_finish_api_v1_auth_telegram_finish_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TelegramFinish"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/SignedIn"
+          },
+          {
+           "$ref": "#/components/schemas/TelegramChoice"
+          }
+         ],
+         "title": "Response Telegram Finish Api V1 Auth Telegram Finish Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/telegram": {
+   "delete": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Telegram Unlink",
+    "description": "Unlink Telegram from this account. 409 last_sign_in_method when the account would have no way in (no email,\nand no phone that can sign in: the phone sign-in is off in production while SMS is simulated).",
+    "operationId": "telegram_unlink_api_v1_auth_telegram_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    }
+   }
+  },
   "/api/v1/consents/basic": {
    "get": {
     "tags": [
@@ -6284,6 +6529,22 @@
       ],
       "title": "District"
      },
+     "telegramLinked": {
+      "type": "boolean",
+      "title": "Telegramlinked",
+      "default": false
+     },
+     "telegramUsername": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telegramusername"
+     },
      "name": {
       "anyOf": [
        {
@@ -6508,6 +6769,24 @@
      "createdAt"
     ],
     "title": "AuditOut"
+   },
+   "AuthMethods": {
+    "properties": {
+     "email": {
+      "type": "boolean",
+      "title": "Email",
+      "default": true
+     },
+     "telegram": {
+      "type": "boolean",
+      "title": "Telegram"
+     }
+    },
+    "type": "object",
+    "required": [
+     "telegram"
+    ],
+    "title": "AuthMethods"
    },
    "BookingIn": {
     "properties": {
@@ -9057,6 +9336,22 @@
        }
       ],
       "title": "District"
+     },
+     "telegramLinked": {
+      "type": "boolean",
+      "title": "Telegramlinked",
+      "default": false
+     },
+     "telegramUsername": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telegramusername"
      },
      "name": {
       "anyOf": [
@@ -11911,6 +12206,59 @@
     "title": "StepRef",
     "description": "A skill-game step; the website shows its \"can do\" sentence (content/skillGames.ts) in the reader's language."
    },
+   "TelegramChoice": {
+    "properties": {
+     "needsChoice": {
+      "type": "boolean",
+      "title": "Needschoice",
+      "default": true
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "TelegramChoice"
+   },
+   "TelegramFinish": {
+    "properties": {
+     "ticket": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Ticket"
+     },
+     "lang": {
+      "$ref": "#/components/schemas/Lang",
+      "default": "uz"
+     },
+     "inviteCode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invitecode"
+     },
+     "create": {
+      "type": "boolean",
+      "title": "Create",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "ticket"
+    ],
+    "title": "TelegramFinish"
+   },
    "TherapistAreaProgress": {
     "properties": {
      "area": {
@@ -12425,6 +12773,22 @@
        }
       ],
       "title": "District"
+     },
+     "telegramLinked": {
+      "type": "boolean",
+      "title": "Telegramlinked",
+      "default": false
+     },
+     "telegramUsername": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telegramusername"
      }
     },
     "type": "object",

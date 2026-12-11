@@ -1,0 +1,69 @@
+"use client";
+
+import { Send } from "lucide-react";
+import { useEffect, useState } from "react";
+import { TELEGRAM_BUTTON } from "@/content/pictureColors";
+import { api, LIVE } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+
+// Log in with Telegram (B168). A plain link to the server, which sends the browser on to Telegram's confirm page
+// (OpenID Connect + PKCE): no Telegram script and no frame on our pages (security-headers.ts stays as it is).
+
+/** The Telegram button shows only on the real site (not the demo) and only when the server has Telegram on. */
+export function showTelegram(live: boolean, methods: { telegram: boolean } | null | undefined): boolean {
+  return live && !!methods?.telegram;
+}
+
+/** Asks the server once whether Telegram is on. False in the demo and until the answer comes. */
+export function useTelegramOn(): boolean {
+  const [methods, setMethods] = useState<{ telegram: boolean } | null>(null);
+  useEffect(() => {
+    if (!LIVE) return;
+    let live = true;
+    api
+      .authMethods()
+      .then((m) => live && setMethods(m))
+      .catch(() => {}); // no answer: no button, the email sign-in still works
+    return () => {
+      live = false;
+    };
+  }, []);
+  return showTelegram(LIVE, methods);
+}
+
+/** GET /api/v1/auth/telegram/start?… — `link` while signed in links Telegram to this account. */
+export function telegramStartHref(p: { lang: string; next?: string | null; invite?: string | null; link?: boolean }): string {
+  const q = new URLSearchParams({ lang: p.lang });
+  if (p.next) q.set("next", p.next);
+  if (p.invite) q.set("invite", p.invite);
+  if (p.link) q.set("link", "1");
+  return `/api/v1/auth/telegram/start?${q}`;
+}
+
+/** The big first button on /login and /signup, then "or" above the email sign-in. */
+export function TelegramSignIn({ href }: { href: string }) {
+  const t = useT();
+  return (
+    <div className="mb-5 space-y-2">
+      <a
+        href={href}
+        className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-7 text-xl font-extrabold transition hover:brightness-95 focus-visible:outline-offset-4"
+        style={TELEGRAM_BUTTON}
+      >
+        <Send className="size-5" aria-hidden /> {t("auth.tg.button")}
+      </a>
+      <p className="text-center text-xs text-muted">{t("auth.tg.hint")}</p>
+      <div className="flex items-center gap-3 pt-2 text-xs font-bold uppercase text-muted" aria-hidden>
+        <span className="h-px flex-1 bg-line" />
+        {t("auth.tg.or")}
+        <span className="h-px flex-1 bg-line" />
+      </div>
+    </div>
+  );
+}
+
+/** ?tg=… on /login after Telegram (cancelled, failed, unavailable): the calm message to show, or null. */
+export function telegramProblem(search: string): "auth.tg.cancelled" | "auth.tg.failed" | "auth.tg.unavailable" | null {
+  const tg = new URLSearchParams(search).get("tg");
+  return tg === "cancelled" ? "auth.tg.cancelled" : tg === "failed" ? "auth.tg.failed" : tg === "unavailable" ? "auth.tg.unavailable" : null;
+}

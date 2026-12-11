@@ -65,8 +65,10 @@ describe("live ↔ web mappings", () => {
     expect(taskFrom({ ...base, child_id: null }, "k")).toMatchObject({ childId: "k" }); // the playing child's own tasks
     expect(taskFrom({ ...base, level_slug: null })).toBeNull(); // old curriculum-UUID assignments aren't shown
     // The new server's person: email sign-in (B124), signed up once the basic consent is given.
-    const u = { id: "u", email: "kamola@example.com", phone: "+998901234567", role: "physio", status: "active", lang: "ru", region: null, district: null } as const;
-    expect(userFrom(u)).toMatchObject({ role: "physio", uiLang: "ru", email: "kamola@example.com", phone: "+998901234567", consentVersion: undefined, district: undefined });
+    const u = { id: "u", email: "kamola@example.com", phone: "+998901234567", role: "physio", status: "active", lang: "ru", region: null, district: null, telegramLinked: false } as const;
+    expect(userFrom(u)).toMatchObject({ role: "physio", uiLang: "ru", email: "kamola@example.com", phone: "+998901234567", consentVersion: undefined, district: undefined, telegramLinked: undefined });
+    // B168: a Telegram-only account has no email and no phone.
+    expect(userFrom({ ...u, email: null, phone: null, telegramLinked: true, telegramUsername: "ona" })).toMatchObject({ email: undefined, phone: undefined, telegramLinked: true, telegramUsername: "ona" });
     expect(userFrom({ ...u, status: "disabled" }).status).toBe("disabled");
     expect(userFrom({ ...u, role: "clinic" }).role).toBe("clinic"); // the clinic dashboard (B36)
     const me = { ...u, role: "parent", name: "Dilnoza", consentVersion: "2026-09-v1", region: "tashkent_city", district: "Chilonzor" } as const;
