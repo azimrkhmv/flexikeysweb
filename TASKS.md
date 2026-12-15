@@ -1508,6 +1508,30 @@ From `FlexiKeys Update 6.docx` (Bekzod, 2 Dec 2026, 16 points with screenshots).
 - [ ] **Bekzod** — `Q22` Picture stories is listed under Attention; Bekzod asks whether it is a Memory game. Moving it changes which skill level its tries count for (and the server's content). Decide with the physiotherapist.
   - Needed for: nothing (it stays in Attention until answered)
 
+### New look, clean backend and the 11 Dec leftovers (15 Dec 2026)
+
+The spec is `docs/agents/task-file.md`; where the work stands is in `docs/agents/PROGRESS.md`. Order: B169, B173, B174,
+B175, B170, B171. B172 (the games' look) is part of B173.
+
+- [ ] **Bekzod** — `B169` Endless loading after the questionnaire: plan without AI in the request, safe retry, no endless spinners (spec: docs/agents/task-file.md Part 0B; do FIRST, before B173)
+  - Done when: see Part 0B "Done when (B169)"
+  - Needs: —
+- [ ] **Bekzod** — `B173` New look for the whole site: calm but fun (Duolingo/Lumosity feel), built on branch redesign, shown on localhost, merged only after Bekzod's yes (15 Dec 2026)
+  - Done when: every page in the new look in uz/ru/en, phone + tablet + desktop; product rules and accessibility tests green; Lighthouse not worse than the baseline; Bekzod said yes on localhost
+  - Needs: B169
+- [ ] **Bekzod** — `B174` Clean backend: same FastAPI + PostgreSQL, routers / schemas / services / repositories per module, documented; API and database unchanged (15 Dec 2026)
+  - Done when: openapi.json unchanged, `alembic check` clean, all tests, ruff and mypy green, docs/architecture.md explains the code
+  - Needs: B173
+- [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
+  - Done when: see Part 3 "Done when (B175)"
+  - Needs: B173
+- [ ] **Bekzod** — `B170` Lag: what B173 did not already fix (Part 3)
+  - Done when: see Part 3 "Done when (B170)"
+  - Needs: B173
+- [ ] **Bekzod** — `B171` Uzbek voice in the games: every fixed line made once with voicelab.uz, served from /audio/uz, device voice as fallback (Part 3)
+  - Done when: in Uzbek every game's instruction, every picture word and the praise lines are heard on a phone with no Uzbek device voice; missing lines are listed by a test; no API key in git
+  - Needs: B174
+
 ### Hosting (31 Oct 2026)
 
 - [x] **Bekzod** — Website demo on Vercel (mock mode, no server)
