@@ -60,6 +60,13 @@ def test_a_quick_plan_comes_from_the_quick_questions_and_the_round_stays_open(cl
     plan = client.get(f"{API}/children/{child}/plan", headers=owner).json()
     assert plan["quick"] is True and len(plan["days"]) > 0
 
+    # B169: the same press again (the answer got lost) gives the same plan; after another answer, a new one.
+    assert quick(client, owner, child).status_code == 200
+    assert client.get(f"{API}/children/{child}/plan", headers=owner).json()["id"] == plan["id"]
+    assert save(client, owner, child, {"J9": ["sit"]}).status_code == 200
+    assert quick(client, owner, child).status_code == 200
+    assert client.get(f"{API}/children/{child}/plan", headers=owner).json()["id"] != plan["id"]
+
     # The full questionnaire: the same round, finished; the new plan is not quick.
     assert save(client, owner, child, complete(answers)).status_code == 200
     assert finish(client, owner, child).status_code == 200

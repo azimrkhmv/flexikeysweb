@@ -48,7 +48,9 @@ def finished_child(client: TestClient, answers: dict[str, Any], health: bool) ->
 
 def stored(client: TestClient, child: str) -> tuple[Plan, list[tuple[Any, ...]], list[tuple[Any, ...]]]:
     async def go(db: Any) -> Any:
-        plan = await db.scalar(select(Plan).where(Plan.child_id == uuid.UUID(child)))
+        plan = await db.scalar(
+            select(Plan).where(Plan.child_id == uuid.UUID(child)).order_by(Plan.created_at.desc()).limit(1)
+        )
         items = await db.execute(
             select(PlanItem.day, PlanItem.kind, PlanItem.position, PlanItem.ref, PlanItem.level, PlanItem.minutes)
             .where(PlanItem.plan_id == plan.id)

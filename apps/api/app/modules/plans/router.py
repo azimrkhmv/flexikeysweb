@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.errors import AppError
 from app.modules.accounts.models import User
-from app.modules.assistant.ai import Ai, over_budget
+from app.modules.assistant.ai import Ai, AiReply, over_budget
 from app.modules.assistant.models import AiPurpose, AiUsage
 from app.modules.auth.session import CurrentUser
 from app.modules.billing.router import is_pro
@@ -51,6 +51,17 @@ async def library(db: AsyncSession) -> list[LibraryExercise]:
     ]
 
 
+async def exercise_titles(db: AsyncSession) -> dict[str, str]:
+    """Each exercise's English title, as the AI reads it."""
+    return {i: t.get("en", i) for i, t in await db.execute(select(Exercise.id, Exercise.title))}
+
+
+def ai_cost(child: Child, calls: list[AiReply]) -> AiUsage:
+    tokens_in, tokens_out, cost = ai_plan.cost(calls)
+    return AiUsage(family_id=child.family_id, purpose=AiPurpose.plan, model=calls[-1].model,
+                   input_tokens=tokens_in, output_tokens=tokens_out, cost_usd=cost)  # fmt: skip
+
+
 async def create_plan(
     db: AsyncSession,
     child: Child,
@@ -61,24 +72,23 @@ async def create_plan(
     ai: Ai | None = None,
     *,
     quick: bool = False,
+    picked: tuple[engine.Choice, dict[str, str]] | None = None,
 ) -> Plan:
     """Build the 4-week plan from the round's answers (and what the child's therapists set) and add it, with its
     items and reasons, to the session. Starts today in Tashkent. Older plans stay as the child's history; the newest
-    is the current one."""
+    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py)."""
     start = datetime.now(TASHKENT).date()
     exercises = await library(db)
     lang = child.lang.value
-    choice, sources = None, dict[str, str]()
+    choice, sources = picked or (None, dict[str, str]())
     if ai is not None and settings.ai_plan and not await over_budget(db):  # A4.6, inside the rules
-        titles = {i: t.get("en", i) for i, t in await db.execute(select(Exercise.id, Exercise.title))}
+        titles = await exercise_titles(db)
         choice, calls, sources = await ai_plan.choose(
             ai, answers, exercises, titles, birth_date=child.birth_date, start_date=start, lang=lang,
             health_consent=health_consent, therapist=therapist,
         )  # fmt: skip
         if calls:
-            tokens_in, tokens_out, cost = ai_plan.cost(calls)
-            db.add(AiUsage(family_id=child.family_id, purpose=AiPurpose.plan, model=calls[-1].model,
-                           input_tokens=tokens_in, output_tokens=tokens_out, cost_usd=cost))  # fmt: skip
+            db.add(ai_cost(child, calls))
     built = engine.build_plan(
         answers, exercises, birth_date=child.birth_date, start_date=start, lang=lang, health_consent=health_consent,
         therapist=therapist, choice=choice,

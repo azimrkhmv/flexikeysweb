@@ -8,11 +8,11 @@ Health questions need the child's health consent; without it nothing in the requ
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,6 @@ from app import storage
 from app.crypto import decrypt_json, encrypt_json
 from app.db import get_session
 from app.errors import AppError
-from app.modules.assistant.ai import Ai, get_ai
 from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
 from app.modules.children.router import get_visible_child
@@ -28,6 +27,8 @@ from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.models import IntakeAnswer, IntakeRound
 from app.modules.intake.rules import QUESTIONS, check_answer, missing_answers
+from app.modules.plans import refine
+from app.modules.plans.models import Plan
 from app.modules.plans.router import TASHKENT, create_plan
 from app.modules.therapists.form import answers_in_use, therapist_input
 from app.modules.today.router import daily_updates
@@ -56,8 +57,13 @@ class RoundSummary(ApiModel):
     completed_at: datetime | None
 
 
-async def _round(db: AsyncSession, child_id: uuid.UUID, number: int, *, create_first: bool = False) -> IntakeRound:
-    found = await db.scalar(select(IntakeRound).where(IntakeRound.child_id == child_id, IntakeRound.number == number))
+async def _round(
+    db: AsyncSession, child_id: uuid.UUID, number: int, *, create_first: bool = False, lock: bool = False
+) -> IntakeRound:
+    query = select(IntakeRound).where(IntakeRound.child_id == child_id, IntakeRound.number == number)
+    if lock:  # NO KEY UPDATE: a plan that points at this round can still be saved meanwhile (plans/refine.py)
+        query = query.with_for_update(key_share=True)
+    found = await db.scalar(query)
     if found:
         return found
     if create_first and number == 1:  # round 1 starts with the first saved answer; later rounds start in A2.7
@@ -158,22 +164,42 @@ async def list_rounds(
     ]
 
 
+async def _has_full_plan(db: AsyncSession, r: IntakeRound) -> bool:
+    """This finished round already has its plan (a quick plan made before it was finished is not it)."""
+    full = select(Plan.id).where(Plan.round_id == r.id, Plan.quick.is_not(True)).limit(1)
+    return await db.scalar(full) is not None
+
+
+async def _has_this_quick_plan(db: AsyncSession, r: IntakeRound, today: date) -> bool:
+    """The child's newest plan is today's quick plan of this round, and no answer was saved since. (A therapist's
+    change makes a newer quick plan by itself.)"""
+    newest = await db.scalar(select(Plan).where(Plan.child_id == r.child_id).order_by(Plan.created_at.desc()).limit(1))
+    if newest is None or not newest.quick or newest.round_id != r.id or newest.start_date != today:
+        return False
+    saved = await db.scalar(select(func.max(IntakeAnswer.updated_at)).where(IntakeAnswer.round_id == r.id))
+    return saved is None or saved <= newest.created_at
+
+
 @router.post("/{child_id}/intake/{number}/finish")
 async def finish_round(
     child_id: uuid.UUID,
     number: int,
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_session)],
-    ai: Annotated[Ai, Depends(get_ai)],
     quick: bool = False,
 ) -> RoundOut:
     """Close the round once every required question has an answer ("Not sure" counts), and build the plan (A4.4).
     A round of the CEO's questionnaire also needs the health consent: 403 child_consent_required (B67).
     ?quick=true (B103): a first plan from the quick start's questions (questionnaire.quick_visible). The round stays
-    open for the rest of the questions and the plan is marked quick; 409 quick_not_offered for a P1-P41 round."""
+    open for the rest of the questions and the plan is marked quick; 409 quick_not_offered for a P1-P41 round.
+    The plan comes from the rules alone, at once; with AI_PLAN on, the AI looks at it afterwards in the background
+    worker (plans/refine.py, B169). Safe to send again when the answer got lost: 200 and no second plan.
+    409 round_finished only for a finished round without a plan."""
     child = await get_visible_child(db, user, child_id)
-    r = await _round(db, child_id, number)
+    r = await _round(db, child_id, number, lock=True)  # a second press waits here until the first one is saved
     if r.completed_at is not None:
+        if await _has_full_plan(db, r):
+            return await _out(db, r)
         raise AppError(409, "round_finished")
     answers = (await _out(db, r)).answers
     if r.questionnaire != "p41":  # the health consent is required (TASKS.md section 3, 1 Nov 2026; B67)
@@ -190,15 +216,18 @@ async def finish_round(
         missing = questionnaire.missing_answers(answers, health, today)
     if missing:
         raise AppError(422, "round_incomplete", missing=missing)
+    if quick and await _has_this_quick_plan(db, r, today):
+        return await _out(db, r)
     if not quick:
         r.completed_at = datetime.now(UTC)
     rules = rules_view(r.questionnaire, answers, today)  # the CEO's questionnaire read as P answers (IQ3)
     used, _ = await answers_in_use(db, child_id, rules, health)  # a therapist's answer wins (A8.2)
     therapist = await therapist_input(db, child_id, health)
-    await create_plan(
-        db, child, r.id, used, health, therapist, ai, quick=quick
-    )  # in the same transaction: always a plan with a round
+    # In the same transaction: always a plan with a round.
+    plan = await create_plan(db, child, r.id, used, health, therapist, quick=quick)
     await db.commit()
+    if settings.ai_plan:
+        await refine.enqueue(child_id, plan.id)  # only after the commit: the worker must find the plan
     return await _out(db, r)
 
 

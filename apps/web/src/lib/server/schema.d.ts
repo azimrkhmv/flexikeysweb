@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/client-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Client Log
+         * @description One report from the website, signed in or not. 429 too_many_requests past 10 a minute from one address.
+         */
+        post: operations["client_log_api_v1_client_log_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/phone/start": {
         parameters: {
             query?: never;
@@ -1480,6 +1500,9 @@ export interface paths {
          *     A round of the CEO's questionnaire also needs the health consent: 403 child_consent_required (B67).
          *     ?quick=true (B103): a first plan from the quick start's questions (questionnaire.quick_visible). The round stays
          *     open for the rest of the questions and the plan is marked quick; 409 quick_not_offered for a P1-P41 round.
+         *     The plan comes from the rules alone, at once; with AI_PLAN on, the AI looks at it afterwards in the background
+         *     worker (plans/refine.py, B169). Safe to send again when the answer got lost: 200 and no second plan.
+         *     409 round_finished only for a finished round without a plan.
          */
         post: operations["finish_round_api_v1_children__child_id__intake__number__finish_post"];
         delete?: never;
@@ -2874,6 +2897,18 @@ export interface components {
             support?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** ClientLogIn */
+        ClientLogIn: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "slow_load";
+            /** Path */
+            path: string;
+            /** Ms */
+            ms: number;
         };
         /** ClinicBooking */
         ClinicBooking: {
@@ -4914,6 +4949,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    client_log_api_v1_client_log_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientLogIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -305,6 +305,16 @@ async def child_limits(db: AsyncSession, child: Child) -> tuple[frozenset[str], 
 REBUILDS = {"T2", "T5", "T6", "T7", "T8"}  # restrictions, movement level, goals, exercises
 
 
+async def plan_inputs(
+    db: AsyncSession, child_id: uuid.UUID, round_id: uuid.UUID
+) -> tuple[dict[str, Any], bool, TherapistInput | None]:
+    """What a plan is built from now: the round's answers with the therapists' put in, whether the health consent is
+    given, and what the therapists set."""
+    health = await has_consent(db, child_id, ConsentKind.health)
+    used, _ = await answers_in_use(db, child_id, await _round_answers(db, round_id), health)
+    return used, health, await therapist_input(db, child_id, health)
+
+
 async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID, ai: Ai | None = None) -> bool:
     """A new plan from the last finished round and what the therapists set now; before that, from the round of a
     quick plan (B103), and the new plan is quick too. False when there is neither (the plan then comes when the
@@ -323,9 +333,8 @@ async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID, ai: Ai | None = No
     child = await db.get(Child, child_id)
     if last is None or child is None:
         return False
-    health = await has_consent(db, child_id, ConsentKind.health)
-    used, _ = await answers_in_use(db, child_id, await _round_answers(db, last.id), health)
-    await create_plan(db, child, last.id, used, health, await therapist_input(db, child_id, health), ai, quick=quick)
+    used, health, therapist = await plan_inputs(db, child_id, last.id)
+    await create_plan(db, child, last.id, used, health, therapist, ai, quick=quick)
     return True
 
 

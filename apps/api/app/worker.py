@@ -4,6 +4,7 @@ Run: `uv run arq app.worker.WorkerSettings` (Docker Compose starts it as `worker
 here, listed in `functions` (run on request) or `cron_jobs` (run on schedule).
 """
 
+import uuid
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
@@ -11,8 +12,10 @@ from arq import cron
 from arq.connections import RedisSettings
 
 from app.db import SessionLocal
+from app.modules.assistant.ai import make_ai
 from app.modules.auth.sms import get_sms
 from app.modules.places import reminders
+from app.modules.plans import refine
 from app.modules.play import tries
 from app.modules.privacy.router import purge_files
 from app.settings import settings
@@ -47,9 +50,14 @@ async def purge_deleted_files(ctx: dict[str, Any]) -> str:
         return f"removed {await purge_files(db)} files"
 
 
+async def refine_plan(ctx: dict[str, Any], child_id: str, plan_id: str) -> str:
+    """After a finished questionnaire (B169): the AI's choice for the new plan, 30 s at most for each AI call."""
+    return await refine.refine(uuid.UUID(child_id), uuid.UUID(plan_id), make_ai(timeout=30))
+
+
 class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(settings.redis_url)
-    functions: ClassVar[list[Any]] = []
+    functions: ClassVar[list[Any]] = [refine_plan]
     cron_jobs: ClassVar[list[Any]] = [
         cron(heartbeat, second=0, run_at_startup=True),
         cron(clean_old_tries, hour=22, minute=0, second=0),  # 03:00 in Tashkent

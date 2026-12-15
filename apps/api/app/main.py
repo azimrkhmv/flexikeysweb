@@ -16,6 +16,7 @@ from app.modules.auth import router as auth
 from app.modules.billing import router as billing
 from app.modules.children import consents
 from app.modules.children import router as children
+from app.modules.client_log import router as client_log
 from app.modules.clips import router as clips
 from app.modules.console import router as console
 from app.modules.health import router as health
@@ -60,6 +61,7 @@ if settings.cors_origins:
     )
 app.include_router(health.router)
 # The website proxies /api/v1 to this server (apps/web/next.config.ts).
+app.include_router(client_log.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(accounts.router, prefix="/api/v1")
 app.include_router(helpers.router, prefix="/api/v1")

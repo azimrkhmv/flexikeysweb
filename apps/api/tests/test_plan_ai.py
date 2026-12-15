@@ -13,13 +13,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.modules.assistant.ai import FakeAi
-from app.modules.plans import engine
+from app.modules.plans import engine, refine
 from app.modules.plans.models import Plan, PlanReason
 from app.modules.plans.safety import LibraryExercise
 from app.settings import settings
 from tests.test_assistant_chat import ai, client  # noqa: F401
 from tests.test_assistant_research import library  # noqa: F401
 from tests.test_children import API, add_child, parent
+from tests.test_intake_bridge import plan_of
 from tests.test_intake_rounds import complete, finish
 from tests.test_intake_save import health_consent, save
 from tests.test_plan_create import approved_putty, finished_child, stored  # noqa: F401
@@ -62,13 +63,21 @@ def choose(*exercises: tuple[str, str], games: tuple[tuple[str, str], ...] = ())
 
 def reasons(client: TestClient, child: str) -> list[tuple[str, str | None]]:
     async def go(db: Any) -> Any:
-        plan = await db.scalar(select(Plan).where(Plan.child_id == uuid.UUID(child)))
+        plan = await db.scalar(
+            select(Plan).where(Plan.child_id == uuid.UUID(child)).order_by(Plan.created_at.desc()).limit(1)
+        )
         rows = await db.execute(
             select(PlanReason.ref, PlanReason.source).where(PlanReason.plan_id == plan.id).order_by(PlanReason.position)
         )
         return [tuple(r) for r in rows]
 
     return run(client, go)  # type: ignore[no-any-return]
+
+
+def ai_looks(client: TestClient, child: str, ai: FakeAi) -> None:
+    """The worker's job after a finished questionnaire (B169; tests/test_plan_refine.py)."""
+    plan = plan_of(client, child)
+    client.portal.call(refine.refine, uuid.UUID(child), plan.id, ai)  # type: ignore[union-attr]
 
 
 @pytest.fixture
@@ -84,6 +93,7 @@ def test_the_ai_chooses_inside_the_rules_and_names_its_sources(
         choose(("walk_line", "KB-HAND-01"), ("putty_squeeze", "KB-HAND-01"), games=(("trace", "KB-HAND-01"),)),
     ]
     child = finished_child(client, ANSWERS, health=True)
+    ai_looks(client, child, ai)
     plan, items, _ = stored(client, child)
     assert plan.engine_version == engine.ENGINE_VERSION + "+ai"
     assert {ref for _, kind, _, ref, *_ in items if kind == "exercise"} == {"putty_squeeze"}  # walk_line: no video
@@ -106,15 +116,19 @@ def test_the_ai_chooses_inside_the_rules_and_names_its_sources(
 def test_without_a_sourced_pick_the_rules_plan_comes(
     replies: list[str], ai_plan: None, client: TestClient, ai: FakeAi, approved_putty: None
 ) -> None:
-    ai.replies = replies
-    plan, _, _ = stored(client, finished_child(client, ANSWERS, health=True))
-    assert plan.engine_version == engine.ENGINE_VERSION
+    ai.replies = list(replies)
+    child = finished_child(client, ANSWERS, health=True)
+    ai_looks(client, child, ai)
+    plan, _, _ = stored(client, child)
+    assert plan.engine_version == engine.ENGINE_VERSION and len(ai.sent) == len(replies)
 
 
 def test_with_the_ai_off_the_ai_is_not_asked(
     library: None, client: TestClient, ai: FakeAi, approved_putty: None
 ) -> None:
-    plan, _, _ = stored(client, finished_child(client, ANSWERS, health=True))
+    child = finished_child(client, ANSWERS, health=True)
+    ai_looks(client, child, ai)
+    plan, _, _ = stored(client, child)
     assert plan.engine_version == engine.ENGINE_VERSION and ai.sent == []
 
 
@@ -128,6 +142,7 @@ def test_the_therapist_sees_why_each_item_is_in_the_plan(
     assert save(client, owner, child, ANSWERS).status_code == 200
     ai.replies = ['{"entries": ["KB-HAND-01"]}', choose(("putty_squeeze", "KB-HAND-01"))]
     assert finish(client, owner, child).status_code == 200
+    ai_looks(client, child, ai)
     therapist = share(client, owner, child)
     got = client.get(f"{API}/therapist/children/{child}/plan-reasons", headers=therapist).json()
     assert got["byAi"] is True and got["exercisesAllowed"] is True

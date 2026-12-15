@@ -27,6 +27,7 @@ BEFORE_CONSENT = {
     ("GET", "/auth/telegram/start"),
     ("GET", "/auth/telegram/callback"),
     ("POST", "/auth/telegram/finish"),
+    ("POST", "/client-log"),  # B169: "this page is slow", also from the sign-in page
     ("POST", "/auth/refresh"),
     ("POST", "/auth/logout"),
     ("POST", "/auth/logout-all"),

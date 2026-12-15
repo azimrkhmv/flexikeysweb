@@ -48,7 +48,10 @@ class FakeAi:
         return AiReply(self.replies.pop(0) if self.replies else self.answer, "fake", 0, 0, Decimal(0))
 
 
+@dataclass
 class OpenRouterAi:
+    timeout: int = 60  # seconds for one call; the plan worker waits 30 (B169)
+
     async def chat(self, messages: list[dict[str, str]]) -> AiReply:
         body = {"model": settings.ai_model, "messages": messages, "max_tokens": 600, "usage": {"include": True}}
         request = urllib.request.Request(
@@ -58,7 +61,7 @@ class OpenRouterAi:
         )
         try:
             # ponytail: the standard library in a thread; an async HTTP client when many people chat at once.
-            raw = await asyncio.to_thread(lambda: urllib.request.urlopen(request, timeout=60).read())  # noqa: S310
+            raw = await asyncio.to_thread(lambda: urllib.request.urlopen(request, timeout=self.timeout).read())  # noqa: S310
             data = json.loads(raw)
             usage = data.get("usage") or {}
             return AiReply(
@@ -80,6 +83,10 @@ async def over_budget(db: AsyncSession) -> bool:
     return Decimal(spent or 0) >= Decimal(str(settings.ai_monthly_limit_usd))
 
 
+def make_ai(timeout: int = 60) -> Ai:
+    return OpenRouterAi(timeout) if settings.ai_provider == "openrouter" else FakeAi()
+
+
 def get_ai() -> Ai:
     """FastAPI dependency."""
-    return OpenRouterAi() if settings.ai_provider == "openrouter" else FakeAi()
+    return make_ai()

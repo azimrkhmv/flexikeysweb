@@ -2,17 +2,20 @@
 
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import delete, select, update
 
 from app.db import SessionLocal
 from app.main import app
 from app.modules.intake.models import IntakeRound
 from app.modules.intake.rules import QUESTIONS, Question, is_shown
+from app.modules.plans.models import Plan
 from tests.test_children import add_child, parent
 from tests.test_intake_save import health_consent, save, saved
 
@@ -107,12 +110,54 @@ def test_not_sure_counts_as_an_answer(client: TestClient) -> None:
     assert finish(client, owner, child).status_code == 200
 
 
-def test_a_finished_round_cannot_be_finished_again(client: TestClient) -> None:
+def plan_ids(client: TestClient, child: str) -> list[uuid.UUID]:
+    async def run() -> list[uuid.UUID]:
+        async with SessionLocal() as db:
+            return list(await db.scalars(select(Plan.id).where(Plan.child_id == uuid.UUID(child))))
+
+    return client.portal.call(run)  # type: ignore[union-attr]
+
+
+def test_finishing_again_gives_the_same_round_and_no_second_plan(client: TestClient) -> None:
+    """B169: the answer got lost on the way to the phone, so the parent presses again."""
+    owner = parent(client)
+    child = add_child(client, owner)
+    save(client, owner, child, complete(with_health=False))
+    first = finish(client, owner, child)
+    plans = plan_ids(client, child)
+    again = finish(client, owner, child)
+    assert (first.status_code, again.status_code) == (200, 200) and again.json() == first.json()
+    assert len(plans) == 1 and plan_ids(client, child) == plans
+
+
+def test_two_presses_at_once_make_one_plan(client: TestClient) -> None:
+    """The phone gave up after 20 s and sends again while the server still works on the first one."""
+    owner = parent(client)
+    child = add_child(client, owner)
+    save(client, owner, child, complete(with_health=False))
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda _: finish(client, owner, child).status_code, range(4)))
+    assert codes == [200] * 4 and len(plan_ids(client, child)) == 1
+
+
+def test_a_finished_round_without_a_plan_cannot_be_finished_again(client: TestClient) -> None:
     owner = parent(client)
     child = add_child(client, owner)
     save(client, owner, child, complete(with_health=False))
     finish(client, owner, child)
-    assert (finish(client, owner, child).json()["title"]) == "round_finished"
+
+    async def lose(*, quick: bool) -> None:
+        async with SessionLocal() as db:
+            if quick:  # a quick plan made earlier is not the round's plan
+                await db.execute(update(Plan).where(Plan.child_id == uuid.UUID(child)).values(quick=True))
+            else:
+                await db.execute(delete(Plan).where(Plan.child_id == uuid.UUID(child)))
+            await db.commit()
+
+    for quick in (True, False):
+        client.portal.call(partial(lose, quick=quick))  # type: ignore[union-attr]
+        r = finish(client, owner, child)
+        assert (r.status_code, r.json()["title"]) == (409, "round_finished")
 
 
 def test_the_repeat_starts_with_last_answers_and_keeps_the_old_round(client: TestClient) -> None:

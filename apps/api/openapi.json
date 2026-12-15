@@ -51,6 +51,41 @@
     }
    }
   },
+  "/api/v1/client-log": {
+   "post": {
+    "tags": [
+     "client-log"
+    ],
+    "summary": "Client Log",
+    "description": "One report from the website, signed in or not. 429 too_many_requests past 10 a minute from one address.",
+    "operationId": "client_log_api_v1_client_log_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClientLogIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/phone/start": {
    "post": {
     "tags": [
@@ -3664,7 +3699,7 @@
      "intake"
     ],
     "summary": "Finish Round",
-    "description": "Close the round once every required question has an answer (\"Not sure\" counts), and build the plan (A4.4).\nA round of the CEO's questionnaire also needs the health consent: 403 child_consent_required (B67).\n?quick=true (B103): a first plan from the quick start's questions (questionnaire.quick_visible). The round stays\nopen for the rest of the questions and the plan is marked quick; 409 quick_not_offered for a P1-P41 round.",
+    "description": "Close the round once every required question has an answer (\"Not sure\" counts), and build the plan (A4.4).\nA round of the CEO's questionnaire also needs the health consent: 403 child_consent_required (B67).\n?quick=true (B103): a first plan from the quick start's questions (questionnaire.quick_visible). The round stays\nopen for the rest of the questions and the plan is marked quick; 409 quick_not_offered for a P1-P41 round.\nThe plan comes from the rules alone, at once; with AI_PLAN on, the AI looks at it afterwards in the background\nworker (plans/refine.py, B169). Safe to send again when the answer got lost: 200 and no second plan.\n409 round_finished only for a finished round without a plan.",
     "operationId": "finish_round_api_v1_children__child_id__intake__number__finish_post",
     "parameters": [
      {
@@ -7534,6 +7569,34 @@
     "type": "object",
     "title": "ChildPrefs",
     "description": "B126: the website's child settings (Settings tab, support card). Display and play settings only."
+   },
+   "ClientLogIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "slow_load",
+      "title": "Kind"
+     },
+     "path": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Path"
+     },
+     "ms": {
+      "type": "integer",
+      "maximum": 3600000.0,
+      "minimum": 0.0,
+      "title": "Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "path",
+     "ms"
+    ],
+    "title": "ClientLogIn"
    },
    "ClinicBooking": {
     "properties": {
