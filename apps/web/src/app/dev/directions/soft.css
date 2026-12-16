@@ -1,0 +1,20 @@
+/* What options E to H share (soft.tsx, Pics.tsx). --sb = the height of the status bar of a drawn phone.
+   --win = the height a screen can use under it. */
+.dx-soft { --sb: 0px; --win: calc(100dvh - var(--sb)); }
+.dx-soft[data-frame] { --sb: 40px; padding-top: var(--sb); }
+.dx-soft .dx-screen { min-height: var(--win); }
+.s-status { position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 46px; padding: 8px 30px 0 36px; display: flex; align-items: center; justify-content: space-between; color: var(--d-status); font: 700 15px/20px var(--dx-text); }
+.s-cloudy { display: block; width: 100%; height: auto; overflow: visible; }
+.dx-soft .s-arm { transform-origin: 0 18px; }
+.s-logo { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.s-logo svg { width: 44px; }
+.s-fluff { overflow: visible; }
+.s-pic { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Child tiles: the same states in all four; each option gives the look. */
+.s-tile { position: relative; isolation: isolate; display: grid; place-items: center; width: var(--tile); height: var(--tile); transition: transform 150ms; }
+.s-tile .s-pic { width: 66%; }
+.dx-soft .s-tile:not([data-state]):active { transform: scale(0.95); }
+.s-tile[data-state="tried"] .s-pic { opacity: 0.42; }
+.s-tile .s-pic { transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.s-tile[data-state="right"] .s-pic { transform: scale(1.1); }

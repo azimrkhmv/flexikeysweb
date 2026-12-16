@@ -45,6 +45,15 @@ const T = {
   cat: ["mushuk", "кошка", "cat"],
   ball: ["koptok", "мяч", "ball"],
   fish: ["baliq", "рыба", "fish"],
+  // Options E to H: texts that are on the site today, with their key in src/messages.
+  assistant: ["Yordamchi", "Помощник", "Assistant"], // parent.nav.assistant
+  ask: ["Savolingizni yozing", "Напишите вопрос", "Type your question"], // parent.ai.placeholder
+  tasks: ["Bugungi topshiriqlar: 2", "Заданий на сегодня: 2", "Tasks for today: 2"], // play.tasks.count
+  total: ["12 daq", "12 мин", "12 min"], // plan.minutes
+  week: ["2-hafta", "Неделя 2", "Week 2"], // plan.week
+  allGames: ["Barcha oʻyinlar", "Все игры", "All games"], // parent.games.all
+  videos: ["Videolar", "Видео", "Videos"], // parent.stored.videosTitle
+  voice: ["Mening ovozim", "Мой голос", "My Voice"], // aac.title
 } as const;
 
 export type Key = keyof typeof T;

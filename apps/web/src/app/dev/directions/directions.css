@@ -2,15 +2,22 @@
    Type styles have the same names in all three (t-land, t-page, t-sec, t-card, t-text, t-small, t-btn, t-child);
    a.css, b.css and c.css set them. The desktop layout starts at 1200 px. */
 
-.dx-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; background: var(--d-bar); color: var(--d-barInk); font: 600 13px/20px system-ui, sans-serif; }
-.dx-bar > div { display: flex; border: 1px solid var(--d-barLine); border-radius: 8px; overflow: hidden; }
-.dx-bar button { padding: 4px 9px; cursor: pointer; }
-.dx-bar > button { border: 1px solid var(--d-barLine); border-radius: 8px; }
+.dx-page { display: flex; flex-direction: column; height: 100dvh; }
+.dx-bar { position: relative; z-index: 50; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 6px 10px; background: var(--d-bar); color: var(--d-barInk); font: 600 12px/18px system-ui, sans-serif; }
+.dx-bar > div { display: flex; border: 1px solid var(--d-barLine); border-radius: 7px; overflow: hidden; }
+.dx-bar button { padding: 3px 7px; white-space: nowrap; cursor: pointer; }
+.dx-bar > button { border: 1px solid var(--d-barLine); border-radius: 7px; }
 .dx-bar button[aria-pressed="true"] { background: var(--d-barOn); color: var(--d-barOnInk); }
 .dx-bar button:focus-visible { outline: 2px solid var(--d-barOn); outline-offset: -2px; }
-.dx-desk { display: grid; place-items: center; padding: 20px 0; min-height: calc(100dvh - 50px); background: color-mix(in srgb, var(--d-bar, var(--ink)) 12%, var(--paperSolid)); }
-.dx-desk iframe { border: 0; border-radius: 12px; max-width: 100%; }
-
+.dx-wide { flex: 1; width: 100%; min-height: 0; border: 0; }
+/* The drawn phones. --s = their scale. */
+.dx-desk { --s: 1; flex: 1; overflow: auto; display: grid; place-items: center; padding: 16px 0; background: color-mix(in srgb, var(--d-bar, var(--ink)) 12%, var(--paperSolid)); }
+.dx-phone { flex: none; width: calc(390px * var(--s)); height: calc(844px * var(--s)); max-width: 100%; border-radius: calc(46px * var(--s)); overflow: hidden; box-shadow: 0 0 0 3px color-mix(in srgb, var(--d-card, var(--paperSolid)) 85%, transparent), 0 24px 50px -18px color-mix(in srgb, var(--d-shadow, var(--ink)) 45%, transparent); }
+.dx-phone iframe { display: block; border: 0; transform: scale(var(--s)); transform-origin: 0 0; }
+.dx-all.dx-all { --s: 0.75; flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: safe center; align-items: center; justify-content: center; gap: 24px 34px; padding: 24px 20px; background: linear-gradient(120deg, var(--d-all1, var(--d-page)), var(--d-all2, var(--d-page))); }
+.dx-all:first-child { min-height: 100dvh; }
+/* Inside a phone there is no scroll bar. */
+html:has(> body .dx[data-phone]) { scrollbar-width: none; }
 .dx { position: relative; min-height: 100dvh; overflow-x: clip; background: var(--d-page); color: var(--d-ink); font-family: var(--dx-text); font-size: 17px; line-height: 26px; }
 .dx * { box-sizing: border-box; }
 .dx button { cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

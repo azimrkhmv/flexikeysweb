@@ -2,6 +2,8 @@
 // The only file of /dev/directions with colours; the rest uses `var(--d-…)`. Deleted after STOP 1.
 
 export type Dir = "a" | "b" | "c" | "d";
+/** E to H, after the team's pictures: light only. */
+export type Soft = "e" | "f" | "g" | "h";
 
 /** name: [light, dark]. One value = the same in both. */
 type Palette = Record<string, readonly [string, string?]>;
@@ -141,10 +143,65 @@ const D: Palette = {
   tongue: ["#FF8FA0"],
 };
 
+/** F, "Buddy": indigo that melts into lavender, warm peach low on the page. */
+const F: Palette = {
+  page: ["#F6F5FD"],
+  card: ["#FFFFFF"],
+  ink: ["#1B1842"],
+  muted: ["#57547A"],
+  sky1: ["#433CA6"],
+  sky2: ["#605AC7"],
+  sky3: ["#A9A4E8"],
+  haze: ["#8A5FD6"],
+  glow: ["#FFC3D6"],
+  warm: ["#FFD6BF"],
+  rose: ["#FBD3E6"],
+  onSky: ["#FFFFFF"],
+  main1: ["#5B52D6"],
+  main2: ["#3A32AC"],
+  sun: ["#FF8B3D"],
+  sun2: ["#FFC27A"],
+  onSun: ["#1B1842"],
+  ok: ["#17804F"],
+  line: ["#DEDBF5"],
+  edge: ["#7C75D4"],
+  tint: ["#EFEDFB"],
+  tint2: ["#E2DFF9"],
+  focus: ["#1B1842"],
+  shadow: ["#2A2380"],
+  all1: ["#E9E7FA"],
+  all2: ["#FBE4DA"],
+  status: ["#FFFFFF"],
+  // Cloudy: light, body, shade, deep shade, the warm light from below.
+  lit: ["#FFFFFF"],
+  body: ["#F1EFFF"],
+  shade: ["#C3BDF2"],
+  deep: ["#8F86DC"],
+  bounce: ["#FFC9B0"],
+  cheek: ["#FF9DB0"],
+  face: ["#1D1A4B"],
+};
+
+/** The small soft pictures of E to H (Pics.tsx): light, middle and dark of each colour. */
+const PICS: Palette = {
+  apple1: ["#FF9C8A"], apple2: ["#F24F45"], apple3: ["#C22B38"],
+  leaf1: ["#A9E58A"], leaf2: ["#55B454"], leaf3: ["#2F8A48"],
+  wood: ["#8A5A3C"],
+  cat1: ["#FFD79A"], cat2: ["#FFA94E"], cat3: ["#EA7F30"],
+  fish1: ["#9FE6FF"], fish2: ["#45B4F7"], fish3: ["#2A7BDB"],
+  gold1: ["#FFF2AE"], gold2: ["#FFCF45"], gold3: ["#F19C22"],
+  violet1: ["#CFC3FF"], violet2: ["#8F79F6"], violet3: ["#5F45D2"],
+  pink1: ["#FFD0DF"], pink2: ["#FF8DB1"], pink3: ["#E2547F"],
+  skin1: ["#FFE6CF"], skin2: ["#FFC898"], skin3: ["#F0A06C"],
+  paper1: ["#FFFFFF"], paper2: ["#F0EEFA"], paper3: ["#CFCBE8"],
+  dark: ["#2A2350"],
+};
+
 /** The plain bar on top. Not part of any direction. */
 const BAR: Palette = { bar: ["#22252B"], barInk: ["#F5F6F8"], barOn: ["#F5F6F8"], barOnInk: ["#22252B"], barLine: ["#5B616C"] };
 
 export const PALETTES: Record<Dir, Palette> = { a: A, b: B, c: C, d: D };
+export const SOFT: Partial<Record<Soft, Palette>> = { f: F };
 
 const vars = (p: Palette, dark: boolean) =>
   Object.entries(p)
@@ -155,6 +212,8 @@ const vars = (p: Palette, dark: boolean) =>
 export const TOKENS_CSS = [
   `.dx-bar{${vars(BAR, false)}}`,
   ...(["a", "b", "c", "d"] as const).flatMap((d) => [`.dx-${d}{${vars(PALETTES[d], false)}}`, `.dx-${d}[data-dark]{${vars(PALETTES[d], true)}}`]),
+  `.dx-soft{${vars(PICS, false)}}`,
+  ...Object.entries(SOFT).map(([d, p]) => `.dx-${d}{${vars(p, false)}}`),
 ].join("\n");
 
 /** The swatches of the style tile: a colour and the text or edge colour it carries. */
