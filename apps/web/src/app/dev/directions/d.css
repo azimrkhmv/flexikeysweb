@@ -1,4 +1,4 @@
-/* Direction D, "Today, tidied" (D1-directions.md part 4a). The values of the soft scheme in globals.css, with stronger edges.
+/* Direction D, "Today, tidied" (D1-directions.md part 4a): Cloudy in front of the morning sun.
    The ʻ and ʼ fonts come first in both stacks: Nunito draws ʻ (U+02BB) half an em wide, Fredoka has neither (layout.tsx).
    "Fredoka" by its name, not var(--font-fredoka): that one also holds "Fredoka Fallback" (the computer's Arial), which takes
    every Russian letter before Nunito gets a turn. */
@@ -6,38 +6,44 @@
   --dx-text: var(--font-dx-okina-n), var(--font-nunito), system-ui, sans-serif;
   --dx-head: var(--font-dx-okina-f), "Fredoka", var(--font-nunito), system-ui, sans-serif;
   --hold: var(--d-blue);
-  background: linear-gradient(180deg, var(--d-skyTop), var(--d-page) 70%);
+  --lift: 0 10px 26px color-mix(in srgb, var(--d-shadow) 16%, transparent);
+  background: linear-gradient(180deg, var(--d-skyTop), var(--d-skyLow));
 }
-.dx-d.dx-child, .dx-d:has(> .dx-tile) { background: var(--d-page); }
+.dx-d:has(> .dx-tile), .dx-d:has(> .d-home) { background: var(--d-page); }
+.dx-d .dx-screen { min-height: max(600px, 100dvh); }
 
 /* Type */
-.dx-d .t-land { font: 800 35px/40px var(--dx-head); letter-spacing: -0.02em; --max: 4; }
-.dx-d .t-land[data-step="1"] { font-size: 31px; line-height: 36px; }
-.dx-d .t-land[data-step="2"] { font-size: 28px; line-height: 33px; }
+.dx-d .t-land { font: 800 30px/34px var(--dx-head); letter-spacing: -0.015em; --max: 4; }
+.dx-d .t-land[data-step="1"] { font-size: 27px; line-height: 31px; }
+.dx-d .t-land[data-step="2"] { font-size: 25px; line-height: 29px; }
 .dx-d .t-page { font: 800 26px/32px var(--dx-head); letter-spacing: -0.01em; --max: 1; }
 .dx-d .t-page[data-step="1"] { font-size: 23px; line-height: 30px; }
 .dx-d .t-page[data-step="2"] { font-size: 21px; line-height: 28px; }
 .dx-d .t-sec { font: 800 20px/26px var(--dx-head); }
 .dx-d .t-card { font: 800 18px/24px var(--dx-text); }
-.dx-d .t-text { font: 500 17px/26px var(--dx-text); }
+.dx-d .t-text { font: 500 16px/23px var(--dx-text); }
 .dx-d .t-small { font: 700 15px/20px var(--dx-text); }
 .dx-d .t-btn { font: 800 18px/24px var(--dx-text); }
-.dx-d .t-child { font: 800 32px/38px var(--dx-head); --max: 2; }
-.dx-d .t-child[data-step="1"] { font-size: 27px; line-height: 33px; }
-.dx-d .t-child[data-step="2"] { font-size: 23px; line-height: 29px; }
+.dx-d .t-child { font: 800 30px/36px var(--dx-head); --max: 1; }
+.dx-d .t-child[data-step="1"] { font-size: 26px; line-height: 32px; }
+.dx-d .t-child[data-step="2"] { font-size: 22px; line-height: 28px; }
 
-/* Buttons: today's blue pill with the darker lower edge; the second one white with a clear line. */
-.d-btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 0 30px; border-radius: 999px; white-space: nowrap; user-select: none; transition: transform 150ms; --move: 3px; }
-.d-btn[data-kind="main"] { margin-bottom: 4px; color: var(--d-onBtn); background: linear-gradient(180deg, var(--d-btnA), var(--d-btnB)); box-shadow: inset 0 0 0 2px var(--d-btnRing), 0 4px 0 var(--d-edge), 0 10px 20px var(--glow); }
-.d-btn[data-kind="second"] { color: var(--d-blue); background: var(--d-card); box-shadow: inset 0 0 0 2px var(--d-rim); }
-.d-btn[data-state="hover"] { transform: translateY(-2px); }
-@media (hover: hover) { .d-btn:not([data-state]):hover { transform: translateY(-2px); } }
-.d-btn:not([data-state]):active, .d-btn[data-state="pressed"] { transform: translateY(var(--move)); transition-duration: 90ms; }
-.d-btn[data-kind="main"]:not([data-state]):active, .d-btn[data-kind="main"][data-state="pressed"] { background: var(--d-btnB); box-shadow: inset 0 0 0 2px var(--d-btnRing), 0 1px 0 var(--d-edge), 0 4px 10px var(--glow); }
-.d-btn[data-kind="second"]:not([data-state]):active, .d-btn[data-kind="second"][data-state="pressed"] { --move: 2px; background: var(--d-chip); }
+/* Buttons: flat. Pressed = smaller and darker. */
+.d-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 30px; border-radius: 999px; white-space: nowrap; user-select: none; transition: transform 150ms; }
+.d-btn[data-kind="main"] { color: var(--d-onBtn); background: var(--d-btn); box-shadow: inset 0 0 0 2.5px var(--d-btnLine); }
+.d-btn[data-kind="second"] { color: var(--d-blue); background: var(--d-card); box-shadow: inset 0 0 0 2.5px var(--d-rim); }
+.d-btn[data-kind="main"][data-state="hover"] { background: var(--d-btnDown); box-shadow: none; }
+.d-btn[data-kind="second"][data-state="hover"] { background: var(--d-soft); }
+@media (hover: hover) {
+  .d-btn[data-kind="main"]:not([data-state]):hover { background: var(--d-btnDown); box-shadow: none; }
+  .d-btn[data-kind="second"]:not([data-state]):hover { background: var(--d-soft); }
+}
+.dx-d .d-btn:not([data-state]):active, .d-btn[data-state="pressed"] { transform: scale(0.94); transition-duration: 90ms; }
+.dx-d .d-btn[data-kind="main"]:not([data-state]):active, .d-btn[data-kind="main"][data-state="pressed"] { background: var(--d-btnDown); box-shadow: inset 0 0 0 4px var(--d-sun); }
+.dx-d .d-btn[data-kind="second"]:not([data-state]):active, .d-btn[data-kind="second"][data-state="pressed"] { background: var(--d-soft); box-shadow: inset 0 0 0 4px var(--d-rim); }
 .dx-d .d-btn[data-state="disabled"] { color: var(--d-muted); background: var(--d-off); box-shadow: none; }
-.dx-d .d-btn[data-state="done"] { color: var(--d-chipInk); background: var(--d-active); box-shadow: none; }
-.dx-d .d-big { min-height: 76px; padding: 0 34px; font-size: 22px; }
+.dx-d .d-btn[data-state="done"] { color: var(--d-onSun); background: var(--d-sun); box-shadow: none; }
+.dx-d .d-big { min-height: 76px; padding: 0 38px; font-size: 22px; }
 .dx-d .d-icon { flex: none; width: 48px; min-height: 48px; padding: 0; color: var(--d-ink); }
 .dx-d .d-icon.d-big { width: 76px; min-height: 76px; }
 .dx-d .d-icon[data-kind="main"] { color: var(--d-onBtn); }
@@ -45,173 +51,246 @@
 .d-quiet { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .d-link { font: 800 17px/24px var(--dx-text); color: var(--d-ink); }
 
-.d-logo { display: inline-flex; align-items: center; gap: 8px; font: 600 21px/28px var(--dx-head); color: var(--d-ink); }
-.d-logo b { font-weight: inherit; color: var(--d-blue); }
+.d-logo { display: inline-flex; align-items: center; gap: 8px; font: 600 22px/28px var(--dx-head); color: var(--d-ink); }
+.d-logo b { font-weight: inherit; color: var(--d-logo); }
 .d-logo svg { color: var(--cloudyFace); }
 
 /* Cards, week */
-.d-card { padding: 18px; border-radius: 32px; background: var(--d-card); box-shadow: 0 0 0 1.5px var(--d-cardLine), 0 8px 22px var(--glow); }
+.d-card { padding: 18px; border-radius: 28px; background: var(--d-card); box-shadow: var(--lift); }
 .d-rows { display: grid; gap: 8px; }
-.d-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px 10px 10px; border-radius: 22px; background: var(--d-page); }
-.d-chip { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 18px; }
+.d-row { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 16px 8px 8px; border-radius: 20px; background: var(--d-soft); }
+.d-chip { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 15px; color: var(--d-onSun); }
 .d-what { flex: 1; min-width: 0; display: grid; }
 .d-min { white-space: nowrap; }
-.d-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 380px; }
-.d-day { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 66px; border-radius: 20px; font: 800 13px/16px var(--dx-text); color: var(--d-muted); background: var(--d-card); box-shadow: inset 0 0 0 1.5px var(--d-cardLine); }
+.d-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; max-width: 380px; }
+.d-day { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 58px; border-radius: 16px; font: 800 13px/16px var(--dx-text); color: var(--d-muted); background: var(--d-soft); }
 .d-day[data-day="done"] { color: var(--d-onBtn); }
-.d-day[data-day="done"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, var(--d-btnA), var(--d-btnB)); box-shadow: inset 0 0 0 2px var(--d-btnRing); }
+.d-day[data-day="done"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--d-btn); }
+.d-day[data-new] { background: var(--d-sun); }
 .d-day[data-new]::before { animation: d-fill 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-@keyframes d-fill { from { opacity: 0; transform: scale(0.5); } }
-.d-day[data-day="today"] { color: var(--d-ink); box-shadow: inset 0 0 0 3px var(--d-rim); }
-.d-day[data-day="paused"] { background: var(--d-off); }
+@keyframes d-fill { from { opacity: 0; transform: scale(0.4); } }
+.d-day[data-day="today"] { color: var(--d-onSun); background: var(--d-sun); }
 
-/* Child tile: a white, very round card with a big picture. --art = 62 % of the tile. */
-.d-tile { position: relative; isolation: isolate; display: grid; place-items: center; width: 165px; height: 165px; --round: 36px; border-radius: var(--round); background: var(--d-card); box-shadow: inset 0 0 0 3px var(--d-rim), 0 8px 22px var(--glow); transition: transform 150ms; --art: 104px; }
+/* Child tile: a white, very round card with a big picture. --art = 66 % of the tile. */
+.d-tile { position: relative; isolation: isolate; display: grid; place-items: center; width: 165px; height: 165px; --round: 34px; border-radius: var(--round); background: var(--d-card); box-shadow: inset 0 0 0 3px var(--d-rim); transition: transform 150ms; --art: 108px; }
 .d-tile > * { display: flex; justify-content: center; }
-.d-tile:not([data-state]):active, .d-tile[data-state="pressed"] { transform: scale(0.95); background: var(--d-chip); }
+.dx-d .d-tile:not([data-state]):active, .d-tile[data-state="pressed"] { transform: scale(0.94); background: var(--d-soft); }
 .d-tile::before { content: ""; position: absolute; inset: 3px; z-index: -1; border-radius: calc(var(--round) - 3px); background: var(--d-right); opacity: 0; }
 .d-tile[data-state="hint"]::before { animation: d-hint 700ms ease-in-out 2; }
 @keyframes d-hint { 50% { opacity: 1; } }
 .d-tile[data-state="hint-still"]::before { opacity: 1; }
 .d-tile[data-state="tried"] { background: var(--d-off); box-shadow: none; }
-.d-tile[data-state="tried"] > * { opacity: 0.55; }
+.d-tile[data-state="tried"] > * { opacity: 0.5; }
 .d-tile[data-state="faded"] { opacity: 0.25; }
-.d-tile[data-state="right"] { box-shadow: inset 0 0 0 6px var(--d-rightLine), 0 8px 22px var(--glow); }
-.d-tile[data-state="right"]::before { inset: 6px; border-radius: calc(var(--round) - 6px); opacity: 1; animation: d-lit 200ms linear both; }
+.d-tile[data-state="right"] { box-shadow: inset 0 0 0 7px var(--d-rightLine); }
+.d-tile[data-state="right"]::before { inset: 7px; border-radius: calc(var(--round) - 7px); opacity: 1; animation: d-lit 200ms linear both; }
 @keyframes d-lit { from { opacity: 0; } }
 
-/* Cloudy: the drawing of the real site. The soft line is the one he has on today's landing page. */
-.d-cloudy { display: block; flex: none; color: var(--cloudyFace); }
-.d-cloudy svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(1.5px 0 0 var(--cloudyLine)) drop-shadow(-1.5px 0 0 var(--cloudyLine)) drop-shadow(0 1.5px 0 var(--cloudyLine)) drop-shadow(0 -1.5px 0 var(--cloudyLine)) drop-shadow(0 10px 14px rgba(var(--shadow), 0.18)); }
-.d-c170 { width: 170px; }
-.d-says { position: relative; border-radius: 22px; padding: 12px 18px; background: var(--d-card); box-shadow: 0 0 0 1.5px var(--d-cardLine), 0 8px 22px var(--glow); text-wrap: balance; }
-/* The pointer: two sides of a small square over the bubble's line. At first on the left side. */
-.d-says::after { content: ""; position: absolute; left: -8px; top: 50%; width: 14px; height: 14px; margin-top: -7px; transform: rotate(45deg); background: var(--d-card); border: solid var(--d-cardLine); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 4px; }
-.d-demo { display: flex; align-items: center; gap: 20px; }
+/* Cloudy in front of his sun. --him = his width; he is 212 / 240 as high. */
+.d-hero { --him: 180px; position: relative; flex: none; width: var(--him); }
+.d-sun { position: absolute; z-index: 0; left: 50%; top: 54%; width: calc(var(--him) * 1.02); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--d-sun); box-shadow: 0 0 0 calc(var(--him) * 0.08) var(--d-ring1); }
+.d-cloudy { display: block; width: 100%; height: auto; overflow: visible; }
+.d-him { position: relative; z-index: 2; }
+/* He turns his arm at the shoulder. */
+.d-arm { transform-origin: 196px 130px; }
+.d-says { position: relative; z-index: 2; border-radius: 22px; padding: 12px 18px; background: var(--d-says); text-wrap: balance; }
+.d-says::after { content: ""; position: absolute; left: -7px; top: 50%; width: 18px; height: 18px; margin-top: -9px; transform: rotate(45deg); background: var(--d-says); border-radius: 4px; }
+.d-demo { display: flex; align-items: center; gap: 40px; padding: 48px 46px; border-radius: 28px; background: var(--d-skyTop); }
+.d-face { overflow: hidden; padding: 48px 46px; border-radius: 28px; background: var(--d-skyTop); }
 
-/* The sky: today's sun and clouds, still, without blur filters. */
+/* Flat clouds, partly off the edges. */
 .d-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.d-sun { position: absolute; right: -40px; top: -20px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, var(--d-sun), transparent 70%); }
-.d-puff { position: absolute; left: var(--x); top: var(--y); width: 300px; height: 110px; background: radial-gradient(closest-side, rgb(var(--shine)), transparent); opacity: 0.8; }
-.dx-d[data-dark] .d-puff { opacity: 0.07; }
-.dx-d[data-dark] .d-sun { opacity: 0.18; }
-.d-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 170px; pointer-events: none; }
+.d-sky svg { position: absolute; width: var(--w); left: var(--x); right: var(--r); top: var(--y); }
+.d-sky [data-n="1"] { --w: 150px; --x: -84px; --y: 78px; }
+.d-sky [data-n="2"] { --w: 130px; --r: -62px; --y: 170px; }
+.d-sky [data-n="3"], .d-sky [data-n="4"] { display: none; }
 
 /* ---------- Landing ---------- */
-.d-bar { position: relative; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 20px; }
-/* The white bar runs over the whole width, also next to the phone column. */
-.d-bar::before { content: ""; position: absolute; inset: 0 -100vw; background: var(--d-card); box-shadow: 0 6px 20px var(--glow); }
-.d-bar > * { position: relative; }
+.d-bar { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 20px; }
 .d-bar > span { display: flex; }
 .d-bar nav { display: flex; align-items: center; gap: 8px; }
-.d-land main { position: relative; flex: 1; display: flex; flex-direction: column; padding: 14px 20px 20px; }
+.d-land main { flex: 1; display: flex; flex-direction: column; }
+.d-land .d-scene { position: relative; padding: 4px 0 0 24px; }
+.d-land .d-hero { --him: 190px; margin-bottom: -10px; }
+.d-land .d-says { position: absolute; right: 18px; top: 8px; width: 148px; padding: 10px 12px; font-size: 16px; line-height: 21px; text-wrap: wrap; }
+.d-land .d-says::after { top: auto; bottom: 14px; margin: 0; }
+.d-sheet { position: relative; z-index: 1; flex: 1; padding: 24px 20px 24px; border-radius: 36px 36px 0 0; background: var(--d-card); }
 .d-about { color: var(--d-blue); }
-.d-copy .t-land { margin: 8px 0 10px; }
-.d-do { display: grid; gap: 10px; margin: 16px 0 12px; }
-/* Cloudy sits on the hills; the bubble is over him, its pointer looks down at him. */
-.d-scene { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 18px; padding: 14px 0 12px; }
-.d-scene .d-him { width: 264px; }
-.d-scene .d-says { align-self: flex-start; }
-.d-scene .d-says::after { left: 52%; top: auto; bottom: -8px; margin: 0; transform: rotate(-45deg); }
+.dx-d .d-sheet .t-small { font-size: 14px; line-height: 18px; }
+.d-sheet .t-land { margin: 6px 0 8px; }
+.d-lead, .d-note { color: var(--d-muted); }
+.d-do { display: grid; gap: 10px; margin: 14px 0 12px; }
+.d-land .d-do .d-btn { min-height: 54px; }
+@media (min-height: 760px) and (max-width: 1199px) {
+  .d-land .d-hero { --him: 208px; }
+  .d-land .d-scene { padding: 26px 0 0 20px; }
+  .d-land .d-says { top: 8px; right: 14px; }
+  .d-sheet { padding-top: 30px; }
+  .dx-d .t-land { font-size: 34px; line-height: 39px; }
+  .dx-d .t-land[data-step="1"] { font-size: 31px; line-height: 36px; }
+  .dx-d .t-land[data-step="2"] { font-size: 28px; line-height: 33px; }
+  .dx-d .d-sheet .t-small { font-size: 15px; line-height: 20px; }
+  .d-sheet .t-text { font-size: 17px; line-height: 26px; }
+  .d-sheet .t-land { margin: 8px 0 10px; }
+  .d-do { margin: 20px 0 16px; }
+  .d-land .d-do .d-btn { min-height: 58px; }
+}
 
 /* ---------- Parent home ---------- */
-.d-home { padding: 0 20px 88px; }
-.d-home > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
-.d-home > header h1 { flex: 1; min-width: 0; }
-.d-hello { display: flex; align-items: center; gap: 18px; margin: 4px 0 18px; }
-.d-hello .d-him { width: 124px; }
-.d-hello .d-says { flex: 1; }
-.d-home .d-card > * + * { margin-top: 12px; }
-.d-home .d-card .d-btn { width: 100%; }
-.d-days { margin-top: 24px; }
-.d-days .d-week { margin-top: 10px; }
-.d-nav { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 68px; background: var(--d-card); box-shadow: 0 -1.5px 0 var(--d-cardLine); font: 700 13px/16px var(--dx-text); color: var(--d-muted); }
+.d-home { padding-bottom: 84px; }
+/* The sky of the home ends softly in the page. */
+.d-band { position: absolute; inset: 0 -100vw auto; height: 320px; overflow: hidden; background: linear-gradient(180deg, var(--d-skyTop), var(--d-page)); }
+.d-band .d-sky { inset: 0 100vw; overflow: visible; }
+.d-in { position: relative; padding: 0 16px; }
+.d-in > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 60px; padding: 0 4px; position: relative; z-index: 3; }
+.d-in > header h1 { flex: 1; min-width: 0; }
+.d-home .d-scene { display: flex; align-items: center; gap: 22px; padding: 2px 0 0 20px; }
+.d-home .d-hero { --him: 136px; margin-bottom: -12px; }
+.d-home .d-says { flex: 1; margin-right: 4px; padding: 12px 14px; font-size: 18px; line-height: 24px; }
+.d-home .d-card { position: relative; z-index: 1; }
+.d-today > * + * { margin-top: 10px; }
+.d-go { display: grid; gap: 10px; }
+.d-go .d-btn { width: 100%; }
+.d-days { margin-top: 12px; padding: 14px 18px 16px; }
+.d-days .d-week { margin-top: 8px; max-width: none; }
+.d-nav { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 68px; background: var(--d-card); box-shadow: 0 -2px 0 var(--d-soft); font: 700 13px/16px var(--dx-text); color: var(--d-muted); }
 .d-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-.d-nav [aria-current] { color: var(--d-chipInk); font-weight: 800; }
-.d-nav [aria-current] svg { box-sizing: content-box; padding: 3px 14px; margin: -3px 0; border-radius: 999px; background: var(--d-active); }
+.d-nav [aria-current] { color: var(--d-ink); font-weight: 800; }
+.d-nav [aria-current] svg { box-sizing: content-box; padding: 3px 14px; margin: -3px 0; border-radius: 999px; color: var(--d-onSun); background: var(--d-sun); }
+@media (min-height: 760px) and (max-width: 1199px) {
+  .d-band { height: 400px; }
+  .d-home .d-scene { padding: 24px 0 0 22px; gap: 20px; }
+  .d-home .d-hero { --him: 152px; }
+  .d-today > * + * { margin-top: 14px; }
+  .d-days { margin-top: 16px; padding: 18px; }
+  .d-row { min-height: 72px; }
+  .d-day { height: 64px; }
+}
 
-/* ---------- Child game ---------- */
-.d-game { padding: 8px 20px 16px; }
-.d-game > header { display: flex; align-items: center; justify-content: space-between; }
-.d-steps { display: flex; align-items: center; gap: 10px; }
-.d-steps i { width: 16px; height: 16px; border-radius: 50%; background: var(--d-card); box-shadow: inset 0 0 0 2.5px var(--d-rim); }
+/* ---------- Child game: Cloudy asks, at the top between the two buttons ---------- */
+.d-game { --tile: min(calc((min(100vw, 560px) - 52px) / 2), calc((100dvh - 356px) / 2)); --him: 160px; padding: 8px 20px 12px; }
+.d-game > header { position: absolute; z-index: 3; left: 20px; right: 20px; top: 8px; display: flex; justify-content: space-between; }
+.d-game main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; }
+.d-game .d-hero { --him: inherit; }
+.d-top { display: grid; justify-items: center; width: 100%; }
+.d-ask { width: 100%; max-width: 420px; margin-top: -6px; display: flex; align-items: center; gap: 14px; padding: 6px 20px 6px 6px; border-radius: 44px; }
+.d-ask > div { flex: 1; min-width: 0; }
+/* The pointer, up to Cloudy. */
+.d-ask::after { left: 50%; top: -5px; margin: 0 0 0 -9px; }
+.d-tiles { display: grid; grid-template-columns: repeat(2, var(--tile)); gap: 12px; }
+.d-tiles .d-tile { width: var(--tile); height: var(--tile); --art: calc(var(--tile) * 0.66); }
+.d-foot { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 76px; }
+.d-foot .d-btn { min-width: 190px; }
+.d-steps { display: flex; align-items: center; gap: 9px; }
+.d-steps i { width: 15px; height: 15px; border-radius: 50%; background: var(--d-card); box-shadow: inset 0 0 0 2.5px var(--d-rim); }
 .d-steps [data-x="done"] { background: var(--d-rim); }
-.d-steps [data-x="now"] { width: 24px; height: 24px; background: var(--d-right); box-shadow: inset 0 0 0 4px var(--d-rim); }
-.d-game main { flex: 1; display: flex; flex-direction: column; }
-.d-prompt { display: flex; align-items: center; gap: 16px; margin: 12px 0 14px; }
-.d-prompt .t-child { flex: 1; min-width: 0; }
-.d-tiles { align-self: center; display: grid; grid-template-columns: 169px 169px; gap: 12px; }
-.d-tiles .d-tile { width: 169px; height: 169px; }
-.d-foot { flex: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; min-height: 180px; }
-.d-foot .d-him { width: 168px; margin-bottom: 14px; }
-.d-after { flex: 1; display: grid; gap: 14px; }
-.d-after .d-says { justify-self: start; }
-.d-after .d-says::after { top: auto; bottom: 14px; }
-@media (max-width: 389px) {
-  .d-tiles { grid-template-columns: 1fr 1fr; align-self: stretch; }
-  .d-tiles .d-tile { width: 100%; --art: 92px; }
-  .d-foot .d-him { width: 140px; }
+.d-steps [data-x="now"] { width: 23px; height: 23px; background: var(--d-sun); box-shadow: inset 0 0 0 4px var(--d-rim); }
+.d-sky-child [data-n="1"] { --y: 120px; }
+.d-sky-child [data-n="2"] { --y: 96px; }
+@media (min-height: 760px) and (max-width: 1199px) {
+  .d-top { padding-top: 22px; }
+  .d-game { --him: 212px; --tile: min(calc((min(100vw, 560px) - 52px) / 2), calc((100dvh - 410px) / 2)); padding-bottom: 20px; }
 }
 
 @media (min-width: 1200px) {
-  .dx-d .t-land { font-size: 58px; line-height: 64px; }
-  .dx-d .t-land[data-step="1"] { font-size: 50px; line-height: 56px; }
-  .dx-d .t-land[data-step="2"] { font-size: 44px; line-height: 50px; }
-  .dx-d .t-page { font-size: 34px; line-height: 42px; }
-  .dx-d .t-sec { font-size: 22px; line-height: 28px; }
+  .dx-d .dx-screen { min-height: max(680px, 100dvh); }
+  .dx-d .t-land { font-size: 60px; line-height: 66px; --max: 3; }
+  .dx-d .t-land[data-step="1"] { font-size: 52px; line-height: 58px; }
+  .dx-d .t-land[data-step="2"] { font-size: 46px; line-height: 52px; }
+  .dx-d .t-page { font-size: 44px; line-height: 52px; }
+  .dx-d .t-page[data-step="1"] { font-size: 38px; line-height: 46px; }
+  .dx-d .t-page[data-step="2"] { font-size: 32px; line-height: 40px; }
+  /* The greeting ends before the sun. */
+  .d-in > header h1 { flex: none; max-width: calc(100% - 390px); }
+  .dx-d .t-sec { font-size: 24px; line-height: 30px; }
   .dx-d .t-card { font-size: 20px; line-height: 26px; }
-  .dx-d .t-text { font-size: 18px; line-height: 29px; }
-  .dx-d .t-child { font-size: 46px; line-height: 54px; --max: 1; }
-  .dx-d .t-child[data-step="1"] { font-size: 40px; line-height: 48px; }
-  .d-hills { height: 230px; }
+  .dx-d .t-text { font-size: 19px; line-height: 30px; }
+  .dx-d .t-child { font-size: 40px; line-height: 48px; }
 
-  .d-bar { height: 76px; padding: 0 clamp(32px, calc(100vw - 1320px), 120px); }
-  .d-bar::before { inset: 0; }
+  .d-bar { height: 84px; padding: 0 clamp(40px, calc(50vw - 600px), 400px); }
   .d-bar nav { gap: 16px; }
-  .d-sun { right: 2%; top: -70px; width: 420px; height: 420px; }
-  .d-puff { width: 420px; height: 150px; }
-  .d-land main { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 540px); justify-content: space-between; gap: 40px; padding: 84px clamp(32px, calc(100vw - 1320px), 120px) 0; }
-  .d-copy .t-land { margin: 12px 0 18px; }
-  .d-do { display: flex; gap: 16px; margin: 30px 0 22px; }
-  .d-do .d-btn { min-height: 62px; }
-  .d-scene { gap: 26px; padding: 0 0 92px; }
-  .d-scene .d-him { width: 470px; }
-  .d-scene .d-says { margin-left: 20px; }
-  .d-scene .d-says::after { left: 70%; }
+  .dx-d .d-bar .d-logo { font-size: 26px; }
+  .d-land main { display: grid; grid-template-columns: minmax(0, 580px) minmax(0, 1fr); align-items: center; gap: 40px; padding: 0 clamp(40px, calc(50vw - 600px), 400px) 96px; }
+  .d-sheet { grid-row: 1; padding: 0; border-radius: 0; background: none; }
+  .dx-d .d-sheet .t-small { font-size: 16px; line-height: 22px; }
+  .d-about, .d-lead, .d-note { color: var(--d-ink); }
+  .d-sheet .t-land { margin: 12px 0 16px; }
+  .d-do { display: flex; gap: 14px; margin: 28px 0 20px; }
+  .d-land .d-do .d-btn { min-height: 64px; padding: 0 34px; font-size: 20px; }
+  .d-land .d-scene { grid-column: 2; display: grid; place-items: center; padding: 0; translate: 30px 0; }
+  .d-land .d-hero { --him: 420px; margin: 0; }
+  .d-land .d-sun { width: 490px; top: 50%; box-shadow: 0 0 0 40px var(--d-ring1), 0 0 0 80px var(--d-ring2); }
+  .d-land .d-says { right: auto; left: 50%; top: -62px; width: auto; padding: 16px 24px; white-space: nowrap; font-size: 20px; line-height: 26px; transform: translateX(-72%); }
+  .d-land .d-says::after { left: 60%; bottom: -7px; }
+  .d-sky-land [data-n="1"] { --w: 330px; --x: -150px; --y: 70%; }
+  .d-sky-land [data-n="2"] { --w: 280px; --r: -110px; --y: 12%; }
+  .d-sky-land [data-n="3"] { display: block; --w: 460px; --x: 34%; --y: calc(100% - 120px); }
+  .d-sky-land [data-n="4"] { display: block; --w: 360px; --r: -60px; --y: calc(100% - 130px); }
 
-  /* Today's glass panel with the menu inside. */
-  .d-home { padding: 44px 64px 48px 336px; }
-  .d-home::before { content: ""; position: absolute; inset: 16px; border-radius: 40px; background: color-mix(in srgb, var(--d-card) 55%, transparent); box-shadow: 0 30px 80px var(--glow); }
-  .d-home > * { position: relative; }
-  .d-home > header { min-height: 48px; max-width: 1040px; margin-bottom: 24px; }
-  .d-home main { display: grid; grid-template-columns: minmax(0, 680px) minmax(0, 320px); align-items: start; column-gap: 40px; }
-  .d-hello { grid-column: 2; grid-row: 1; flex-direction: column-reverse; gap: 24px; margin: 8px 0 0; }
-  .d-hello .d-him { width: 290px; }
-  .d-hello .d-says { flex: none; }
-  .d-hello .d-says::after { left: 50%; top: auto; bottom: -8px; margin: 0; transform: rotate(-45deg); }
-  .d-home .d-card, .d-days { grid-column: 1; }
-  .d-home .d-card { padding: 24px; }
-  .d-home .d-card > * + * { margin-top: 16px; }
-  .d-home .d-card .d-btn { width: auto; min-width: 280px; }
-  .d-days { margin-top: 30px; }
-  .d-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; max-width: 680px; }
-  .d-day { height: 80px; border-radius: 24px; font-size: 15px; line-height: 20px; }
-  .d-home > .d-nav { position: absolute; left: 16px; top: 16px; bottom: 16px; right: auto; width: 272px; height: auto; display: flex; flex-direction: column; gap: 6px; padding: 24px 16px; border-radius: 40px 0 0 40px; background: color-mix(in srgb, var(--d-card) 55%, transparent); box-shadow: none; font-size: 17px; line-height: 24px; }
-  .d-nav .d-logo { padding: 0 8px 22px; }
-  .d-nav button { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 0 18px; border-radius: 18px; }
-  .d-nav [aria-current] { background: var(--d-active); }
+  .d-home { padding: 0 0 40px 248px; }
+  .d-home > .d-nav { position: absolute; top: 0; bottom: 0; right: auto; width: 248px; height: auto; display: flex; flex-direction: column; gap: 6px; padding: 30px 16px; box-shadow: none; font-size: 17px; line-height: 24px; }
+  .d-nav .d-logo { padding: 0 10px 26px; }
+  .d-nav button { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 54px; padding: 0 16px; border-radius: 18px; }
+  .d-nav [aria-current] { color: var(--d-onSun); background: var(--d-sun); }
   .d-nav [aria-current] svg { padding: 0; margin: 0; background: none; }
+  .d-band { inset: 0 0 auto 248px; height: 480px; }
+  .d-band .d-sky { inset: 0; }
+  .d-in { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 48px; }
+  .d-in > header { position: absolute; left: 48px; right: 48px; top: 36px; height: 56px; padding: 0; }
+  .d-home .d-scene { height: 296px; justify-content: flex-end; align-items: flex-end; gap: 0; padding: 0 96px 0 0; flex-direction: row-reverse; justify-content: flex-start; }
+  .d-home .d-hero { --him: 258px; margin: 0 0 -12px; }
+  .d-home .d-sun { box-shadow: 0 0 0 24px var(--d-ring1), 0 0 0 50px var(--d-ring2); }
+  .d-home .d-says { flex: none; margin: 0 62px 92px 0; padding: 18px 26px; font-size: 24px; line-height: 30px; }
+  .d-home .d-says::after { left: auto; right: -7px; }
+  .d-home .d-card { padding: 26px; border-radius: 32px; }
+  .d-today > * + * { margin-top: 16px; }
+  .d-home .d-rows { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .d-home .d-row { min-height: 100px; padding: 14px 24px 14px 14px; border-radius: 24px; gap: 18px; }
+  .d-home .d-chip { width: 72px; height: 72px; border-radius: 20px; }
+  .d-go { display: flex; align-items: center; justify-content: space-between; }
+  .d-go .d-btn { width: auto; min-width: 280px; min-height: 60px; }
+  .d-home .d-days { margin-top: 24px; }
+  .d-days .d-week { margin-top: 14px; }
+  .d-week { gap: 12px; max-width: none; }
+  .dx-tile .d-week { max-width: 620px; }
+  .dx-tile .d-card:has(.d-week) { width: fit-content; }
+  .dx-tile .d-card .d-week { width: 620px; }
+  .d-day { height: 84px; border-radius: 20px; font-size: 16px; line-height: 20px; }
+  .d-sky-home [data-n="1"] { --w: 250px; --x: 5%; --y: 150px; }
+  .d-sky-home [data-n="2"] { --w: 260px; --r: -110px; --y: 60px; }
 
-  .d-game { padding: 28px 40px 36px; }
-  .d-prompt { align-self: center; margin: 6px 0 32px; gap: 22px; }
-  .d-prompt .t-child { flex: none; }
-  .d-game { --tile: min(276px, calc((100vw - 170px) / 4)); }
+  .d-game { --tile: min(calc((100vw - 152px) / 4), calc(100dvh - 478px), 330px); --him: 224px; padding: 34px 40px 24px; }
+  .d-game > header { left: 40px; right: 40px; top: 28px; }
+  .d-ask { width: auto; max-width: none; min-width: 440px; padding-right: 40px; gap: 22px; margin-top: 4px; }
+  .d-ask .t-child { white-space: nowrap; text-align: center; }
   .d-tiles { grid-template-columns: repeat(4, var(--tile)); gap: 24px; }
-  .d-tiles .d-tile { width: var(--tile); height: var(--tile); --round: 48px; --art: calc(var(--tile) * 0.62); }
-  .d-foot { justify-content: flex-start; gap: 24px; min-height: 240px; width: calc(var(--tile) * 4 + 72px); margin: 0 auto; }
-  .d-foot .d-him { width: 320px; margin-bottom: 8px; }
-  .d-after { display: flex; align-items: center; justify-content: space-between; margin-bottom: 76px; }
-  .d-after .d-btn { min-width: 220px; }
-  .dx-d .d-after .d-says { padding: 16px 26px; font-size: 28px; line-height: 34px; }
-  .d-after .d-says::after { bottom: auto; top: 50%; }
+  .d-tiles .d-tile { --round: 46px; }
+  .d-foot { align-self: center; width: calc(var(--tile) * 4 + 72px); }
+  .d-foot .d-btn { min-width: 260px; }
+  .d-sky-child [data-n="1"] { --w: 280px; --x: 12%; --y: 130px; }
+  .d-sky-child [data-n="2"] { --w: 240px; --r: 13%; --y: 60px; }
+}
+
+/* Narrow phones and low laptop windows. */
+@media (max-width: 389px) {
+  .d-land .d-hero { --him: 170px; }
+  .d-land .d-scene { padding-left: 18px; }
+  .d-land .d-says { right: 12px; top: 4px; }
+  .d-home .d-scene { gap: 18px; padding-left: 14px; }
+  .d-home .d-hero { --him: 122px; }
+  .d-nav { font-size: 12px; }
+  .d-today .d-row { gap: 10px; padding-right: 12px; }
+}
+@media (min-width: 1200px) and (max-height: 820px) {
+  .d-home .d-scene { height: 250px; }
+  .d-home .d-hero { --him: 216px; }
+  .d-home .d-says { margin-bottom: 74px; }
+  .d-in > header { top: 28px; }
+  .d-home .d-row { min-height: 92px; }
+  .d-home .d-days { margin-top: 20px; }
+}
+/* Tablets: the sheet is a card, and the bubble stays next to him. */
+@media (min-width: 600px) and (max-width: 1199px) {
+  .d-land .d-says { right: auto; left: 232px; width: auto; max-width: 260px; }
+  .d-sheet { flex: none; border-radius: 36px; padding: 32px; }
 }

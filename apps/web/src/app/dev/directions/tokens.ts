@@ -1,8 +1,6 @@
 // B173 D1: the colours of the three draft directions (docs/redesign/D1-directions.md A2, B2, C2, A7, B7, C7).
 // The only file of /dev/directions with colours; the rest uses `var(--d-…)`. Deleted after STOP 1.
 
-import { PALETTES as SITE } from "@/lib/theme";
-
 export type Dir = "a" | "b" | "c" | "d";
 
 /** name: [light, dark]. One value = the same in both. */
@@ -104,36 +102,43 @@ const C: Palette = {
   smallFace: ["#17302E"],
 };
 
-/** D, "Today, tidied": no colours of its own, only the real site's scheme (lib/theme.ts, `sky_soft`). */
-const { light: day, dark: night } = SITE.sky_soft;
+/** D, "Today, tidied": today's blue, white and navy, with a real sky and a warm sun. */
 const D: Palette = {
-  page: [day.skyBottom, night.sky1],
-  skyTop: [day.skyTop, night.sky2],
-  hill1: [day.hill1, night.hill1],
-  hill2: [day.hill2, night.hill2],
-  sun: [day.sunGlow, night.sunGlow],
-  card: [day.paperSolid, night.paperSolid],
-  cardLine: [day.cloudyLine, night.cloudyLine],
-  ink: [day.ink, night.ink],
-  muted: [day.muted, night.muted],
-  blue: [day.accentText, night.accentText],
-  btnA: [day.btnA, night.btnA],
-  btnB: [day.btnB, night.btnB],
-  onBtn: [day.btnText, night.btnText],
-  edge: [day.edge, night.edge],
-  // In dark mode the button is close to the card, so the light of its lower edge goes all round it.
-  btnRing: ["transparent", night.edge],
+  skyTop: ["#7CC4F7", "#0F2558"],
+  skyLow: ["#CDE9FD", "#2C5296"],
+  puff: ["#EDF8FF", "#1C3C7A"],
+  sun: ["#FFD35C", "#FFE0A0"],
+  ring1: ["#FFEBB0", "#4F5E88"],
+  ring2: ["#D3EDFC", "#22417F"],
+  page: ["#E6F3FE", "#0D1833"],
+  card: ["#FFFFFF", "#172750"],
+  // Cloudy's bubble: at night lighter than the sky behind it.
+  says: ["#FFFFFF", "#33509A"],
+  ink: ["#12304F", "#F0F5FF"],
+  muted: ["#46607C", "#BCCBE6"],
+  blue: ["#1B5DBE", "#A5CBFF"],
+  logo: ["#14498F", "#A5CBFF"],
+  btn: ["#1B5DBE", "#2F6FD8"],
+  btnDown: ["#123F86", "#1D4EA3"],
+  // At night the main button needs a line against the sky.
+  btnLine: ["#1B5DBE", "#7FB0FF"],
+  onBtn: ["#FFFFFF"],
+  onSun: ["#12304F"],
   // The line of everything you can press.
-  rim: [day.gameEdge, night.edge],
-  focus: [day.ink, night.ink],
-  chip: [day.chipBg, night.line],
-  active: [day.activeB, night.btnA],
-  chipInk: [day.chipInk, night.btnText],
-  off: [day.sky2, night.line],
-  lilac: [day.tile1, night.btnA],
-  yellow: [day.tile2, night.btnA],
-  right: [day.tile2, night.btnA],
-  rightLine: [day.btnB, night.sun],
+  rim: ["#1B5DBE", "#7FB0FF"],
+  focus: ["#12304F", "#F0F5FF"],
+  soft: ["#E4F2FE", "#233868"],
+  skyChip: ["#9AD2FA", "#9AD2FA"],
+  off: ["#DCEBF7", "#24386A"],
+  right: ["#FFE59B", "#7A6428"],
+  rightLine: ["#1B5DBE", "#FFE0A0"],
+  shadow: ["#123F86", "#050B1C"],
+  // Cloudy, the same in light and dark.
+  cloudy: ["#FFFFFF"],
+  shade: ["#CBE1F6"],
+  cheek: ["#FFB4C0"],
+  face: ["#12304F"],
+  tongue: ["#FF8FA0"],
 };
 
 /** The plain bar on top. Not part of any direction. */
@@ -198,15 +203,15 @@ export const SWATCHES: Record<Dir, { name: string; with?: string; note: string }
   ],
   d: [
     { name: "skyTop", with: "ink", note: "sky, top" },
-    { name: "page", with: "ink", note: "sky, bottom" },
-    { name: "card", with: "ink", note: "cards, second button" },
-    { name: "btnA", with: "onBtn", note: "main button, top" },
-    { name: "btnB", with: "onBtn", note: "main button, bottom" },
+    { name: "skyLow", with: "ink", note: "sky, low" },
+    { name: "card", with: "ink", note: "cards, sheet" },
+    { name: "soft", with: "ink", note: "rows inside a card" },
+    { name: "btn", with: "onBtn", note: "main button" },
+    { name: "btnDown", with: "onBtn", note: "main button, pressed" },
     { name: "rim", with: "card", note: "line of what you press" },
-    { name: "ink", with: "page", note: "text and icons" },
-    { name: "muted", with: "page", note: "second-line text" },
-    { name: "blue", with: "page", note: "links, small line" },
-    { name: "active", with: "chipInk", note: "menu, done" },
+    { name: "ink", with: "card", note: "text and icons" },
+    { name: "muted", with: "card", note: "second-line text" },
+    { name: "sun", with: "onSun", note: "the sun, today, done" },
     { name: "right", with: "ink", note: "a right answer" },
     { name: "off", with: "muted", note: "disabled, tried" },
   ],

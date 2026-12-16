@@ -17,7 +17,7 @@ const LABELS: Record<string, string> = { a: "A Quroq", b: "B Soft Keys", c: "C B
 function Mock({ v }: { v: View }) {
   const kit = KITS[v.d];
   const t = text(v.l, v.long);
-  // D uses the real Cloudy and the real soft shadows, so its mock carries the site's own colour scheme.
+  // D's logo is the small cloud of the real site, which needs the site's own colour scheme.
   const site = v.d === "d" ? { "data-scheme": "sky_soft", "data-mode": v.m } : {};
   const Screen = { landing: kit.Landing, parent: kit.Parent, child: kit.Child };
   return (

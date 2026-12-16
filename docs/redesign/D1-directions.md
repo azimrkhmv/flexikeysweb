@@ -717,53 +717,55 @@ page opens and when the child is right. On a paused day his eyes are closed.
 
 ## 4a. Option D — "Today, tidied"
 
-Not a new direction: the FlexiKeys of today with its weak points repaired, so that the team can compare. Added at Bekzod's request.
+**One idea: Cloudy in front of the morning sun.** Second version: Bekzod did not like the first one (Cloudy small, low and white on pale
+blue). It is still FlexiKeys: blue sky, white Cloudy, round Fredoka titles, blue buttons. Now there is one clear hero.
 
-**Stays:** the pale blue sky with soft clouds and a soft sun, the real white Cloudy (`components/Cloudy.tsx`, not redrawn), Fredoka for
-titles and Nunito for text, navy text, the blue pill button with the darker lower edge, white very round cards, the two-colour logo,
-the glass panel with the menu. All colours are the real tokens of `sky_soft` (`lib/theme.ts`).
-
-| Changes | Today | In D |
-|---|---|---|
-| Landing | a card in the page; pills cover Cloudy's hand and the leaf; a light runs round the button | one scene: Cloudy 264 px wide (desktop 470) on the two hills, bubble over him; no moving light, no blur filters |
-| Parent home | a cloud drifts over buttons and text, a feedback button covers content, big video blocks | greeting, Cloudy's question, today's two tasks, one main button, the week; nothing floats |
-| Child game | pictures of about 80 px in a large empty card, no Cloudy | tiles 169 px (desktop 276 px), picture 62 % of the tile, Cloudy at the bottom with C3 and C4 |
-| Edges | second button, dots and cards pale on pale | a clear line round everything you can press, filled dots, a soft line round cards |
-| Cloudy | white on almost white, drawn in two ways | one drawing, with the soft line he has on today's landing page; he floats up once instead of all the time |
-| Letters | a wide gap in "oʻ yin"; Russian titles come out in Arial | both repaired here only, see below |
+- **Scene:** a real sky blue, one flat yellow sun with one or two paler rings, Cloudy in front of it, a few flat clouds partly off the
+  edges. No hills, no blur, no glow. At night the sky is deep blue and the sun is a warm moon; Cloudy stays bright.
+- **Cloudy:** the same character, drawn new as one shape: rounder and taller, no lines through the face, the face in the middle and
+  bigger, open eyes with a light spot, closed eyes and an open smile when glad, small arms. The logo keeps the small old drawing.
+- **Landing:** phone: Cloudy with his bubble first, he sits on a white sheet with the title, the lead and both buttons. Desktop: text on
+  the left, a 490 px sun with Cloudy 420 px wide on the right.
+- **Parent home:** a sky with the greeting and Cloudy on top; he sits on the white card of today; the week is under it.
+- **Child game:** Cloudy asks, at the top between the two buttons, the prompt in his bubble next to the speaker. At the right answer he
+  laughs and says C3 in the same place. Pictures right below, 2 × 2 or 4 in a row; "Next" has its own place, so nothing moves.
+- **Colour:** strong blue is for pressing and for done days, sun yellow for today, the right answer and the open menu item. Flat buttons;
+  pressed = smaller, darker and a thick line. **Moment:** one hop and one wave, then still.
 
 | Pair | Light | Dark |
 |---|---|---|
-| `ink` on the sky (top / bottom) / on a card | 9.54 / 12.1 / 13.1 | 12.2 / 14.7 / 12.4 |
-| `muted` on the sky (top / bottom) / on a card | 4.87 / 6.19 / 6.70 | 6.99 / 8.42 / 7.09 |
-| `blue` text on the sky (top) / on a card | 4.59 / 6.32 | 8.65 / 8.78 |
-| white on the main button (top / bottom of the gradient) | 4.56 / 6.48 | 6.91 / 8.30 |
-| line of what you press (`rim`) on the sky (top / bottom) / card | 3.81 / 4.84 / 5.24 | 6.14 / 7.40 / 6.23 |
-| main button on a card (dark: its line) | 4.56 | 6.23 |
-| line of a card you cannot press, on the sky (top / bottom) | 1.49 / 1.89 | 4.82 / 5.82 |
+| `ink` on the sky (top / bottom) / on a card | 7.11 / 10.7 / 13.5 | 13.5 / 6.97 / 13.3 |
+| `muted` on a card / on a row in a card | 6.51 / 5.72 | 8.89 / 6.98 |
+| `blue` text on a card | 6.26 | 8.73 |
+| white on the main button / pressed | 6.26 / 10.1 | 4.79 / 7.86 |
+| line of what you press on the sky (top / bottom) / card | 3.31 / 4.97 / 6.26 | 6.70 / 3.47 / 6.63 |
+| dark text on the sun yellow (today, done) | 9.43 | 10.5 |
 
-**Two faults of the real site, found here.** (1) Nunito draws the letter ʻ (U+02BB) 0.50 em wide with 0.21 em of air on each side; its
-normal ‘ is 0.21 em in all. Fredoka does not have ʻ, so titles borrow it from Nunito. D uses two 1 KB font files in which ʻ and ʼ are the
-fonts' own ‘ and ’; the texts are unchanged. (2) `--font-fredoka` also holds "Fredoka Fallback" (Arial), which takes the Russian
-letters before Nunito. D names `"Fredoka"` directly. Both repairs can go to the real site whatever Bekzod chooses.
+Measured at 390 × 664, 390 × 844, 360 × 640, 1440 × 900 and 1366 × 768 in uz, ru and en: Cloudy's whole face is visible without
+scrolling on all three screens, and so is the main button of the landing page and of the parent home.
 
-- **Strengths:** parents know it already; smallest change; nothing to explain; keeps all the page layouts and the colour schemes.
-- **Weaknesses:** still a common look (blue, rounded, white cards); the button is the pill with a darker lower edge that rule 1.2 (8)
-  avoids because of Duolingo; Cloudy stays white on pale and needs his line; Russian titles are Nunito, so they look less round than
-  Uzbek ones; pressing is less clear than in A and B; in dark mode the main button is quiet and only its line makes it stand out.
-- **Build size: S.** Tokens, the button, the two font files, and three page layouts.
+**Two faults of the real site, found here.** (1) Nunito draws ʻ (U+02BB) 0.50 em wide, its normal ‘ 0.21 em, and Fredoka has no ʻ. D uses
+two 1 KB font files with the fonts' own ‘ and ’; the texts are unchanged. (2) `--font-fredoka` also holds "Fredoka Fallback" (Arial),
+which takes the Russian letters before Nunito; D names `"Fredoka"` directly. Both repairs fit the real site whatever Bekzod chooses.
+
+- **Strengths:** families know it already; Cloudy is the first thing you see on every screen; warm and clear; on desktop the
+  biggest game cards (322 px, in A, B and C 220 px).
+- **Weaknesses:** blue, round and white is still a common look; white Cloudy stands out by colour, not by brightness (1.43), so he needs
+  his sun; Russian titles are Nunito and look less round; pressing is less clear than in B; on a short phone (390 × 664) Cloudy's place
+  on top makes the game cards 154 px, in A and C 168 px.
+- **Build size: M.** New colours, a new Cloudy that must replace the old drawing everywhere, flat buttons, and new page layouts.
 
 ## 5. Comparison
 
 | | A. Quroq | B. Soft Keys | C. Big Cloud | D. Today, tidied |
 |---|---|---|---|---|
-| Feel | warm, sewn, Uzbek | fresh, quiet, made to be touched | bold, still, like a picture book | soft, friendly, well known |
-| Fun | something grows day by day | every press gets an answer | a huge character who looks at you | Cloudy says hello and floats up once |
-| Calm | medium: many colours together | high: quiet page, one bright key | highest: two colours, one shape | high: pale blue, nothing floats any more |
-| Risk | old-fashioned, or too young for teenagers | "looks like Duolingo" at first glance | depends on one drawing; strong colour | still looks like many other sites |
-| For children with cerebral palsy | clear stitched edge | clearest edge and pressed state; holding can be seen | most empty space, strong ink line | big pictures, clear line, weaker pressed state |
-| Speed cost (my estimate) | medium: two fonts, most drawings | low: two fonts, plain CSS | low: least to paint, one font, but a bigger file | lowest: today's fonts, less blur than today |
-| Build size | L: most drawing work | M: new components, page layouts can stay | M: little drawing, but every layout changes | S: tokens, button, three layouts |
+| Feel | warm, sewn, Uzbek | fresh, quiet, made to be touched | bold, still, like a picture book | sunny, friendly, well known |
+| Fun | something grows day by day | every press gets an answer | a huge character who looks at you | Cloudy greets, asks and laughs on every page; one hop and one wave |
+| Calm | medium: many colours together | high: quiet page, one bright key | highest: two colours, one shape | medium to high: strong sky, one hero, still after a second |
+| Risk | old-fashioned, or too young for teenagers | "looks like Duolingo" at first glance | depends on one drawing; strong colour | blue, round and white is a common look |
+| For children with cerebral palsy | clear stitched edge | clearest edge and pressed state; holding can be seen | most empty space, strong ink line | clear line, Cloudy shows who is asking, biggest cards on desktop; pressed state weaker than in B |
+| Speed cost (my estimate) | medium: two fonts, most drawings | low: two fonts, plain CSS | low: least to paint, one font, but a bigger file | low: today's fonts, flat shapes, no blur |
+| Build size | L: most drawing work | M: new components, page layouts can stay | M: little drawing, but every layout changes | M: new Cloudy, flat buttons, new page layouts |
 
 **Good mixes**
 

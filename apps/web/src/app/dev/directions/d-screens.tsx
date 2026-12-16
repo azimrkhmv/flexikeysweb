@@ -2,16 +2,16 @@
 
 import { useRef, useState } from "react";
 import { ArrowLeft, Bell, CalendarCheck, Ellipsis, Gamepad2, Globe, HeartPulse, House, Menu, Pause, Play, Volume2 } from "lucide-react";
-import { Button, ChildTile, Cloudy, Hills, hop, IconButton, Logo, Rows, Sky, useHello, Week } from "./d";
+import { Button, ChildTile, Hero, hop, IconButton, Logo, Rows, Sky, useHello, Week } from "./d";
 import { Fit, PICTURES, useMoment, useRound, type MockProps } from "./shared";
 
-// The three mock screens of direction D, "Today, tidied" (D1-directions.md part 4a).
+// The three mock screens of direction D, "Today, tidied" (D1-directions.md part 4a). Cloudy comes first on each of them.
 
 export function Landing({ t }: MockProps) {
   const { box, face } = useHello(500);
   return (
     <div className="d-land" ref={box}>
-      <Sky />
+      <Sky kind="land" />
       <div className="dx-screen">
         <header className="d-bar">
           <Logo />
@@ -31,21 +31,21 @@ export function Landing({ t }: MockProps) {
           </nav>
         </header>
         <main>
-          <div className="d-copy">
+          <div className="d-scene">
+            <Hero face={face} wave />
+            <p className="d-says t-card">{t("L9")}</p>
+          </div>
+          <div className="d-sheet">
             <p className="t-small d-about">{t("L3")}</p>
             <Fit className="t-land">{t("L4")}</Fit>
-            <p className="t-text muted">{t("L5")}</p>
+            <p className="t-text d-lead">{t("L5")}</p>
             <div className="d-do">
               <Button>{t("L6")}</Button>
               <Button kind="second" icon={<Play size={20} aria-hidden />}>
                 {t("L7")}
               </Button>
             </div>
-            <p className="t-small muted">{t("L8")}</p>
-          </div>
-          <div className="d-scene">
-            <p className="d-says t-card">{t("L9")}</p>
-            <Cloudy face={face} className="d-him" />
+            <p className="t-small d-note">{t("L8")}</p>
           </div>
         </main>
       </div>
@@ -77,28 +77,35 @@ export function Parent({ t, lang, play }: MockProps) {
         {item(CalendarCheck, "plan")}
         {item(Ellipsis, "more")}
       </nav>
-      <header>
-        <Fit className="t-page">{t("P1")}</Fit>
-        <IconButton label="Bell">
-          <Bell size={22} aria-hidden />
-        </IconButton>
-      </header>
-      <main>
-        <div className="d-hello">
-          <Cloudy face={started ? "glad" : "calm"} className="d-him" />
-          <p className="d-says t-sec">{t("P2")}</p>
-        </div>
-        <section className="d-card">
-          <h2 className="t-sec">{t("P3")}</h2>
-          <Rows t={t} />
-          <p className="t-small muted">{t("P9")}</p>
-          <Button onClick={start}>{t("P10")}</Button>
-        </section>
-        <section className="d-days">
-          <h2 className="t-sec">{t("P11")}</h2>
-          <Week t={t} lang={lang} today={started ? "done" : "now"} />
-        </section>
-      </main>
+      <div className="d-band">
+        <Sky kind="home" />
+      </div>
+      <div className="d-in">
+        <header>
+          <Fit className="t-page">{t("P1")}</Fit>
+          <IconButton label="Bell">
+            <Bell size={22} aria-hidden />
+          </IconButton>
+        </header>
+        <main>
+          <div className="d-scene">
+            <Hero face={started ? "glad" : "calm"} />
+            <p className="d-says t-sec">{t("P2")}</p>
+          </div>
+          <section className="d-card d-today">
+            <h2 className="t-sec">{t("P3")}</h2>
+            <Rows t={t} />
+            <div className="d-go">
+              <p className="t-small muted">{t("P9")}</p>
+              <Button onClick={start}>{t("P10")}</Button>
+            </div>
+          </section>
+          <section className="d-card d-days">
+            <h2 className="t-sec">{t("P11")}</h2>
+            <Week t={t} lang={lang} today={started ? "done" : "now"} />
+          </section>
+        </main>
+      </div>
     </div>
   );
 }
@@ -107,29 +114,28 @@ export function Child({ t, play }: MockProps) {
   const { right, listening, pick, stateOf, listen, next } = useRound(play);
   return (
     <>
-      <Hills />
+      <Sky kind="child" />
       <div className="dx-screen d-game">
         <header>
           <IconButton child label="Back">
             <ArrowLeft size={34} aria-hidden />
           </IconButton>
-          <span className="d-steps" aria-hidden>
-            <i data-x="done" />
-            <i data-x="done" />
-            <i data-x="now" />
-            <i />
-            <i />
-          </span>
           <IconButton child label="Pause">
             <Pause size={34} aria-hidden />
           </IconButton>
         </header>
         <main>
-          <div className="d-prompt">
-            <Button child className="d-icon" label={t("C2")} onClick={listen}>
-              <Volume2 size={34} aria-hidden />
-            </Button>
-            <Fit className="t-child">{t("C1")}</Fit>
+          <div className="d-top">
+            <Hero face={right ? "glad" : listening ? "listening" : "calm"} />
+            <div className="d-says d-ask">
+              <Button child className="d-icon" label={t("C2")} onClick={listen}>
+                <Volume2 size={34} aria-hidden />
+              </Button>
+              {/* The prompt and "Nice work!" take turns in the same place, so nothing moves. */}
+              <div role="status">
+                <Fit className="t-child">{t(right ? "C3" : "C1")}</Fit>
+              </div>
+            </div>
           </div>
           <div className="d-tiles">
             {PICTURES.map((id) => (
@@ -137,16 +143,17 @@ export function Child({ t, play }: MockProps) {
             ))}
           </div>
           <div className="d-foot">
-            <Cloudy face={right ? "glad" : listening ? "listening" : "calm"} className="d-him" />
+            <span className="d-steps" aria-hidden>
+              <i data-x="done" />
+              <i data-x="done" />
+              <i data-x="now" />
+              <i />
+              <i />
+            </span>
             {right && (
-              <div className="d-after">
-                <p className="d-says t-sec" role="status">
-                  {t("C3")}
-                </p>
-                <Button child onClick={next}>
-                  {t("C4")}
-                </Button>
-              </div>
+              <Button child onClick={next}>
+                {t("C4")}
+              </Button>
             )}
           </div>
         </main>
