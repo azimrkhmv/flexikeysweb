@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AssistantChat } from "@/features/assistant/Chat";
 import { Avatar, Empty, PageHeader } from "@/components/ui";
+import { Needs } from "@/components/Waiting";
 import { sel, useDb } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
@@ -38,7 +39,11 @@ function Assistant() {
             ))}
           </div>
 
-          <AssistantChat childId={childId} />
+          <Needs childId="family" parts={["flags"]}>
+            <Needs childId={childId} parts={["chat"]}>
+              <AssistantChat childId={childId} />
+            </Needs>
+          </Needs>
         </div>
       )}
     </>

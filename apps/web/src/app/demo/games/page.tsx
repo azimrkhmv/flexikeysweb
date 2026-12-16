@@ -6,6 +6,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft } from "lucide-react";
 import { LangSwitch, Logo } from "@/components/brand";
 import { Mascot } from "@/components/Mascot";
+import { PageSpinner } from "@/components/Waiting";
 import { SKILL_GAMES } from "@/content/skillGames";
 import { PlayMotion } from "@/features/activities/anim";
 import { SkillPlay } from "@/features/activities/skill";
@@ -43,6 +44,7 @@ export default function SkillGamesDemo() {
   const t = useT();
   const options = useOptions();
   const me = sel.me(db);
+  if (LIVE && (sel.loading(db) || sel.pending(db, "family", "family-plan"))) return <PageSpinner />; // B169: not "for admins" yet
   if (LIVE && me?.role !== "admin" && me?.role !== "parent")
     return (
       <div className="grid min-h-dvh place-items-center bg-bg p-6 text-center">

@@ -9,6 +9,8 @@ import { localDate } from "@/lib/api/schema";
 import { dailyQuestionOn } from "@/content/daily";
 import { FREE } from "@/content/plans";
 import { ProLock } from "./ProLock";
+import { BlockError } from "@/components/BlockError";
+import { BlockSkeleton, Needs } from "@/components/Waiting";
 import { useLang, useT } from "@/lib/i18n";
 import {  } from "@/lib/translate";
 import type { Child, ExerciseVideo, Feeling } from "@/lib/types";
@@ -24,16 +26,25 @@ const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * DAY
 export function Today({ kids }: { kids: Child[] }) {
   const t = useT();
   const db = useDb();
-  const withPlan = kids.filter((child) => sel.roadmap(db, child.id));
+  const reload = useAction(api.reload);
+  // B169: a plan still loading keeps its place; one that did not load says so. Only a child known to have none is left out.
+  const state = (id: string) => sel.parts(db, id, ["plan"]);
+  const withPlan = kids.filter((child) => state(child.id) !== "here" || sel.roadmap(db, child.id));
   if (withPlan.length === 0) return null;
   return (
     <section aria-labelledby="today-title" className="mb-6 space-y-4">
       <h2 id="today-title" className="text-lg font-extrabold text-ink">
         {t("plan.today")}
       </h2>
-      {withPlan.map((child) => (
-        <ChildToday key={child.id} child={child} />
-      ))}
+      {withPlan.map((child) =>
+        state(child.id) === "here" ? (
+          <ChildToday key={child.id} child={child} />
+        ) : state(child.id) === "pending" ? (
+          <BlockSkeleton key={child.id} />
+        ) : (
+          <BlockError key={child.id} onRetry={() => reload.run(child.id, "plan")} />
+        ),
+      )}
     </section>
   );
 }
@@ -105,7 +116,11 @@ function ChildToday({ child }: { child: Child }) {
         </>
       )}
       {(pause.error ?? resume.error) && <p role="alert" className="text-sm font-semibold text-primary">{pause.error ?? resume.error}</p>}
-      {on !== null && <DailyQuestion child={child} today={today} />}
+      {on !== null && (
+        <Needs childId={child.id} parts={["daily"]}>
+          <DailyQuestion child={child} today={today} />
+        </Needs>
+      )}
       <Week child={child} today={today} />
     </Card>
   );
@@ -178,7 +193,7 @@ function FeedbackClip({ child, exerciseId }: { child: Child; exerciseId: string 
   const db = useDb();
   const add = useAction(api.addFeedbackClip);
   const remove = useAction(api.removeFeedbackClip);
-  if (!sel.hasConsent(db, child.id, "movement_videos")) return null;
+  if (sel.parts(db, child.id, ["consents", "clips"]) !== "here" || !sel.hasConsent(db, child.id, "movement_videos")) return null;
   if (!FREE.therapistSharing && !sel.isPro(db, child.id)) return <p className="text-xs text-muted">{t("plans.lock.clip")}</p>;
   const mine = sel.feedbackClips(db, child.id).filter((c) => c.exerciseId === exerciseId);
   return (

@@ -95,6 +95,9 @@ const BY_TITLE: Record<string, string> = {
     ai_unavailable: "ai_unavailable",
     invalid_ref_code: "invalid_ref_code", // centre links (B113)
     code_taken: "code_taken",
+    round_finished: "round_finished", // the questions were finished before (B169): opened again in another tab or phone
+    timeout: "timeout", // no answer in time, and no connection at all (B169): thrown by `within` below, not by the server
+    network: "network",
 };
 
 /** Every code errorCode() can return — each has an err.* message (checked by lib/i18n.test.ts). */
@@ -112,52 +115,109 @@ export function errorCode(status: number, title: string, path: string): string {
   return status === 403 ? "forbidden" : "generic";
 }
 
-async function send(method: string, path: string, body: unknown): Promise<Response> {
+// ---- time limits (B169): no request waits for ever on a slow phone.
+export const LIMIT_MS = 20_000;
+/** File uploads, and the addresses that wait for the AI inside the request. */
+export const LONG_LIMIT_MS = 120_000;
+/** The assistant's answers, its weekly summary and plan explanation, and the therapist's form (it makes the plan again). */
+const WAITS_FOR_AI = /^POST \/children\/[^/]+\/assistant\/messages$|^GET \/children\/[^/]+\/(weekly-summary|plan-explanation)(\?|$)|^PUT \/therapist\/children\/[^/]+\/form$/;
+export const limitFor = (method: string, path: string) => (WAITS_FOR_AI.test(`${method} ${path}`) ? LONG_LIMIT_MS : LIMIT_MS);
+
+/**
+ * Runs `work` (the request, the token refresh and reading the body) with one time limit for all of it. Too slow →
+ * ApiError("timeout"), no connection → ApiError("network"): always an ApiError with a message for the parent. A
+ * controller and a timer instead of AbortSignal.timeout(), which Safari before 16 and Chrome before 103 do not have.
+ */
+export function within<T>(ms: number, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new ApiError("timeout"));
+      controller.abort();
+    }, ms);
+  });
+  return Promise.race([work(controller.signal), late])
+    .catch((e: unknown) => {
+      // fetch() and a body cut off in the middle fail with a TypeError or a DOMException ("Failed to fetch", "Load failed").
+      throw e instanceof ApiError ? e : new ApiError(e instanceof SyntaxError ? "generic" : "network");
+    })
+    .finally(() => clearTimeout(timer));
+}
+
+async function send(method: string, path: string, body: unknown, signal: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = { "X-Auth-Transport": "cookie" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = csrf();
-  return fetch(BASE + path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
+  return fetch(BASE + path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body), signal });
 }
 
 let refreshing: Promise<boolean> | null = null;
-/** One refresh at a time; concurrent 401s wait for it (refresh tokens rotate — reuse revokes the family). */
+/** One refresh at a time; concurrent 401s wait for it (refresh tokens rotate — reuse revokes the family). It has its
+ *  own limit: one request that gives up does not stop the refresh the others wait for. */
 function refresh() {
-  refreshing ??= send("POST", "/auth/refresh", {})
+  refreshing ??= within(LIMIT_MS, (signal) => send("POST", "/auth/refresh", {}, signal))
     .then((r) => r.ok)
     .finally(() => (refreshing = null));
   return refreshing;
 }
 
 export async function http<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
-  let res = await send(method, path, body);
-  // No fk_csrf cookie = never signed in on this browser: nothing to refresh (B126: no 403 before sign-in).
-  if (res.status === 401 && !path.startsWith("/auth/") && csrf() && (await refresh())) res = await send(method, path, body);
-  if (!res.ok) {
-    let title = "";
-    try {
-      title = String((await res.json()).title ?? "");
-    } catch {
-      /* not JSON */
+  return within(limitFor(method, path), async (signal) => {
+    let res = await send(method, path, body, signal);
+    // No fk_csrf cookie = never signed in on this browser: nothing to refresh (B126: no 403 before sign-in).
+    if (res.status === 401 && !path.startsWith("/auth/") && csrf() && (await refresh())) res = await send(method, path, body, signal);
+    if (!res.ok) {
+      let title = "";
+      try {
+        title = String((await res.json()).title ?? "");
+      } catch {
+        /* not JSON */
+      }
+      throw new ApiError(errorCode(res.status, title, path));
     }
-    throw new ApiError(errorCode(res.status, title, path));
-  }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+    return (res.status === 204 ? undefined : await res.json()) as T;
+  });
 }
 
 /** Multipart upload of one file (cookie auth + CSRF, like every write). */
 export async function upload<T>(method: "PUT" | "POST", path: string, file: Blob, name = "file"): Promise<T> {
   const form = new FormData();
   form.append("file", file, name);
-  const res = await fetch(BASE + path, {
-    method,
-    headers: { "X-Auth-Transport": "cookie", "X-CSRF-Token": csrf() },
-    credentials: "same-origin",
-    body: form,
+  return within(LONG_LIMIT_MS, async (signal) => {
+    const res = await fetch(BASE + path, {
+      method,
+      headers: { "X-Auth-Transport": "cookie", "X-CSRF-Token": csrf() },
+      credentials: "same-origin",
+      body: form,
+      signal,
+    });
+    if (!res.ok) {
+      const title = await res.json().then((j: { title?: string }) => String(j.title ?? "")).catch(() => "");
+      throw new ApiError(errorCode(res.status, title, path));
+    }
+    return (await res.json()) as T;
   });
-  if (!res.ok) {
-    const title = await res.json().then((j: { title?: string }) => String(j.title ?? "")).catch(() => "");
-    throw new ApiError(errorCode(res.status, title, path));
-  }
-  return (await res.json()) as T;
+}
+
+/** A file straight to storage, to the short-lived address the server gave. */
+export async function putFile(url: string, file: Blob, type: string): Promise<void> {
+  const res = await within(LONG_LIMIT_MS, (signal) => fetch(url, { method: "PUT", body: file, headers: { "Content-Type": file.type || type }, signal }));
+  if (!res.ok) throw new ApiError("generic");
+}
+
+// ---- the slow-loading report (B169 2.7)
+/** The page's address without anything that points at a child or a person: a part with a digit (an id, a date) → [id]. */
+export const pagePattern = (path: string) =>
+  path
+    .split(/[?#]/)[0]
+    .split("/")
+    .map((s) => (/\d/.test(s) || s.length > 40 ? "[id]" : s))
+    .join("/")
+    .slice(0, 200);
+
+/** POST /client-log — a page kept a family waiting. Works signed out; it never fails for the page. */
+export function reportSlowLoad(path: string, ms: number) {
+  void http("POST", "/client-log", { kind: "slow_load", path: pagePattern(path), ms: Math.round(ms) }).catch(() => {});
 }
 

@@ -169,13 +169,15 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
   return { run, pending, error, setError };
 }
 
-export function Spinner({ label }: { label?: string }) {
+/** `children`: what to say under it when the wait is long (components/Waiting.tsx PageSpinner). */
+export function Spinner({ label, children }: { label?: string; children?: ReactNode }) {
   const t = useT();
   return (
     <div className="grid min-h-[40vh] place-items-center" role="status">
       <div className="flex flex-col items-center gap-3 text-muted">
         <span className="size-8 animate-spin rounded-full border-4 border-primary-soft border-t-primary" aria-hidden />
         <span className="text-sm">{label ?? t("common.loading")}</span>
+        {children}
       </div>
     </div>
   );

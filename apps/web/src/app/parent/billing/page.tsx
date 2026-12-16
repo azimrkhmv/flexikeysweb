@@ -8,6 +8,7 @@ import { fmtDate, fmtSum } from "@/lib/format";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 import { OfferCard } from "@/features/parent/Offer";
+import { Needs } from "@/components/Waiting";
 
 // B21 (spec §14): Free and Pro belong to the family. The owner tries Pro for 7 days once, or pays (simulated until
 // after the pilot); a helper sees the plan but never the buttons. Prices in so'm only; placeholders until G3.
@@ -19,7 +20,20 @@ const Cell = ({ v }: { v: string }) => {
   return <span className="text-sm">{t(v)}</span>;
 };
 
-export default function Billing() {
+export default function Page() {
+  const t = useT();
+  return (
+    <>
+      <PageHeader title={t("plans.title")} subtitle={t("plans.subtitle")} />
+      {/* B169: Free or Pro, and who owns the family, are never guessed while they load. */}
+      <Needs childId="family" parts={["family-plan", "family-helpers"]}>
+        <Billing />
+      </Needs>
+    </>
+  );
+}
+
+function Billing() {
   const t = useT();
   const [lang] = useLang();
   const db = useDb();
@@ -37,8 +51,6 @@ export default function Billing() {
 
   return (
     <>
-      <PageHeader title={t("plans.title")} subtitle={t("plans.subtitle")} />
-
       <OfferCard />
 
       <Card className="mb-6 flex flex-wrap items-center gap-4">

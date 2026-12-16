@@ -5,12 +5,13 @@ import { SHOP_BY_ID } from "@/content/shop";
 import { sessionStore } from "@/lib/session";
 import { STEPS, type Answers } from "@/content/intake";
 import { Q_BY_ID } from "@/content/questionnaire";
-import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, Consents, DoneOut, GameDoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, ShareOut } from "@/lib/server/types";
+import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, ConsentKind, Consents, DoneOut, GameDoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, RoundSummary, ShareOut } from "@/lib/server/types";
 import type { Profession, TherapistAnswers } from "@/content/therapist";
 import type { Lang } from "@/lib/translate";
 import type { AacCustomCard, AdaptationChange, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, GameDone, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
 import { queryClient } from "./client";
-import { http } from "./http";
+import { http, putFile } from "./http";
+import { keysOf } from "./parts";
 import { bookingFrom, kitOrderFrom, slotFrom, CONSENT_KIND, familyChildFrom, planFrom, planStatusFrom, shareFrom, userFrom, type BGoal, type BUser } from "./map";
 import { liveChild } from "./state";
 import { playOf, rewardFor, updatePlay } from "./device";
@@ -34,6 +35,7 @@ type GameSessionOut = { id: string; day: string; secondsPlayed: number; secondsL
 
 const CHILD_TOKEN_MS = 8 * 3600_000;
 const refetch = () => queryClient.invalidateQueries();
+const CONSENT_FIELD: Record<ConsentKind, keyof Consents> = { health: "health", movement_videos: "movementVideos", therapist_share: "therapistShare", voice_recording: "voiceRecording" };
 const id = () => crypto.randomUUID();
 /** Answers the server stores: every question, plus the P39 voice note and kept hints (apps/api intake/rules.py). */
 const QUESTION_IDS = new Set([...STEPS.flatMap((s) => s.questions.map((q) => q.id)), "P39_voice", "P39_hints"]);
@@ -150,9 +152,10 @@ export const liveApi = {
   async ownWordsHints(text: string) {
     return ownWordsHints(text);
   },
-  /** B127: "Try again" on one block that did not load: that part of the child's data is asked for again. */
+  /** B127: "Try again" on blocks that did not load: those parts of the child's data (or of the family's) are asked for
+   *  again. The plan needs its rounds and the answers are read per round, so those go together (live/parts.ts). */
   async reload(childId: string, part: string) {
-    await queryClient.refetchQueries({ queryKey: [part, childId] });
+    await Promise.all(keysOf(childId, part).map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active", predicate: (q) => q.state.data === undefined })));
     return true;
   },
   async deleteChild(childId: string) {
@@ -174,8 +177,7 @@ export const liveApi = {
   async uploadVideo(exerciseId: string, lang: Lang, file: Blob) {
     const which = { exerciseId, lang };
     const link = await http<{ storageKey: string; uploadUrl: string }>("POST", "/admin/videos/upload-link", which);
-    const put = await fetch(link.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "video/mp4" } });
-    if (!put.ok) throw new ApiError("generic");
+    await putFile(link.uploadUrl, file, "video/mp4");
     await http("POST", "/admin/videos", { ...which, storageKey: link.storageKey });
     await queryClient.invalidateQueries({ queryKey: ["review"] });
     return true;
@@ -240,6 +242,8 @@ export const liveApi = {
     if (!kind) return true; // ai_processing: the live server's assistant needs no consent of its own (B126); not offered
 
     await http("PUT", `/children/${childId}/consents/${kind}`, { granted });
+    // B169: kept even when the read below gets no answer: the questions must not ask again, nor drop health answers.
+    queryClient.setQueryData<Consents>(["consents", childId], (c) => c && { ...c, [CONSENT_FIELD[kind]]: granted });
     await refetch(); // a withdrawn health consent also changes the saved answers and the plan
     return true;
   },
@@ -256,50 +260,66 @@ export const liveApi = {
     if (!name) throw new ApiError("name_required");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || birthDate > new Date().toISOString().slice(0, 10)) throw new ApiError("invalid_date");
     const c = await http<ChildOut>("POST", "/children", { name, birthDate, sex: answers.P3 ?? answers.A3, color: typeof answers.P8 === "string" ? answers.P8 : null, lang: uiLang });
+    queryClient.setQueryData<ChildOut[]>(["children"], (kids) => [...(kids ?? []).filter((k) => k.id !== c.id), c]); // B169: on the list at once
     await liveApi.saveAnswers(c.id, 1, answers);
     return familyChildFrom(c);
   },
   /** PUT /children/{id}/intake/{round} — saves as the parent goes. Only real questions go to the server; health
    *  questions only with the health consent (the server refuses them otherwise). */
   async saveAnswers(childId: string, round: number, answers: Answers) {
-    const health = queryClient.getQueryData<Consents>(["consents", childId])?.health ?? false;
-    const keep = Object.entries(answers).filter(([q, v]) => v !== undefined && (QUESTION_IDS.has(q) || q in Q_BY_ID) && (health || !(HEALTH_QUESTION.test(q) || Q_BY_ID[q]?.health)));
+    const isHealth = (q: string) => HEALTH_QUESTION.test(q) || !!Q_BY_ID[q]?.health;
+    // B169: the consents load behind the page now; not here yet must not drop the parent's health answers in silence.
+    const health =
+      Object.keys(answers).some(isHealth) &&
+      (await queryClient.ensureQueryData({ queryKey: ["consents", childId], queryFn: () => http<Consents>("GET", `/children/${childId}/consents`) })).health;
+    const keep = Object.entries(answers).filter(([q, v]) => v !== undefined && (QUESTION_IDS.has(q) || q in Q_BY_ID) && (health || !isHealth(q)));
     if (keep.length) {
       const body = Object.fromEntries(keep.map(([q, v]) => [q, typeof v === "string" ? v.slice(0, 1000) : v]));
       await http("PUT", `/children/${childId}/intake/${round}`, { answers: body });
     }
-    await refetch();
+    void refetch(); // B169: saved; "Next" does not wait for everything else to be read again
     return true;
   },
   /** The P39 voice note goes straight to storage; the answer keeps only its key (POST .../intake/voice-link). */
   async saveVoiceNote(childId: string, blob: Blob) {
     const link = await http<{ storageKey: string; uploadUrl: string }>("POST", `/children/${childId}/intake/voice-link`, {});
-    const put = await fetch(link.uploadUrl, { method: "PUT", body: blob, headers: { "Content-Type": blob.type || "audio/webm" } });
-    if (!put.ok) throw new ApiError("generic");
+    await putFile(link.uploadUrl, blob, "audio/webm");
     return link.storageKey;
   },
   /** A questionnaire document or photo goes straight to storage (POST .../intake/file-link); the answer keeps its key. */
   async uploadIntakeFile(childId: string, file: Blob) {
     const link = await http<{ storageKey: string; uploadUrl: string }>("POST", `/children/${childId}/intake/file-link`, {});
-    const put = await fetch(link.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "application/octet-stream" } });
-    if (!put.ok) throw new ApiError("generic");
+    await putFile(link.uploadUrl, file, "application/octet-stream");
     return link.storageKey;
   },
   /** GET /children/{id}/intake/{round}/voice — a 15-minute link to listen again, on any device of the family. */
   async voiceNoteUrl(childId: string, round: number, _key: string) {
     return (await http<{ url: string }>("GET", `/children/${childId}/intake/${round}/voice`)).url;
   },
-  /** POST /children/{id}/intake/{round}/finish — the server closes the round and builds the plan. */
+  /** POST /children/{id}/intake/{round}/finish — the server closes the round and builds the plan. Pressing again after a
+   *  lost answer gives the same plan (B169). */
   async finishIntake(childId: string, round: number, quick = false): Promise<Roadmap> {
     if (quick) await http("POST", `/children/${childId}/intake/${round}/finish?quick=true`, {});
     else await http("POST", `/children/${childId}/intake/${round}/finish`, {});
     const plan = await http<PlanOut>("GET", `/children/${childId}/plan`);
-    await refetch();
+    // B169: what the server just said goes into the cache, so "Open the plan" has it at once and the parent does not
+    // wait here for the rest to be read again.
+    await queryClient.cancelQueries();
+    queryClient.setQueryData(["plan", childId], plan);
+    queryClient.setQueryData<ChildOut[]>(["children"], (kids) => kids?.map((c) => (c.id === childId ? { ...c, hasPlan: true } : c)));
+    if (!quick)
+      queryClient.setQueryData<RoundSummary[]>(["rounds", childId], (rs) => rs?.map((r) => (r.number === round ? { ...r, completedAt: r.completedAt ?? new Date().toISOString() } : r)));
+    void refetch();
     return planFrom(childId, round, plan);
   },
   /** POST /children/{id}/intake — the 3-month repeat, filled in with last time's answers. */
   async startReintake(childId: string) {
     const r = await http<RoundOut>("POST", `/children/${childId}/intake`, {});
+    // B169: the questions open on the new round even when the read below gets no answer.
+    queryClient.setQueryData(["answers", childId, r.number], r);
+    queryClient.setQueryData<RoundSummary[]>(["rounds", childId], (rs) =>
+      rs && [...rs.filter((x) => x.number !== r.number), { number: r.number, questionnaire: r.questionnaire, completedAt: r.completedAt, startedAt: new Date().toISOString() }],
+    );
     await refetch();
     return r.number;
   },
@@ -484,16 +504,14 @@ export const liveApi = {
   /** P40: straight to storage, then added as the child's movement clip (needs the movement-videos consent). */
   async addMovementClip(childId: string, file: Blob) {
     const link = await http<ClipUpload>("POST", `/children/${childId}/clips/upload-link`, {});
-    const put = await fetch(link.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "video/mp4" } });
-    if (!put.ok) throw new ApiError("generic");
+    await putFile(link.uploadUrl, file, "video/mp4");
     const clip = await http<ClipOut>("POST", `/children/${childId}/clips`, { kind: "movement", storageKey: link.storageKey });
     await refetch();
     return clip.id;
   },
   async addFeedbackClip(childId: string, exerciseId: string, file: Blob) {
     const link = await http<ClipUpload>("POST", `/children/${childId}/clips/upload-link`, {});
-    const put = await fetch(link.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "video/mp4" } });
-    if (!put.ok) throw new ApiError("generic");
+    await putFile(link.uploadUrl, file, "video/mp4");
     const clip = await http<ClipOut>("POST", `/children/${childId}/clips`, { kind: "feedback", storageKey: link.storageKey, exerciseId });
     await refetch();
     return clip.id;
@@ -711,8 +729,7 @@ export const liveApi = {
   async aacAddCard(childId: string, card: Pick<AacCustomCard, "category" | "emoji" | "label">, media: { photo?: Blob | null; voice?: Blob | null } = {}) {
     const put = async (kind: "photo" | "audio", file: Blob) => {
       const link = await http<{ storageKey: string; uploadUrl: string }>("POST", `/children/${childId}/voice-cards/upload-link`, { kind });
-      const r = await fetch(link.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "application/octet-stream" } });
-      if (!r.ok) throw new ApiError("generic");
+      await putFile(link.uploadUrl, file, "application/octet-stream");
       return link.storageKey;
     };
     const photoKey = media.photo ? await put("photo", media.photo) : undefined;

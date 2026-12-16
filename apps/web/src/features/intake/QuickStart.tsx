@@ -9,8 +9,9 @@ import { pView } from "@/content/questionnaireBridge";
 import { FormError } from "@/features/auth/parts";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
-import type { IntakeValue, Roadmap } from "@/lib/types";
+import type { IntakeValue } from "@/lib/types";
 import { notify } from "@/components/Toasts";
+import { FinishPanel, useFinish } from "./Finish";
 import { Question, QuickCheck, readDraft, writeDraft } from "./Questionnaire";
 import { Ready } from "./Wizard";
 import { PrivacyLink } from "@/components/PrivacyLink";
@@ -38,7 +39,8 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   useEffect(() => writeDraft(draftKey, typed), [draftKey, typed]);
   const answers = quickCheckDefaults(typed);
   const health = childId ? sel.hasConsent(db, childId, "health") : false;
-  const [plan, setPlan] = useState<Roadmap | null>(null);
+  const finish = useFinish();
+  const plan = finish.plan;
   const [marked, setMarked] = useState(false);
   const act = useAction(async (fn: () => Promise<unknown>) => fn());
 
@@ -104,9 +106,22 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
     };
   }, [t]);
 
+  const forget = (id: string) => {
+    writeDraft(draftKey, null);
+    writeDraft(`fk-q-draft:${id}`, null);
+  };
   const next = () =>
     act.run(async () => {
       const to = screens[pos + 1];
+      if (!to && childId) {
+        if (!navigator.onLine) return void notify.offline(t("net.offline"));
+        const ready = await finish.run(async () => {
+          await api.saveAnswers(childId, round, valid(screen));
+          return { childId, round, quick: true };
+        });
+        if (ready) forget(childId);
+        return;
+      }
       let id = childId;
       if (!id) {
         // The child is added once the basics are in (name and date of birth are on the first screens).
@@ -122,10 +137,7 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
         if (!navigator.onLine) return void notify.offline(t("net.offline"));
         await api.saveAnswers(id, round, valid(screen));
       }
-      if (to) return go(to);
-      setPlan(await api.finishIntake(id, round, true));
-      writeDraft(draftKey, null);
-      writeDraft(`fk-q-draft:${id}`, null);
+      if (to) go(to);
     });
   const go = (to: string[]) => {
     setMarked(false);
@@ -145,6 +157,9 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
       </div>
     );
   }
+
+  if (finish.open)
+    return <FinishPanel name={child?.name ?? String(answers.A1 ?? "")} finish={finish} onRetry={() => void finish.retry().then((ready) => ready && childId && forget(childId))} />;
 
   return (
     <div className="mx-auto max-w-2xl">

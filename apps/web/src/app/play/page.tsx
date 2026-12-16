@@ -4,7 +4,8 @@ import "@/messages/child";
 import Link from "next/link";
 import { LangSwitch, Logo } from "@/components/brand";
 import { Mascot } from "@/components/Mascot";
-import { Avatar, buttonClass, LinkButton, Spinner, useAction } from "@/components/ui";
+import { Avatar, buttonClass, LinkButton, useAction } from "@/components/ui";
+import { PageSpinner } from "@/components/Waiting";
 import { ChildMode, PLANNED_KEY, type PlannedGame } from "@/features/play/ChildMode";
 import { localDate } from "@/lib/api/schema";
 import { Target } from "@/features/play/Target";
@@ -22,10 +23,16 @@ function PlayPage() {
   const start = useAction(api.startChildMode);
   const [blocked, setBlocked] = useState<string | null>(null);
   const params = useSearchParams();
-  if (!mounted || sel.loading(db)) return <Spinner />;
-
   const auth = sel.childAuth(db);
   const child = auth && sel.child(db, auth.childId);
+  // B169: the open tiers, the touch settings and Free or Pro are needed before the first game, never in the middle of it:
+  // child mode opened once stays open while they are read again.
+  const waits = child && (sel.pending(db, child.id, "progress") || sel.pending(db, child.id, "access") || sel.pending(db, "family", "family-plan"));
+  const ready = mounted && !sel.loading(db) && !waits;
+  const [opened, setOpened] = useState<string | null>(null);
+  if (ready && child && opened !== child.id) setOpened(child.id);
+  if (!ready && !(child && opened === child.id)) return <PageSpinner />;
+
   if (auth && child) return <ChildMode key={child.id} child={child} planned={plannedFrom(params)} />;
 
   const me = sel.me(db);
@@ -106,7 +113,7 @@ function plannedFrom(params: { get: (key: string) => string | null }): PlannedGa
 
 export default function Page() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<PageSpinner />}>
       <PlayPage />
     </Suspense>
   );

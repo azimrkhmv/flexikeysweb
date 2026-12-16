@@ -20,6 +20,8 @@ export interface DB {
   loading?: boolean;
   /** Live mode (B127): the parts of a child's data that did not load, per child — only that block shows an error. */
   failed?: Record<string, string[]>;
+  /** Live mode (B169): the parts not loaded yet, per child (and "family", lib/live/parts.ts). Never read as "none". */
+  pending?: Record<string, string[]>;
   /** Live mode, admin: platform numbers computed by the server (the arrays hold no other families). */
   adminStats?: { users: number; children: number; paying: number; sessions: number; aiByRole: Record<string, number>; aiByDay: Record<string, number>; health: Record<string, boolean> };
   auth: { userId: string | null; child: ChildAuth | null };

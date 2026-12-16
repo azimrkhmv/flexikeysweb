@@ -22,7 +22,7 @@ const MAX = 500; // ponytail: oldest items are dropped beyond this; enough for d
  */
 export const retryable = (e: unknown) => {
   const code = (e as { code?: string })?.code;
-  return code === undefined || code === "generic" || code === "rate_limited";
+  return code === undefined || ["generic", "rate_limited", "timeout", "network"].includes(code); // B169: no answer in time
 };
 
 function load(storage: Storage): OutboxItem[] {

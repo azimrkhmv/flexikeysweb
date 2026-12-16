@@ -24,6 +24,20 @@ describe("outbox", () => {
     expect(box.size).toBe(0);
   });
 
+  it.each(["timeout", "network"])("keeps an item that got no answer (%s) and sends it again later (B169)", async (code) => {
+    let slow = true;
+    const sent: OutboxItem[] = [];
+    const box = createOutbox(async (i) => {
+      if (slow) throw new ApiError(code);
+      sent.push(i);
+    }, mem());
+    await box.add({ kind: "end", sessionId: "s" });
+    expect(box.size).toBe(1);
+    slow = false;
+    await box.drain();
+    expect(sent).toHaveLength(1);
+  });
+
   it("drops an item the server refuses so it can't block the queue", async () => {
     const box = createOutbox(async (i) => {
       if (i.kind === "complete") throw new ApiError("level_locked");

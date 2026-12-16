@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CalendarPlus, LocateFixed, MapPin, Phone, Send } from "lucide-react";
 import { Button, Card, Chip, Empty, LinkButton, PageHeader, Textarea, useAction } from "@/components/ui";
+import { BlockSkeleton, Needs } from "@/components/Waiting";
 import { needsFor, rankPlaces } from "@/content/places";
 import { upgrade } from "@/content/questionnaire";
 import { rulesView } from "@/content/questionnaireBridge";
@@ -162,7 +163,27 @@ function Visits() {
   );
 }
 
-export default function FindHelp() {
+export default function Page() {
+  const t = useT();
+  const db = useDb();
+  // B169: the answers put the child's needs first, so the buttons wait for them and do not change places.
+  const me = sel.me(db);
+  const reading = !!me && sel.childrenOf(db, me.id).some((c) => sel.pending(db, c.id, "answers"));
+  return (
+    <>
+      <PageHeader title={t("help.title")} subtitle={t("help.subtitle")} />
+      {reading ? (
+        <BlockSkeleton />
+      ) : (
+        <Needs childId="family" parts={["places"]}>
+          <FindHelp />
+        </Needs>
+      )}
+    </>
+  );
+}
+
+function FindHelp() {
   const t = useT();
   const db = useDb();
   const me = sel.me(db);
@@ -192,7 +213,6 @@ export default function FindHelp() {
 
   return (
     <>
-      <PageHeader title={t("help.title")} subtitle={t("help.subtitle")} />
       <Visits />
       {sel.places(db, null, me).some((p) => p.sample) && (
         <p role="note" className="mb-4 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-ink">

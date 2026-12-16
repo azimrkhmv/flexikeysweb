@@ -1513,9 +1513,13 @@ From `FlexiKeys Update 6.docx` (Bekzod, 2 Dec 2026, 16 points with screenshots).
 The spec is `docs/agents/task-file.md`; where the work stands is in `docs/agents/PROGRESS.md`. Order: B169, B173, B174,
 B175, B170, B171. B172 (the games' look) is part of B173.
 
-- [ ] **Bekzod** — `B169` Endless loading after the questionnaire: plan without AI in the request, safe retry, no endless spinners (spec: docs/agents/task-file.md Part 0B; do FIRST, before B173)
+- [x] **Bekzod** — `B169` Endless loading after the questionnaire: plan without AI in the request, safe retry, no endless spinners (spec: docs/agents/task-file.md Part 0B; do FIRST, before B173)
   - Done when: see Part 0B "Done when (B169)"
   - Needs: —
+  - Note (15 Dec 2026): `/parent` for a family with one child makes 5 requests before its content (21 before), 10 in all. Measured on a local server with Slow 4G and a 6× slower processor, at phone size: the longest spinner without a message was 3.6 s; the finish request took 0.6 s with AI_PLAN on (no AI key, so no real AI call). Not measured: a real phone, the server's own log (Step 0). New uz / ru text needs the native-speaker check (B44).
+- [ ] **Bekzod** — `B176` The therapist's form rebuilds the plan with the AI inside the request (`therapists/form.py`): move the AI part to the background, as B169 did for finishing the questionnaire (15 Dec 2026)
+  - Done when: saving the form answers in under 2 s with AI_PLAN on; the AI's plan replaces the rules' plan later through `plans/refine.py`; saving twice makes no second plan
+  - Needs: B169
 - [ ] **Bekzod** — `B173` New look for the whole site: calm but fun (Duolingo/Lumosity feel), built on branch redesign, shown on localhost, merged only after Bekzod's yes (15 Dec 2026)
   - Done when: every page in the new look in uz/ru/en, phone + tablet + desktop; product rules and accessibility tests green; Lighthouse not worse than the baseline; Bekzod said yes on localhost
   - Needs: B169

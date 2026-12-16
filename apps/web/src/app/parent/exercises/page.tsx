@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { Avatar, PageHeader, useAction } from "@/components/ui";
+import { BlockSkeleton, Needs } from "@/components/Waiting";
 import { SLOTS } from "@/content/exercises";
 import { FormError } from "@/features/auth/parts";
 import { CheckedBySpecialist, isChecked } from "@/features/parent/Checked";
@@ -56,19 +57,26 @@ export default function Exercises() {
         </div>
       )}
       {/* B129: a doctor's hold on this child: one line, the same as on the day page. */}
-      {child && plan && !plan.exercisesAllowed && gamesOnlyKey(db, child.id, "plan.why") === "plan.why.held" && (
+      {child && plan && !plan.exercisesAllowed && sel.parts(db, child.id, ["answers", "consents"]) === "here" && gamesOnlyKey(db, child.id, "plan.why") === "plan.why.held" && (
         <p role="note" className="mb-5 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-ink">
           {t("day.why.safety")}
         </p>
       )}
-      {list.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((v) => (
-            <ExerciseCard key={`${v.id}-${lang}`} video={v} inPlan={inPlan.has(v.id)} />
-          ))}
-        </ul>
+      {/* B169: the plan decides the order, so the cards wait for it and do not jump. */}
+      {child && sel.pending(db, child.id, "plan") ? (
+        <BlockSkeleton />
       ) : (
-        <p className="fk-card p-5 font-semibold text-muted">{t("exercises.none")}</p>
+        <Needs childId="family" parts={["videos-approved"]}>
+          {list.length > 0 ? (
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {list.map((v) => (
+                <ExerciseCard key={`${v.id}-${lang}`} video={v} inPlan={inPlan.has(v.id)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="fk-card p-5 font-semibold text-muted">{t("exercises.none")}</p>
+          )}
+        </Needs>
       )}
     </>
   );

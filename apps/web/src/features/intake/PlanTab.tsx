@@ -5,6 +5,7 @@ import { ProLock } from "@/features/parent/ProLock";
 import { DayCard, TodayCard } from "@/features/parent/PlanTiles";
 import { TherapistUpdates } from "@/features/parent/TherapistUpdates";
 import { BlockError } from "@/components/BlockError";
+import { BlockSkeleton } from "@/components/Waiting";
 import { useState } from "react";
 import { Button, Card, Empty, LinkButton, useAction } from "@/components/ui";
 import { inLang, Q_BY_ID, QUESTIONNAIRE, quickCheckDefaults, upgrade, visible } from "@/content/questionnaire";
@@ -26,7 +27,8 @@ export function PlanTab({ child }: { child: Child }) {
   const reload = useAction(api.reload);
 
   // B127: the plan did not load — only this block says so, with "Try again".
-  if (sel.failed(db, child.id, "plan")) return <BlockError onRetry={() => reload.run(child.id, "plan")} />;
+  if (sel.failed(db, child.id, "plan") && !reload.pending) return <BlockError onRetry={() => reload.run(child.id, "plan")} />;
+  if (sel.parts(db, child.id, ["plan"]) !== "here") return <BlockSkeleton />; // B169: not here yet is not "no plan"
 
   if (!plan)
     return (
@@ -54,10 +56,10 @@ export function PlanTab({ child }: { child: Child }) {
   return (
     <div className="space-y-6">
       <TherapistUpdates child={child} />
-      {!sel.accessSettings(db, child.id) && (
+      {sel.parts(db, child.id, ["access"]) === "here" && !sel.accessSettings(db, child.id) && (
         <FinishCard title={t("child.finish.check")} text={t("child.finish.check.d", { name: child.name })} href={`/play/check?child=${child.id}`} />
       )}
-      {plan.quick && <MoreExact child={child} />}
+      {plan.quick && sel.parts(db, child.id, ["answers", "consents"]) === "here" && <MoreExact child={child} />}
       {/* B140: today's card with a tile per item. */}
       <TodayCard child={child} plan={plan} />
       <Why plan={plan} />
@@ -120,7 +122,7 @@ function Why({ plan }: { plan: Roadmap }) {
           {plan.reasons.some((r) => r.source) && <p className="text-muted">{t("plan.why.research")}</p>}
         </>
       ) : (
-        <p className="text-muted">{t(why)}</p>
+        sel.parts(db, plan.childId, ["answers", "consents"]) === "here" && <p className="text-muted">{t(why)}</p>
       )}
     </Card>
   );

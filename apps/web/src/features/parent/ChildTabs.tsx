@@ -1,6 +1,6 @@
 "use client";
 
-import { BlockError } from "@/components/BlockError";
+import { Needs } from "@/components/Waiting";
 import { Num } from "@/components/Num";
 import { notify } from "@/components/Toasts";
 import { useRouter } from "next/navigation";
@@ -39,12 +39,13 @@ export function ProgressTab({ childId }: { childId: string }) {
   const week = days.slice(-7).reduce((a, d) => a + d.minutes, 0);
   const wallet = sel.wallet(db, childId);
   const mastery = sel.mastery(db, childId);
-  const reload = useAction(api.reload);
 
   return (
     <div className="space-y-6">
       {/* B127: the skill levels did not load — only this block says so; the rest of the tab still shows. */}
-      {sel.failed(db, childId, "progress") ? <BlockError onRetry={() => reload.run(childId, "progress")} /> : <SkillCards childId={childId} />}
+      <Needs childId={childId} parts={["progress"]}>
+        <SkillCards childId={childId} />
+      </Needs>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("parent.progress.week")} value={t("common.minutes", { n: week })} icon={<Clock className="size-6" />} tone="sky" />
         <Stat label={t("parent.progress.streak")} value={t("common.days", { n: sel.streak(db, childId) })} icon={<Flame className="size-6" />} tone="sun" />
@@ -715,7 +716,9 @@ export function PrivacyTab({ child }: { child: Child }) {
       </Card>
 
       <div className="space-y-6">
-        <StoredCard child={child} />
+        <Needs childId={child.id} parts={["plan", "answers", "daily", "clips", "chats", "cards", "consents"]}>
+          <StoredCard child={child} />
+        </Needs>
         <Card className="space-y-3">
           <H2>{t("parent.privacy.export")}</H2>
           <p className="text-sm text-muted">{t("parent.privacy.exportHint")}</p>

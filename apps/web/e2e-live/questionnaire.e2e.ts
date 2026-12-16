@@ -8,6 +8,7 @@ import { birthDate, fromServer, newPhone, pick, signUp } from "./helpers";
 async function notSureToTheRest(page: Page) {
   const h1 = page.locator("h1");
   const before = await h1.innerText();
+  if (/^Making /.test(before)) return expect(h1).not.toHaveText(before, { timeout: 20_000 }); // the plan is being made (B169)
   const go = page.getByRole("button", { name: /^(Next|Make the plan)$/ });
   await go.click();
   const marked = page.locator("[id^=q-]").filter({ hasText: "Please answer this question" });

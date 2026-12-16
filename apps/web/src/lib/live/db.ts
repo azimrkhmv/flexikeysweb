@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { ApiError, type ChildAuth, type DB } from "@/lib/api/schema";
@@ -14,6 +14,7 @@ import {
   auditFrom, userFrom, type BUser,
 } from "./map";
 import { devicePlay } from "./device";
+import { FAMILY, needsOf, partStates, PER_CHILD, type ChildPart, type FamilyPart, type PartState, type PerChild } from "./parts";
 import { liveChild } from "./state";
 import type { AccessSettings } from "@/lib/playcheck";
 import type { Area } from "@/lib/skill";
@@ -22,6 +23,9 @@ import type { Area } from "@/lib/skill";
 // pages and the sel.* rules work unchanged. Each role loads only what its pages read:
 // child mode (parent's device or a class device) → the child's own endpoints; parent → their children;
 // therapist → one view per linked child.
+// B169: a parent page waits only for who is signed in and the children (`loading`). Everything else is asked for by the
+// pages that read it (./parts.ts needsOf) and loads behind the page; `db.pending` and `db.failed` say which parts are
+// not here, so a block shows its skeleton or "Try again" and never "there is none".
 
 /** A fresh, empty DB each time — never share arrays between snapshots (they get pushed into below). */
 const empty = (): DB => ({
@@ -31,10 +35,8 @@ const empty = (): DB => ({
   otp: [], intakeAnswers: [], intakeRounds: [], videos: [], roadmaps: [], tasksDone: [], pausedDays: [], dailyAnswers: [], tries: [], accessProfiles: [], skills: [], playTime: [], therapistProfiles: [], therapistAnswers: [], clipReplies: [], helperInvites: [], feedbackClips: [],
 });
 
-/** A family child's data on the new server (apps/api); each round's answers are loaded after the round list. */
-const PER_CHILD = ["consents", "rounds", "plan", "daily", "cards", "shares", "inUse", "clips", "bookings", "chat", "chats", "progress", "access"] as const;
 const REVIEW_STATUSES = ["waiting_review", "changes_requested", "rejected", "approved"] as const;
-type PerChild = (typeof PER_CHILD)[number];
+/** A family child's data on the new server (apps/api); each round's answers are loaded after the round list. */
 const path = (kind: PerChild, id: string) =>
   ({
     consents: `/children/${id}/consents`, rounds: `/children/${id}/intake`, plan: `/children/${id}/plan`, daily: `/children/${id}/daily`,
@@ -83,36 +85,52 @@ export function useLiveDb(): DB {
   const kids = useQuery({ queryKey: ["children"], enabled: role === "parent", queryFn: () => http<ChildOut[]>("GET", "/children") });
   const list = role === "parent" ? (kids.data ?? []) : [];
   const ids = list.map((c) => c.id);
+  const need = needsOf(pathname ?? "", playingId);
+  const cache = useQueryClient();
+  const settled = (queryKey: string[]) => {
+    const s = cache.getQueryState(queryKey);
+    return s?.data !== undefined || s?.status === "error";
+  };
+  const mine = (c: ChildOut) => !need.child || need.child === c.id;
+  const partSettled = (c: ChildOut, part: ChildPart): boolean => {
+    if (part !== "answers") return !(ONLY_IF[part]?.(c) ?? true) || settled([part, c.id]);
+    const rounds = cache.getQueryData<RoundSummary[]>(["rounds", c.id]);
+    return settled(["rounds", c.id]) && (rounds ?? []).every((r) => cache.getQueryState(["answers", c.id, r.number])?.status !== "pending");
+  };
+  // The page's main thing is here: now the rest of the page (read from the cache; each of these queries is watched below).
+  const second = kids.data !== undefined && list.filter(mine).every((c) => need.now.every((k) => partSettled(c, k)));
+  const wants = (c: ChildOut, part: ChildPart) => mine(c) && (need.now.includes(part) || (second && !!need.later?.includes(part)));
+  const familyWants = (part: FamilyPart) => role === "parent" && (!!need.familyNow?.includes(part) || (second && !!need.familyLater?.includes(part)));
   const per = useQueries({
     queries: list.flatMap((c) =>
       PER_CHILD.map((kind) => ({
         queryKey: [kind, c.id], // "chat" is refetched by its key after a question (live/api.ts)
-        enabled: ONLY_IF[kind]?.(c) ?? true,
+        enabled: wants(c, kind) && (ONLY_IF[kind]?.(c) ?? true),
         queryFn: () =>
           http<unknown>("GET", path(kind, c.id)).catch((e) => (MAY_BE_MISSING.includes(kind) && e instanceof ApiError && e.code === "not_found" ? null : Promise.reject(e))),
       })),
     ),
   });
   const perChild = (i: number, kind: PerChild) => per[i * PER_CHILD.length + PER_CHILD.indexOf(kind)]?.data;
-  const roundsOf = ids.flatMap((id, i) => ((perChild(i, "rounds") as RoundSummary[] | undefined) ?? []).map((r) => ({ id, n: r.number })));
+  const roundsOf = ids.flatMap((id, i) => ((perChild(i, "rounds") as RoundSummary[] | undefined) ?? []).map((r) => ({ id, n: r.number, on: wants(list[i], "answers") })));
   const answers = useQueries({
-    queries: roundsOf.map(({ id, n }) => ({ queryKey: ["answers", id, n], queryFn: () => http<RoundOut>("GET", `/children/${id}/intake/${n}`) })),
+    queries: roundsOf.map(({ id, n, on }) => ({ queryKey: ["answers", id, n], enabled: on, queryFn: () => http<RoundOut>("GET", `/children/${id}/intake/${n}`) })),
   });
 
   // ---- helpers (A8.4): the family this person owns, its helpers and invites; and invites to help another family
-  const family = useQuery({ queryKey: ["family-helpers"], enabled: role === "parent", queryFn: () => http<Helpers>("GET", "/family/helpers") });
+  const familyQ = useQuery({ queryKey: ["family-helpers"], enabled: familyWants("family-helpers"), queryFn: () => http<Helpers>("GET", "/family/helpers") });
   // Free or Pro (A7.1): the family this parent owns or helps; none yet before the first child.
   const familyPlan = useQuery({
     queryKey: ["family-plan"],
-    enabled: role === "parent",
+    enabled: familyWants("family-plan"),
     queryFn: () => http<PlanStatus>("GET", "/family/plan").catch((e) => (e instanceof ApiError && e.code === "no_family" ? null : Promise.reject(e))),
   });
-  const helpInvites = useQuery({ queryKey: ["helper-invites"], enabled: role === "parent", queryFn: () => http<InviteForMe[]>("GET", "/me/helper-invites") });
+  const helpInvites = useQuery({ queryKey: ["helper-invites"], enabled: familyWants("helper-invites"), queryFn: () => http<InviteForMe[]>("GET", "/me/helper-invites") });
 
   // ---- Find help (A10.2, A10.4): the places and their free times, only on the Find help pages
-  const onHelp = role === "parent" && !child && !!pathname?.includes("/parent/help");
-  const onKit = role === "parent" && !child && !!pathname?.includes("/parent/kit"); // pickup centres
-  const places = useQuery({ queryKey: ["places"], enabled: onHelp || onKit, queryFn: () => http<PlaceView[]>("GET", "/places") });
+  const onHelp = role === "parent" && !child && !!pathname?.startsWith("/parent/help");
+  // Also on the Home Kit page: the pickup centres.
+  const places = useQuery({ queryKey: ["places"], enabled: !child && familyWants("places"), queryFn: () => http<PlaceView[]>("GET", "/places") });
   // ponytail: one request per place (about 40 at launch); one "free times of these places" address when hundreds.
   const freeTimes = useQueries({
     queries: (onHelp ? (places.data ?? []) : []).map((p) => ({ queryKey: ["slots", p.id], queryFn: () => http<FreeSlot[]>("GET", `/places/${p.id}/slots`) })),
@@ -121,7 +139,7 @@ export function useLiveDb(): DB {
   // ---- Home Kit (A11.1): the family's orders; every member sees them
   const kitOrders = useQuery({
     queryKey: ["kit-orders"],
-    enabled: role === "parent",
+    enabled: familyWants("kit-orders"),
     queryFn: () => http<KitOrderOut[]>("GET", "/family/kit-orders").catch((e) => (e instanceof ApiError && e.code === "no_family" ? [] : Promise.reject(e))),
   });
 
@@ -136,7 +154,7 @@ export function useLiveDb(): DB {
 
 
   // ---- B106: which exercises have an approved video, in which languages (the Exercises page, the admin's list)
-  const shelf = useQuery({ queryKey: ["videos-approved"], enabled: role === "parent" || role === "admin", queryFn: () => http<ApprovedVideo[]>("GET", "/videos") });
+  const shelf = useQuery({ queryKey: ["videos-approved"], enabled: familyWants("videos-approved") || role === "admin", queryFn: () => http<ApprovedVideo[]>("GET", "/videos") });
 
   // ---- physiotherapist: the review queue, every status (the page counts each)
   const review = useQueries({
@@ -188,8 +206,8 @@ export function useLiveDb(): DB {
     ]),
   });
 
-  // ---- every adult: feature flags. ponytail: the new server has no notifications yet, so the bell stays empty (B126).
-  const flags = useQuery({ queryKey: ["flags"], enabled: !!user, queryFn: () => http<Record<string, boolean>>("GET", "/flags") });
+  // ---- feature flags. ponytail: the new server has no notifications yet, so the bell stays empty (B126).
+  const flags = useQuery({ queryKey: ["flags"], enabled: role === "parent" ? familyWants("flags") : !!role, queryFn: () => http<Record<string, boolean>>("GET", "/flags") });
 
   // Public pages read who is signed in from the small session store.
   const signedIn = me.isPending ? undefined : (user?.role ?? null);
@@ -197,16 +215,16 @@ export function useLiveDb(): DB {
     if (signedIn !== undefined && sessionStore.get().role !== signedIn) sessionStore.set({ role: signedIn });
   }, [signedIn]);
 
-  const all = [me, kids, linked, invites, tprofile, family, familyPlan, helpInvites, places, kitOrders, clinicPlaces, flags, skills, shelf, ...per, ...answers, ...review, ...views, ...admin, ...freeTimes, ...clinicViews];
-  const stamp = all.map((q) => q.dataUpdatedAt).join();
+  const all = [me, kids, linked, invites, tprofile, familyQ, familyPlan, helpInvites, places, kitOrders, clinicPlaces, flags, skills, shelf, ...per, ...answers, ...review, ...views, ...admin, ...freeTimes, ...clinicViews];
+  // Also what failed: a part that fails, or that comes back after "Try again", is redrawn.
+  const stamp = all.map((q) => `${q.dataUpdatedAt}${q.isError ? "!" : ""}`).join();
   const waiting = (q: { isPending: boolean; fetchStatus: string }) => q.isPending && q.fetchStatus !== "idle"; // not a query left off
+  // Only what decides where to go (B169). No answer at all about who is signed in, or which children there are, is never
+  // read as "signed out" or "no child yet": the page keeps waiting and offers "Reload" (components/Waiting.tsx).
   const loading =
-    me.isPending ||
-    // The questions screen starts from the saved answers, so wait for them.
-    (role === "parent" && (kids.isPending || per.some(waiting) || answers.some(waiting))) ||
+    me.data === undefined ||
+    (role === "parent" && kids.data === undefined) ||
     (!!playingId && waiting(skills)) ||
-    ((onHelp || onKit) && places.isPending) ||
-    (onHelp && freeTimes.some((q) => q.isPending)) ||
     (role === "clinic" && (clinicPlaces.isPending || clinicViews.some((q) => q.isPending))) ||
     (role === "physio" && review.some((q) => q.isPending)) ||
     (role === "therapist" && (linked.isPending || tprofile.isPending || views.some((q) => q.isPending && q.fetchStatus !== "idle")));
@@ -219,24 +237,40 @@ export function useLiveDb(): DB {
     }
 
     if (role === "parent") {
+      const stateOf = (q: { data?: unknown; isError: boolean } | undefined): PartState => ({ has: q?.data !== undefined, error: !!q?.isError });
       ids.forEach((id, i) => {
-        // B127: a part that failed shows its own error with "Try again"; the rest of the page still works.
-        const failed = PER_CHILD.filter((kind) => per[i * PER_CHILD.length + PER_CHILD.indexOf(kind)]?.isError);
-        if (failed.length) (db.failed ??= {})[id] = failed;
+        // B127: a part that failed shows its own error with "Try again"; the rest of the page still works. B169: a part
+        // not here yet is named too. A part the child list says does not exist (ONLY_IF) is known: there is none.
+        const s = partStates(
+          (kind) => (ONLY_IF[kind]?.(list[i]) === false ? { has: true, error: false } : stateOf(per[i * PER_CHILD.length + PER_CHILD.indexOf(kind)])),
+          roundsOf.flatMap((r, k) => (r.id === id ? [stateOf(answers[k])] : [])),
+        );
+        (db.pending ??= {})[id] = s.pending;
+        (db.failed ??= {})[id] = s.failed;
         // The play check's settings (B126) change the access mode and the games' floors, as in the demo.
         const access = perChild(i, "access") as AccessSettings | undefined;
         const c = familyChildFrom(list[i], access);
         // The cloud shop's colours and stickers chosen in child mode, kept on this device.
-        const mine = device[id];
-        if (mine) c.equipped = { ...c.equipped, ...mine.equipped };
+        const played = device[id];
+        if (played) c.equipped = { ...c.equipped, ...played.equipped };
         db.children.push(c);
         if (access) db.accessProfiles.push({ childId: id, ...access, helpedByAdult: false, at: "" });
-        if (mine) {
-          db.progress.push(...mine.progress);
-          db.wallets.push({ childId: id, coins: mine.coins, stars: mine.stars, owned: mine.owned });
-          if (mine.played.date) db.playTime.push({ childId: id, date: mine.played.date, seconds: mine.played.seconds });
+        if (played) {
+          db.progress.push(...played.progress);
+          db.wallets.push({ childId: id, coins: played.coins, stars: played.stars, owned: played.owned });
+          if (played.played.date) db.playTime.push({ childId: id, date: played.played.date, seconds: played.played.seconds });
         }
       });
+      const family: [FamilyPart, PartState[]][] = [
+        ["family-helpers", [stateOf(familyQ)]], ["helper-invites", [stateOf(helpInvites)]], ["family-plan", [stateOf(familyPlan)]], ["kit-orders", [stateOf(kitOrders)]],
+        ["flags", [stateOf(flags)]], ["videos-approved", [stateOf(shelf)]],
+        // One place whose free times do not load does not take the others away: it is listed without them, as before.
+        ["places", [stateOf(places), ...freeTimes.map((q) => ({ has: q.data !== undefined || q.isError, error: false }))]],
+      ];
+      const missing = (xs: PartState[]) => xs.some((x) => !x.has);
+      const broken = (xs: PartState[]) => xs.some((x) => !x.has && x.error);
+      (db.pending ??= {})[FAMILY] = family.filter(([, xs]) => missing(xs) && !broken(xs)).map(([k]) => k);
+      (db.failed ??= {})[FAMILY] = family.filter(([, xs]) => broken(xs)).map(([k]) => k);
       if (playingId && skills.data)
         db.skills.push(...skills.data.map((s) => ({ childId: playingId, area: s.area as Area, theta: s.theta, n: s.nTrials })));
     }
@@ -245,18 +279,18 @@ export function useLiveDb(): DB {
 
     if (role === "parent") {
       // The owner of their own family (the server says which), a helper in any other family their children come from.
-      const own = family.data?.familyId ?? null;
+      const own = familyQ.data?.familyId ?? null;
       if (own) db.familyMembers.push({ familyId: own, userId: user!.id, role: "owner" });
       const planFamily = own ?? kids.data?.[0]?.familyId;
       if (planFamily && familyPlan.data) db.familyPlans.push(familyPlanFrom(planFamily, familyPlan.data));
       if (planFamily) db.kitOrders.push(...(kitOrders.data ?? []).map((o) => kitOrderFrom(planFamily, o)));
       for (const familyId of new Set((kids.data ?? []).map((k) => k.familyId)))
         if (familyId !== own) db.familyMembers.push({ familyId, userId: user!.id, role: "helper" });
-      for (const h of family.data?.helpers ?? []) {
+      for (const h of familyQ.data?.helpers ?? []) {
         db.users.push({ ...user!, id: h.userId, name: h.name ?? "", email: h.email ?? undefined, phone: h.phone ?? undefined }); // only name and contact are shown
         if (own) db.familyMembers.push({ familyId: own, userId: h.userId, role: "helper" });
       }
-      if (own) db.helperInvites.push(...(family.data?.invites ?? []).map((i) => ({ id: i.id, familyId: own, email: i.email ?? undefined, phone: i.phone ?? undefined, at: i.expiresAt })));
+      if (own) db.helperInvites.push(...(familyQ.data?.invites ?? []).map((i) => ({ id: i.id, familyId: own, email: i.email ?? undefined, phone: i.phone ?? undefined, at: i.expiresAt })));
       db.helperInvites.push(...(helpInvites.data ?? []).map((i) => ({ id: i.id, familyId: `invite-${i.id}`, email: user!.email, phone: user!.phone, at: i.expiresAt, ownerName: i.ownerName ?? "" })));
       ids.forEach((id, i) => {
         const consents = perChild(i, "consents") as Consents | undefined;
@@ -371,7 +405,7 @@ export function useLiveDb(): DB {
       });
     }
     return db;
-    // `stamp` changes exactly when any query's data changes.
+    // `stamp` changes exactly when any query's data changes, or a query fails.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stamp, child, role, loading, device]);
 }

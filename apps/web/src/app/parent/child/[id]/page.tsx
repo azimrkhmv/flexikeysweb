@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Play } from "lucide-react";
 import { BlockBoundary } from "@/components/BlockError";
+import { Needs } from "@/components/Waiting";
 import { Avatar, Button, Empty, useAction } from "@/components/ui";
 import { PlanTab } from "@/features/intake/PlanTab";
 import { PLANNED_KEY } from "@/features/play/ChildMode";
@@ -29,6 +30,8 @@ export default function ChildPage() {
   const child = sel.child(db, id);
   const rel = me ? sel.access(db, me.id, id) : null;
   // A helper does daily use only (TASKS.md section 3): no sharing, settings or privacy (consents, export, delete).
+  // B169: who owns the family is read behind the page; until then the owner's tabs wait, they are never refused.
+  const ownerKnown = sel.parts(db, "family", ["family-helpers"]) === "here";
   const tabs = rel === "owner" ? TABS : TABS.filter((k) => !OWNER_TABS.includes(k));
 
   if (!me || !child || (rel !== "owner" && rel !== "helper"))
@@ -75,7 +78,7 @@ export default function ChildPage() {
           {start.error}
         </p>
       )}
-      {!sel.hasConsent(db, child.id, "core") && (
+      {sel.parts(db, child.id, ["consents"]) === "here" && !sel.hasConsent(db, child.id, "core") && (
         // No consent recorded (e.g. a profile from the mobile app): nothing is saved until the parent gives it.
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sun-soft px-4 py-3">
           <p className="text-sm font-semibold text-ink">{t("parent.privacy.coreMissing")}</p>
@@ -105,11 +108,33 @@ export default function ChildPage() {
           <BlockBoundary key={tab}>
             {tab === "plan" && <PlanTab child={child} />}
             {tab === "progress" && <ProgressTab childId={child.id} />}
-            {tab === "changes" && <ChangesTab childId={child.id} />}
-            {tab === "aac" && <AacTab childId={child.id} />}
-            {rel === "owner" && tab === "sharing" && <SharingTab childId={child.id} goTab={go} />}
-            {rel === "owner" && tab === "settings" && <SettingsTab child={child} />}
-            {rel === "owner" && tab === "privacy" && <PrivacyTab child={child} />}
+            {tab === "changes" && (
+              <Needs childId={child.id} parts={["access"]}>
+                <ChangesTab childId={child.id} />
+              </Needs>
+            )}
+            {tab === "aac" && (
+              <Needs childId={child.id} parts={["cards", "consents"]}>
+                <AacTab childId={child.id} />
+              </Needs>
+            )}
+            {!ownerKnown && OWNER_TABS.includes(tab) && <Needs childId="family" parts={["family-helpers"]}>{null}</Needs>}
+            {rel === "owner" && tab === "sharing" && (
+              <Needs childId={child.id} parts={["shares", "consents"]}>
+                <SharingTab childId={child.id} goTab={go} />
+              </Needs>
+            )}
+            {/* Its fields start from the child's settings, the play check's included. */}
+            {rel === "owner" && tab === "settings" && (
+              <Needs childId={child.id} parts={["access"]}>
+                <SettingsTab child={child} />
+              </Needs>
+            )}
+            {rel === "owner" && tab === "privacy" && (
+              <Needs childId={child.id} parts={["consents"]}>
+                <PrivacyTab child={child} />
+              </Needs>
+            )}
           </BlockBoundary>
         </Tabs.Panel>
       </Tabs.Root>

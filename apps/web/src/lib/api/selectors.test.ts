@@ -51,6 +51,30 @@ describe("families (B2)", () => {
   });
 });
 
+describe("parts not loaded yet (B169)", () => {
+  const db = { ...seed(), pending: { c1: ["plan"], family: ["family-plan"] }, failed: { c1: ["chat"] } };
+
+  it("says here, pending or failed for what a block needs", () => {
+    expect(sel.parts(db, "c1", ["rounds"])).toBe("here");
+    expect(sel.parts(db, "c1", ["rounds", "plan"])).toBe("pending");
+    expect(sel.parts(db, "c1", ["plan", "chat"])).toBe("failed"); // "Try again" at once, not after the slow part
+    expect(sel.parts(db, "another", ["plan"])).toBe("here");
+  });
+
+  it("the demo has everything at once", () => {
+    expect(sel.parts(seed(), "ch_ali", ["plan", "answers"])).toBe("here");
+    expect(sel.familyPlanUnknown(seed())).toBe(false);
+  });
+
+  it("shows no lock while Free or Pro is not known", () => {
+    const free = { ...seed(), familyPlans: [] };
+    const child = free.children[0].id;
+    expect(sel.isPro(free, child)).toBe(false);
+    expect(sel.isPro({ ...free, pending: { family: ["family-plan"] } }, child)).toBe(true);
+    expect(sel.isPro({ ...free, failed: { family: ["family-plan"] } }, child)).toBe(true);
+  });
+});
+
 describe("sel.planDayOn", () => {
   it("a paused day is not missed: the plan moves forward one day", () => {
     const db = seed();

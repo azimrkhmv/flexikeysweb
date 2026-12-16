@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CalendarCheck } from "lucide-react";
 import { Button, Card, Empty, Field, PageHeader, Select, useAction } from "@/components/ui";
+import { Needs } from "@/components/Waiting";
 import { fmtDate } from "@/lib/format";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
@@ -13,7 +14,15 @@ import type { BookingMode } from "@/lib/types";
 // B35 (spec §11): a clinic's free times; the parent books one, in person or online. A taken time is never offered,
 // and the server refuses it if someone else was faster. The family pays the clinic directly.
 
-export default function Book() {
+export default function Page() {
+  return (
+    <Needs childId="family" parts={["places"]}>
+      <Book />
+    </Needs>
+  );
+}
+
+function Book() {
   const t = useT();
   const [lang] = useLang();
   const db = useDb();

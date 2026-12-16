@@ -15,7 +15,7 @@ import { gateRedirect } from "@/lib/gate";
 import { useMounted } from "@/lib/store";
 import type { Role, User } from "@/lib/types";
 import { LangSwitch, Logo } from "./brand";
-import { Spinner } from "./ui";
+import { PageSpinner } from "./Waiting";
 
 export interface NavItem {
   href: string;
@@ -53,7 +53,7 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
   const [shown, setShown] = useState(false);
   const ready = mounted && !sel.loading(db) && ok && !childMode;
   if (ready && !shown) setShown(true);
-  if (!mounted || !ok || childMode || (!shown && sel.loading(db))) return <Spinner />;
+  if (!mounted || !ok || childMode || (!shown && sel.loading(db))) return <PageSpinner />;
   return <>{children(me)}</>;
 }
 

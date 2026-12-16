@@ -10,6 +10,7 @@ import { api, ApiError, sel, useDb } from "@/lib/api";
 import { useT, useLang } from "@/lib/i18n";
 import type { IntakeValue, Roadmap } from "@/lib/types";
 import { QuestionField } from "./Fields";
+import { FinishPanel, useFinish } from "./Finish";
 import { gamesOnlyKey } from "./PlanTab";
 import { PrivacyLink } from "@/components/PrivacyLink";
 
@@ -32,7 +33,8 @@ export function IntakeWizard({ childId: initialChild, at }: { childId?: string; 
     const k = at === "health" && health ? STEPS.filter((s) => s.id !== "health_consent" && (!s.health || health)).findIndex((s) => s.health) : -1;
     return k >= 0 ? k : childId ? firstOpenStep(answers, health) : 0;
   });
-  const [plan, setPlan] = useState<Roadmap | null>(null);
+  const finish = useFinish();
+  const plan = finish.plan;
   // "Next" looks grey while a required question is open; pressing it shows which one (B1).
   const [markedStep, setMarkedStep] = useState<string | null>(null);
   const act = useAction(async (fn: () => Promise<unknown>) => fn());
@@ -73,19 +75,25 @@ export function IntakeWizard({ childId: initialChild, at }: { childId?: string; 
 
   const next = () =>
     act.run(async () => {
-      const id = await save();
-      if (i + 1 < steps.length) return setI(i + 1);
-      if (typeof answers.P41 === "string" && answers.P41.trim() && answers.P41_consent === "yes") {
-        await api.setConsent(id, "therapist_sharing", true);
-        // ponytail: the server has no therapist invites until A8.1; the consent is saved, the invite waits.
-        await api.inviteCare(id, answers.P41).catch((e) => {
-          if (!(e instanceof ApiError && e.code === "not_available")) throw e;
-        });
+      if (i + 1 < steps.length) {
+        await save();
+        return setI(i + 1);
       }
-      setPlan(await api.finishIntake(id, round));
+      await finish.run(async () => {
+        const id = await save();
+        if (typeof answers.P41 === "string" && answers.P41.trim() && answers.P41_consent === "yes") {
+          await api.setConsent(id, "therapist_sharing", true);
+          // ponytail: the server has no therapist invites until A8.1; the consent is saved, the invite waits.
+          await api.inviteCare(id, answers.P41).catch((e) => {
+            if (!(e instanceof ApiError && e.code === "not_available")) throw e;
+          });
+        }
+        return { childId: id, round, quick: false };
+      });
     });
 
   if (plan && child) return <Ready name={child.name} plan={plan} minutes={answers.P34 === "30" ? 30 : answers.P34 === "20" ? 20 : 10} childId={child.id} />;
+  if (finish.open) return <FinishPanel name={child?.name ?? String(answers.P1 ?? "")} finish={finish} onRetry={() => void finish.retry()} />;
 
   return (
     <div className="mx-auto max-w-2xl">

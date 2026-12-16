@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Check, Play } from "lucide-react";
 import { BlockBoundary } from "@/components/BlockError";
+import { Needs } from "@/components/Waiting";
 import { Avatar, Button, Card, Chip, Empty, LinkButton, useAction } from "@/components/ui";
 import { gamesOnlyKey } from "@/features/intake/PlanTab";
 import { ExerciseItem } from "@/features/parent/Today";
@@ -35,6 +36,13 @@ export default function DayPage() {
       <ArrowLeft className="size-4" aria-hidden /> {t("day.back")}
     </Link>
   );
+  if (child && sel.parts(db, child.id, ["plan"]) !== "here")
+    return (
+      <>
+        {back}
+        <Needs childId={child.id} parts={["plan"]}>{null}</Needs>
+      </>
+    );
   if (!me || !child || !plan || day < 0 || !plan.days[day])
     return (
       <>
@@ -117,7 +125,11 @@ function Day({ child, plan, day, date }: { child: Child; plan: Roadmap; day: num
         </p>
       )}
 
-      {d.exercises.length === 0 && <NoExercises child={child} plan={plan} />}
+      {d.exercises.length === 0 && (
+        <Needs childId={child.id} parts={["consents", "answers"]}>
+          <NoExercises child={child} plan={plan} />
+        </Needs>
+      )}
 
       {/* B140 (Update 5 spec 5): the plan's tiles, bigger; one per row on phones. */}
       <ol className="grid gap-4 md:grid-cols-2">

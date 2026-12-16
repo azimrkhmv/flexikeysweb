@@ -6,6 +6,7 @@ import { Button, Card, Chip, Field, Input, PageHeader, Select, Textarea, useActi
 import { KIT } from "@/content/kits";
 import { districtName, REGIONS, regionById, regionName } from "@/content/districts";
 import { fmtDate, fmtSum } from "@/lib/format";
+import { Needs } from "@/components/Waiting";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 import type { KitDelivery, KitOrder } from "@/lib/types";
@@ -48,7 +49,20 @@ function Orders({ orders, owner }: { orders: KitOrder[]; owner: boolean }) {
   );
 }
 
-export default function HomeKit() {
+export default function Page() {
+  const t = useT();
+  return (
+    <>
+      <PageHeader title={t("kit.title")} subtitle={t("kit.subtitle")} />
+      {/* B169: who may order, and what is ordered already, are never guessed while they load. */}
+      <Needs childId="family" parts={["family-helpers", "kit-orders", "places"]}>
+        <HomeKit />
+      </Needs>
+    </>
+  );
+}
+
+function HomeKit() {
   const t = useT();
   const [lang] = useLang();
   const db = useDb();
@@ -78,7 +92,6 @@ export default function HomeKit() {
 
   return (
     <>
-      <PageHeader title={t("kit.title")} subtitle={t("kit.subtitle")} />
       <Card className="mb-6 flex flex-wrap items-start gap-4">
         <span className="grid size-12 place-items-center rounded-2xl bg-sun-soft text-ink">
           <Package className="size-6" aria-hidden />

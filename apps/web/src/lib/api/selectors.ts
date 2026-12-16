@@ -159,6 +159,13 @@ export const sel = {
   loading: (db: DB) => !!db.loading,
   /** Live mode (B127): this part of the child's data did not load ("plan", "progress", "consents", …). */
   failed: (db: DB, childId: string, part: string) => !!db.failed?.[childId]?.includes(part),
+  /** Live mode (B169): this part is not here yet, so its absence means nothing. The demo has everything at once. */
+  pending: (db: DB, childId: string, part: string) => !!db.pending?.[childId]?.includes(part),
+  /** What a block that needs these parts shows: itself ("here"), a skeleton, or "Try again". */
+  parts: (db: DB, childId: string, parts: readonly string[]): "here" | "pending" | "failed" =>
+    parts.some((p) => sel.failed(db, childId, p)) ? "failed" : parts.some((p) => sel.pending(db, childId, p)) ? "pending" : "here",
+  /** Whether the family is Free or Pro is not known (yet): no lock and no offer is shown from a guess (B169). */
+  familyPlanUnknown: (db: DB) => sel.parts(db, "family", ["family-plan"]) !== "here",
   childAuth: (db: DB) => (db.auth.child && db.auth.child.exp > Date.now() ? db.auth.child : null),
   child: (db: DB, childId: string) => db.children.find((c) => c.id === childId) ?? null,
   /** The family this person owns (a person owns at most one), or null. */
@@ -344,7 +351,7 @@ export const sel = {
   },
   /** The family this adult uses: their own, or the one they help. */
   familyOf: (db: DB, userId: string) => sel.ownFamily(db, userId) ?? db.familyMembers.find((m) => m.userId === userId)?.familyId ?? null,
-  isPro: (db: DB, childId: string) => sel.familyPlan(db, sel.child(db, childId)?.familyId ?? null).plan === "pro",
+  isPro: (db: DB, childId: string) => sel.familyPlanUnknown(db) || sel.familyPlan(db, sel.child(db, childId)?.familyId ?? null).plan === "pro",
   /** How many plan days the child's family has (null on Pro): Free has the first week (A7.2). */
   freeDays: (db: DB, childId: string): number | null => (sel.isPro(db, childId) ? null : FREE.planDays),
   /** Find help (B34, the server's /places): places for this need (every place without one), free state centres

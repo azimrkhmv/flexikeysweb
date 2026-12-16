@@ -21,7 +21,7 @@ function usePayState() {
   const plan = sel.familyPlan(db, me ? sel.familyOf(db, me.id) : null);
   const [now] = useState(Date.now);
   const ends = freeEndsAt(me?.signedUpAt);
-  return { me, ends, now, remind: !!me && me.role === "parent" && needsPayReminder(me.signedUpAt, plan.paidUntil ?? undefined, now) };
+  return { me, ends, now, remind: !!me && me.role === "parent" && !sel.familyPlanUnknown(db) && needsPayReminder(me.signedUpAt, plan.paidUntil ?? undefined, now) };
 }
 
 /** Account → Plan: the offer and when this family's free month ends. */

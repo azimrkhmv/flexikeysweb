@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Gamepad2, Play, Plus } from "lucide-react";
 import { Avatar, Button, Card, Chip, LinkButton, PageHeader, useAction } from "@/components/ui";
 import { Cloudy } from "@/components/Cloudy";
+import { Needs } from "@/components/Waiting";
 import { CLOUDY_KINDS, SKILL_GAMES } from "@/content/skillGames";
 import { planGames } from "@/features/parent/games";
 import { ProLock } from "@/features/parent/ProLock";
@@ -32,7 +33,7 @@ export default function ParentGames() {
   // Page only renders after hydration (AppShell gate), so reading the hash here is safe.
   const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#child" ? "child" : "all"));
   if (!me) return null;
-  const pro = sel.familyPlan(db, sel.familyOf(db, me.id)).plan === "pro";
+  const pro = sel.familyPlanUnknown(db) || sel.familyPlan(db, sel.familyOf(db, me.id)).plan === "pro";
   const go = (next: Tab) => {
     setTab(next);
     history.replaceState(null, "", next === "child" ? "#child" : " ");
@@ -148,7 +149,9 @@ function ChildGames({ kids }: { kids: Child[] }) {
           ))}
         </div>
       )}
-      <PlanGames key={child.id} child={child} />
+      <Needs key={child.id} childId={child.id} parts={["plan"]}>
+        <PlanGames child={child} />
+      </Needs>
     </div>
   );
 }

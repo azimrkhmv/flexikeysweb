@@ -11,7 +11,8 @@ import { FormError } from "@/features/auth/parts";
 import { api, sel, useDb } from "@/lib/api";
 import { useT, useLang } from "@/lib/i18n";
 import { persisted, useStore, type Persisted } from "@/lib/store";
-import type { IntakeValue, Roadmap } from "@/lib/types";
+import type { IntakeValue } from "@/lib/types";
+import { FinishPanel, useFinish } from "./Finish";
 import { chip, Choice, DateInput, NumberInput } from "./Fields";
 import { SectionIntro, wantsIntro } from "./SectionIntro";
 import { Ready } from "./Wizard";
@@ -46,7 +47,8 @@ export function QuestionnaireWizard({ childId: initialChild, version, at }: { ch
   const answers = quickCheckDefaults(typed); // B76: the Quick check starts filled in where the body parts already say
   const [unfolded, setUnfolded] = useState<string[]>([]); // sections whose "Add more details" link was opened
   const health = childId ? sel.hasConsent(db, childId, "health") : false;
-  const [plan, setPlan] = useState<Roadmap | null>(null);
+  const finish = useFinish();
+  const plan = finish.plan;
   const [markedStep, setMarkedStep] = useState<string | null>(null);
   const act = useAction(async (fn: () => Promise<unknown>) => fn());
 
@@ -150,13 +152,12 @@ export function QuestionnaireWizard({ childId: initialChild, version, at }: { ch
   const next = () =>
     act.run(async () => {
       if (!navigator.onLine) return void notify.offline(t("net.offline"));
-      const id = await save();
       if (i + 1 < steps.length) {
+        await save();
         enter(steps[i + 1]);
         return setI(i + 1);
       }
-      setPlan(await api.finishIntake(id, round));
-      writeDraft(draftKey, null);
+      if (await finish.run(async () => ({ childId: await save(), round, quick: false }))) writeDraft(draftKey, null);
     });
 
   // The first section after the consent. Before the save: saving already moves the wizard on to that section.
@@ -172,6 +173,9 @@ export function QuestionnaireWizard({ childId: initialChild, version, at }: { ch
     const p34 = pView(answers, today()).P34;
     return <Ready name={child.name} plan={plan} minutes={p34 === "30" ? 30 : p34 === "20" ? 20 : 10} childId={child.id} />;
   }
+
+  if (finish.open)
+    return <FinishPanel name={child?.name ?? String(answers.A1 ?? "")} finish={finish} onRetry={() => void finish.retry().then((ready) => ready && writeDraft(draftKey, null))} />;
 
   const sectionTexts = {
     number: t("intake.section", { n: sections.indexOf(step) + 1, total: sections.length }),

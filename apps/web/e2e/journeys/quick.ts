@@ -85,6 +85,8 @@ export async function quickStart(page: Page, answers: QuickAnswers, lang: Lang =
       )
       .toBe(true);
     await page.waitForTimeout(300); // the slide-in
+    // After the last answer: "Making {name}'s plan…" until the plan is ready (B169).
+    await expect(page.getByRole("heading", { name: T("intake.making", { name }, lang) })).toBeHidden({ timeout: 20_000 });
     if (await open.isVisible()) throw new Error(`screen ${screen}: a question is still open:\n${shown}`);
   }
   await expect(ready).toBeVisible();
