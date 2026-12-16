@@ -58,7 +58,7 @@ export function useMoment(fn: () => void, ms: number, on = true) {
 }
 
 /** A heading that takes the next smaller step of its type table (`data-step`) when it needs more lines than `--max`. */
-export function Fit({ as: As = "h1", className, children }: { as?: "h1" | "h2" | "p"; className: string; children: string }) {
+export function Fit({ as: As = "h1", className, children }: { as?: "h1" | "h2" | "p"; className: string; children: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;

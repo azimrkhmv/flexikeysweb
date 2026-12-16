@@ -166,7 +166,7 @@ const E: Palette = {
   sunEdge: ["#A78A0C"],
   peach1: ["#FFF3DD"],
   peach2: ["#FFE6C2"],
-  peachLine: ["#C98A34"],
+  peachLine: ["#BE7E28"],
   orange: ["#EFA02B"],
   sky1: ["#E0F1FE"],
   sky2: ["#C6E5FB"],
@@ -180,8 +180,8 @@ const E: Palette = {
   roseRest: ["#FBBFCB"],
   mint1: ["#E6F6D8"],
   mint2: ["#CFEBB8"],
-  mintLine: ["#64A548"],
-  line: ["#7FA873"],
+  mintLine: ["#57983B"],
+  line: ["#6B965E"],
   rest: ["#EFF3EA"],
   restLine: ["#CBD5C3"],
   nav: ["#F1F6EB"],
@@ -277,6 +277,46 @@ const G: Palette = {
   face: ["#221A52"],
 };
 
+/** H, "Blossom": pink, near white, periwinkle; coral to press. */
+const H: Palette = {
+  page: ["#FBF6FB"],
+  pink: ["#F8C6DA"],
+  sky: ["#C3CEFB"],
+  card: ["#FFFFFF"],
+  ink: ["#17142A"],
+  grey: ["#5A5571"],
+  muted: ["#4F4B67"],
+  main1: ["#DC2B55"],
+  main2: ["#D43C18"],
+  onMain: ["#FFFFFF"],
+  rose: ["#B02A63"],
+  violet1: ["#5A48DC"],
+  violet2: ["#8A50E2"],
+  pinkCard: ["#FCDCE8"],
+  disc1: ["#DCE9FA"],
+  disc2: ["#B4CDEC"],
+  discPink1: ["#FCE0EA"],
+  discPink2: ["#F4B3CC"],
+  dot1: ["#F3A6D6"],
+  dot2: ["#B48CF2"],
+  dot3: ["#4A63E6"],
+  dot4: ["#27B3C4"],
+  line: ["#8B83C4"],
+  line2: ["#CFCAE8"],
+  focus: ["#17142A"],
+  shadow: ["#4A3A90"],
+  all1: ["#F6D5E2"],
+  all2: ["#D3DAF8"],
+  status: ["#17142A"],
+  lit: ["#FFFFFF"],
+  body: ["#FFF8FB"],
+  shade: ["#E6D6F4"],
+  deep: ["#A9A6F0"],
+  bounce: ["#FFC4D6"],
+  cheek: ["#FF8FB0"],
+  face: ["#26203F"],
+};
+
 /** The small soft pictures of E to H (Pics.tsx): light, middle and dark of each colour. */
 const PICS: Palette = {
   apple1: ["#FF9C8A"], apple2: ["#F24F45"], apple3: ["#C22B38"],
@@ -296,7 +336,7 @@ const PICS: Palette = {
 const BAR: Palette = { bar: ["#22252B"], barInk: ["#F5F6F8"], barOn: ["#F5F6F8"], barOnInk: ["#22252B"], barLine: ["#5B616C"] };
 
 export const PALETTES: Record<Dir, Palette> = { a: A, b: B, c: C, d: D };
-export const SOFT: Partial<Record<Soft, Palette>> = { e: E, f: F, g: G };
+export const SOFT: Partial<Record<Soft, Palette>> = { e: E, f: F, g: G, h: H };
 
 const vars = (p: Palette, dark: boolean) =>
   Object.entries(p)
