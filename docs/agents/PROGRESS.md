@@ -11,7 +11,7 @@ Phase: B173  Step: D1 done, at STOP 1      STOP 0 (B169 deploy + phone check) is
 
 ## Now
 - STOP 1: Bekzod and the team pick A, B, C or D (or a mix) on http://localhost:3000/dev/directions. D "Today, tidied" was
-  added at Bekzod's request (6a192b7, f2f4df2). The team also has a private claude.ai page with the same pictures
+  added at Bekzod's request (6a192b7), rejected, and redone with Cloudy on top in front of a sun (bccd5d7). The team also has a private claude.ai page with the same pictures
 - Found while making D, both on the real site, no task yet: Nunito draws ʻ too wide ("oʻ yin"), and Russian titles show in
   Arial because "Fredoka Fallback" comes before Nunito. Both fixes exist in D only
 
