@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./security-headers";
+import { contentSecurityPolicy, securityHeaders } from "./security-headers";
 
 const dev = process.env.NODE_ENV !== "production";
 
@@ -11,7 +11,17 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // CSP and other security headers: see security-headers.ts (static policy, no nonces — keeps pages static).
   async headers() {
-    return securityHeaders(dev);
+    const all = securityHeaders(dev);
+    // B173 D1, only in `next dev`: /dev/directions shows its phone mock in an <iframe> of itself. Deleted after STOP 1.
+    if (dev)
+      all.push({
+        source: "/dev/directions",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy(dev).replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      });
+    return all;
   },
   // Live mode: the browser calls /api/v1 on its own origin (first-party httpOnly cookies, CSP 'self'); here it
   // is forwarded to the FastAPI backend. In production the reverse proxy (Caddy) does this (PRD §38).
