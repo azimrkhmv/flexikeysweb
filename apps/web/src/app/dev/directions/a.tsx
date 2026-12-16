@@ -131,9 +131,9 @@ export function Cloudy({ face = "calm", className = "", look = -1 }: { face?: st
         </g>
         <path d={BODY} fill="var(--d-felt)" {...felt} />
         <path d={BODY} transform="translate(14.4 12.96) scale(.88)" stroke="var(--d-thread)" strokeWidth="3" strokeDasharray="9 8" />
-        <g transform="translate(70 152) rotate(-8) scale(0.85) translate(-59 -147)">
+        <g transform="translate(70 152) rotate(-8) scale(0.95) translate(-59 -147)">
           <rect x="43" y="131" width="32" height="32" rx="5" fill="var(--d-patch)" />
-          <path d="M40 128 L48 136 M78 128 L70 136 M78 166 L70 158 M40 166 L48 158" stroke="var(--d-thread)" strokeWidth="3.5" />
+          <path d="M45 133 L52 140 M73 133 L66 140 M73 161 L66 154 M45 161 L52 154" stroke="var(--d-thread)" strokeWidth="3.5" />
         </g>
         <g fill="var(--d-cheek)">
           <ellipse cx="88" cy="124" rx="9" ry="6" />
