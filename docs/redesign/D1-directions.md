@@ -755,6 +755,52 @@ which takes the Russian letters before Nunito; D names `"Fredoka"` directly. Bot
   on top makes the game cards 154 px, in A and C 168 px.
 - **Build size: M.** New colours, a new Cloudy that must replace the old drawing everywhere, flat buttons, and new page layouts.
 
+## 4b. Options E to H — after the team's reference pictures
+
+The team found A to D not what they want and sent four pictures of apps they like. Each option follows one of them in style only: colours,
+light, shape of the cards, kind of layout. No drawing, character, name or logo is taken over. Light mode only, no style tile.
+
+**Shared.** One new soft Cloudy (`soft.tsx`, plain SVG: light from the top left, a shade, a warm light from below), in each option's
+colours, with the faces calm, glad and listening. Small soft drawings (`Pics.tsx`) in place of the system emoji, which have black outlines
+on Windows 10. The texts are part 1.5 plus eight that the site has already; nothing new to translate. No percentages and no scores.
+
+| | Look | Phone home | Font (latin + latin-ext + cyrillic) |
+|---|---|---|---|
+| **E. Fresh** | lime and soft green, white sheet with a wave, pastel tiles with small graphics, yellow pill button | Cloudy in a white circle on the green card of today | Wix Madefor Display, 45 KB |
+| **F. Buddy** | deep violet-blue melting into peach, white cards, orange round arrow | Cloudy sits on the card of today | SN Pro, 109 KB |
+| **G. Dream** | pale sky, lavender and peach, frosted glass cards, violet button | today's card with a line of beads, 2 × 2 tiles with rings | Google Sans, 72 KB |
+| **H. Blossom** | pink through white into periwinkle, titles in two greys, a ball of dots, coral button | tall tile with Cloudy beside the two tasks, a wide pink card | Manrope, 53 KB |
+
+E, F and H also load a 1 KB file with the font's own ‘ for oʻ and gʻ. Google Sans draws ʻ well itself.
+
+| Main colours | Page | Press | Text / small text |
+|---|---|---|---|
+| E | `#A5D884` to `#BFE79E`, sheet `#FFFFFF` | `#FFF08A` to `#FFE04A`, edge `#A78A0C` | `#1C2A1E` / `#4B5A4C` |
+| F | `#433CA6`, `#605AC7`, `#875BD4` into `#F6F5FD` | `#5B52D6` to `#3A32AC`, round `#FF8B3D` | `#1B1842` / `#57547A` |
+| G | `#B6DCFA`, `#DDD5FC`, `#FFE3CC` | `#5B39E6` to `#8458F2` | `#16132E` / `#565272` |
+| H | `#F8C6DA`, `#FBF6FB`, `#C3CEFB` | `#DC2B55` to `#D43C18`, child `#5A48DC` to `#8A50E2` | `#17142A` / `#4F4B67` |
+
+Contrast, computed from the colours above at the weakest end of each gradient (limits 4.5:1 text, 3:1 edges):
+
+| | Text on the page | Small text, worst ground | Text on the main button | Edge of what a child presses, on white |
+|---|---|---|---|---|
+| E | 9.12 | 5.51 (pink tile) | 11.4 | 3.17 |
+| F | 15.5; white on the sky 4.69 | 5.27 (rose) | 5.80 | 3.92 |
+| G | 16.2 | 5.13 (sky) | 4.51 | 3.20 |
+| H | 12.0 | 5.34 (periwinkle); grey title words 4.56 | 4.65 | 3.42 |
+
+Measured at 390 × 664, 390 × 844, 360 × 640, 1440 × 900 and 1366 × 768 in uz and at 390 × 844 in ru: Cloudy's face and the main button
+of the landing page and of the home are visible without scrolling, no text is cut, and what the child presses is at least 76 px.
+
+| | Strengths | Weaknesses | Build size |
+|---|---|---|---|
+| **E** | freshest and clearest; every tile has its own colour; the yellow button cannot be missed; smallest font | most colours at once, so the busiest; the tile graphics are decoration until real data is behind them | M to L: a graphic per tile |
+| **F** | warmest character, Cloudy strongest against the dark top; closest to today's round titles | the most childlike for a parent; Cloudy is twice on the home; heaviest font | M |
+| **G** | calmest and most grown-up; today's minutes read at once | pale on a weak screen; the phone menu shows a word only for the open page; in the game the speaker is far from the question | M: glass needs care on slow phones |
+| **H** | most its own style; the dots answer when Cloudy listens; large quiet titles | no bottom menu on the phone; white text forces a deeper red than in the picture; thin titles are less warm | M |
+
+Not checked: real phones (the blur behind the glass cards in G may be slow on cheap ones), dark mode, and the other pages of the site.
+
 ## 5. Comparison
 
 | | A. Quroq | B. Soft Keys | C. Big Cloud | D. Today, tidied |

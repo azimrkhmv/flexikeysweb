@@ -208,7 +208,7 @@ const F: Palette = {
   sky1: ["#433CA6"],
   sky2: ["#605AC7"],
   sky3: ["#A9A4E8"],
-  haze: ["#8A5FD6"],
+  haze: ["#875BD4"],
   glow: ["#FFC3D6"],
   warm: ["#FFD6BF"],
   rose: ["#FBD3E6"],

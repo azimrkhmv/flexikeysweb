@@ -15,7 +15,7 @@
 .dx-phone { flex: none; width: calc(390px * var(--s)); height: calc(844px * var(--s)); max-width: 100%; border-radius: calc(46px * var(--s)); overflow: hidden; box-shadow: 0 0 0 3px color-mix(in srgb, var(--d-card, var(--paperSolid)) 85%, transparent), 0 24px 50px -18px color-mix(in srgb, var(--d-shadow, var(--ink)) 45%, transparent); }
 .dx-phone iframe { display: block; border: 0; transform: scale(var(--s)); transform-origin: 0 0; }
 .dx-all.dx-all { --s: 0.75; flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: safe center; align-items: center; justify-content: center; gap: 24px 34px; padding: 24px 20px; background: linear-gradient(120deg, var(--d-all1, var(--d-page)), var(--d-all2, var(--d-page))); }
-.dx-all:first-child { min-height: 100dvh; }
+.dx-all[data-bare] { min-height: 100dvh; }
 /* Inside a phone there is no scroll bar. */
 html:has(> body .dx[data-phone]) { scrollbar-width: none; }
 .dx { position: relative; min-height: 100dvh; overflow-x: clip; background: var(--d-page); color: var(--d-ink); font-family: var(--dx-text); font-size: 17px; line-height: 26px; }

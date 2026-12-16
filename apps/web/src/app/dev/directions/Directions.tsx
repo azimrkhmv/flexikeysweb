@@ -61,7 +61,7 @@ function All({ v }: { v: View }) {
     return () => window.removeEventListener("resize", fit);
   }, []);
   return (
-    <div ref={ref} className={`dx-all dx-${v.d}`} data-dark={v.m === "dark" || undefined}>
+    <div ref={ref} className={`dx-all dx-${v.d}`} data-dark={v.m === "dark" || undefined} data-bare={v.bare || undefined}>
       {(["landing", "parent", "child"] as const).map((s) => (
         <Phone key={s} v={{ ...v, s }} />
       ))}
