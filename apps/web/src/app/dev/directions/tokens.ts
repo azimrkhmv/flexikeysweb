@@ -1,7 +1,9 @@
 // B173 D1: the colours of the three draft directions (docs/redesign/D1-directions.md A2, B2, C2, A7, B7, C7).
 // The only file of /dev/directions with colours; the rest uses `var(--d-…)`. Deleted after STOP 1.
 
-export type Dir = "a" | "b" | "c";
+import { PALETTES as SITE } from "@/lib/theme";
+
+export type Dir = "a" | "b" | "c" | "d";
 
 /** name: [light, dark]. One value = the same in both. */
 type Palette = Record<string, readonly [string, string?]>;
@@ -102,10 +104,42 @@ const C: Palette = {
   smallFace: ["#17302E"],
 };
 
+/** D, "Today, tidied": no colours of its own, only the real site's scheme (lib/theme.ts, `sky_soft`). */
+const { light: day, dark: night } = SITE.sky_soft;
+const D: Palette = {
+  page: [day.skyBottom, night.sky1],
+  skyTop: [day.skyTop, night.sky2],
+  hill1: [day.hill1, night.hill1],
+  hill2: [day.hill2, night.hill2],
+  sun: [day.sunGlow, night.sunGlow],
+  card: [day.paperSolid, night.paperSolid],
+  cardLine: [day.cloudyLine, night.cloudyLine],
+  ink: [day.ink, night.ink],
+  muted: [day.muted, night.muted],
+  blue: [day.accentText, night.accentText],
+  btnA: [day.btnA, night.btnA],
+  btnB: [day.btnB, night.btnB],
+  onBtn: [day.btnText, night.btnText],
+  edge: [day.edge, night.edge],
+  // In dark mode the button is close to the card, so the light of its lower edge goes all round it.
+  btnRing: ["transparent", night.edge],
+  // The line of everything you can press.
+  rim: [day.gameEdge, night.edge],
+  focus: [day.ink, night.ink],
+  chip: [day.chipBg, night.line],
+  active: [day.activeB, night.btnA],
+  chipInk: [day.chipInk, night.btnText],
+  off: [day.sky2, night.line],
+  lilac: [day.tile1, night.btnA],
+  yellow: [day.tile2, night.btnA],
+  right: [day.tile2, night.btnA],
+  rightLine: [day.btnB, night.sun],
+};
+
 /** The plain bar on top. Not part of any direction. */
 const BAR: Palette = { bar: ["#22252B"], barInk: ["#F5F6F8"], barOn: ["#F5F6F8"], barOnInk: ["#22252B"], barLine: ["#5B616C"] };
 
-export const PALETTES: Record<Dir, Palette> = { a: A, b: B, c: C };
+export const PALETTES: Record<Dir, Palette> = { a: A, b: B, c: C, d: D };
 
 const vars = (p: Palette, dark: boolean) =>
   Object.entries(p)
@@ -115,7 +149,7 @@ const vars = (p: Palette, dark: boolean) =>
 /** Every colour as a CSS variable: `.dx-b` holds B's light set, `.dx-b[data-mode="dark"]` the dark one. */
 export const TOKENS_CSS = [
   `.dx-bar{${vars(BAR, false)}}`,
-  ...(["a", "b", "c"] as const).flatMap((d) => [`.dx-${d}{${vars(PALETTES[d], false)}}`, `.dx-${d}[data-dark]{${vars(PALETTES[d], true)}}`]),
+  ...(["a", "b", "c", "d"] as const).flatMap((d) => [`.dx-${d}{${vars(PALETTES[d], false)}}`, `.dx-${d}[data-dark]{${vars(PALETTES[d], true)}}`]),
 ].join("\n");
 
 /** The swatches of the style tile: a colour and the text or edge colour it carries. */
@@ -161,6 +195,20 @@ export const SWATCHES: Record<Dir, { name: string; with?: string; note: string }
     { name: "meadow", with: "ink", note: "Reasoning" },
     { name: "sunny", with: "ink", note: "Attention" },
     { name: "lagoon", with: "ink", note: "Math" },
+  ],
+  d: [
+    { name: "skyTop", with: "ink", note: "sky, top" },
+    { name: "page", with: "ink", note: "sky, bottom" },
+    { name: "card", with: "ink", note: "cards, second button" },
+    { name: "btnA", with: "onBtn", note: "main button, top" },
+    { name: "btnB", with: "onBtn", note: "main button, bottom" },
+    { name: "rim", with: "card", note: "line of what you press" },
+    { name: "ink", with: "page", note: "text and icons" },
+    { name: "muted", with: "page", note: "second-line text" },
+    { name: "blue", with: "page", note: "links, small line" },
+    { name: "active", with: "chipInk", note: "menu, done" },
+    { name: "right", with: "ink", note: "a right answer" },
+    { name: "off", with: "muted", note: "disabled, tried" },
   ],
 };
 

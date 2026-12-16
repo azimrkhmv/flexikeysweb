@@ -1,6 +1,6 @@
 // What /dev/directions shows, kept in the address.
 export const CHOICES = {
-  d: ["a", "b", "c"],
+  d: ["a", "b", "c", "d"],
   s: ["tile", "landing", "parent", "child"],
   m: ["light", "dark"],
   l: ["uz", "ru", "en"],

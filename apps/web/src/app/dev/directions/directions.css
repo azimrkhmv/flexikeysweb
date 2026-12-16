@@ -1,4 +1,4 @@
-/* B173 D1: what the three draft directions share. Every colour is a `--d-…` variable from tokens.ts.
+/* B173 D1: what the three draft directions and D (today's look) share. Every colour is a `--d-…` variable from tokens.ts.
    Type styles have the same names in all three (t-land, t-page, t-sec, t-card, t-text, t-small, t-btn, t-child);
    a.css, b.css and c.css set them. The desktop layout starts at 1200 px. */
 
