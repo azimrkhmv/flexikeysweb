@@ -182,6 +182,45 @@ const F: Palette = {
   face: ["#1D1A4B"],
 };
 
+/** G, "Dream": pale sky, lavender and peach behind frosted glass; violet to press. */
+const G: Palette = {
+  page: ["#F3F2FD"],
+  sky: ["#B6DCFA"],
+  lilac: ["#DDD5FC"],
+  lilac2: ["#E3DAFD"],
+  peach: ["#FFE3CC"],
+  card: ["#FFFFFF"],
+  ink: ["#16132E"],
+  muted: ["#565272"],
+  main1: ["#5B39E6"],
+  main2: ["#8458F2"],
+  onMain: ["#FFFFFF"],
+  violet: ["#6544E8"],
+  green: ["#1E8A54"],
+  orange: ["#C0660A"],
+  blue: ["#2772CC"],
+  rest: ["#DBD6F2"],
+  line: ["#9284DC"],
+  line2: ["#DDD8F4"],
+  tint: ["#ECE6FE"],
+  focus: ["#16132E"],
+  shadow: ["#3B2A9A"],
+  ballMid: ["#E6E2FF"],
+  ballSky: ["#9CCBFA"],
+  ballViolet: ["#BBA4FB"],
+  ballPink: ["#FFC2CF"],
+  all1: ["#D5DDE6"],
+  all2: ["#E9DDD3"],
+  status: ["#16132E"],
+  lit: ["#FFFFFF"],
+  body: ["#F5F6FF"],
+  shade: ["#CBD0FA"],
+  deep: ["#9C97EC"],
+  bounce: ["#FFD0D6"],
+  cheek: ["#FF9DB6"],
+  face: ["#221A52"],
+};
+
 /** The small soft pictures of E to H (Pics.tsx): light, middle and dark of each colour. */
 const PICS: Palette = {
   apple1: ["#FF9C8A"], apple2: ["#F24F45"], apple3: ["#C22B38"],
@@ -201,7 +240,7 @@ const PICS: Palette = {
 const BAR: Palette = { bar: ["#22252B"], barInk: ["#F5F6F8"], barOn: ["#F5F6F8"], barOnInk: ["#22252B"], barLine: ["#5B616C"] };
 
 export const PALETTES: Record<Dir, Palette> = { a: A, b: B, c: C, d: D };
-export const SOFT: Partial<Record<Soft, Palette>> = { f: F };
+export const SOFT: Partial<Record<Soft, Palette>> = { f: F, g: G };
 
 const vars = (p: Palette, dark: boolean) =>
   Object.entries(p)
