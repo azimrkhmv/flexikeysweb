@@ -10,7 +10,10 @@ Phase: B173  Step: D1 done, at STOP 1      STOP 0 (B169 deploy + phone check) is
 - D1: docs/redesign/D1-directions.md, page `/dev/directions`, 24 pictures in docs/redesign/d1/
 
 ## Now
-- STOP 1: Bekzod and the team pick A, B, C or D (or a mix) on http://localhost:3000/dev/directions. D "Today, tidied" was
+- STOP 1, second round (16 Dec): the team did not like A to D and sent four reference pictures (not in the repository). Options
+  E Fresh, F Buddy, G Dream, H Blossom follow them (c5332a0 to a0f7686, D1-directions.md part 4b). The team now picks E, F, G
+  or H (or a mix); the lead recommends F, then G. E to H have no dark mode and no style tile yet: make them for the chosen one
+- First round: Bekzod and the team pick A, B, C or D (or a mix) on http://localhost:3000/dev/directions. D "Today, tidied" was
   added at Bekzod's request (6a192b7), rejected, and redone with Cloudy on top in front of a sun (bccd5d7). The team also has a private claude.ai page with the same pictures
 - Found while making D, both on the real site, no task yet: Nunito draws ʻ too wide ("oʻ yin"), and Russian titles show in
   Arial because "Fredoka Fallback" comes before Nunito. Both fixes exist in D only
@@ -23,7 +26,7 @@ Phase: B173  Step: D1 done, at STOP 1      STOP 0 (B169 deploy + phone check) is
 
 ## Waiting for Bekzod
 - STOP 0: run `deploy/deploy.sh`, one sign-up + questionnaire on a phone, and `grep AI_PLAN deploy/.env.prod`
-- STOP 1: 1) direction A, B, C or a mix (lead and designer recommend B); 2) Q23 Telegram button `#0088CC` (recommended);
+- STOP 1: 1) direction E, F, G, H or a mix (lead recommends F); 2) Q23 Telegram button `#0088CC` (recommended);
   3) check the new Uzbek texts L5, L8, P4, P6 in D1-directions.md 1.5; 4) may the new look replace the 8 colour schemes
   (dark mode and calm screen stay, "My colours" becomes the six skill colours)
 
