@@ -1,31 +1,40 @@
 # Progress — updated 16 Dec 2026
-Lead model: Opus 5.5      Branch: main      Last code commit: a1db459 (B169 website)
-Phase: B169 done, at STOP 0      Also running: B173 D1 item 1
+Lead model: Opus 5.5      Branch: redesign (from main f3959ea)      Last code commit: 3981474
+Phase: B173  Step: D1 done, at STOP 1      STOP 0 (B169 deploy + phone check) is still open too
 
 ## Done
-- Step 0 items 1–4: task file copied, agent files, TASKS.md entries, this file
-- B169: server 9bab635, website a1db459, both reviewed by the lead and pushed. Server tests 946 passed, 2 known
-  failures (test_worker SIGUSR1 on Windows, test_other_family GameDoneIn); website 1558 of 1558, typecheck clean
-- `/parent` with one child: 5 requests before content (21 before), 10 in all
+- Step 0 items 1–6: task file, agent files, TASKS.md entries, this file, branch `redesign`
+- B169: server 9bab635, website a1db459, reviewed and pushed to main. CI after it: no new failures (ci-web 3 and ci-api 1
+  failed before too; e2e-live the same 15 as before, see B178)
+- B177: the other-family test runs again and passes (f3959ea, main)
+- D1: docs/redesign/D1-directions.md, page `/dev/directions`, 24 pictures in docs/redesign/d1/
 
 ## Now
-- STOP 0: Bekzod/Azim run `deploy/deploy.sh` and check one sign-up + questionnaire on a phone
-- fk-designer: D1 item 1, docs/redesign/D1-directions.md (started before STOP 0 at Bekzod's word, 15 Dec)
+- STOP 1: Bekzod picks a direction (or a mix) on http://localhost:3000/dev/directions
 
 ## Next
-- After STOP 0: branch `redesign` from `main`, baseline (Part 0 Step 0 item 7), then D1 item 2 (`/dev/directions`)
+- Baseline (Part 0 Step 0 item 7), NOT done yet: "before" screenshots, B170 Step 0 measurements, test counts. Do it on
+  `redesign` before D3 changes any page
+- D2 (fk-designer): design system from the chosen direction, then page specs batch by batch
+- B178 (e2e-live helper) before D6
 
 ## Waiting for Bekzod
-- The deploy and the phone check (STOP 0)
-- `grep AI_PLAN deploy/.env.prod` on the server (is the AI plan on?). The spec's log command finds no finish times: the
-  API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
+- STOP 0: run `deploy/deploy.sh`, one sign-up + questionnaire on a phone, and `grep AI_PLAN deploy/.env.prod`
+- STOP 1: 1) direction A, B, C or a mix (lead and designer recommend B); 2) Q23 Telegram button `#0088CC` (recommended);
+  3) check the new Uzbek texts L5, L8, P4, P6 in D1-directions.md 1.5; 4) may the new look replace the 8 colour schemes
+  (dark mode and calm screen stay, "My colours" becomes the six skill colours)
 
 ## Notes for the next session
 - Agents are found only in the start folder and above it. Bekzod starts in `Desktop\FlexiKeys` (above this repository),
   so the three files of `.claude/agents/` are also copied to `Desktop\FlexiKeys\.claude\agents\`. Change both.
-- B169 was not checked: on a real phone, with a real AI call, in ru in a browser, at tablet size, and the e2e-live suite,
-  a11y, pages and offline e2e files were not run. Run those in the baseline step.
+- `next.config.ts` on `redesign` lets `/dev/directions` frame itself, in `next dev` only. Delete it together with the page
+  (and its line in colourAllowList.txt) once D3 replaces the page with `/dev/system`
+- Weak spots the coder saw: A Cloudy pale on turquoise; B right third of the desktop parent home empty; C big white area on
+  the parent home, dark mode quiet. All: Windows emoji stand in for the batch 3 pictures. D2 should answer these
+- A's corner stitches meet as X shapes on the quilt: keep that off child screens (rule 7)
+- B169 was not checked: on a real phone, with a real AI call, in ru in a browser, at tablet size; a11y, pages and offline
+  e2e files were not run locally
 - B169 known gap: the background AI plan can replace the first plan while a page is open; "Done" on an exercise that is
   no longer in it then fails until the page is reloaded
-- New task B176: the therapist's form still waits for the AI inside its request
 - e2e tests B103 and the spec sign-up need `--timeout=120000` on Bekzod's laptop
+- `npm run build` ends with exit 1 on Windows only because postbuild uses `cp`
