@@ -91,6 +91,11 @@
 .dx-c:has(.dx-tile) { background: var(--d-cloud); }
 .dx-c .dx-tiles, .dx-c .dx-faces { padding: 24px; border-radius: 28px 28px 28px 8px; background: var(--d-noon); }
 .dx-c .dx-faces { background: var(--d-sunrise); align-items: end; }
+@media (max-width: 699px) {
+  .dx-c .dx-tiles, .dx-c .dx-faces { padding: 16px; gap: 24px 12px; }
+  .dx-c .dx-tiles figure { width: calc(50% - 6px); }
+  .dx-c .dx-tiles .c-tile { width: 100%; height: auto; aspect-ratio: 1; --art: 84px; }
+}
 .dx-c :is(.dx-tiles, .dx-faces) figcaption { color: var(--d-ink); }
 .dx-c .c-badge { background: var(--d-noon); }
 .c-face { display: block; width: 300px; overflow: hidden; }
