@@ -1541,6 +1541,10 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B178` The e2e-live suite: 15 of 20 tests have failed on GitHub since before 12 Dec, because a test helper finds "Please answer this question to continue." 4 times (strict mode); fix the helper and whatever it hid; needed before D6 (16 Dec 2026)
   - Done when: all e2e-live tests are green on GitHub
   - Needs: —
+- [x] **Bekzod** — `B179` Firefox: hydration error on every page, also live (React error #418). Cause: AdGuard on the computer writes comments and line breaks into `<head>`; React then could not find the theme `<style>` by its place and drew the whole page again. The style now has a name (`href`, `precedence`) (17 Dec 2026)
+  - Done when: 0 browser errors in Firefox on /uz, /login, /parent and /dev/directions, 4 times each; colours unchanged
+  - Needs: —
+  - Note: made on branch `redesign`; `main` and the live site still need it
 
 ### Hosting (31 Oct 2026)
 
