@@ -715,17 +715,55 @@ page opens and when the child is right. On a paused day his eyes are closed.
 | Tiles | 188–538: 2 × 2, each 168 × 168, gap 14, picture 96 px | one row, each 220 × 220, gap 24, y 290, picture 128 px |
 | Cloudy | humps from 744. After the right answer from 674: C3 in page title size under his mouth (centred on x 120), C4 as a main reply 76 high, 144 wide, right | humps from 710, then from 620: C3 in the prompt size at y 790, C4 at x 1000, y 780, 240 wide |
 
+## 4a. Option D — "Today, tidied"
+
+Not a new direction: the FlexiKeys of today with its weak points repaired, so that the team can compare. Added at Bekzod's request.
+
+**Stays:** the pale blue sky with soft clouds and a soft sun, the real white Cloudy (`components/Cloudy.tsx`, not redrawn), Fredoka for
+titles and Nunito for text, navy text, the blue pill button with the darker lower edge, white very round cards, the two-colour logo,
+the glass panel with the menu. All colours are the real tokens of `sky_soft` (`lib/theme.ts`).
+
+| Changes | Today | In D |
+|---|---|---|
+| Landing | a card in the page; pills cover Cloudy's hand and the leaf; a light runs round the button | one scene: Cloudy 264 px wide (desktop 470) on the two hills, bubble over him; no moving light, no blur filters |
+| Parent home | a cloud drifts over buttons and text, a feedback button covers content, big video blocks | greeting, Cloudy's question, today's two tasks, one main button, the week; nothing floats |
+| Child game | pictures of about 80 px in a large empty card, no Cloudy | tiles 169 px (desktop 276 px), picture 62 % of the tile, Cloudy at the bottom with C3 and C4 |
+| Edges | second button, dots and cards pale on pale | a clear line round everything you can press, filled dots, a soft line round cards |
+| Cloudy | white on almost white, drawn in two ways | one drawing, with the soft line he has on today's landing page; he floats up once instead of all the time |
+| Letters | a wide gap in "oʻ yin"; Russian titles come out in Arial | both repaired here only, see below |
+
+| Pair | Light | Dark |
+|---|---|---|
+| `ink` on the sky (top / bottom) / on a card | 9.54 / 12.1 / 13.1 | 12.2 / 14.7 / 12.4 |
+| `muted` on the sky (top / bottom) / on a card | 4.87 / 6.19 / 6.70 | 6.99 / 8.42 / 7.09 |
+| `blue` text on the sky (top) / on a card | 4.59 / 6.32 | 8.65 / 8.78 |
+| white on the main button (top / bottom of the gradient) | 4.56 / 6.48 | 6.91 / 8.30 |
+| line of what you press (`rim`) on the sky (top / bottom) / card | 3.81 / 4.84 / 5.24 | 6.14 / 7.40 / 6.23 |
+| main button on a card (dark: its line) | 4.56 | 6.23 |
+| line of a card you cannot press, on the sky (top / bottom) | 1.49 / 1.89 | 4.82 / 5.82 |
+
+**Two faults of the real site, found here.** (1) Nunito draws the letter ʻ (U+02BB) 0.50 em wide with 0.21 em of air on each side; its
+normal ‘ is 0.21 em in all. Fredoka does not have ʻ, so titles borrow it from Nunito. D uses two 1 KB font files in which ʻ and ʼ are the
+fonts' own ‘ and ’; the texts are unchanged. (2) `--font-fredoka` also holds "Fredoka Fallback" (Arial), which takes the Russian
+letters before Nunito. D names `"Fredoka"` directly. Both repairs can go to the real site whatever Bekzod chooses.
+
+- **Strengths:** parents know it already; smallest change; nothing to explain; keeps all the page layouts and the colour schemes.
+- **Weaknesses:** still a common look (blue, rounded, white cards); the button is the pill with a darker lower edge that rule 1.2 (8)
+  avoids because of Duolingo; Cloudy stays white on pale and needs his line; Russian titles are Nunito, so they look less round than
+  Uzbek ones; pressing is less clear than in A and B; in dark mode the main button is quiet and only its line makes it stand out.
+- **Build size: S.** Tokens, the button, the two font files, and three page layouts.
+
 ## 5. Comparison
 
-| | A. Quroq | B. Soft Keys | C. Big Cloud |
-|---|---|---|---|
-| Feel | warm, sewn, Uzbek | fresh, quiet, made to be touched | bold, still, like a picture book |
-| Fun | something grows day by day | every press gets an answer | a huge character who looks at you |
-| Calm | medium: many colours together | high: quiet page, one bright key | highest: two colours, one shape |
-| Risk | old-fashioned, or too young for teenagers | "looks like Duolingo" at first glance | depends on one drawing; strong colour |
-| For children with cerebral palsy | clear stitched edge | clearest edge and pressed state; holding can be seen | most empty space, strong ink line |
-| Speed cost (my estimate) | medium: two fonts, most drawings | low: two fonts, plain CSS | low: least to paint, one font, but a bigger file |
-| Build size | L: most drawing work | M: new components, page layouts can stay | M: little drawing, but every layout changes |
+| | A. Quroq | B. Soft Keys | C. Big Cloud | D. Today, tidied |
+|---|---|---|---|---|
+| Feel | warm, sewn, Uzbek | fresh, quiet, made to be touched | bold, still, like a picture book | soft, friendly, well known |
+| Fun | something grows day by day | every press gets an answer | a huge character who looks at you | Cloudy says hello and floats up once |
+| Calm | medium: many colours together | high: quiet page, one bright key | highest: two colours, one shape | high: pale blue, nothing floats any more |
+| Risk | old-fashioned, or too young for teenagers | "looks like Duolingo" at first glance | depends on one drawing; strong colour | still looks like many other sites |
+| For children with cerebral palsy | clear stitched edge | clearest edge and pressed state; holding can be seen | most empty space, strong ink line | big pictures, clear line, weaker pressed state |
+| Speed cost (my estimate) | medium: two fonts, most drawings | low: two fonts, plain CSS | low: least to paint, one font, but a bigger file | lowest: today's fonts, less blur than today |
+| Build size | L: most drawing work | M: new components, page layouts can stay | M: little drawing, but every layout changes | S: tokens, button, three layouts |
 
 **Good mixes**
 

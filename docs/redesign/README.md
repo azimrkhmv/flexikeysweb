@@ -4,8 +4,8 @@ Branch `redesign`, not `main`: nothing here is live. Plan: `docs/agents/task-fil
 
 | File | What |
 |---|---|
-| `D1-directions.md` | the three directions A, B and C, the comparison and the designer's pick (STOP 1) |
-| `d1/` | pictures of the three directions |
+| `D1-directions.md` | the three directions A, B and C, today's look tidied (D), the comparison and the designer's pick (STOP 1) |
+| `d1/` | pictures of the three directions and of D |
 
 ## How to look at the new design
 
@@ -31,6 +31,7 @@ browser out with `Ctrl` and `-` if yours is smaller). The choice stays in the ad
 | A. Quroq | [tile](http://localhost:3000/dev/directions?d=a&s=tile&w=desktop) | [landing](http://localhost:3000/dev/directions?d=a&s=landing) | [parent](http://localhost:3000/dev/directions?d=a&s=parent) | [child](http://localhost:3000/dev/directions?d=a&s=child) |
 | B. Soft Keys | [tile](http://localhost:3000/dev/directions?d=b&s=tile&w=desktop) | [landing](http://localhost:3000/dev/directions?d=b&s=landing) | [parent](http://localhost:3000/dev/directions?d=b&s=parent) | [child](http://localhost:3000/dev/directions?d=b&s=child) |
 | C. Big Cloud | [tile](http://localhost:3000/dev/directions?d=c&s=tile&w=desktop) | [landing](http://localhost:3000/dev/directions?d=c&s=landing) | [parent](http://localhost:3000/dev/directions?d=c&s=parent) | [child](http://localhost:3000/dev/directions?d=c&s=child) |
+| D. Today, tidied | [tile](http://localhost:3000/dev/directions?d=d&s=tile&w=desktop) | [landing](http://localhost:3000/dev/directions?d=d&s=landing) | [parent](http://localhost:3000/dev/directions?d=d&s=parent) | [child](http://localhost:3000/dev/directions?d=d&s=child) |
 
 Things to try:
 
