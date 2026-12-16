@@ -5,6 +5,7 @@ import { KIT_A } from "./a";
 import { KIT_B } from "./b";
 import { KIT_C } from "./c";
 import { KIT_D } from "./d";
+import { SCREENS_E } from "./e";
 import { SCREENS_F } from "./f";
 import { SCREENS_G } from "./g";
 import type { MockProps } from "./shared";
@@ -18,7 +19,7 @@ import { addressOf, CHOICES, isSoft, tidy, type View } from "./view";
 
 type Screens = Record<"Landing" | "Parent" | "Child", ComponentType<MockProps>>;
 const KITS = { a: KIT_A, b: KIT_B, c: KIT_C, d: KIT_D };
-const SOFTS: Record<string, Screens> = { f: SCREENS_F, g: SCREENS_G };
+const SOFTS: Record<string, Screens> = { e: SCREENS_E, f: SCREENS_F, g: SCREENS_G };
 const LABELS: Record<string, string> = { a: "A Quroq", b: "B Soft Keys", c: "C Big Cloud", d: "D Today", e: "E Fresh", f: "F Buddy", g: "G Dream", h: "H Blossom", all: "all screens", tile: "style tile", on: "motion on", off: "off" };
 
 function Mock({ v }: { v: View }) {

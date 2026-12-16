@@ -143,6 +143,62 @@ const D: Palette = {
   tongue: ["#FF8FA0"],
 };
 
+/** E, "Fresh": lime and soft green, pastel tiles, a yellow button. */
+const E: Palette = {
+  top1: ["#A5D884"],
+  top2: ["#BFE79E"],
+  lime1: ["#F0FCC4"],
+  lime2: ["#DDF6A6"],
+  leafLine: ["#A9D67A"],
+  card: ["#FFFFFF"],
+  ink: ["#1C2A1E"],
+  muted: ["#4B5A4C"],
+  green: ["#5DAE45"],
+  greenInk: ["#2C7326"],
+  greenRest: ["#B4DC9C"],
+  onGreen: ["#FFFFFF"],
+  ring: ["#97D276"],
+  ringRest: ["#E2F4D4"],
+  today1: ["#D4EFC0"],
+  today2: ["#E4F6D6"],
+  sun1: ["#FFF08A"],
+  sun2: ["#FFE04A"],
+  sunEdge: ["#A78A0C"],
+  peach1: ["#FFF3DD"],
+  peach2: ["#FFE6C2"],
+  peachLine: ["#C98A34"],
+  orange: ["#EFA02B"],
+  sky1: ["#E0F1FE"],
+  sky2: ["#C6E5FB"],
+  skyLine: ["#4B93C9"],
+  water1: ["#9AD3F8"],
+  water2: ["#6DBDF2"],
+  pink1: ["#FFE9EC"],
+  pink2: ["#FFD5DC"],
+  pinkLine: ["#D4738A"],
+  rose: ["#E4637F"],
+  roseRest: ["#FBBFCB"],
+  mint1: ["#E6F6D8"],
+  mint2: ["#CFEBB8"],
+  mintLine: ["#64A548"],
+  line: ["#7FA873"],
+  rest: ["#EFF3EA"],
+  restLine: ["#CBD5C3"],
+  nav: ["#F1F6EB"],
+  focus: ["#1C2A1E"],
+  shadow: ["#2E5A20"],
+  all1: ["#EDFCBE"],
+  all2: ["#D3F09C"],
+  status: ["#1C2A1E"],
+  lit: ["#FFFFFF"],
+  body: ["#FBFDFB"],
+  shade: ["#DCE9E4"],
+  deep: ["#A3C3B8"],
+  bounce: ["#FFF1B8"],
+  cheek: ["#FFA99B"],
+  face: ["#1E3320"],
+};
+
 /** F, "Buddy": indigo that melts into lavender, warm peach low on the page. */
 const F: Palette = {
   page: ["#F6F5FD"],
@@ -240,7 +296,7 @@ const PICS: Palette = {
 const BAR: Palette = { bar: ["#22252B"], barInk: ["#F5F6F8"], barOn: ["#F5F6F8"], barOnInk: ["#22252B"], barLine: ["#5B616C"] };
 
 export const PALETTES: Record<Dir, Palette> = { a: A, b: B, c: C, d: D };
-export const SOFT: Partial<Record<Soft, Palette>> = { f: F, g: G };
+export const SOFT: Partial<Record<Soft, Palette>> = { e: E, f: F, g: G };
 
 const vars = (p: Palette, dark: boolean) =>
   Object.entries(p)
