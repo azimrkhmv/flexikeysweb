@@ -17,6 +17,7 @@ BODIES = {
     "ConsentChange": {"granted": True},
     "AnswersIn": {"answers": {}},
     "DoneIn": {"day": 0, "exerciseId": "putty_squeeze"},
+    "GameDoneIn": {"day": 0, "index": 0},
     "FeelingIn": {"feeling": "easy"},
     "DailyIn": {"questionId": "D1", "value": 2},
     "RunChange": {"stage": 2},

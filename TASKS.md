@@ -1535,6 +1535,12 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B171` Uzbek voice in the games: every fixed line made once with voicelab.uz, served from /audio/uz, device voice as fallback (Part 3)
   - Done when: in Uzbek every game's instruction, every picture word and the praise lines are heard on a phone with no Uzbek device voice; missing lines are listed by a test; no API key in git
   - Needs: B174
+- [x] **Bekzod** — `B177` `tests/test_other_family.py` checked nothing since B128: it stopped with KeyError 'GameDoneIn' before the first address. Add the missing example body (16 Dec 2026)
+  - Done when: the test tries every child address again and another family always gets 404 not_found
+  - Needs: —
+- [ ] **Bekzod** — `B178` The e2e-live suite: 15 of 20 tests have failed on GitHub since before 12 Dec, because a test helper finds "Please answer this question to continue." 4 times (strict mode); fix the helper and whatever it hid; needed before D6 (16 Dec 2026)
+  - Done when: all e2e-live tests are green on GitHub
+  - Needs: —
 
 ### Hosting (31 Oct 2026)
 
