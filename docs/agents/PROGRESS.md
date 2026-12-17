@@ -1,7 +1,7 @@
 # Progress — updated 17 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, wave 2
+Lead model: Opus 5.5      Phase: B174, wave 3
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -23,8 +23,14 @@ Lead model: Opus 5.5      Phase: B174, wave 2
   If A: a finished round cannot be changed and a new one opens only after 3 months, so the round must be reopened too
 - B185, B186 (every use stops), B187 (server part), B188 fixed on main
 
+- B174 wave 2 merged (8984e76): billing + pilot, children + privacy, accounts. The architect compared 875 requests with the
+  old code: no difference. Gates after each merge green, 1016 passed
+- Wave 3 runs: see the table below
+
 ## Next
-- Wave 2: billing + pilot (slot 1), children + privacy (slot 2), then accounts with whoever is free first
+- Wave 3 after auth and places + clips: videos + console + health + client_log with whoever is free first, then BSTOP 3
+- After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
+  `lock_family` in two (children, accounts)
 
 ## Decided by the lead (plan part 6)
 - Other modules may use service.py or another service file that the module's README names (accounts/admin, assistant/ai,
@@ -43,12 +49,19 @@ Lead model: Opus 5.5      Phase: B174, wave 2
 |---|---|---|---|---|
 | 1 | Step 0 (with audit) | 1 | b174-step0 | merged |
 | 1 | kits | 1 | b174-kits | merged |
+| 2 | billing + pilot | 1 | b174-billing-pilot | merged |
+| 2 | children + privacy | 2 | b174-children-privacy | merged |
+| 2 | accounts | 1 | b174-accounts | merged |
+| 3 | auth | 1 | b174-auth | building |
+| 3 | places + clips | 2 | b174-places-clips | building |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
+- B186: delete the stored health answers when the consent is taken back (A), or keep them unused (B)?
+- B189: do a helper's recorded voice and clips stay with the family's child after the helper's account is deleted?
 - The deploy and the phone check (STOP 0)
 - `grep AI_PLAN deploy/.env.prod` on the server (is the AI plan on?). The spec's log command finds no finish times: the
   API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines

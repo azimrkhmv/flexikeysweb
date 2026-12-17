@@ -1553,6 +1553,9 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B188` A birth date typed into the assistant as 1.5.2019, 01/05/2019 or "1 May 2019" goes to the AI: `without_child` knows only two ways to write it (found 17 Dec 2026)
   - Done when: the usual ways to write the date in uz, ru and en are taken out, with a test
   - Needs: —
+- [ ] **Bekzod** — `B189` When a helper's or therapist's account is deleted, the voice and clips they recorded stay with the other family's child, without the person's name. Keep or delete? (found 17 Dec 2026)
+  - Done when: Bekzod decided, and the server and the privacy page do and say the same
+  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173
