@@ -4,14 +4,23 @@ file on branch `redesign`: when `redesign` is merged, keep both.
 Lead model: Opus 5.5      Phase: B181 ground work
 
 ## Done
-- B181 step 1–2: task file copied (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline
+- B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
+  (slots 1 and 2 ran at the same time, both green); app/core/ (182acc6); public doors (9b691d0); tests/test_architecture.py
+- Public doors are FROZEN from here (spec section 3). Settled by the lead: `Therapist` lives next to `Admin` in
+  accounts/access.py (a service takes no fastapi.Depends); `_new_account` is `new_account`
 - Before: B169 (server 9bab635, website a1db459), B177 (f3959ea)
 
 ## Now
-- B181 step 3: test slots in tests/conftest.py
+- B181 step 7: fk-architect writes docs/architecture/B174-plan.md and the draft docs/architecture.md
 
 ## Next
-- Step 4 app/core/, step 5 public doors, step 6 architecture test, step 7 the plan (fk-architect), then BSTOP 1
+- BSTOP 1 report to Bekzod, then B174 wave 1 (kits)
+
+## Traps found (for the plan and every worker)
+- openapi.json holds the docstring of every address and of every schema class: do not change one word of them
+- Six classes have their file path in openapi.json, because two modules use the same class name: play/router SlotOut,
+  videos/router Decision, therapists/router InviteOut, accounts/helpers InviteOut, places/bookings Decision, places/clinic
+  SlotOut. Moving one changes openapi.json; the plan says what to do with them
 
 ## Workers now
 | Worker | Module(s) | Slot | Branch | State |
@@ -19,7 +28,7 @@ Lead model: Opus 5.5      Phase: B181 ground work
 | — | — | — | — | none running |
 
 ## Test baseline
-17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. Known failure: `test_worker.py::test_the_scheduled_job_runs`
+17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
