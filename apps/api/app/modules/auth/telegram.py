@@ -8,7 +8,7 @@
 - `oidc`: production. The code is swapped for an id token at oauth.telegram.org, whose signature is checked with
   Telegram's published keys.
 
-The addresses are in router.py (`/auth/telegram/*`); `telegram_account` there finds or makes the account.
+The addresses are in router.py (`/auth/telegram/*`); `telegram_account` in telegram_login.py finds or makes the account.
 
 Mini App (later): `POST /auth/telegram/webapp {init_data}`. Check `initData` with the bot token:
 `secret = HMAC_SHA256(key="WebAppData", msg=TELEGRAM_BOT_TOKEN)`, `hash == hex(HMAC_SHA256(secret, data_check_string))`
