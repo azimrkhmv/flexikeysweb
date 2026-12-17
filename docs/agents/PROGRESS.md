@@ -1,7 +1,7 @@
 # Progress — updated 17 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, at BSTOP 2
+Lead model: Opus 5.5      Phase: B174, wave 2
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -18,10 +18,12 @@ Lead model: Opus 5.5      Phase: B174, at BSTOP 2
 - B174 wave 1: kits merged (3ac5560), reviewed by the architect; gates green, 985 passed
 
 ## Now
-- BSTOP 2: waiting for Bekzod: does apps/api/app/modules/kits/ read clearly? And B185, B186, B187: what to do
+- BSTOP 2 (17 Dec): Bekzod said go on. B185: yes, take both out. B187: clear. B186: he asked what it means and has not
+  chosen yet whether the stored health answers are deleted (A) or kept unused (B). Not deleted until he says so.
+  If A: a finished round cannot be changed and a new one opens only after 3 months, so the round must be reopened too
+- B185, B186 (every use stops), B187 (server part), B188 fixed on main
 
 ## Next
-- B185 and B186 if Bekzod says yes (before wave 2: the waves move the same code)
 - Wave 2: billing + pilot (slot 1), children + privacy (slot 2), then accounts with whoever is free first
 
 ## Decided by the lead (plan part 6)
@@ -29,7 +31,6 @@ Lead model: Opus 5.5      Phase: B174, at BSTOP 2
   auth/tokens, children/consents, places/reminders, plans/refine, play/tries, therapists/form)
 - The Step 0 coder may change app/main.py and app/models.py, in that one commit only
 - What the architect found beyond B174 is B182 (done), B183, B184, and from the kits review B185 to B188
-  (B185 and B186 are privacy bugs, checked in the code by the lead; Bekzod decides at BSTOP 2)
 
 ## Traps found (for the plan and every worker)
 - openapi.json holds the docstring of every address and of every schema class: do not change one word of them

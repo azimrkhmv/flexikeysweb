@@ -196,7 +196,8 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
   budget. safety.py: emergency words, forbidden movements, the child's name. research.py: the research library.
 - plans and therapists take the AI from ai.py.
 - The AI gets the child's age in years, the condition, the plan and what to avoid, never the name or the birth date. In a
-  typed text `service.without_child` replaces the name in every form, but the date only as 2019-05-01 or 01.05.2019.
+  typed text `service.without_child` replaces the name in every form and the birth date in every usual form (B188), but not a
+  day without its year.
 - Emergency words get the fixed 103 answer first, without any limit and without the AI.
 - Product rule 2: the AI is told what to avoid, and an answer that still names it is replaced by a fixed safe one.
 - Product rule 1: a text with a percentage, or a number that is not a fact, is thrown away (`summaries.only_given`).
@@ -345,7 +346,11 @@ The family's plan: Free or Pro, the 7-day trial, and the payments the team takes
 ## children
 
 Wave 2, after Step 0 (which put `ConsentKind` and `ChildConsent` into `models.py`). Today: `router.py` 170 lines,
-`consents.py` 118, `service.py` 30.
+`consents.py` 31, `consent_settings.py` 88, `service.py` 30.
+
+**Changed by B186 (17 Dec), after this plan was written.** The two addresses of the consents are now in
+`consent_settings.py`, because `set_consent` makes a new plan (`therapists/form.rebuild_plan`) and the plan itself imports
+`consents.py`: in one file that is an import circle. So `c` lines below from 80 on are now in `consent_settings.py`.
 
 **Frozen**: `service.get_visible_child`, `require_owner`, `forget_files`; `consents.has_consent`, `require_consent`; `models.py`.
 
@@ -361,8 +366,9 @@ Wave 2, after Step 0 (which put `ConsentKind` and `ChildConsent` into `models.py
 **Service files**
 - `service.py`: the frozen three, `_out`, `_check_birth_date`, `add_child`, `list_children`, `get_child`, `change_child`,
   `delete_child`.
-- `consents.py` keeps its name and the text at its top: `has_consent`, `require_consent`, `_consents`, `get_consents`,
-  `set_consent`. It imports `service`; `service` never imports it.
+- `consents.py` keeps its name and the text at its top: `has_consent`, `require_consent`. It imports only the repository.
+- `consent_settings.py` (the consents page): `_consents`, `get_consents`, `set_consent`. It imports `service` and
+  `therapists/form`; no other module imports it, and `service` and `consents` never do.
 
 **router.py**: `router` and `consents_router`, both prefix /children, tags children. `consents_router` replaces the line of
 Step 0. `delete_child` returns nothing (no `Response`), as today.
@@ -374,7 +380,8 @@ Step 0. `delete_child` returns nothing (no `Response`), as today.
 - delete_child: audit, `forget_files`, `db.delete`, one commit. The database deletes every row with this `child_id`, except the
   Home Kit orders: they only lose the link.
 - set_consent: no change means no audit entry and no commit. Taken back `therapist_share`: `stop_all`; taken back
-  `voice_recording`: `forget_voices`. Both in the same transaction as the consent.
+  `voice_recording`: `forget_voices`; `health` taken back or given again: flush, then `rebuild_plan`. All in the same
+  transaction as the consent.
 
 **Product rules**: 6 in `service.get_visible_child` (404, also for an id that does not exist).
 
@@ -387,13 +394,14 @@ test_helpers, test_intake_save, test_play_cards, test_therapists, test_clips.
 The children of a family, and each child's consents.
 - Addresses: /children, /children/{id}, /children/{id}/consents.
 - Every member of the family sees its children. Only the owner adds, changes or deletes a child, or gives a consent.
-- service.py: the children. consents.py: the four consents (health answers, movement videos, sharing with a therapist,
-  recorded voice).
+- service.py: the children. consents.py: asking for one of the four consents (health answers, movement videos, sharing
+  with a therapist, recorded voice). consent_settings.py: the page where the owner gives them or takes them back.
 - Used by: every module about a child starts with `service.get_visible_child`. A feature that needs a consent asks
   `consents.require_consent` or `has_consent` at the moment of use.
 - Taking back the sharing stops every share. Taking back the voice deletes the recordings; the cards stay.
-- Taking back the health answers or the videos deletes nothing: the server only refuses new ones, and a therapist no longer
-  sees the clips. The plan stays as it is until the next one is made.
+- Taking back the health answers makes a new plan with games only at once, and the AI and the therapist no longer get the
+  answers (B186); given again, a new plan is made with them. The answers stay stored until Bekzod decides.
+- Taking back the videos deletes nothing: the server refuses new ones, and a therapist no longer sees the clips.
 - Product rule 6: for another family the child does not exist (404).
 - Deleting a child deletes its data at once and its files overnight (`service.forget_files`, module privacy). Its Home Kit
   orders stay, without the child (module kits), and so do the entries of the audit log.
@@ -654,7 +662,8 @@ The Home Kit: the box of tools a family can order for a child, by courier or for
 - Product rule 2: no order without an answer about material allergies; with an allergy the order is confirmed only after
   our team checked the materials. The answer is stored encrypted.
 - An order keeps the price and the items of its day. When the family is deleted it stays for accounting, no longer linked
-  to the family or the child, but still with the phone, the address and the encrypted allergy answer.
+  to the family or the child. Once it is delivered or cancelled, a nightly job clears its phone, address and allergy
+  answer (B187); the admin list then shows an empty phone and allergy "no", because the address knows only yes or no.
 ```
 
 ## pilot
@@ -916,7 +925,8 @@ it makes every table known. The text at the top of router.py explains the export
 `JSONResponse`, the header `Content-Disposition` and `session.clear(response)`.
 
 **Order and transactions**
-- export: the audit entry and its commit come before the answer is sent.
+- export: the audit entry and its commit come before the answer is sent. Two filters stay in `rows_about` (B185, 17 Dec):
+  no section L of `therapist_answers`, and only the owner's own `chats` (so it also takes the `user_id`).
 - erase_user: `forget_files` for each child, delete the children, the family, then the audit entry, then the person; it
   commits by itself (accounts relies on it). The rest goes by ON DELETE CASCADE, or only loses its link (SET NULL). Its
   docstring says "everything about them": write there too what stays (see the README).
@@ -934,14 +944,14 @@ it makes every table known. The text at the top of router.py explains the export
 Your data: everything stored about a child as one file, deleting an account, and deleting files.
 - Addresses: GET /children/{id}/export (the family's owner), DELETE /me (a parent deletes their own account).
 - The export is made from the database's own description: every table with a `child_id`, and every table under one of
-  them. A new table is in the file without changing this code. Encrypted answers are written out readable, also the words
-  of every adult's chat about the child (a helper's, a therapist's) and everything a therapist answered.
+  them. A new table is in the file without changing this code. Encrypted answers are written out readable. Two
+  things stay out (B185): the therapist's scores (section L, product rule 1) and other people's own chats about the child.
 - Used by: accounts (an admin deletes a person with `service.erase_user`), children and clips (`StorageCleanup`: files to
   delete), the worker (`service.purge_files`, every night).
 - Deleting an account also deletes the family this person owns and its children: in the database at once, the files with
   the next nightly job (03:30 in Tashkent).
-- Some rows stay and only lose their link to the person: Home Kit orders (with the phone, the address and the encrypted
-  allergy answer, see module kits), the audit log, feedback, reports about a place, what the AI cost.
+- Some rows stay and only lose their link to the person: Home Kit orders (without the phone, the address
+  and the allergy answer once the order is finished, see module kits), the audit log, feedback, reports about a place, what the AI cost.
 - Staff and therapist accounts are closed by an admin.
 ```
 
@@ -980,7 +990,7 @@ Wave 5. Today: `form.py` 518 lines, `router.py` 311, `service.py` 34, `models.py
   `_whom(db, child_id, body)` returns email, phone and therapist id; the write 149-160 stays; 161-171 becomes
   `_tell(sms, mail, user, link)`.
 - `form.py` keeps its name and the text at its top: `_therapist_rows` and the frozen six, `_saved_answers`, `_round_answers`,
-  `_not_asked`, `in_use`, `_profile`, `get_profile`, `set_profile`, `_form`, `_profession`, `get_form`, `save_form`,
+  (both take `health`: without the consent the health answers are left out, B186), `_not_asked`, `in_use`, `_profile`, `get_profile`, `set_profile`, `_form`, `_profession`, `get_form`, `save_form`,
   `plan_reasons`. `save_form` (54 lines) splits: 450-465 becomes `_checked(db, answers)` (all valid, or 422), 468-488 becomes
   `_store(db, child_id, user_id, clean)`.
 
@@ -1001,8 +1011,7 @@ signed-in therapist; in form.py it is `plans.safety.Therapist as TherapistInput`
 **Product rules**: 4 in `answers_in_use` (with `questions.replaces`) and `therapist_input`: the newest answer wins, but every
 restriction (T6) and every excluded exercise (T8) counts. 2 in `child_limits` (no answers yet: every restriction) and in
 `therapist_answers`: it does **not** ask whether the share is still active, and a deleted therapist's answers count too. 1:
-`in_use` never shows section L. The export of privacy does, so the text at the top of form.py ("never reach the parent") is
-not true: write there what the README says. 6 in `get_shared_child` (404).
+`in_use` never shows section L, and neither does the export of privacy (B185). 6 in `get_shared_child` (404).
 
 **Tests**: own test_therapists, test_therapist_form, test_therapist_rebuild, test_therapist_section_l. Run too:
 test_invite_sms, test_auth_telegram, test_free_limits, test_helpers, test_child_consents, test_clips, test_play_progress,
@@ -1021,8 +1030,8 @@ A child shared with a therapist: the invite, the share, and the therapist's form
 - Product rule 4: a therapist's answer replaces the parent's. Two therapists: the newer answer, but every restriction.
 - Product rule 2: the answers stay after the share ends or the therapist's account is deleted, so that no restriction quietly
   disappears. A change to T2 or T5-T8 makes a new plan in the same step.
-- Product rule 1: the therapist's scores (section L) are never in the parent's answers (`in_use`), but they are in the
-  file that the owner can download (module privacy).
+- Product rule 1: the therapist's scores (section L) are never in the parent's answers (`in_use`) and not in
+  the file that the owner can download (module privacy).
 ```
 
 ## today
@@ -1316,14 +1325,14 @@ Found on the way, not part of B174 (a new task each, please):
 
 Found while checking the README texts. What the server does in 7 to 10 was tried with real requests on 17 Dec:
 
-7. **Breaks product rule 1 and IQ6.** `GET /children/{id}/export` gives the parent the therapist's section L, also the percentages
+7. **Fixed on main as B185 (17 Dec).** Breaks product rule 1 and IQ6. `GET /children/{id}/export` gives the parent the therapist's section L, also the percentages
    (L3). The spec: "No scores, percentages or comparisons shown to parents". I recommend to leave section L out of the file.
    The owner also gets the words of the helper's and the therapist's own chats, which `/children/{id}/chats` hides: decide.
-8. **Health consent taken back: nothing changes.** Spec §4: without it "Games and Find help only; no physical exercises". But the
+8. **Fixed on main as B186 (17 Dec), except deleting the stored answers.** Health consent taken back: nothing changes. Spec §4: without it "Games and Find help only; no physical exercises". But the
    plan keeps its exercises, the AI is still told the condition (`assistant/router.py` 203), the therapist's form still shows
    the parent's answers (`therapists/form.py` 415-419), and the answers stay stored. The privacy page says "kept only with
    your health consent" and "Taking a consent back stops that use at once"; the demo deletes the answers and the
    exercises. B122 relies on the server here.
-9. The privacy page (`apps/web/src/messages/launch.ts`) "lists every kind of data we keep", but not the Home Kit orders: phone,
+9. **The server part is fixed on main as B187 (17 Dec); the page's text is open.** The privacy page (`apps/web/src/messages/launch.ts`) "lists every kind of data we keep", but not the Home Kit orders: phone,
    address and allergy answer, also after the account is deleted. The delete dialogs say that everything goes.
-10. A birth date typed as 1.5.2019, 01/05/2019 or "1 May 2019" goes to the AI (`without_child` knows two ways to write it).
+10. **Fixed on main as B188 (17 Dec).** A birth date typed as 1.5.2019, 01/05/2019 or "1 May 2019" goes to the AI (`without_child` knows two ways to write it).
