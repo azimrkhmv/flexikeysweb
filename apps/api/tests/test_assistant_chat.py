@@ -3,6 +3,7 @@ limit; emergency words get 103 first; the AI knows the child's plan; an answer n
 avoid."""
 
 from collections.abc import Iterator
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import Lang
 from app.modules.assistant.ai import FakeAi, get_ai
-from app.modules.assistant.safety import answer_lang, is_emergency, name_pattern
+from app.modules.assistant.safety import answer_lang, date_pattern, is_emergency, name_pattern
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_save import health_consent, save
@@ -34,6 +35,24 @@ def ai() -> Iterator[FakeAi]:
 def client(ai: FakeAi) -> Iterator[TestClient]:
     with TestClient(app) as c:
         yield c
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["2019-05-01", "2019/5/1", "01.05.2019", "1.5.2019", "1.5.19", "01/05/2019", "5/1/2019", "1-5-2019", "01 05 2019",
+     "1 May 2019", "1st of May 2019", "May 1, 2019", "may 1st 2019", "1-may 2019", "2019-yil 1-may", "2019 yil 1 mayda",
+     "1 мая 2019", "2019 йил 1 май", "1 май 2019"],
+)  # fmt: skip
+def test_a_birth_date_is_found_in_every_usual_form(written: str) -> None:
+    """B188"""
+    assert date_pattern(date(2019, 5, 1)).sub("[date]", f"({written}), tired") == "([date]), tired"
+
+
+@pytest.mark.parametrize(
+    "other", ["11.5.2019", "1.5.20190", "1.15.2019", "1 May", "2019", "21 May 2019", "1 march 2019"]
+)
+def test_other_dates_stay(other: str) -> None:
+    assert date_pattern(date(2019, 5, 1)).sub("[date]", other) == other
 
 
 def test_the_ai_never_gets_the_name_or_birth_date(client: TestClient, ai: FakeAi) -> None:

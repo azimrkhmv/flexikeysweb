@@ -9,6 +9,7 @@ a second AI check of the answer when this blocks good answers too often.
 import json
 import re
 from collections.abc import Iterable
+from datetime import date
 from pathlib import Path
 
 from app.modules.accounts.models import Lang
@@ -137,6 +138,28 @@ def _spell(name: str, table: dict[str, str]) -> list[str]:
         out.append(table.get(key, re.escape(key)))
         i += len(key)
     return out
+
+
+# B188: how a month's name starts in English, Uzbek (Latin, Cyrillic) and Russian; any ending may follow (мая, mayda).
+_MONTHS = ("jan|yan|янв", "feb|fev|фев", "mar|мар", "apr|апр", "may|май|мая|мае", "jun|iyun|июн", "jul|iyul|июл",
+           "aug|avg|авг", "sep|sen|сен", "oct|okt|окт", "nov|noy|ноя", "dec|dek|дек")  # fmt: skip
+
+
+def date_pattern(d: date) -> re.Pattern[str]:
+    """Finds this date with its year: in numbers in any usual order (1.5.2019, 05/01/19, 2019-05-01) and with the month
+    in words ("1 may 2019", "May 1st, 2019", "1 мая 2019", "2019-yil 1-may"). A day without a year stays: it is a plan
+    more often than a birthday."""
+    day, month, gap = f"0?{d.day}", f"0?{d.month}", r"\s*[./\-\s]\s*"
+    year = rf"(?:{d.year}|{d.year % 100:02d})"
+    name = rf"(?:{_MONTHS[d.month - 1]})\w*"
+    nth = rf"{day}(?:st|nd|rd|th)?(?:\s+of)?"
+    said = rf"{d.year}[\s\-]*(?:(?:yil|йил|год|г)\w*\.?)?"
+    forms = (
+        rf"{day}{gap}{month}{gap}{year}", rf"{month}{gap}{day}{gap}{year}", rf"{d.year}{gap}{month}{gap}{day}",
+        rf"{nth}[\s.\-]*{name}[\s.,\-]*{d.year}", rf"{name}[\s.\-]*{nth}[\s.,\-]*{d.year}",
+        rf"{said}[\s,\-]*{day}[\s.\-]*{name}",
+    )  # fmt: skip
+    return re.compile(r"(?<!\d)(?:" + "|".join(forms) + r")(?!\d)", re.IGNORECASE)
 
 
 def name_pattern(name: str) -> re.Pattern[str]:

@@ -32,6 +32,7 @@ from app.modules.assistant.safety import (
     answer_lang,
     avoid_words,
     breaks_restriction,
+    date_pattern,
     is_emergency,
     name_pattern,
     names_any,
@@ -83,11 +84,9 @@ class Answer(ApiModel):
 
 def without_child(text: str, child: Child) -> str:
     """The child's name and birth date are replaced before anything is sent to the AI: the name in any case, in Latin
-    or Cyrillic letters, alone or with an Uzbek or Russian ending (B92)."""
+    or Cyrillic letters, alone or with an Uzbek or Russian ending (B92); the date in every usual form (B188)."""
     text = name_pattern(child.name).sub("the child", text)
-    for form in (child.birth_date.isoformat(), child.birth_date.strftime("%d.%m.%Y")):
-        text = text.replace(form, "[date]")
-    return text
+    return date_pattern(child.birth_date).sub("[date]", text)
 
 
 async def asking_about(db: AsyncSession, user: User, child_id: uuid.UUID) -> Child:
