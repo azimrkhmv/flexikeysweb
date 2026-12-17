@@ -6,13 +6,12 @@ finds and marks each due reminder, but sends no SMS (BY_SMS)."""
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.time import TASHKENT
-from app.modules.accounts.models import Lang, User
+from app.modules.accounts.models import Lang
 from app.modules.auth.sms import SmsSender
-from app.modules.places.models import Booking, BookingStatus, Place, Slot
+from app.modules.places import repository
 
 DAY, SOON = timedelta(hours=24), timedelta(hours=2)
 BY_SMS = False  # G10: no SMS; the mobile app sends these once it exists
@@ -26,20 +25,8 @@ TEXT = {
 
 async def send_due(db: AsyncSession, sms: SmsSender, now: datetime) -> int:
     """Handle every reminder that is due at `now` (sent by SMS only with BY_SMS); returns how many."""
-    rows = await db.execute(
-        select(Booking, Slot, Place, User)
-        .join(Slot, Slot.id == Booking.slot_id)
-        .join(Place, Place.id == Slot.place_id)
-        .join(User, User.id == Booking.booked_by)
-        .where(
-            Booking.status != BookingStatus.cancelled,
-            Slot.starts_at > now,
-            Slot.starts_at <= now + DAY,
-            Booking.reminded_soon_at.is_(None),
-        )
-    )
     sent = 0
-    for b, slot, place, user in rows:
+    for b, slot, place, user in await repository.due_reminders(db, now, now + DAY):
         soon = slot.starts_at - now <= SOON
         if not soon and b.reminded_day_at is not None:
             continue

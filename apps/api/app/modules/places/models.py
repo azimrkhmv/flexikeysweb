@@ -108,6 +108,9 @@ class BookingStatus(StrEnum):
     cancelled = "cancelled"
 
 
+OPEN = (BookingStatus.booked, BookingStatus.confirmed)  # the time is taken
+
+
 class Booking(IdTimeMixin, Base):
     """A family books one free time (spec §11). The family pays the clinic directly; no money passes here."""
 

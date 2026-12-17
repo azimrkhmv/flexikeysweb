@@ -2,71 +2,29 @@
 the online link; either side can cancel. The database refuses a second booking of the same time
 (uq_bookings_one_per_slot), so two families pressing at once cannot both get it.
 
-The family pays the clinic directly; no money passes here. The clinic sees the child's first name and age and the
-parent's phone, which the family gives by booking.
+The family pays the clinic directly; no money passes here. The clinic sees the child's name and birth date and the
+phone of the person who booked, which the family gives by booking (empty if the account has only an email).
 """
 
 import uuid
-from datetime import UTC, date, datetime
-from typing import Annotated
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends
-from pydantic import Field
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_session
 from app.core.errors import AppError
-from app.core.schemas import ApiModel
 from app.modules.accounts.models import User
 from app.modules.audit import service as audit
-from app.modules.auth.session import CurrentUser
 from app.modules.children.models import Child
 from app.modules.children.service import get_visible_child
-from app.modules.places.clinic import Clinic, my_place
-from app.modules.places.models import Booking, BookingMode, BookingStatus, Place, Slot
-
-router = APIRouter(tags=["booking"])
-
-OPEN = (BookingStatus.booked, BookingStatus.confirmed)
-
-
-class FreeSlot(ApiModel):
-    id: uuid.UUID
-    starts_at: datetime
-    minutes: int
-    specialist: str | None
-    in_person: bool
-    online: bool
-
-
-class BookingIn(ApiModel):
-    slot_id: uuid.UUID
-    mode: BookingMode
-
-
-class BookingOut(ApiModel):
-    id: uuid.UUID
-    slot_id: uuid.UUID
-    place_id: uuid.UUID
-    place_name: str
-    starts_at: datetime
-    minutes: int
-    specialist: str | None
-    mode: BookingMode
-    status: BookingStatus
-    online_link: str | None
-    cancelled_by: str | None
-
-
-class ClinicBooking(BookingOut):
-    child_name: str
-    child_birth_date: date
-    parent_phone: str | None
+from app.modules.places import repository
+from app.modules.places.clinic import my_place
+from app.modules.places.models import OPEN, Booking, BookingMode, BookingStatus, Place, Slot
+from app.modules.places.schemas import BookingIn, BookingOut, ClinicBooking, Decision, FreeSlot
 
 
 async def _out(db: AsyncSession, b: Booking) -> BookingOut:
+    """With the time and the place, so that the website does not have to ask for them."""
     slot = await db.get(Slot, b.slot_id)
     assert slot is not None  # noqa: S101 (a booking's slot goes only with the booking)
     place = await db.get(Place, slot.place_id)
@@ -88,26 +46,14 @@ async def _out(db: AsyncSession, b: Booking) -> BookingOut:
 # ---------------------------------------------------------------- the family
 
 
-@router.get("/places/{place_id}/slots")
-async def free_slots(
-    place_id: uuid.UUID, _: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> list[FreeSlot]:
-    """The free times still to come, earliest first. A taken time is not listed."""
-    taken = select(Booking.slot_id).where(Booking.status.in_(OPEN))
-    rows = await db.scalars(
-        select(Slot)
-        .join(Place, Place.id == Slot.place_id)
-        .where(Slot.place_id == place_id, Place.active, Slot.starts_at > datetime.now(UTC), Slot.id.not_in(taken))
-        .order_by(Slot.starts_at)
-    )
+async def free_slots(db: AsyncSession, place_id: uuid.UUID) -> list[FreeSlot]:
+    """What a family can still book at this place; nothing for a hidden place."""
+    rows = await repository.free_slots(db, place_id, datetime.now(UTC))
     return [FreeSlot.model_validate(s, from_attributes=True) for s in rows]
 
 
-@router.post("/children/{child_id}/bookings", status_code=201)
-async def book(
-    child_id: uuid.UUID, body: BookingIn, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> BookingOut:
-    """409 slot_taken when someone booked it first; 422 slot_gone (past or removed), mode_not_offered."""
+async def book(db: AsyncSession, user: User, child_id: uuid.UUID, body: BookingIn) -> BookingOut:
+    """Nobody looks first whether the time is taken: only the database can decide between two at the same moment."""
     await get_visible_child(db, user, child_id)
     slot = await db.get(Slot, body.slot_id)
     place = await db.get(Place, slot.place_id) if slot else None
@@ -127,29 +73,17 @@ async def book(
     return await _out(db, booking)
 
 
-@router.get("/children/{child_id}/bookings")
-async def family_bookings(
-    child_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> list[BookingOut]:
-    """This child's bookings, cancelled ones too, by time."""
+async def family_bookings(db: AsyncSession, user: User, child_id: uuid.UUID) -> list[BookingOut]:
+    """Every member of the family, so that a helper knows when the visit is."""
     await get_visible_child(db, user, child_id)
-    rows = await db.scalars(
-        select(Booking)
-        .join(Slot, Slot.id == Booking.slot_id)
-        .where(Booking.child_id == child_id)
-        .order_by(Slot.starts_at)
-    )
-    return [await _out(db, b) for b in rows]
+    return [await _out(db, b) for b in await repository.bookings_of_child(db, child_id)]
 
 
-@router.post("/children/{child_id}/bookings/{booking_id}/cancel")
-async def family_cancel(
-    child_id: uuid.UUID, booking_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> BookingOut:
-    """The time is free again for others."""
+async def family_cancel(db: AsyncSession, user: User, child_id: uuid.UUID, booking_id: uuid.UUID) -> BookingOut:
+    """Cancelling twice is no error and changes nothing the second time."""
     await get_visible_child(db, user, child_id)
     b = await db.get(Booking, booking_id)
-    if b is None or b.child_id != child_id:
+    if b is None or b.child_id != child_id:  # product rule 6
         raise AppError(404, "not_found")
     if b.status in OPEN:
         b.status, b.cancelled_by = BookingStatus.cancelled, "family"
@@ -162,6 +96,7 @@ async def family_cancel(
 
 
 async def _clinic_out(db: AsyncSession, b: Booking) -> ClinicBooking:
+    """Only what the clinic needs for the visit: who the child is and whom to call."""
     child = await db.get(Child, b.child_id)
     parent = await db.get(User, b.booked_by) if b.booked_by else None
     assert child is not None  # noqa: S101 (a child's bookings go with the child)
@@ -171,26 +106,15 @@ async def _clinic_out(db: AsyncSession, b: Booking) -> ClinicBooking:
     )  # fmt: skip
 
 
-@router.get("/clinic/places/{place_id}/bookings")
-async def clinic_bookings(
-    place_id: uuid.UUID, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
-) -> list[ClinicBooking]:
-    """Bookings of this place from now on, earliest first; cancelled ones too."""
+async def clinic_bookings(db: AsyncSession, user: User, place_id: uuid.UUID) -> list[ClinicBooking]:
+    """The visits the clinic still has to prepare for."""
     await my_place(db, user, place_id)
-    rows = await db.scalars(
-        select(Booking)
-        .join(Slot, Slot.id == Booking.slot_id)
-        .where(Slot.place_id == place_id, Slot.starts_at >= datetime.now(UTC))
-        .order_by(Slot.starts_at)
-    )
+    rows = await repository.bookings_of_place(db, place_id, datetime.now(UTC))
     return [await _clinic_out(db, b) for b in rows]
 
 
-class Decision(ApiModel):
-    online_link: str | None = Field(default=None, max_length=500, pattern=r"^https://")
-
-
 async def _clinic_booking(db: AsyncSession, user: User, booking_id: uuid.UUID) -> Booking:
+    """The booking, if it is at a place of this clinic; 404 otherwise."""
     b = await db.get(Booking, booking_id)
     slot = await db.get(Slot, b.slot_id) if b else None
     if b is None or slot is None:
@@ -199,11 +123,8 @@ async def _clinic_booking(db: AsyncSession, user: User, booking_id: uuid.UUID) -
     return b
 
 
-@router.post("/clinic/bookings/{booking_id}/confirm")
-async def confirm(
-    booking_id: uuid.UUID, body: Decision, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
-) -> ClinicBooking:
-    """Confirm, and for an online session give the link (422 online_link_needed without one)."""
+async def confirm(db: AsyncSession, user: User, booking_id: uuid.UUID, body: Decision) -> ClinicBooking:
+    """Also for a confirmed booking: so the clinic can change the link."""
     b = await _clinic_booking(db, user, booking_id)
     if b.status == BookingStatus.cancelled:
         raise AppError(409, "booking_cancelled")
@@ -216,10 +137,8 @@ async def confirm(
     return await _clinic_out(db, b)
 
 
-@router.post("/clinic/bookings/{booking_id}/cancel")
-async def clinic_cancel(
-    booking_id: uuid.UUID, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
-) -> ClinicBooking:
+async def clinic_cancel(db: AsyncSession, user: User, booking_id: uuid.UUID) -> ClinicBooking:
+    """Like the family's: cancelling twice changes nothing, and the time is free again for others."""
     b = await _clinic_booking(db, user, booking_id)
     if b.status in OPEN:
         b.status, b.cancelled_by = BookingStatus.cancelled, "clinic"
