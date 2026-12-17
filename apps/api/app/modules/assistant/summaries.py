@@ -28,7 +28,7 @@ from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, has_consent
 from app.modules.children.models import Child
 from app.modules.plans.models import ItemKind, PlanItem, PlanReason
-from app.modules.plans.router import current_plan_of
+from app.modules.plans.service import current_plan_of
 from app.modules.therapists.form import therapist_input
 from app.modules.today.models import Feeling, PausedDay, TaskDone
 

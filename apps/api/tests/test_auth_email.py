@@ -12,7 +12,7 @@ from app.main import app
 from app.modules.accounts.access import admin_with_second_step
 from app.modules.accounts.models import User
 from app.modules.auth.mail import MailError, get_mail
-from app.modules.auth.router import normalize_email
+from app.modules.auth.service import normalize_email
 from app.modules.auth.session import CurrentUser
 
 API = "/api/v1"

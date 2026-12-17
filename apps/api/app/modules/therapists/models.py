@@ -78,7 +78,7 @@ def code_hash(code: str) -> str:
 
 
 async def pending_for(db: AsyncSession, *, email: str | None = None, phone: str | None = None) -> list[CareLink]:
-    """Email (or phone) invites still waiting for this person (used at the first sign-in, app/modules/auth/router.py).
+    """Email (or phone) invites still waiting for this person (used at the first sign-in, app/modules/auth/service.py).
     Only a checked email or phone may be passed: whoever signs in with it gets the invites."""
     match = CareLink.email == email if email else CareLink.phone == phone if phone else None
     if match is None:

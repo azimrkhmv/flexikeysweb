@@ -13,7 +13,7 @@ from app.core.errors import AppError
 from app.main import app
 from app.modules.accounts.models import FamilyMember, Lang, MemberRole, Role, User, UserStatus
 from app.modules.auth import tokens
-from app.modules.auth.router import _new_account
+from app.modules.auth.service import _new_account
 
 
 @pytest.fixture

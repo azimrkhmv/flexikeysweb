@@ -24,7 +24,7 @@ from app.modules.assistant.ai import Ai, over_budget
 from app.modules.children.models import Child
 from app.modules.plans import ai_plan
 from app.modules.plans.models import Plan, PlanItem
-from app.modules.plans.router import ai_cost, create_plan, exercise_titles, library
+from app.modules.plans.service import ai_cost, create_plan, exercise_titles, library
 from app.modules.therapists.form import plan_inputs
 from app.modules.today.models import PausedDay, TaskDone
 

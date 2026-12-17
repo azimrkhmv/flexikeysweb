@@ -17,8 +17,9 @@ from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Lang, Role, User, UserStatus
 from app.modules.audit import models as audit
 from app.modules.auth import tokens
-from app.modules.auth.router import UserOut, normalize_email, normalize_phone
-from app.modules.privacy.router import erase_user
+from app.modules.auth.schemas import UserOut
+from app.modules.auth.service import normalize_email, normalize_phone
+from app.modules.privacy.service import erase_user
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 

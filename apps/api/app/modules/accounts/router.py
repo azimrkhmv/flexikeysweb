@@ -1,8 +1,6 @@
 """Your own account: who you are, the sign-up step, and changing your details."""
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -14,25 +12,12 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.modules.accounts import consent
 from app.modules.accounts.models import Lang, Role, User
-from app.modules.auth.router import UserOut
+from app.modules.accounts.service import _REGIONS, check_place
+from app.modules.auth.schemas import UserOut
 from app.modules.auth.session import CurrentUser, SignedInUser
-from app.modules.pilot.router import link_for
+from app.modules.pilot.service import link_for
 
 router = APIRouter(tags=["me"])
-
-# Region ids and their districts, copied from the website (apps/web/src/content/backend/districts.json).
-_REGIONS: dict[str, set[str]] = {
-    r["id"]: set(r["districts"])
-    for r in json.loads((Path(__file__).parents[2] / "content" / "districts.json").read_text("utf-8"))
-}
-
-
-def _check_place(region: str | None, district: str | None) -> None:
-    """A region on its own is fine (B113: an older account asked only for its region); a district needs its region."""
-    if region is None and district is None:
-        return
-    if region not in _REGIONS or (district is not None and district not in _REGIONS[region]):
-        raise AppError(422, "invalid_district")
 
 
 class Me(UserOut):
@@ -88,7 +73,7 @@ async def signup(body: Signup, user: SignedInUser, db: Annotated[AsyncSession, D
     link's code (B113), kept on the account the first time a known one is sent."""
     if not body.consent:
         raise AppError(422, "consent_required")
-    _check_place(body.region, body.district)
+    check_place(body.region, body.district)
     user.name = body.name.strip() or user.name
     user.region, user.district = body.region, body.district
     user.consent_version, user.consent_at = consent.VERSION, datetime.now(UTC)
@@ -113,7 +98,7 @@ async def change_me(body: MeChange, user: CurrentUser, db: Annotated[AsyncSessio
         changes["district"] = None  # a new region alone: the old district belonged to the old region
         user.district = None
     if "region" in changes or "district" in changes:
-        _check_place(changes.get("region", user.region), changes.get("district", user.district))
+        check_place(changes.get("region", user.region), changes.get("district", user.district))
     for field, value in changes.items():
         setattr(user, field, value)
     await db.commit()

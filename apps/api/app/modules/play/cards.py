@@ -17,7 +17,7 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, require_consent
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.play.models import VoiceCard
 
 router = APIRouter(prefix="/children", tags=["my voice"])

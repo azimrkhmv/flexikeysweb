@@ -19,12 +19,12 @@ from app.modules.accounts.models import Role, User
 from app.modules.assistant.models import AiUsage
 from app.modules.audit import models as audit
 from app.modules.audit.models import AuditEntry
-from app.modules.auth.router import UserOut
+from app.modules.auth.schemas import UserOut
 from app.modules.auth.session import CurrentUser
 from app.modules.billing.models import FamilyPlan
 from app.modules.children.models import Child
 from app.modules.console.models import FLAGS, FeatureFlag, Feedback
-from app.modules.health.router import CHECKS, _run
+from app.modules.health.service import CHECKS, run_check
 from app.modules.play.models import GameSession
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -78,7 +78,7 @@ async def overview(_: Admin, db: Annotated[AsyncSession, Depends(get_session)]) 
     by_day = await db.execute(
         select(day, func.count()).where(AiUsage.created_at >= now - timedelta(days=AI_DAYS)).group_by(day)
     )
-    checks = await asyncio.gather(*(_run(c) for c in CHECKS.values()))
+    checks = await asyncio.gather(*(run_check(c) for c in CHECKS.values()))
     ok = dict(zip(CHECKS, (r == "ok" for r in checks), strict=True))
     return Overview(
         users=await count(select(User.id)),

@@ -2,7 +2,7 @@
 removes them.
 
 A helper is for daily use only (TASKS.md section 3): answer the questions, mark tasks done, play, use the assistant.
-Everything only the owner may do is checked with `require_owner` (children/router.py) or the owner role, so a helper
+Everything only the owner may do is checked with `require_owner` (children/service.py) or the owner role, so a helper
 gets 403 owner_only there. Removing a helper deletes their family membership, and every child address checks it on
 each request, so access ends at once.
 """
@@ -23,9 +23,9 @@ from app.core.settings import settings
 from app.modules.accounts.models import Family, FamilyMember, HelperInvite, MemberRole, Role, User
 from app.modules.audit import models as audit
 from app.modules.auth.mail import MailError, MailSender, get_mail
-from app.modules.auth.router import normalize_email, normalize_phone
+from app.modules.auth.service import normalize_email, normalize_phone
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import family_of
+from app.modules.billing.service import family_of
 
 router = APIRouter(tags=["helpers"])
 log = logging.getLogger("app.helpers")

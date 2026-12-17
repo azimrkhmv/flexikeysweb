@@ -1,6 +1,5 @@
 """The pilot numbers and the centre links (B113, Update 4 spec 4). Admins only (with the second step)."""
 
-import re
 import uuid
 from collections import Counter, defaultdict
 from datetime import date, datetime
@@ -23,23 +22,11 @@ from app.modules.billing.models import ManualPayment
 from app.modules.children.models import Child
 from app.modules.pilot import rules
 from app.modules.pilot.models import CenterLink
+from app.modules.pilot.service import clean_code
 from app.modules.play.models import Try
 from app.modules.today.models import TaskDone
 
 router = APIRouter(prefix="/admin", tags=["pilot"])
-
-CODE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
-
-
-def clean_code(raw: str | None) -> str | None:
-    """A ref code as the website sends it: trimmed, lowercase; None if it cannot be one."""
-    code = (raw or "").strip().lower()
-    return code if CODE.fullmatch(code) else None
-
-
-async def link_for(db: AsyncSession, raw: str | None) -> CenterLink | None:
-    code = clean_code(raw)
-    return (await db.execute(select(CenterLink).where(CenterLink.code == code))).scalar_one_or_none() if code else None
 
 
 # ---------------------------------------------------------------- centre links

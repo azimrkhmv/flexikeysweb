@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.main import app
 from app.modules.accounts.models import Role
 from app.modules.videos.models import Video, VideoReview
-from app.modules.videos.router import load_exercises
+from app.modules.videos.service import load_exercises
 from tests.test_admin_changes import audit_for, make
 from tests.test_children import API
 from tests.test_storage import bucket  # noqa: F401 (makes the test bucket)

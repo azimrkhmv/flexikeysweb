@@ -3,9 +3,9 @@
 The owner: invite by phone or by a one-time link (needs the child's `therapist_share` consent), see the shares, stop
 one. The therapist: see invites, accept one, see the shared children.
 
-A share gives the therapist the child only through `get_shared_child` here; the family addresses (`get_visible_child`)
-stay closed to them. Every request checks the share again, so stopping it, or taking back the consent, cuts access at
-once. Every time a therapist opens a child it goes into the audit log.
+A share gives the therapist the child only through `get_shared_child` (service.py); the family addresses
+(`get_visible_child`) stay closed to them. Every request checks the share again, so stopping it, or taking back the
+consent, cuts access at once. Every time a therapist opens a child it goes into the audit log.
 """
 
 import logging
@@ -22,22 +22,21 @@ from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.core.settings import settings
-from app.modules.accounts.access import require_role
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.audit import models as audit
 from app.modules.auth.mail import MailError, MailSender, get_mail
-from app.modules.auth.router import normalize_email, normalize_phone
+from app.modules.auth.service import normalize_email, normalize_phone
 from app.modules.auth.session import CurrentUser
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
-from app.modules.billing.router import is_pro, require_pro
+from app.modules.billing.service import require_pro
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
 from app.modules.children.models import Child, Sex
-from app.modules.children.router import get_visible_child, require_owner
+from app.modules.children.service import get_visible_child, require_owner
 from app.modules.therapists.models import CareLink, ShareStatus, code_hash, link_for_code
+from app.modules.therapists.service import Therapist, get_shared_child
 
 router = APIRouter(prefix="/children", tags=["therapists"])
 therapist_router = APIRouter(prefix="/therapist", tags=["therapists"])
-Therapist = Annotated[User, Depends(require_role(Role.therapist))]
 log = logging.getLogger("app.therapists")
 
 INVITE_TTL = timedelta(days=7)
@@ -222,26 +221,6 @@ class SharedChild(ApiModel):
 
 class Accept(ApiModel):
     code: str
-
-
-async def get_shared_child(db: AsyncSession, user: User, child_id: uuid.UUID) -> tuple[Child, CareLink]:
-    """The child, if it is shared with this therapist right now; 404 otherwise, like a child that does not exist."""
-    found = (
-        await db.execute(
-            select(Child, CareLink)
-            .join(CareLink, CareLink.child_id == Child.id)
-            .where(
-                Child.id == child_id,
-                CareLink.therapist_id == user.id,
-                CareLink.status == ShareStatus.active,
-            )
-        )
-    ).first()
-    if user.role != Role.therapist or found is None or not await has_consent(db, child_id, ConsentKind.therapist_share):
-        raise AppError(404, "not_found")
-    if not settings.free_therapist_sharing and not await is_pro(db, child_id):
-        raise AppError(403, "pro_only")  # the family is on Free now: the share waits until it is on Pro again
-    return found[0], found[1]
 
 
 def _shared(child: Child, link: CareLink) -> SharedChild:

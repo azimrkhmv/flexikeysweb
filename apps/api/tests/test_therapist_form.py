@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.modules.intake import router as intake_router
-from app.modules.videos.router import load_exercises
+from app.modules.videos.service import load_exercises
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_rounds import complete, finish

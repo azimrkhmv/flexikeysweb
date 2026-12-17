@@ -19,7 +19,7 @@ from app.modules.auth.sms import get_sms
 from app.modules.places import reminders
 from app.modules.plans import refine
 from app.modules.play import tries
-from app.modules.privacy.router import purge_files
+from app.modules.privacy.service import purge_files
 
 HEARTBEAT_KEY = "worker:heartbeat"
 

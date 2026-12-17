@@ -23,7 +23,7 @@ from app.modules.accounts.models import User
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.children.models import Child
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.places.clinic import Clinic, my_place
 from app.modules.places.models import Booking, BookingMode, BookingStatus, Place, Slot
 

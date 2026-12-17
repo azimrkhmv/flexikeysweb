@@ -37,17 +37,18 @@ from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
 from app.modules.children.models import Child
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.models import IntakeAnswer, IntakeRound
 from app.modules.intake.rules import QUESTIONS
 from app.modules.plans.models import Plan, PlanReason
-from app.modules.plans.router import ReasonOut, create_plan
 from app.modules.plans.safety import P14_TAGS, plan_facts
 from app.modules.plans.safety import Therapist as TherapistInput
+from app.modules.plans.schemas import ReasonOut
+from app.modules.plans.service import create_plan
 from app.modules.therapists.models import Profession, TherapistAnswer, TherapistProfile
-from app.modules.therapists.router import Therapist, get_shared_child
+from app.modules.therapists.service import Therapist, get_shared_child
 from app.modules.videos.models import Exercise
 
 router = APIRouter(prefix="/children", tags=["therapists"])

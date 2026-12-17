@@ -2,16 +2,13 @@
 or for pickup at a partner centre; an admin moves the order on until it is delivered. No money passes here yet
 (payments are simulated until after the pilot); the order keeps the price and the items of the day."""
 
-import json
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
-from sqlalchemy import func, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import decrypt_json, encrypt_json
@@ -20,38 +17,23 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import MemberRole
-from app.modules.accounts.router import _check_place
+from app.modules.accounts.service import check_place
 from app.modules.audit import models as audit
-from app.modules.auth.router import normalize_phone
+from app.modules.auth.service import normalize_phone
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import family_of
-from app.modules.children.router import get_visible_child
+from app.modules.billing.service import family_of
+from app.modules.children.service import get_visible_child
 from app.modules.kits.models import Delivery, KitOrder, KitProduct, KitStatus
 from app.modules.places.models import Place
 
 router = APIRouter(tags=["home kit"])
 admin_router = APIRouter(prefix="/admin/kit-orders", tags=["home kit"])
-KITS = Path(__file__).parents[2] / "content" / "kits.json"
 # What an admin may move an order to next; a cancelled or delivered order stays as it is.
 NEXT = {
     KitStatus.placed: {KitStatus.confirmed, KitStatus.cancelled},
     KitStatus.confirmed: {KitStatus.shipped, KitStatus.cancelled},
     KitStatus.shipped: {KitStatus.delivered},
 }
-
-
-async def load_kits(db: AsyncSession) -> int:
-    """Add or update every box of kits.json; one that left the file stays, inactive (old orders name it)."""
-    rows = [
-        {"slug": k["slug"], "name": k["name"], "items": k["items"], "price_som": k["priceSom"], "active": True}
-        for k in json.loads(KITS.read_text())["kits"]
-    ]
-    stmt = insert(KitProduct).values(rows)
-    changed = {c: stmt.excluded[c] for c in ("name", "items", "price_som", "active")}
-    await db.execute(stmt.on_conflict_do_update(index_elements=["slug"], set_=changed | {"updated_at": func.now()}))
-    await db.execute(update(KitProduct).where(KitProduct.slug.not_in([r["slug"] for r in rows])).values(active=False))
-    await db.commit()
-    return len(rows)
 
 
 class KitOut(ApiModel):
@@ -130,7 +112,7 @@ async def order(body: KitOrderIn, user: CurrentUser, db: Annotated[AsyncSession,
     kit = await db.get(KitProduct, body.product_slug)
     if kit is None or not kit.active:
         raise AppError(422, "unknown_kit")
-    _check_place(body.region, body.district)
+    check_place(body.region, body.district)
     if body.delivery == Delivery.courier and not (body.address or "").strip():
         raise AppError(422, "address_needed")
     if body.delivery == Delivery.pickup:

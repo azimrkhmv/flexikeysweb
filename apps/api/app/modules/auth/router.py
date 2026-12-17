@@ -23,38 +23,17 @@ from app.core.errors import AppError, problem
 from app.core.redis import get_redis
 from app.core.schemas import ApiModel
 from app.core.settings import settings
-from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, Role, User, UserStatus
+from app.modules.accounts.models import Lang, Role, User, UserStatus
 from app.modules.auth import otp, session, tokens, totp
 from app.modules.auth.mail import CODE_HTML, CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
 from app.modules.auth.otp import Check
+from app.modules.auth.schemas import UserOut
+from app.modules.auth.service import _new_account, normalize_email, normalize_phone
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.auth.telegram import TelegramIdentity, fake_page, get_telegram, pkce_challenge
-from app.modules.therapists.models import link_for_code, pending_for
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 log = logging.getLogger("app.auth")
-
-
-def normalize_phone(raw: str) -> str | None:
-    """ "+998 90 123-45-67" or "90 123 45 67" -> "+998901234567"; None if not an Uzbek mobile number.
-
-    Same rule as the website (apps/web/src/lib/api/auth.ts normalizePhone).
-    """
-    digits = re.sub(r"\D", "", raw)
-    local = digits[3:] if len(digits) == 12 and digits.startswith("998") else digits
-    return f"+998{local}" if re.fullmatch(r"\d{9}", local) else None
-
-
-EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
-
-
-def normalize_email(raw: str) -> str | None:
-    """ " Name@Example.COM " -> "name@example.com"; None if it does not look like an email address (B124).
-
-    Same rule as the website (apps/web/src/lib/api/auth.ts normalizeEmail).
-    """
-    email = raw.strip().lower()
-    return email if len(email) <= 254 and EMAIL.match(email) else None
 
 
 LOADTEST_PREFIX = "+99800"  # reserved test numbers: "00" is no Uzbek operator code
@@ -158,19 +137,6 @@ class EmailVerify(ApiModel):
     invite_code: str | None = None  # a therapist opening a share link (A8.1)
 
 
-class UserOut(ApiModel):
-    id: uuid.UUID
-    email: str | None
-    phone: str | None
-    role: Role
-    status: UserStatus
-    lang: Lang
-    region: str | None
-    district: str | None
-    telegram_linked: bool = False  # B168: "Log in with Telegram" works for this account
-    telegram_username: str | None = None  # only to show "Linked as @name"
-
-
 class SignedIn(ApiModel):
     user: UserOut
     is_new: bool
@@ -186,29 +152,6 @@ class Tokens(ApiModel):
 
 class RefreshBody(ApiModel):
     refresh_token: str | None = None  # the app sends it here; the website's is in a cookie
-
-
-async def _new_account(
-    db: AsyncSession, lang: Lang, invite_code: str | None, *, email: str | None = None, phone: str | None = None
-) -> User:
-    """First sign-in with an unknown (checked) email or number: a parent, their family, and the parent as its owner.
-    An address a parent invited as a therapist, or someone opening a therapist link, becomes a therapist instead
-    (no family); the invites then wait for them under /therapist/invites."""
-    invites = await pending_for(db, email=email, phone=phone)
-    if invites or (invite_code and await link_for_code(db, invite_code)):
-        user = User(email=email, phone=phone, role=Role.therapist, lang=lang)
-        db.add(user)
-        await db.flush()
-        for link in invites:
-            link.therapist_id = user.id
-        await db.flush()
-        return user
-    user, family = User(email=email, phone=phone, role=Role.parent, lang=lang), Family()
-    db.add_all([user, family])
-    await db.flush()
-    db.add(FamilyMember(family_id=family.id, user_id=user.id, role=MemberRole.owner))
-    await db.flush()
-    return user
 
 
 _CODE_ERRORS = {Check.invalid_code: 400, Check.code_expired: 400, Check.too_many_tries: 429}

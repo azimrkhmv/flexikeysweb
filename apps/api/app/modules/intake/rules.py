@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.errors import AppError
-from app.modules.auth.router import normalize_phone
+from app.modules.auth.service import normalize_phone
 
 NO_NOT_SURE = {"P1", "P2"}  # apps/web/src/content/intake.ts NO_NOT_SURE
 TEXT_MAX, LONGTEXT_MAX, MEDIA_MAX = 200, 1000, 3  # Fields.tsx maxLength=200, P39_MAX, P40_MAX_CLIPS

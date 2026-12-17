@@ -2,7 +2,6 @@
 hearing about it from parents. Nothing is stored, and nothing in the line says who it was."""
 
 import logging
-import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -12,25 +11,16 @@ from redis.asyncio import Redis
 from app.core.errors import AppError
 from app.core.redis import get_redis
 from app.core.schemas import ApiModel
+from app.modules.client_log.service import PER_IP_PER_MINUTE, clean_path
 
 router = APIRouter(tags=["client-log"])
 log = logging.getLogger("app.client")
-
-PER_IP_PER_MINUTE = 10
-AN_ID = re.compile(r"[^/]*[0-9][^/]{7,}|[^/]{25,}")  # a uuid, a token, a key: never a page's own name
 
 
 class ClientLogIn(ApiModel):
     kind: Literal["slow_load"]  # the page showed "Still loading"
     path: str = Field(min_length=1, max_length=300)  # the page's path; ids are replaced here too
     ms: int = Field(ge=0, le=3_600_000)  # how long it had been loading
-
-
-def clean_path(raw: str) -> str:
-    """The path with every id as [id], without a query, and only plain characters (no line breaks into the log)."""
-    path = re.split(r"[?#]", raw, maxsplit=1)[0]
-    parts = ("[id]" if AN_ID.fullmatch(p) else re.sub(r"[^A-Za-z0-9_\[\]-]", "", p) for p in path.split("/"))
-    return "/".join(parts)[:120]
 
 
 @router.post("/client-log", status_code=204)

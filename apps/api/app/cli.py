@@ -25,12 +25,12 @@ from app.core.errors import AppError
 from app.modules.accounts.admin import create_staff
 from app.modules.accounts.models import Role, User
 from app.modules.auth import totp
-from app.modules.auth.router import normalize_email, normalize_phone
+from app.modules.auth.service import normalize_email, normalize_phone
 from app.modules.intake.models import IntakeAnswer
-from app.modules.kits.router import load_kits
-from app.modules.today.router import load_daily_questions
+from app.modules.kits.service import load_kits
+from app.modules.today.service import load_daily_questions
 from app.modules.videos.models import VideoLang
-from app.modules.videos.router import add_video_file, load_exercises, load_placeholders
+from app.modules.videos.service import add_video_file, load_exercises, load_placeholders
 
 
 async def create_admin(who: str) -> None:

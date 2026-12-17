@@ -17,9 +17,9 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Role, User
-from app.modules.accounts.router import _check_place
+from app.modules.accounts.service import check_place
 from app.modules.audit import models as audit
-from app.modules.auth.router import normalize_phone
+from app.modules.auth.service import normalize_phone
 from app.modules.auth.session import CurrentUser
 from app.modules.places.models import Need, Place, PlaceKind, PlaceReport, ReportReason
 
@@ -97,7 +97,7 @@ def _out(p: Place) -> PlaceOut:
 
 def _check(p: Place) -> None:
     """The rules every saved place keeps: a real district, ages and prices in order, a mobile or landline number."""
-    _check_place(p.region, p.district)
+    check_place(p.region, p.district)
     if p.age_min > p.age_max:
         raise AppError(422, "invalid_ages")
     if p.price_min is not None and p.price_max is not None and p.price_min > p.price_max:

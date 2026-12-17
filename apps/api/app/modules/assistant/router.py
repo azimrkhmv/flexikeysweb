@@ -39,15 +39,15 @@ from app.modules.assistant.safety import (
 )  # fmt: skip
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import plan_of
+from app.modules.billing.service import plan_of
 from app.modules.children.models import Child
-from app.modules.children.router import get_visible_child, require_owner
+from app.modules.children.service import get_visible_child, require_owner
 from app.modules.plans.ai_plan import condition_words
 from app.modules.plans.engine import DAYS
 from app.modules.plans.models import Plan
-from app.modules.plans.router import free_days, plan_day_today, plan_days
+from app.modules.plans.service import free_days, plan_day_today, plan_days
 from app.modules.therapists.form import child_limits, latest_parent_answers
-from app.modules.therapists.router import get_shared_child
+from app.modules.therapists.service import get_shared_child
 from app.modules.today.models import TaskDone
 
 router = APIRouter(tags=["assistant"])

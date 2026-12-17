@@ -24,12 +24,12 @@ from app.core.settings import settings
 from app.modules.accounts.models import User
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import require_pro
+from app.modules.billing.service import require_pro
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.clips.models import Clip, ClipKind, ClipReply
 from app.modules.privacy.models import StorageCleanup
-from app.modules.therapists.router import get_shared_child
+from app.modules.therapists.service import get_shared_child
 from app.modules.videos.models import Exercise
 
 log = logging.getLogger("app.clips")

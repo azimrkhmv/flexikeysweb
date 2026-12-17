@@ -25,16 +25,16 @@ from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.models import IntakeAnswer, IntakeRound
 from app.modules.intake.rules import QUESTIONS, check_answer, missing_answers
 from app.modules.plans import refine
 from app.modules.plans.models import Plan
-from app.modules.plans.router import create_plan
+from app.modules.plans.service import create_plan
 from app.modules.therapists.form import answers_in_use, therapist_input
-from app.modules.today.router import daily_updates
+from app.modules.today.service import daily_updates
 
 router = APIRouter(prefix="/children", tags=["intake"])
 sets = APIRouter(prefix="/intake", tags=["intake"])

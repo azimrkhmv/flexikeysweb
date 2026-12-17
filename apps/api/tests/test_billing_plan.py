@@ -13,7 +13,7 @@ from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import Role
 from app.modules.billing.models import FamilyPlan
-from app.modules.billing.router import status_of
+from app.modules.billing.service import status_of
 from app.modules.children.models import Child
 from tests.test_admin_changes import make
 from tests.test_children import API, add_child, add_helper, parent
