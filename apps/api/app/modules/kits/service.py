@@ -33,7 +33,8 @@ NEXT = {
 
 def _out(o: KitOrder) -> KitOrderOut:
     """The allergy answer is stored encrypted, so it is opened here."""
-    allergy = decrypt_json(o.allergy_secret)
+    # Empty: the family is deleted and the answer with it (`forget_deleted_families`). The address knows only yes or no.
+    allergy = decrypt_json(o.allergy_secret) if o.allergy_secret else {"answer": "no", "which": None}
     return KitOrderOut.model_validate(
         {**o.__dict__, "allergy": allergy["answer"], "allergy_which": allergy["which"],
          "allergy_checked": o.allergy_checked_at is not None}
@@ -154,7 +155,7 @@ async def move(db: AsyncSession, admin: User, order_id: uuid.UUID, body: StatusC
     return _out(o)
 
 
-# ---------------------------------------------------------------- server command
+# ---------------------------------------------------------------- server command, nightly job
 
 
 async def load_kits(db: AsyncSession) -> int:
@@ -167,3 +168,11 @@ async def load_kits(db: AsyncSession) -> int:
     await repository.hide_kits_except(db, [r["slug"] for r in rows])
     await db.commit()
     return len(rows)
+
+
+async def forget_deleted_families(db: AsyncSession) -> int:
+    """B187: a finished order stays for accounting (box, price, dates), but after the family deleted its account nobody
+    needs its phone, address and allergy answer any more. An open order is cleared once it is delivered or cancelled."""
+    cleared = await repository.clear_orders_without_family(db)
+    await db.commit()
+    return cleared

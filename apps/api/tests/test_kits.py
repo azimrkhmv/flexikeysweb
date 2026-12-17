@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.modules.accounts.models import Role
-from app.modules.kits.service import load_kits
+from app.modules.kits.service import forget_deleted_families, load_kits
 from tests.test_admin_changes import make
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_places_admin import PLACE
@@ -104,3 +104,25 @@ def test_no_order_without_the_allergy_answer(client: TestClient) -> None:
     assert title(client.patch(url, headers=admin, json={"status": "confirmed"})) == (409, "allergy_not_checked")
     done = client.patch(url, headers=admin, json={"status": "confirmed", "allergyChecked": True}).json()
     assert (done["status"], done["allergyChecked"]) == ("confirmed", True)
+
+
+def test_a_deleted_family_is_forgotten_once_its_order_is_finished(client: TestClient) -> None:
+    """B187: the order stays for accounting, without the phone, the address and the allergy answer."""
+    _, admin, _ = make(client, Role.admin)
+    owner, other = parent(client), parent(client)
+    ask = {"allergy": "yes", "allergyWhich": "latex"}
+    gone = client.post(ORDERS, headers=owner, json=courier(add_child(client, owner), **ask)).json()["id"]
+    kept = client.post(ORDERS, headers=other, json=courier(add_child(client, other), **ask)).json()["id"]
+    assert client.post(f"{ORDERS}/{kept}/cancel", headers=other).status_code == 200  # finished, but the family is there
+    assert client.delete(f"{API}/me", headers=owner).status_code == 204
+
+    def look(order: str) -> Any:
+        run(client, forget_deleted_families)
+        return next(o for o in client.get(f"{API}/admin/kit-orders", headers=admin).json() if o["id"] == order)
+
+    assert look(gone)["phone"] == "+998901234567" and look(gone)["allergyWhich"] == "latex"  # the box is still to come
+    client.patch(f"{API}/admin/kit-orders/{gone}", headers=admin, json={"status": "cancelled"})
+    after = look(gone)
+    assert (after["phone"], after["address"], after["allergyWhich"]) == ("", None, None)
+    assert after["priceSom"] > 0 and after["items"] and after["status"] == "cancelled"
+    assert look(kept)["phone"] == "+998901234567" and look(kept)["allergyWhich"] == "latex"

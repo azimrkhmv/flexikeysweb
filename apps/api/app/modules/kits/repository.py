@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,3 +39,18 @@ async def upsert_kits(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
 async def hide_kits_except(db: AsyncSession, slugs: list[str]) -> None:
     """Hide, not delete: old orders still name these boxes."""
     await db.execute(update(KitProduct).where(KitProduct.slug.not_in(slugs)).values(active=False))
+
+
+async def clear_orders_without_family(db: AsyncSession) -> int:
+    """Only finished orders: an open one still needs the phone and the address. Returns how many."""
+    query = (
+        update(KitOrder)
+        .where(
+            KitOrder.family_id.is_(None),
+            KitOrder.status.in_([KitStatus.delivered, KitStatus.cancelled]),
+            KitOrder.phone != "",
+        )
+        .values(phone="", address=None, allergy_secret="")
+    )
+    result: CursorResult[Any] = await db.execute(query)  # type: ignore[assignment]
+    return result.rowcount
