@@ -1,19 +1,26 @@
-# Progress — updated 16 Dec 2026
-Lead model: Opus 5.5      Branch: main      Last code commit: a1db459 (B169 website)
-Phase: B169 done, at STOP 0      Also running: B173 D1 item 1
+# Progress — updated 17 Dec 2026
+Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
+file on branch `redesign`: when `redesign` is merged, keep both.
+Lead model: Opus 5.5      Phase: B181 ground work
 
 ## Done
-- Step 0 items 1–4: task file copied, agent files, TASKS.md entries, this file
-- B169: server 9bab635, website a1db459, both reviewed by the lead and pushed. Server tests 946 passed, 2 known
-  failures (test_worker SIGUSR1 on Windows, test_other_family GameDoneIn); website 1558 of 1558, typecheck clean
-- `/parent` with one child: 5 requests before content (21 before), 10 in all
+- B181 step 1–2: task file copied (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline
+- Before: B169 (server 9bab635, website a1db459), B177 (f3959ea)
 
 ## Now
-- STOP 0: Bekzod/Azim run `deploy/deploy.sh` and check one sign-up + questionnaire on a phone
-- fk-designer: D1 item 1, docs/redesign/D1-directions.md (started before STOP 0 at Bekzod's word, 15 Dec)
+- B181 step 3: test slots in tests/conftest.py
 
 ## Next
-- After STOP 0: branch `redesign` from `main`, baseline (Part 0 Step 0 item 7), then D1 item 2 (`/dev/directions`)
+- Step 4 app/core/, step 5 public doors, step 6 architecture test, step 7 the plan (fk-architect), then BSTOP 1
+
+## Workers now
+| Worker | Module(s) | Slot | Branch | State |
+|---|---|---|---|---|
+| — | — | — | — | none running |
+
+## Test baseline
+17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. Known failure: `test_worker.py::test_the_scheduled_job_runs`
+(no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
 - The deploy and the phone check (STOP 0)
