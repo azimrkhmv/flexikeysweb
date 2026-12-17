@@ -1,7 +1,7 @@
 # Progress — updated 17 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B181 ground work
+Lead model: Opus 5.5      Phase: B181 done, at BSTOP 1
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -10,11 +10,20 @@ Lead model: Opus 5.5      Phase: B181 ground work
   accounts/access.py (a service takes no fastapi.Depends); `_new_account` is `new_account`
 - Before: B169 (server 9bab635, website a1db459), B177 (f3959ea)
 
+- B181 step 7: docs/architecture/B174-plan.md (accepted by the lead) and the draft docs/architecture.md
+
 ## Now
-- B181 step 7: fk-architect writes docs/architecture/B174-plan.md and the draft docs/architecture.md
+- BSTOP 1: waiting for Bekzod: 2 or 3 workers at once (the lead recommends 2), and "go"
 
 ## Next
-- BSTOP 1 report to Bekzod, then B174 wave 1 (kits)
+- B174 Step 0 (plan part 5): one fk-api-coder, one commit; the lead changes tests/test_architecture.py (plan part 4)
+- Wave 1 (kits), the architect reviews it, then BSTOP 2
+
+## Decided by the lead (plan part 6)
+- Other modules may use service.py or another service file that the module's README names (accounts/admin, assistant/ai,
+  auth/tokens, children/consents, places/reminders, plans/refine, play/tries, therapists/form)
+- The Step 0 coder may change app/main.py and app/models.py, in that one commit only
+- What the architect found beyond B174 is B182 (export fails for Cyrillic names), B183, B184
 
 ## Traps found (for the plan and every worker)
 - openapi.json holds the docstring of every address and of every schema class: do not change one word of them

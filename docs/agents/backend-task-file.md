@@ -161,7 +161,7 @@ Test files and their module: `test_auth_*`, `test_second_step`, `test_mail_*`, `
 `test_today_*` → today; `test_intake_*`, `test_questionnaire` → intake; `test_therapist*` → therapists;
 `test_assistant_*`, `test_summaries` → assistant; `test_videos_*`, `test_approved_only` → videos;
 `test_bookings`, `test_clinic_slots`, `test_places_*`, `test_visit_reminders` → places; `test_kits` → kits;
-`test_clips` → clips; `test_console` → console; `test_pilot` → pilot; `test_health*` → health;
+`test_clips` → clips; `test_console` → console; `test_pilot` → pilot; `test_health` → health, `test_health_encryption` → intake;
 `test_client_log` → client_log; `test_feedback` → console.
 Any test file not listed is **lead only**.
 
