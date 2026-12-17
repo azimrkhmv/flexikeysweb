@@ -1,6 +1,6 @@
 """Sending email (B124, B158): the sign-in codes and the invites. `MAIL_PROVIDER` is one of:
 
-- `fake`: sends nothing and shows the code on screen (dev and tests only; production refuses it, app/settings.py);
+- `fake`: sends nothing and shows the code on screen (dev and tests only; production refuses it, app/core/settings.py);
 - `zeptomail`: production. Zoho CPaaS (ex-ZeptoMail) HTTP API, from no-reply@flexikeys.org (deploy/README.md
   "Email (Zoho CPaaS)");
 - `smtp`: a Zoho Mail mailbox (info@flexikeys.org) over SMTP, kept as a fallback.
@@ -17,7 +17,7 @@ from email.message import EmailMessage
 from email.utils import make_msgid, parseaddr
 from typing import Any, Protocol
 
-from app.settings import settings
+from app.core.settings import settings
 
 log = logging.getLogger("app.mail")
 

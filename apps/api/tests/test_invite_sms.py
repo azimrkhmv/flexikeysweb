@@ -5,9 +5,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.auth.sms import get_sms
-from app.settings import settings
 from tests.test_therapists import new_phone, shared_child
 from tests.test_visit_reminders import Outbox
 

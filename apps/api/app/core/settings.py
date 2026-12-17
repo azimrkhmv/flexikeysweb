@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     s3_endpoint: str
-    s3_public_endpoint: str | None = None  # what browsers use; app/storage.py. Empty = same as s3_endpoint
+    s3_public_endpoint: str | None = None  # what browsers use; app/core/storage.py. Empty = same as s3_endpoint
     s3_access_key: str
     s3_secret_key: str
     s3_bucket: str = "flexikeys"
@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     # Websites allowed to call the server from the browser at its own address (api.<domain>), comma-separated.
     # Empty = none. The website itself calls /api/v1 on its own domain, so it needs no CORS there.
     cors_origins: str = ""
-    # Encrypts health answers (app/crypto.py). Comma-separated; the first one encrypts. Never in git outside dev.
+    # Encrypts health answers (app/core/crypto.py). Comma-separated; the first one encrypts. Never in git outside dev.
     health_keys: str
     max_children_per_family: int = 3
     max_helpers_per_family: int = 1

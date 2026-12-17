@@ -12,11 +12,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.core.settings import settings
 from app.modules.assistant.ai import FakeAi
 from app.modules.plans import engine, refine
 from app.modules.plans.models import Plan, PlanReason
 from app.modules.plans.safety import LibraryExercise
-from app.settings import settings
 from tests.test_assistant_chat import ai, client  # noqa: F401
 from tests.test_assistant_research import library  # noqa: F401
 from tests.test_children import API, add_child, parent

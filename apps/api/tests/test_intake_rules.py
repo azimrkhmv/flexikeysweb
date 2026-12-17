@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from app.errors import AppError
+from app.core.errors import AppError
 from app.modules.intake.rules import QUESTIONS, check_answer, is_shown, problem_with
 
 

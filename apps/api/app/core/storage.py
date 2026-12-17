@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from minio import Minio
 from minio.error import S3Error
 
-from app.settings import settings
+from app.core.settings import settings
 
 UPLOAD_TTL = timedelta(minutes=10)
 DOWNLOAD_TTL = timedelta(minutes=15)

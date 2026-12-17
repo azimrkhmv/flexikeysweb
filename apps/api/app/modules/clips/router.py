@@ -16,21 +16,21 @@ from pydantic import Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import storage
-from app.db import get_session
-from app.errors import AppError
+from app.core import storage
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
 from app.modules.accounts.models import User
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import require_pro
+from app.modules.billing.service import require_pro
 from app.modules.children.consents import ConsentKind, has_consent, require_consent
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.clips.models import Clip, ClipKind, ClipReply
 from app.modules.privacy.models import StorageCleanup
-from app.modules.therapists.router import get_shared_child
+from app.modules.therapists.service import get_shared_child
 from app.modules.videos.models import Exercise
-from app.schemas import ApiModel
-from app.settings import settings
 
 log = logging.getLogger("app.clips")
 router = APIRouter(prefix="/children", tags=["clips"])

@@ -10,12 +10,12 @@ from pydantic import Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
 from app.modules.accounts.access import require_role
 from app.modules.accounts.models import Role, User
 from app.modules.places.models import Booking, BookingStatus, Place, Slot
-from app.schemas import ApiModel
 
 router = APIRouter(prefix="/clinic", tags=["clinic"])
 Clinic = Annotated[User, Depends(require_role(Role.clinic))]

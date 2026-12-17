@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.modules.client_log.router import PER_IP_PER_MINUTE, clean_path
+from app.modules.client_log.service import PER_IP_PER_MINUTE, clean_path
 from tests.test_children import API
 
 CHILD = "3f2b8c1e-9d4a-4f6b-8a27-0c5d1e2f3a4b"

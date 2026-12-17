@@ -10,10 +10,10 @@ import jwt
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import AppError
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.modules.accounts.models import User
 from app.modules.auth.models import RefreshToken
-from app.settings import settings
 
 ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=30)

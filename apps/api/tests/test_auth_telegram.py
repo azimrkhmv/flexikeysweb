@@ -15,12 +15,12 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from app import redis
-from app.errors import AppError
+from app.core import redis
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import Role
 from app.modules.auth import telegram
-from app.settings import settings
 from tests.test_admin_changes import make
 from tests.test_auth_email import bearer, sign_in, signed_up
 from tests.test_therapists import new_phone, shared_child
@@ -336,7 +336,7 @@ def test_a_token_signed_with_another_key_is_refused(oidc: telegram.TelegramOidc)
 
 
 def test_production_refuses_the_fake_and_an_incomplete_oidc() -> None:
-    from app.settings import Settings
+    from app.core.settings import Settings
 
     base = {
         "database_url": "x",

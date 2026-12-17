@@ -20,9 +20,9 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin, TimeMixin
+from app.core.db import Base, IdTimeMixin, TimeMixin
+from app.core.settings import settings
 from app.modules.accounts.models import enum_column
-from app.settings import settings
 
 
 class Exercise(TimeMixin, Base):

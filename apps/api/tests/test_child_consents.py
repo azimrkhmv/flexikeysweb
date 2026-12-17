@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.db import SessionLocal
-from app.errors import AppError
+from app.core.db import SessionLocal
+from app.core.errors import AppError
 from app.main import app
 from app.modules.audit.models import AuditEntry
 from app.modules.children.consents import ConsentKind, require_consent

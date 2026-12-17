@@ -19,12 +19,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from app.errors import AppError
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.modules.assistant import research
 from app.modules.assistant.ai import Ai, AiReply
 from app.modules.plans import engine
 from app.modules.plans.safety import Facts, LibraryExercise, Therapist, plan_facts
-from app.settings import settings
 
 log = logging.getLogger("app.ai")
 MAX_EXERCISES, MAX_GAMES = 8, 4

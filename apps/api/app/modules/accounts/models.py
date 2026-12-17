@@ -7,7 +7,7 @@ from enum import StrEnum
 from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 
 
 class Role(StrEnum):

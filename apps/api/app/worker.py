@@ -11,14 +11,15 @@ from typing import Any, ClassVar
 from arq import cron
 from arq.connections import RedisSettings
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
+from app.core.settings import settings
+from app.core.time import TASHKENT
 from app.modules.assistant.ai import make_ai
 from app.modules.auth.sms import get_sms
 from app.modules.places import reminders
 from app.modules.plans import refine
 from app.modules.play import tries
-from app.modules.privacy.router import purge_files
-from app.settings import settings
+from app.modules.privacy.service import purge_files
 
 HEARTBEAT_KEY = "worker:heartbeat"
 
@@ -33,7 +34,7 @@ async def heartbeat(ctx: dict[str, Any]) -> str:
 async def clean_old_tries(ctx: dict[str, Any]) -> str:
     """Every night: tries older than 90 days are deleted, whole months at once (A6.2)."""
     async with SessionLocal() as db:
-        dropped = await tries.clean(db, datetime.now(tries.TASHKENT).date())
+        dropped = await tries.clean(db, datetime.now(TASHKENT).date())
     return f"dropped {len(dropped)} months"
 
 

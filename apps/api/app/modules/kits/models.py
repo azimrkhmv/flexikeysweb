@@ -10,7 +10,7 @@ from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin, TimeMixin
+from app.core.db import Base, IdTimeMixin, TimeMixin
 from app.modules.accounts.models import enum_column
 
 

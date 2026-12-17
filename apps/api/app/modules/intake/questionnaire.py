@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from app.errors import AppError
+from app.core.errors import AppError
 
 DATA: dict[str, Any] = json.loads((Path(__file__).parents[2] / "content" / "questionnaire.json").read_text("utf-8"))
 QUESTIONS: dict[str, dict[str, Any]] = {q["id"]: q for q in DATA["questions"]}

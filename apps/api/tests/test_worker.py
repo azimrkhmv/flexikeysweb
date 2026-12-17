@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from arq.worker import Worker
 
-from app import redis
+from app.core import redis
 from app.worker import HEARTBEAT_KEY, WorkerSettings
 
 pytestmark = pytest.mark.anyio

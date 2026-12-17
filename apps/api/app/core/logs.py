@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
 
-from app.errors import problem, request_id
+from app.core.errors import problem, request_id
 
 log = logging.getLogger("app")
 

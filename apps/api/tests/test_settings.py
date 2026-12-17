@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.settings import Settings
+from app.core.settings import Settings
 from tests.conftest import TEST_BUCKET, TEST_REDIS_URL
 
 

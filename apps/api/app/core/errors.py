@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-# The current request's number; set by the middleware in app/logs.py, used in log lines and error bodies.
+# The current request's number; set by the middleware in app/core/logs.py, used in log lines and error bodies.
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
 
 

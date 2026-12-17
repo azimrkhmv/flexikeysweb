@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.intake import questionnaire
-from app.settings import settings
 from tests.test_children import API, add_child, parent
 from tests.test_intake_bridge import plan_of
 from tests.test_intake_questionnaire import CP_WALKING, NEW, complete, sample

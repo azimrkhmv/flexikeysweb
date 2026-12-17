@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -10,75 +10,20 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
+from app.core.time import TASHKENT
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import FamilyMember, MemberRole, User
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.billing.models import FamilyPlan, ManualPayment, Payment
-from app.modules.children.models import Child
-from app.modules.play.tries import TASHKENT
-from app.schemas import ApiModel
-from app.settings import settings
+from app.modules.billing.schemas import PlanStatus
+from app.modules.billing.service import family_of, plan_of, status_of
 
 router = APIRouter(prefix="/family", tags=["plan"])
-TRIAL = timedelta(days=7)
-
-
-class PlanStatus(ApiModel):
-    plan: Literal["free", "pro"]
-    trial: bool  # Pro because of the trial
-    trial_used: bool  # the family has had its trial (it is once per family)
-    trial_ends_at: datetime | None
-    paid_until: datetime | None
-
-
-def status_of(row: FamilyPlan | None, now: datetime | None = None) -> PlanStatus:
-    now = now or datetime.now(UTC)
-    trial_end = row.trial_started_at + TRIAL if row and row.trial_started_at else None
-    paid = row.paid_until if row else None
-    pro_paid = paid is not None and paid > now
-    in_trial = trial_end is not None and trial_end > now
-    return PlanStatus(
-        plan="pro" if pro_paid or in_trial else "free",
-        trial=in_trial and not pro_paid,
-        trial_used=trial_end is not None,
-        trial_ends_at=trial_end,
-        paid_until=paid,
-    )
-
-
-async def family_of(db: AsyncSession, user: User) -> tuple[uuid.UUID, MemberRole]:
-    """The family this person belongs to (their own first); 404 no_family for staff and new parents."""
-    row = (
-        await db.execute(
-            select(FamilyMember.family_id, FamilyMember.role)
-            .where(FamilyMember.user_id == user.id)
-            .order_by(FamilyMember.role != MemberRole.owner)
-            .limit(1)
-        )
-    ).first()
-    if row is None:
-        raise AppError(404, "no_family")
-    return row[0], row[1]
-
-
-async def plan_of(db: AsyncSession, family_id: uuid.UUID) -> PlanStatus:
-    """Free or Pro for this family now; what every Free limit (A7.2) asks."""
-    return status_of(await db.get(FamilyPlan, family_id))
-
-
-async def is_pro(db: AsyncSession, child_id: uuid.UUID) -> bool:
-    """Whether this child's family is on Pro now (paid or trial)."""
-    family_id = await db.scalar(select(Child.family_id).where(Child.id == child_id))
-    return family_id is not None and (await plan_of(db, family_id)).plan == "pro"
-
-
-async def require_pro(db: AsyncSession, child_id: uuid.UUID, *, free_allows: bool = False) -> None:
-    """A Free limit (A7.2): 403 pro_only unless the family is on Pro or Free includes it (`free_allows`)."""
-    if not free_allows and not await is_pro(db, child_id):
-        raise AppError(403, "pro_only")
 
 
 @router.get("/plan")

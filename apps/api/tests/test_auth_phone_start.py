@@ -6,11 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 from redis.asyncio import Redis
 
-from app import redis as app_redis
+from app.core import redis as app_redis
+from app.core.settings import settings
 from app.main import app
 from app.modules.auth import otp
 from app.modules.auth.otp import Check
-from app.settings import settings
 
 
 @pytest.fixture

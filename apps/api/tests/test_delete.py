@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app import storage
+from app.core import storage
 from app.main import app
 from app.modules.accounts.models import Family, Role, User
 from app.modules.children.models import Child
-from app.modules.privacy.router import purge_files
+from app.modules.privacy.service import purge_files
 from app.worker import WorkerSettings, purge_deleted_files
 from tests.test_admin_changes import make
 from tests.test_child_consents import set_consent

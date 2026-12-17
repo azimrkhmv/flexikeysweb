@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.modules.accounts.models import Role
-from app.modules.kits.router import load_kits
+from app.modules.kits.service import load_kits
 from tests.test_admin_changes import make
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_places_admin import PLACE

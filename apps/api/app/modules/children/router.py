@@ -14,18 +14,17 @@ from pydantic import Field, field_validator
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
-from app.modules.accounts.access import family_role, require_child_access
-from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, User
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
+from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.children.models import Child, Sex
+from app.modules.children.service import forget_files, get_visible_child, require_owner
 from app.modules.plans.models import Plan
 from app.modules.play.models import AccessProfile
-from app.modules.privacy.models import StorageCleanup
-from app.schemas import ApiModel
-from app.settings import settings
 
 router = APIRouter(prefix="/children", tags=["children"])
 
@@ -99,25 +98,6 @@ async def _out(db: AsyncSession, child: Child) -> ChildOut:
 def _check_birth_date(d: date) -> None:
     if d > date.today() or d.year < 1990:
         raise AppError(422, "invalid_birth_date")
-
-
-async def get_visible_child(db: AsyncSession, user: User, child_id: uuid.UUID) -> Child:
-    """The child, if this person may see it; 404 otherwise (also when the id does not exist)."""
-    child = await db.get(Child, child_id)
-    if child is None:
-        raise AppError(404, "not_found")
-    await require_child_access(db, user, child.family_id)
-    return child
-
-
-def forget_files(db: AsyncSession, child_id: uuid.UUID) -> None:
-    """The child's files (clips, photos, voice) go from storage with the next nightly cleanup (A12.2)."""
-    db.add(StorageCleanup(prefix=f"children/{child_id}/"))
-
-
-async def require_owner(db: AsyncSession, user: User, family_id: uuid.UUID) -> None:
-    if await family_role(db, user, family_id) != MemberRole.owner:
-        raise AppError(403, "owner_only")
 
 
 @router.post("", status_code=201)

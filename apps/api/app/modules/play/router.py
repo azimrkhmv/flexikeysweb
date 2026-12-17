@@ -3,7 +3,6 @@
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -11,11 +10,13 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.time import TASHKENT
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import is_pro
-from app.modules.children.router import get_visible_child
+from app.modules.billing.service import is_pro
+from app.modules.children.service import get_visible_child
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.models import IntakeAnswer, IntakeRound
 from app.modules.play import skill, tries
@@ -34,9 +35,7 @@ from app.modules.play.models import (
     SkillSnapshot,
     Try,
 )
-from app.schemas import ApiModel
-
-TASHKENT = ZoneInfo("Asia/Tashkent")
+from app.modules.play.service import speed_is_open, tier_tops
 
 router = APIRouter(prefix="/children", tags=["play"])
 
@@ -244,12 +243,6 @@ async def save_tries(
     return TriesStored(stored=len(added))
 
 
-async def tier_tops(db: AsyncSession, child_id: uuid.UUID) -> dict[str, int]:
-    """The highest open tier of each area; an area without a row has Seed (1) open."""
-    rows = await db.scalars(select(AreaTier).where(AreaTier.child_id == child_id))
-    return {a: 1 for a in skill.AREAS} | {r.area.value: r.top_tier for r in rows}
-
-
 async def _open_tiers(
     db: AsyncSession, child_id: uuid.UUID, levels: dict[SkillArea, SkillLevel], areas: set[str], now: datetime
 ) -> None:
@@ -375,20 +368,6 @@ async def _move_skills(db: AsyncSession, child_id: uuid.UUID, clean: list[TryIn]
         row.theta = skill.elo(row.theta, row.n_trials, d, correct)
         row.n_trials += 1
     return levels
-
-
-async def speed_is_open(db: AsyncSession, child_id: uuid.UUID) -> bool:
-    """Speed for this child now (games spec §7.1): their access settings and their latest 30 tries."""
-    access = await db.get(AccessProfile, child_id)
-    recent = await db.scalars(
-        select(Try.access_event).where(Try.child_id == child_id).order_by(Try.ts.desc()).limit(skill.SPEED_TRIES)
-    )
-    settings = (
-        {"input_mode": access.input_mode.value, "repeat_lock": access.repeat_lock, "release_ok": access.release_ok}
-        if access
-        else None
-    )
-    return skill.speed_open(settings, list(recent))
 
 
 # ---------------------------------------------------------------- skill levels

@@ -10,7 +10,7 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
-from app.settings import settings
+from app.core.settings import settings
 
 _fernet = MultiFernet([Fernet(k.strip()) for k in settings.health_keys.split(",") if k.strip()])
 

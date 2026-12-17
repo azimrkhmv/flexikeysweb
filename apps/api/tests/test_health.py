@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.modules.health import router as health
+from app.modules.health import service as health
 
 
 @pytest.fixture(scope="module")

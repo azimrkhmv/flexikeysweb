@@ -10,14 +10,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
+from app.core.db import get_session
+from app.core.schemas import ApiModel
 from app.modules.auth.session import CurrentUser
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.play import skill
 from app.modules.play.models import SkillArea, SkillLevel, SkillSnapshot, Try
-from app.modules.play.router import speed_is_open, tier_tops
-from app.modules.therapists.router import get_shared_child
-from app.schemas import ApiModel
+from app.modules.play.service import speed_is_open, tier_tops
+from app.modules.therapists.service import get_shared_child
 
 router = APIRouter(prefix="/children", tags=["play"])
 therapist_router = APIRouter(prefix="/therapist", tags=["play"])

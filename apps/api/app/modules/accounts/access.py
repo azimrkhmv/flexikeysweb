@@ -12,7 +12,7 @@ from fastapi import Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import AppError
+from app.core.errors import AppError
 from app.modules.accounts.models import FamilyMember, MemberRole, Role, User
 from app.modules.auth.session import CurrentUser
 

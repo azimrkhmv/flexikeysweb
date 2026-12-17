@@ -14,9 +14,12 @@ from pydantic import Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crypto import decrypt_json, encrypt_json
-from app.db import get_session
-from app.errors import AppError
+from app.core.crypto import decrypt_json, encrypt_json
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
+from app.core.time import TASHKENT
 from app.modules.accounts.access import family_role
 from app.modules.accounts.models import Lang, MemberRole, Role, User
 from app.modules.assistant import research
@@ -36,18 +39,16 @@ from app.modules.assistant.safety import (
 )  # fmt: skip
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
-from app.modules.billing.router import plan_of
+from app.modules.billing.service import plan_of
 from app.modules.children.models import Child
-from app.modules.children.router import get_visible_child, require_owner
+from app.modules.children.service import get_visible_child, require_owner
 from app.modules.plans.ai_plan import condition_words
 from app.modules.plans.engine import DAYS
 from app.modules.plans.models import Plan
-from app.modules.plans.router import TASHKENT, free_days, plan_day_today, plan_days
+from app.modules.plans.service import free_days, plan_day_today, plan_days
 from app.modules.therapists.form import child_limits, latest_parent_answers
-from app.modules.therapists.router import get_shared_child
+from app.modules.therapists.service import get_shared_child
 from app.modules.today.models import TaskDone
-from app.schemas import ApiModel
-from app.settings import settings
 
 router = APIRouter(tags=["assistant"])
 therapist_router = APIRouter(prefix="/therapist", tags=["assistant"])

@@ -6,9 +6,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.settings import Settings, settings
 from app.main import app
 from app.modules.auth.sms import get_sms
-from app.settings import Settings, settings
 
 API = "/api/v1"
 SECRET = "s" * 40

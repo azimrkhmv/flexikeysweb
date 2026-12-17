@@ -11,14 +11,14 @@ from pydantic import Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import storage
-from app.db import get_session
-from app.errors import AppError
+from app.core import storage
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
 from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, require_consent
-from app.modules.children.router import get_visible_child
+from app.modules.children.service import get_visible_child
 from app.modules.play.models import VoiceCard
-from app.schemas import ApiModel
 
 router = APIRouter(prefix="/children", tags=["my voice"])
 MAX_CARDS = 200

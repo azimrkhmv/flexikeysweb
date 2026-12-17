@@ -6,7 +6,7 @@ from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 
 
 class IntakeRound(IdTimeMixin, Base):
@@ -25,7 +25,7 @@ class IntakeRound(IdTimeMixin, Base):
 class IntakeAnswer(IdTimeMixin, Base):
     """One answer. `value` is the JSON answer; SQL NULL means "Not sure" (spec §5).
 
-    Health questions keep `value` empty and store the answer encrypted in `secret` instead (A2.5, app/crypto.py);
+    Health questions keep `value` empty and store the answer encrypted in `secret` instead (A2.5, app/core/crypto.py);
     "Not sure" on a health question leaves both empty."""
 
     __tablename__ = "intake_answers"

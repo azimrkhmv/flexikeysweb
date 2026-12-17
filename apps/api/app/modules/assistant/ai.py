@@ -14,9 +14,9 @@ from typing import Protocol
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import AppError
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.modules.assistant.models import AiUsage
-from app.settings import settings
 
 log = logging.getLogger("app.ai")
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"

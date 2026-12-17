@@ -9,9 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
+from app.core.time import TASHKENT
 from app.main import app
 from app.modules.plans.models import Plan
-from app.modules.plans.router import TASHKENT
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_rounds import complete, finish

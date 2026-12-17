@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
 from app.main import app
 from app.modules.accounts.models import Lang, Role
 from app.modules.auth import tokens

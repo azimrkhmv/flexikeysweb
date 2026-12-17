@@ -9,9 +9,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app import models  # noqa: F401  # registers every table on Base.metadata
-from app.db import Base
+from app.core.db import Base
+from app.core.settings import settings
 from app.modules.play.tries import PREFIX
-from app.settings import settings
 
 config = context.config
 if config.config_file_name is not None:

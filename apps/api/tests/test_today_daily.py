@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.modules.intake.rules import QUESTIONS
-from app.modules.today.router import DAILY, load_daily_questions
+from app.modules.today.service import DAILY, load_daily_questions
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_rounds import complete, finish, next_round, three_months_pass
 from tests.test_intake_save import save

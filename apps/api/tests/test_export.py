@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.main import app
-from app.modules.privacy.router import child_tables
+from app.modules.privacy.service import child_tables
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_save import health_consent, save
 from tests.test_videos_register import run, title
