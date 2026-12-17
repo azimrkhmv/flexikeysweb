@@ -21,7 +21,7 @@ from app.core.crypto import decrypt_json
 from app.core.db import Base, get_session
 from app.core.errors import AppError
 from app.modules.accounts.models import Role
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth import session
 from app.modules.auth.session import CurrentUser
 from app.modules.children.service import get_visible_child, require_owner

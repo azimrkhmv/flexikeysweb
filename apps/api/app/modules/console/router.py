@@ -17,7 +17,7 @@ from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Role, User
 from app.modules.assistant.models import AiUsage
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.schemas import UserOut
 from app.modules.auth.session import CurrentUser

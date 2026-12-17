@@ -9,7 +9,7 @@ from app import models  # noqa: F401  # every table must be known here, also tho
 from app.core import storage
 from app.core.db import Base
 from app.modules.accounts.models import Family, FamilyMember, MemberRole, User
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.children.models import Child
 from app.modules.children.service import forget_files
 from app.modules.privacy.models import StorageCleanup

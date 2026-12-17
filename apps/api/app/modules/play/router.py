@@ -19,7 +19,7 @@ from app.modules.billing.service import is_pro
 from app.modules.children.service import get_visible_child
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.models import IntakeAnswer, IntakeRound
-from app.modules.play import skill, tries
+from app.modules.play import cards, progress, skill, tries
 from app.modules.play.models import (
     AccessProfile,
     AreaTier,
@@ -38,6 +38,9 @@ from app.modules.play.models import (
 from app.modules.play.service import speed_is_open, tier_tops
 
 router = APIRouter(prefix="/children", tags=["play"])
+cards_router = cards.router
+progress_router = progress.router
+progress_therapist_router = progress.therapist_router
 
 
 class AccessSettings(ApiModel):

@@ -34,10 +34,10 @@ from app.core.time import TASHKENT
 from app.modules.accounts.access import Therapist
 from app.modules.accounts.models import User
 from app.modules.assistant.ai import Ai, get_ai
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.session import CurrentUser
-from app.modules.children.consents import ConsentKind, has_consent, require_consent
-from app.modules.children.models import Child
+from app.modules.children.consents import has_consent, require_consent
+from app.modules.children.models import Child, ConsentKind
 from app.modules.children.service import get_visible_child
 from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view

@@ -22,7 +22,7 @@ from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.accounts.access import family_role
 from app.modules.accounts.models import Lang, MemberRole, Role, User
-from app.modules.assistant import research
+from app.modules.assistant import research, summaries
 from app.modules.assistant.ai import Ai, get_ai, over_budget
 from app.modules.assistant.models import AiPurpose, AiUsage, Chat, ChatMessage, Speaker
 from app.modules.assistant.safety import (
@@ -37,7 +37,7 @@ from app.modules.assistant.safety import (
     names_any,
     topics_of,
 )  # fmt: skip
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.billing.service import plan_of
 from app.modules.children.models import Child
@@ -52,6 +52,7 @@ from app.modules.today.models import TaskDone
 
 router = APIRouter(tags=["assistant"])
 therapist_router = APIRouter(prefix="/therapist", tags=["assistant"])
+summaries_router = summaries.router
 RESTRICTED = "restricted"  # the topic of an answer replaced because it touched a restriction (a warning)
 HISTORY = 10  # earlier messages the AI sees
 LANG_NAME = {

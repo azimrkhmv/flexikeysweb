@@ -12,7 +12,8 @@ from app.core.db import SessionLocal
 from app.core.errors import AppError
 from app.main import app
 from app.modules.audit.models import AuditEntry
-from app.modules.children.consents import ConsentKind, require_consent
+from app.modules.children.consents import require_consent
+from app.modules.children.models import ConsentKind
 from tests.test_children import add_child, add_helper, parent
 
 API = "/api/v1"

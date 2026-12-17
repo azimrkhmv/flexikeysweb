@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.schemas import ApiModel
-from app.modules.accounts import consent
+from app.modules.accounts import admin, consent, helpers
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.accounts.service import _REGIONS, check_place
 from app.modules.auth.schemas import UserOut
@@ -18,6 +18,8 @@ from app.modules.auth.session import CurrentUser, SignedInUser
 from app.modules.pilot.service import link_for
 
 router = APIRouter(tags=["me"])
+helpers_router = helpers.router
+admin_router = admin.router
 
 
 class Me(UserOut):

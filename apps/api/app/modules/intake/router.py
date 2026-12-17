@@ -24,7 +24,8 @@ from app.core.schemas import ApiModel
 from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.auth.session import CurrentUser
-from app.modules.children.consents import ConsentKind, has_consent, require_consent
+from app.modules.children.consents import has_consent, require_consent
+from app.modules.children.models import ConsentKind
 from app.modules.children.service import get_visible_child
 from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view

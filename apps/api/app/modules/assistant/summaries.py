@@ -25,8 +25,8 @@ from app.modules.accounts.models import Lang
 from app.modules.assistant.ai import Ai, get_ai, over_budget
 from app.modules.assistant.models import AiPurpose, AiUsage
 from app.modules.auth.session import CurrentUser
-from app.modules.children.consents import ConsentKind, has_consent
-from app.modules.children.models import Child
+from app.modules.children.consents import has_consent
+from app.modules.children.models import Child, ConsentKind
 from app.modules.plans.models import ItemKind, PlanItem, PlanReason
 from app.modules.plans.service import current_plan_of
 from app.modules.therapists.form import therapist_input

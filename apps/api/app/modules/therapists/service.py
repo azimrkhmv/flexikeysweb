@@ -9,8 +9,8 @@ from app.core.errors import AppError
 from app.core.settings import settings
 from app.modules.accounts.models import Role, User
 from app.modules.billing.service import is_pro
-from app.modules.children.consents import ConsentKind, has_consent
-from app.modules.children.models import Child
+from app.modules.children.consents import has_consent
+from app.modules.children.models import Child, ConsentKind
 from app.modules.therapists.models import CareLink, ShareStatus
 
 

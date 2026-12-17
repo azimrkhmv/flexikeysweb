@@ -20,7 +20,7 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin, require_role
 from app.modules.accounts.models import Lang, Role, User
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.videos.models import (
     Exercise,

@@ -18,13 +18,16 @@ from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Role, User
 from app.modules.accounts.service import check_place
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.service import normalize_phone
 from app.modules.auth.session import CurrentUser
+from app.modules.places import bookings, clinic
 from app.modules.places.models import Need, Place, PlaceKind, PlaceReport, ReportReason
 
 admin_router = APIRouter(prefix="/admin/places", tags=["places"])
 router = APIRouter(prefix="/places", tags=["places"])
+clinic_router = clinic.router
+bookings_router = bookings.router
 PRICE_FRESH = timedelta(days=183)  # spec §11: a price older than 6 months shows "price not recently checked"
 
 PlaceLang = Literal["uz", "ru", "en", "kaa"]  # kaa: Karakalpak
