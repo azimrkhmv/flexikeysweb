@@ -1,0 +1,15 @@
+# children
+The children of a family, and each child's consents.
+- Addresses: /children, /children/{id}, /children/{id}/consents.
+- Every member of the family sees its children. Only the owner adds, changes or deletes a child, or gives a consent.
+- service.py: the children. consents.py: asking for one of the four consents (health answers, movement videos, sharing
+  with a therapist, recorded voice). consent_settings.py: the page where the owner gives them or takes them back.
+- Used by: every module about a child starts with `service.get_visible_child`. A feature that needs a consent asks
+  `consents.require_consent` or `has_consent` at the moment of use.
+- Taking back the sharing stops every share. Taking back the voice deletes the recordings; the cards stay.
+- Taking back the health answers makes a new plan with games only at once, and the AI and the therapist no longer get the
+  answers (B186); given again, a new plan is made with them. The answers stay stored until Bekzod decides.
+- Taking back the videos deletes nothing: the server refuses new ones, and a therapist no longer sees the clips.
+- Product rule 6: for another family the child does not exist (404).
+- Deleting a child deletes its data at once and its files overnight (`service.forget_files`, module privacy). Its Home Kit
+  orders stay, without the child (module kits), and so do the entries of the audit log.
