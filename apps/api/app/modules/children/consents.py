@@ -11,18 +11,16 @@ right away:
 
 import uuid
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.modules.children.models import ChildConsent, ConsentKind
+from app.modules.children import repository
+from app.modules.children.models import ConsentKind
 
 
 async def has_consent(db: AsyncSession, child_id: uuid.UUID, kind: ConsentKind) -> bool:
-    granted = await db.scalar(
-        select(ChildConsent.granted).where(ChildConsent.child_id == child_id, ChildConsent.kind == kind)
-    )
-    return bool(granted)
+    """For code that goes another way without the consent, instead of stopping with an error."""
+    return await repository.consent_granted(db, child_id, kind)
 
 
 async def require_consent(db: AsyncSession, child_id: uuid.UUID, kind: ConsentKind) -> None:

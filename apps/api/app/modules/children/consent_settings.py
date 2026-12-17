@@ -3,62 +3,40 @@ which every module asks: a changed health consent makes a new plan, and the plan
 
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_session
-from app.core.schemas import ApiModel
+from app.modules.accounts.models import User
 from app.modules.audit import service as audit
-from app.modules.auth.session import CurrentUser
+from app.modules.children import repository
 from app.modules.children.models import ChildConsent, ConsentKind
+from app.modules.children.schemas import ConsentChange, Consents
 from app.modules.children.service import get_visible_child, require_owner
 from app.modules.play.models import forget_voices
 from app.modules.therapists.form import rebuild_plan
 from app.modules.therapists.models import stop_all
 
-router = APIRouter(prefix="/children", tags=["children"])
-
-
-class Consents(ApiModel):
-    health: bool
-    movement_videos: bool
-    therapist_share: bool
-    voice_recording: bool
-
-
-class ConsentChange(ApiModel):
-    granted: bool
-
 
 async def _consents(db: AsyncSession, child_id: uuid.UUID) -> Consents:
-    rows = await db.execute(select(ChildConsent.kind, ChildConsent.granted).where(ChildConsent.child_id == child_id))
+    """All four: one that was never asked is a no."""
+    rows = await repository.consent_states(db, child_id)
     state = {kind.value: False for kind in ConsentKind} | {k.value: g for k, g in rows}
     return Consents(**state)
 
 
-@router.get("/{child_id}/consents")
-async def get_consents(
-    child_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> Consents:
+async def get_consents(db: AsyncSession, user: User, child_id: uuid.UUID) -> Consents:
+    """A helper sees them too, only the owner changes them."""
     await get_visible_child(db, user, child_id)
     return await _consents(db, child_id)
 
 
-@router.put("/{child_id}/consents/{kind}")
 async def set_consent(
-    child_id: uuid.UUID,
-    kind: ConsentKind,
-    body: ConsentChange,
-    user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_session)],
+    db: AsyncSession, user: User, child_id: uuid.UUID, kind: ConsentKind, body: ConsentChange
 ) -> Consents:
-    """Give or take back one consent. Owner only."""
+    """What follows from the change (sharing, recordings, plan) is in the same commit, so that it is never half done."""
     child = await get_visible_child(db, user, child_id)
     await require_owner(db, user, child.family_id)
-    row = await db.scalar(select(ChildConsent).where(ChildConsent.child_id == child_id, ChildConsent.kind == kind))
+    row = await repository.consent_row(db, child_id, kind)
     now = datetime.now(UTC)
     if row is None:
         db.add(ChildConsent(child_id=child_id, kind=kind, granted=body.granted, changed_at=now, changed_by=user.id))
