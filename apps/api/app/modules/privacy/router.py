@@ -2,7 +2,8 @@
 
 The file is built from the database's own description: every table with a `child_id`, and every table that hangs
 off one of those (a round's answers, a plan's items, a chat's messages, a clip's replies). A table added later is in
-the file without changing this code. Encrypted health answers and chat texts are written out readable.
+the file without changing this code. Encrypted health answers and chat texts are written out readable. Two things stay
+out (B185): the therapist's section L (scores, product rule 1) and other people's own chats about the child.
 """
 
 import re
@@ -68,6 +69,10 @@ async def export(
     for table, parent in child_tables():
         if parent is None:
             stmt = select(table).where(table.c.child_id == child_id)
+            if table.name == "therapist_answers":  # product rule 1: section L holds scores and percentages
+                stmt = stmt.where(table.c.question_id != "L")
+            if table.name == "chats":  # the helper's and the therapist's own chats stay theirs; so do the messages
+                stmt = stmt.where(table.c.user_id == user.id)
         else:
             fk = next(fk for fk in table.foreign_keys if fk.column.table is parent)
             stmt = select(table).where(fk.parent.in_(ids.get(parent.name, [])))
