@@ -28,7 +28,7 @@ from app.modules.auth import otp, session, tokens, totp
 from app.modules.auth.mail import CODE_HTML, CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
 from app.modules.auth.otp import Check
 from app.modules.auth.schemas import UserOut
-from app.modules.auth.service import _new_account, normalize_email, normalize_phone
+from app.modules.auth.service import new_account, normalize_email, normalize_phone
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.auth.telegram import TelegramIdentity, fake_page, get_telegram, pkce_challenge
 
@@ -211,7 +211,7 @@ async def _sign_in(
     is_new = user is None
     if user is None:
         try:
-            user = await _new_account(db, lang, invite_code, email=email, phone=phone)
+            user = await new_account(db, lang, invite_code, email=email, phone=phone)
         except IntegrityError:  # the same address signed up a moment ago in another request
             await db.rollback()
             user = (await db.execute(select(User).where(same))).scalar_one()
@@ -508,7 +508,7 @@ async def telegram_account(
             return candidate, False
     if not create:
         return NeedsChoice(name=who.name)
-    user = await _new_account(db, lang, invite_code, phone=who.phone if by_phone is None else None)
+    user = await new_account(db, lang, invite_code, phone=who.phone if by_phone is None else None)
     user.telegram_id, user.telegram_username = who.id, who.username
     user.name = who.name[:80] or None
     await db.flush()

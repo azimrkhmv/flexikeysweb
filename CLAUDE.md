@@ -26,7 +26,7 @@ and games, and does a short task each day.
   remake the clips after the exercise list changes: `uvx --with pillow python scripts/placeholder-videos.py` in `apps/web/`.
   Anything about a child: `await require_child_access(db, user, child.family_id)` (`app/modules/accounts/access.py`),
   404 for everyone else. Admin only: `_: Admin`. First admin: `uv run python -m app.cli create-admin you@example.com` (it prints the key for the admin's authenticator app; admins sign in with the email code and then the authenticator code). An admin without a key, or with a lost phone: `uv run python -m app.cli reset-second-step you@example.com`. People sign in by email since B124 (`app/modules/auth/mail.py`, `MAIL_PROVIDER`; production uses `zeptomail` (B158)); the phone sign-in stays for older accounts and is off in production while SMS is simulated.
-  Errors: `raise AppError(409, "phone_taken")` (`app/errors.py`) — the website reads the code from `title`.
+  Errors: `raise AppError(409, "phone_taken")` (`app/core/errors.py`) — the website reads the code from `title`.
   Changed an address: `UPDATE_OPENAPI=1 uv run pytest tests/test_openapi.py` rewrites `apps/api/openapi.json`;
   `npm run typecheck` in `apps/web/` rebuilds the website's types from it (`src/lib/server/`).
 - `apps/web/src/content/backend/` — `intake.json`, `exercises.json`, `daily.json`, `games.json`, `roadmap_cases.json`, `skill_cases.json`: data the server must

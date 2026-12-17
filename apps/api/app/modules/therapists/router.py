@@ -22,6 +22,7 @@ from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.core.settings import settings
+from app.modules.accounts.access import Therapist
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.audit import models as audit
 from app.modules.auth.mail import MailError, MailSender, get_mail
@@ -33,7 +34,7 @@ from app.modules.children.consents import ConsentKind, has_consent, require_cons
 from app.modules.children.models import Child, Sex
 from app.modules.children.service import get_visible_child, require_owner
 from app.modules.therapists.models import CareLink, ShareStatus, code_hash, link_for_code
-from app.modules.therapists.service import Therapist, get_shared_child
+from app.modules.therapists.service import get_shared_child
 
 router = APIRouter(prefix="/children", tags=["therapists"])
 therapist_router = APIRouter(prefix="/therapist", tags=["therapists"])

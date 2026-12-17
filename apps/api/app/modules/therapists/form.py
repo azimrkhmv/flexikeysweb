@@ -31,6 +31,7 @@ from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.core.time import TASHKENT
+from app.modules.accounts.access import Therapist
 from app.modules.accounts.models import User
 from app.modules.assistant.ai import Ai, get_ai
 from app.modules.audit import models as audit
@@ -48,7 +49,7 @@ from app.modules.plans.safety import Therapist as TherapistInput
 from app.modules.plans.schemas import ReasonOut
 from app.modules.plans.service import create_plan
 from app.modules.therapists.models import Profession, TherapistAnswer, TherapistProfile
-from app.modules.therapists.service import Therapist, get_shared_child
+from app.modules.therapists.service import get_shared_child
 from app.modules.videos.models import Exercise
 
 router = APIRouter(prefix="/children", tags=["therapists"])

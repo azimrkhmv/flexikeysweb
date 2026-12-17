@@ -30,7 +30,7 @@ def normalize_email(raw: str) -> str | None:
     return email if len(email) <= 254 and EMAIL.match(email) else None
 
 
-async def _new_account(
+async def new_account(
     db: AsyncSession, lang: Lang, invite_code: str | None, *, email: str | None = None, phone: str | None = None
 ) -> User:
     """First sign-in with an unknown (checked) email or number: a parent, their family, and the parent as its owner.

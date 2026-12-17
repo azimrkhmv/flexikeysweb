@@ -57,3 +57,4 @@ async def admin_with_second_step(request: Request, user: CurrentUser) -> User:
 
 
 Admin = Annotated[User, Depends(admin_with_second_step)]
+Therapist = Annotated[User, Depends(require_role(Role.therapist))]
