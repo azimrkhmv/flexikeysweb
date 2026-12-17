@@ -1538,6 +1538,18 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B184` Nothing writes the table `fixed_level` ("the therapist fixed this level"), but plans read it: build the therapist's button or remove the table's use (found 17 Dec 2026)
   - Done when: Bekzod decided which, and it is done
   - Needs: B174
+- [ ] **Bekzod** — `B185` The data export gives the parent the therapist's section L, also the GMFM percentages (L3). That breaks product rule 1 and the IQ6 spec ("No scores, percentages or comparisons shown to parents"). It also gives the owner the words of the helper's and the therapist's own chats, which `/children/{id}/chats` hides (found 17 Dec 2026)
+  - Done when: Bekzod decided what the file holds; section L is not in it as scores; a test proves it
+  - Needs: —
+- [ ] **Bekzod** — `B186` Health consent taken back: the server only records it. The plan keeps its exercises, the assistant's AI is still told the condition, the therapist's form still shows the parent's answers, and the answers stay stored. Spec §4: without it games and Find help only; the privacy page says the use stops at once (found 17 Dec 2026)
+  - Done when: after taking it back there are no exercises in the plan, the condition does not go to the AI, the therapist does not see the parent's health answers, and the stored answers are handled as Bekzod decided; a test for each
+  - Needs: —
+- [ ] **Bekzod** — `B187` The privacy page and the delete dialogs do not say that Home Kit orders stay after the account is deleted, with the phone, address and encrypted allergy answer (kept for accounting, spec §19). Change the text, or clear these fields when the account is deleted (found 17 Dec 2026)
+  - Done when: Bekzod decided which; the texts in uz, ru and en and the server say and do the same
+  - Needs: —
+- [ ] **Bekzod** — `B188` A birth date typed into the assistant as 1.5.2019, 01/05/2019 or "1 May 2019" goes to the AI: `without_child` knows only two ways to write it (found 17 Dec 2026)
+  - Done when: the usual ways to write the date in uz, ru and en are taken out, with a test
+  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173

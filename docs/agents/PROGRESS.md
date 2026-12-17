@@ -27,7 +27,8 @@ Lead model: Opus 5.5      Phase: B174, wave 1
 - Other modules may use service.py or another service file that the module's README names (accounts/admin, assistant/ai,
   auth/tokens, children/consents, places/reminders, plans/refine, play/tries, therapists/form)
 - The Step 0 coder may change app/main.py and app/models.py, in that one commit only
-- What the architect found beyond B174 is B182 (export fails for Cyrillic names), B183, B184
+- What the architect found beyond B174 is B182 (done), B183, B184, and from the kits review B185 to B188
+  (B185 and B186 are privacy bugs, checked in the code by the lead; Bekzod decides at BSTOP 2)
 
 ## Traps found (for the plan and every worker)
 - openapi.json holds the docstring of every address and of every schema class: do not change one word of them
@@ -39,7 +40,7 @@ Lead model: Opus 5.5      Phase: B174, wave 1
 | Worker | Module(s) | Slot | Branch | State |
 |---|---|---|---|---|
 | 1 | Step 0 (with audit) | 1 | b174-step0 | merged |
-| 1 | kits | 1 | b174-kits | building |
+| 1 | kits | 1 | b174-kits | reviewed, last wording points |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`

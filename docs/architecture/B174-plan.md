@@ -1,6 +1,7 @@
 # B174 plan: every module into router / schemas / service / repository
 
-Written 17 Dec 2026 by fk-architect on commit 35d04b8. Line numbers are from that commit.
+Written 17 Dec 2026 by fk-architect on commit 35d04b8. Line numbers are from that commit. Changed after the review of kits:
+part 1 (rules 1, 4, 5, 8, 9, 10), and the README texts about what is deleted, what stays and who sees what.
 A worker reads part 1 and the section of its module in part 2, nothing else in this file. Not repeated here:
 `docs/agents/backend-task-file.md` §0, §3, §5.
 
@@ -20,8 +21,9 @@ app/modules/<name>/
 ```
 
 1. An address and the function behind it have the same name: `return await service.order(db, user, body)`. Arguments in
-   this order: `db`, other tools (`redis`, `ai`), `user`, ids, `body`, the rest. A service takes `user: User`, never
-   `CurrentUser`, `Admin` or `Therapist` (they belong to FastAPI), and plain values, never a `Request`.
+   this order: `db`, other tools (`redis`, `ai`), the person, ids, `body`, the rest. A service takes plain values, never a
+   `Request`. The person is a `User`, never `CurrentUser` or `Admin` (they belong to FastAPI), under the router's name:
+   `user: User`, for our team `admin: User`. A person whom the router only checks (`_: Admin`) is not passed on.
 2. A service returns the response class, or nothing for a 204. Where the status depends on what happened it returns a pair
    `(answer, created)` and the router sets 200 or 201. Helpers that turn a row into a response class (`_out`) are service code.
 3. `db.get`, `db.add`, `db.delete(row)`, `db.flush`, `db.refresh`, `db.commit` and `db.rollback` stay in the service, in the
@@ -30,17 +32,27 @@ app/modules/<name>/
 4. A repository function is named after what it returns (`orders_of(db, family_id)`); one that changes rows starts with a verb
    (`upsert_answer`, `remove_helper`), one that locks is named `lock_...`. It returns `list[Kit]`, `Kit | None`, a plain value,
    or for several columns `Sequence[Row[FamilyMember, User]]` (from `.all()`). It takes ids and values, not schema classes.
+   First the query (`query = select(...)`), then a line that runs it, as in kits `orders_of`.
    It imports `app.core`, SQLAlchemy and `models.py` files, its own and other modules': reading their tables is fine.
    A query that takes an email **or** a phone compares only the one it was given: `User.phone == None` means "has no
    phone" and would find a stranger.
 5. The order of checks stays (it decides which error the website sees). Moved code keeps its comments, logger name,
    `# noqa`, `# type: ignore`, `# fmt: skip` and `ponytail:` notes. Docstrings of addresses and of schema classes are in
    openapi.json: not one word changes, and an address or class without one stays without one. A service or repository
-   function gets one line that says why; `# product rule N` stands where a rule is enforced.
+   function gets one line that says why. `# product rule N` stands on the line that enforces the rule. For rule 6 that is
+   also every line that compares a row with the family or the child (`o.family_id != family_id` in kits `cancel`), but not
+   each of the 50 calls of `get_visible_child`.
 6. A moved name is imported from its new home (mypy refuses a second-hand import). "Frozen" in your section = other modules
    or tests use it: same name, same file, same arguments.
 7. Never name a function `select`, `insert`, `update` or `delete`: the architecture test takes a call to it for a query.
-8. No bug fix, no faster query, no new check. Found something? One line in your report.
+8. No bug fix, no faster query, no new check. Found something? One line in your report, also when a sentence of your README
+   text is not true for the code.
+9. The order in service.py: constants, what other modules use, private helpers, the address functions in the router's order,
+   functions for server commands. A helper that only one part of a long file uses may stand at the top of that part. In
+   repository.py the queries stand in the order in which service.py uses them. The lists in part 2 say what moves, not
+   in which order.
+10. The old text at the top of router.py moves to the top of service.py and replaces the line there. Correct what is no
+    longer true in it, for example a file name. router.py, schemas.py and repository.py get one line each, as in kits.
 
 Work order: schemas.py, then `tests/test_openapi.py` green, then repository.py, service.py, router.py, README.md, then §5.
 On Bekzod's laptop: `$env:FK_TEST_SLOT='<n>'; $env:PYTHONUTF8='1'; uv run --with tzdata pytest tests/test_kits.py ...`
@@ -183,7 +195,8 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
 - service.py: the chat. summaries.py: the two texts. ai.py: the AI (OpenRouter, or a pretend one for tests) and the month's
   budget. safety.py: emergency words, forbidden movements, the child's name. research.py: the research library.
 - plans and therapists take the AI from ai.py.
-- The AI never gets the child's name or birth date (`service.without_child`).
+- The AI gets the child's age in years, the condition, the plan and what to avoid, never the name or the birth date. In a
+  typed text `service.without_child` replaces the name in every form, but the date only as 2019-05-01 or 01.05.2019.
 - Emergency words get the fixed 103 answer first, without any limit and without the AI.
 - Product rule 2: the AI is told what to avoid, and an answer that still names it is replaced by a fixed safe one.
 - Product rule 1: a text with a percentage, or a number that is not a fact, is thrown away (`summaries.only_given`).
@@ -206,7 +219,8 @@ change it describes. Never add a commit or a flush to it.
 The log of who did what: staff accounts, consents, shares, approved videos, deleted chats, views by a therapist.
 - `service.record(db, actor_id, action, target_id, ...)` adds one entry. It is saved together with the change itself, in the
   caller's commit, so there is no change without an entry and no entry without a change.
-- Entries are never changed. Health answers and the words of a chat never go into them.
+- The app never changes or deletes an entry. When an account is deleted, its entries stay; only `actor_id` (who did it)
+  becomes empty. Health answers and the words of a chat never go into an entry.
 - No addresses: the admin reads the log in the console module, GET /admin/audit-logs.
 - Used by almost every module that changes something.
 ```
@@ -357,7 +371,8 @@ Step 0. `delete_child` returns nothing (no `Response`), as today.
 - add_child: owner_only, birth date, `lock_family`, count (409 too_many_children), add, flush (the id), audit, commit. The
   lock stands before the count: two adds at the same moment.
 - change_child: `prefs` is merged with what is stored; only the fields that were sent change.
-- delete_child: audit, `forget_files`, `db.delete`, one commit. The database deletes everything about the child.
+- delete_child: audit, `forget_files`, `db.delete`, one commit. The database deletes every row with this `child_id`, except the
+  Home Kit orders: they only lose the link.
 - set_consent: no change means no audit entry and no commit. Taken back `therapist_share`: `stop_all`; taken back
   `voice_recording`: `forget_voices`. Both in the same transaction as the consent.
 
@@ -375,10 +390,13 @@ The children of a family, and each child's consents.
 - service.py: the children. consents.py: the four consents (health answers, movement videos, sharing with a therapist,
   recorded voice).
 - Used by: every module about a child starts with `service.get_visible_child`. A feature that needs a consent asks
-  `consents.require_consent` at the moment of use, so taking a consent back works at once.
-- Taking back the sharing stops every share; taking back the voice deletes the recordings.
+  `consents.require_consent` or `has_consent` at the moment of use.
+- Taking back the sharing stops every share. Taking back the voice deletes the recordings; the cards stay.
+- Taking back the health answers or the videos deletes nothing: the server only refuses new ones, and a therapist no longer
+  sees the clips. The plan stays as it is until the next one is made.
 - Product rule 6: for another family the child does not exist (404).
-- Deleting a child deletes everything about it; its files follow overnight (`service.forget_files`, module privacy).
+- Deleting a child deletes its data at once and its files overnight (`service.forget_files`, module privacy). Its Home Kit
+  orders stay, without the child (module kits), and so do the entries of the audit log.
 ```
 
 ## client_log
@@ -399,7 +417,7 @@ Nothing is stored and the line never says who it was. Keep both.
 # client_log
 One line in the server's log when a page stayed on "Still loading" in somebody's browser.
 - Address: POST /client-log, signed in or not, at most 10 a minute from one ip address (counted in Redis).
-- Nothing is stored and nothing says who it was: ids in the path are replaced (`service.clean_path`).
+- Nothing goes into the database, and the line does not say who it was: ids in the path are replaced (`service.clean_path`).
 - To read it: the lines "client slow_load" in the server's log.
 ```
 
@@ -561,7 +579,7 @@ every 3 months.
   bridge.py reads the new answers as P answers for the plan, the games and the assistant.
 - Finishing a round and making the plan are one step: there is never a finished round without a plan. With AI_PLAN on, the
   worker looks at the plan afterwards (plans/refine.py).
-- Health answers need the parent's consent and are stored encrypted.
+- Health answers are saved only with the parent's consent, and encrypted. They stay when the consent is taken back.
 - Product rule 2: "Not sure" or no answer means the cautious choice (bridge.py `_hold`, `_restrictions`).
 - Product rule 4: a therapist's answer wins over the parent's (therapists/form.py `answers_in_use`).
 - The same logic runs in the website; tests compare both with the same example children.
@@ -620,7 +638,7 @@ async def orders_of(db: AsyncSession, family_id: uuid.UUID) -> list[KitOrder]:
 - load_kits: two statements, one commit.
 
 **Product rules**: 2 (material allergies): `_which_allergy` in `order`, and in `move` 202-205 (an order with an allergy is confirmed
-only after our team checked the box).
+only after our team checked the box). 6: `order` (107) and `cancel` (165) compare the row with the own family.
 
 **Tests**: own test_kits.
 
@@ -631,10 +649,12 @@ The Home Kit: the box of tools a family can order for a child, by courier or for
 - Addresses: /kits (the boxes), /family/kit-orders (order, list, cancel), /admin/kit-orders (our team moves an order on).
 - The boxes come from app/content/kits.json; after each change to it: `uv run python -m app.cli load-kits`.
 - Only the family's owner orders or cancels; every member sees the orders. No money passes here yet.
-- Steps: placed, confirmed, shipped, delivered; or cancelled before shipping (`service.NEXT`).
+- Steps: placed, confirmed, shipped, delivered (`service.NEXT`). The owner can cancel an order while it is placed, our team
+  until it is shipped.
 - Product rule 2: no order without an answer about material allergies; with an allergy the order is confirmed only after
   our team checked the materials. The answer is stored encrypted.
-- An order keeps the price and the items of its day, and stays (without the names) when the family is deleted.
+- An order keeps the price and the items of its day. When the family is deleted it stays for accounting, no longer linked
+  to the family or the child, but still with the phone, the address and the encrypted allergy answer.
 ```
 
 ## pilot
@@ -670,7 +690,8 @@ The numbers of the pilot for our team, and the links that tell which centre sent
 - Used by: accounts asks `service.link_for` at sign-up; the first known code stays on the account.
 - rules.py: when a family counts as retained, and when it is "quiet" (we should call it).
 - A day counts when the family finished an exercise or a game on it, in Tashkent time.
-- The money is the sum of the payments taken by hand (module billing).
+- The money is the sum of the payments taken by hand (module billing). The payments of a deleted family are deleted too, so
+  the sum can fall.
 ```
 
 ## places
@@ -734,8 +755,8 @@ test_worker (one known failure on Windows), test_kits.
 - reminders.py: a job of the worker, every 5 minutes. Today it only marks the reminders; no SMS is sent (`BY_SMS`).
 - Search order: free state centres first, then by distance, or else the parent's own district and region.
 - The database itself refuses a second booking of the same time, so two families can never both get it.
-- The family pays the clinic directly; no money passes here. A clinic sees the child's name and birth date and the
-  parent's phone, only for bookings at its own places.
+- The family pays the clinic directly; no money passes here. A clinic sees the child's name and birth date, and the phone of
+  the person who booked (empty if the account has only an email), only for bookings at its own places.
 - Product rule 6, also for clinics: another clinic's place does not exist (404, `clinic.my_place`).
 ```
 
@@ -866,7 +887,8 @@ the progress panel.
   and /therapist/children/{id}/progress.
 - service.py: settings, play check, sittings, choosing games. scoring.py: storing tries and what they change. cards.py: My
   Voice. progress.py: the panel. skill.py: the arithmetic of levels and tiers, no database.
-- tries.py: the table `tries` has one part per month; the worker drops a part once it is older than 90 days.
+- tries.py: every night the worker deletes the tries older than 90 days. The table `tries` has one part per month, so a
+  whole old month goes at once. The levels, week by week, and the list of games played stay.
 - A batch of tries that is sent twice is stored once. 20 minutes of games a day, then the games sleep until tomorrow.
 - Product rule 5: a missed tap (access event) is stored, but never moves a level (`scoring.save_tries`).
 - Product rule 1: adults see a level from 1 to 100, never a percentage (`skill.shown_level`); the child sees no number.
@@ -896,7 +918,8 @@ it makes every table known. The text at the top of router.py explains the export
 **Order and transactions**
 - export: the audit entry and its commit come before the answer is sent.
 - erase_user: `forget_files` for each child, delete the children, the family, then the audit entry, then the person; it
-  commits by itself (accounts relies on it). Everything else goes by ON DELETE CASCADE.
+  commits by itself (accounts relies on it). The rest goes by ON DELETE CASCADE, or only loses its link (SET NULL). Its
+  docstring says "everything about them": write there too what stays (see the README).
 - purge_files: one commit per prefix, on purpose: after a crash only the rest is done again.
 
 `_download_as` (B182, 17 Dec, after this plan was written; so router.py lines moved) makes the header: it stays in router.py.
@@ -911,10 +934,14 @@ it makes every table known. The text at the top of router.py explains the export
 Your data: everything stored about a child as one file, deleting an account, and deleting files.
 - Addresses: GET /children/{id}/export (the family's owner), DELETE /me (a parent deletes their own account).
 - The export is made from the database's own description: every table with a `child_id`, and every table under one of
-  them. A new table is in the file without changing this code. Encrypted answers are written out readable.
+  them. A new table is in the file without changing this code. Encrypted answers are written out readable, also the words
+  of every adult's chat about the child (a helper's, a therapist's) and everything a therapist answered.
 - Used by: accounts (an admin deletes a person with `service.erase_user`), children and clips (`StorageCleanup`: files to
   delete), the worker (`service.purge_files`, every night).
-- Deleting is at once and for good in the database; the files follow the same night.
+- Deleting an account also deletes the family this person owns and its children: in the database at once, the files with
+  the next nightly job (03:30 in Tashkent).
+- Some rows stay and only lose their link to the person: Home Kit orders (with the phone, the address and the encrypted
+  allergy answer, see module kits), the audit log, feedback, reports about a place, what the AI cost.
 - Staff and therapist accounts are closed by an admin.
 ```
 
@@ -974,7 +1001,8 @@ signed-in therapist; in form.py it is `plans.safety.Therapist as TherapistInput`
 **Product rules**: 4 in `answers_in_use` (with `questions.replaces`) and `therapist_input`: the newest answer wins, but every
 restriction (T6) and every excluded exercise (T8) counts. 2 in `child_limits` (no answers yet: every restriction) and in
 `therapist_answers`: it does **not** ask whether the share is still active, and a deleted therapist's answers count too. 1:
-`in_use` never shows section L. 6 in `get_shared_child` (404).
+`in_use` never shows section L. The export of privacy does, so the text at the top of form.py ("never reach the parent") is
+not true: write there what the README says. 6 in `get_shared_child` (404).
 
 **Tests**: own test_therapists, test_therapist_form, test_therapist_rebuild, test_therapist_section_l. Run too:
 test_invite_sms, test_auth_telegram, test_free_limits, test_helpers, test_child_consents, test_clips, test_play_progress,
@@ -991,9 +1019,10 @@ A child shared with a therapist: the invite, the share, and the therapist's form
   read the answers through form.py (`answers_in_use`, `therapist_input`, `child_limits`).
 - The share and the consent are checked on every request, so stopping one works at once. Opening a child is in the audit log.
 - Product rule 4: a therapist's answer replaces the parent's. Two therapists: the newer answer, but every restriction.
-- Product rule 2: the answers stay after the share ends, so that no restriction quietly disappears. A change to T2 or
-  T5-T8 makes a new plan in the same step.
-- Product rule 1: the therapist's scores (section L) never reach the parent.
+- Product rule 2: the answers stay after the share ends or the therapist's account is deleted, so that no restriction quietly
+  disappears. A change to T2 or T5-T8 makes a new plan in the same step.
+- Product rule 1: the therapist's scores (section L) are never in the parent's answers (`in_use`), but they are in the
+  file that the owner can download (module privacy).
 ```
 
 ## today
@@ -1092,7 +1121,7 @@ The exercise library and one video per exercise and language. A physiotherapist 
 - A video is uploaded straight to the file storage with a link from `upload-link`, then registered.
 - Product rule 3: `models.servable()` is the one definition of "a family may see it"; plans, today and this module use it.
   Only the role physio decides, not even an admin. A new file always waits for review again.
-- Every decision is kept: who, when, which file, and the note for the video team.
+- Every decision is kept: when, which file, the note for the video team, and who (until that account is deleted).
 - Placeholder clips (`load-placeholder-videos`) are for test servers; production refuses to load them.
 ```
 
@@ -1284,3 +1313,17 @@ Found on the way, not part of B174 (a new task each, please):
 4. No code writes the table `FixedLevel` ("the therapist fixed this level"), only a test; `plans.exercise_levels` reads it.
 5. `billing.extend` has no lock: two payments for one family in the same moment can count as one month.
 6. For B170 (lag): `children._out` asks the database twice for each child, `_out` in `places/bookings.py` twice for each booking.
+
+Found while checking the README texts. What the server does in 7 to 10 was tried with real requests on 17 Dec:
+
+7. **Breaks product rule 1 and IQ6.** `GET /children/{id}/export` gives the parent the therapist's section L, also the percentages
+   (L3). The spec: "No scores, percentages or comparisons shown to parents". I recommend to leave section L out of the file.
+   The owner also gets the words of the helper's and the therapist's own chats, which `/children/{id}/chats` hides: decide.
+8. **Health consent taken back: nothing changes.** Spec §4: without it "Games and Find help only; no physical exercises". But the
+   plan keeps its exercises, the AI is still told the condition (`assistant/router.py` 203), the therapist's form still shows
+   the parent's answers (`therapists/form.py` 415-419), and the answers stay stored. The privacy page says "kept only with
+   your health consent" and "Taking a consent back stops that use at once"; the demo deletes the answers and the
+   exercises. B122 relies on the server here.
+9. The privacy page (`apps/web/src/messages/launch.ts`) "lists every kind of data we keep", but not the Home Kit orders: phone,
+   address and allergy answer, also after the account is deleted. The delete dialogs say that everything goes.
+10. A birth date typed as 1.5.2019, 01/05/2019 or "1 May 2019" goes to the AI (`without_child` knows two ways to write it).
