@@ -43,7 +43,8 @@ async def erase_user(db: AsyncSession, user: User, actor_id: uuid.UUID | None = 
     """Delete an account for good: the family they own with its children and everything about them (files follow
     overnight), then the account. Sign-ins, helper places and their other links go with it (ON DELETE CASCADE / SET
     NULL). Some rows stay and only lose their link: Home Kit orders, the audit log, feedback, reports about a place,
-    what the AI cost, and what this person added for a child of another family or did as staff. Used by a parent's own delete and by an admin (accounts/admin.py, B161)."""
+    what the AI cost, and what this person added for a child of another family or did as staff.
+    Used by a parent's own delete and by an admin (accounts/admin.py, B161)."""
     family_id = await repository.owned_family(db, user.id)
     if family_id is not None:
         for child_id in await repository.child_ids(db, family_id):
