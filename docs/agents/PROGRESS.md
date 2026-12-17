@@ -1,7 +1,7 @@
 # Progress — updated 17 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, Step 0
+Lead model: Opus 5.5      Phase: B174, wave 1
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -14,12 +14,14 @@ Lead model: Opus 5.5      Phase: B174, Step 0
 
 - BSTOP 1 (17 Dec): Bekzod said 2 workers at once, fix B182 first, go on to kits
 - B182: the data export works for every name (16d2c40)
+- B174 Step 0 merged (637654a), audit is finished; gates green, 985 passed
 
 ## Now
-- B174 Step 0 (plan part 5), one fk-api-coder; tests/test_architecture.py is already the architect's version
+- B174 wave 1: kits, one fk-api-coder
 
 ## Next
-- Wave 1 (kits), the architect reviews it, then BSTOP 2
+- The architect reviews kits before the merge, then BSTOP 2
+- Wave 2: billing + pilot (slot 1), children + privacy (slot 2), then accounts
 
 ## Decided by the lead (plan part 6)
 - Other modules may use service.py or another service file that the module's README names (accounts/admin, assistant/ai,
@@ -36,7 +38,8 @@ Lead model: Opus 5.5      Phase: B174, Step 0
 ## Workers now
 | Worker | Module(s) | Slot | Branch | State |
 |---|---|---|---|---|
-| 1 | Step 0 (with audit) | 1 | b174-step0 | building |
+| 1 | Step 0 (with audit) | 1 | b174-step0 | merged |
+| 1 | kits | 1 | b174-kits | building |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`
