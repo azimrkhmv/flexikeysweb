@@ -24,20 +24,23 @@ from app.core.schemas import ApiModel
 from app.core.settings import settings
 from app.modules.accounts.access import Therapist
 from app.modules.accounts.models import Lang, Role, User
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.mail import MailError, MailSender, get_mail
 from app.modules.auth.service import normalize_email, normalize_phone
 from app.modules.auth.session import CurrentUser
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.billing.service import require_pro
-from app.modules.children.consents import ConsentKind, has_consent, require_consent
-from app.modules.children.models import Child, Sex
+from app.modules.children.consents import has_consent, require_consent
+from app.modules.children.models import Child, ConsentKind, Sex
 from app.modules.children.service import get_visible_child, require_owner
+from app.modules.therapists import form
 from app.modules.therapists.models import CareLink, ShareStatus, code_hash, link_for_code
 from app.modules.therapists.service import get_shared_child
 
 router = APIRouter(prefix="/children", tags=["therapists"])
 therapist_router = APIRouter(prefix="/therapist", tags=["therapists"])
+form_router = form.router
+form_therapist_router = form.therapist_router
 log = logging.getLogger("app.therapists")
 
 INVITE_TTL = timedelta(days=7)

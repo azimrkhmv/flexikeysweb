@@ -1,9 +1,9 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Date, ForeignKey, String
+from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,3 +30,23 @@ class Child(IdTimeMixin, Base):
     # B126: what the website's child settings keep and the server only stores: the avatar, the play screens'
     # language, the access mode and the support settings (apps/web lib/types.ts ChildSupport). Never health data.
     prefs: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class ConsentKind(StrEnum):
+    health = "health"
+    movement_videos = "movement_videos"
+    therapist_share = "therapist_share"
+    voice_recording = "voice_recording"
+
+
+class ChildConsent(IdTimeMixin, Base):
+    """The current state per child and kind. The full history of changes is in the audit log."""
+
+    __tablename__ = "child_consents"
+    __table_args__ = (UniqueConstraint("child_id", "kind"),)
+
+    child_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"))
+    kind: Mapped[ConsentKind] = mapped_column(enum_column(ConsentKind))
+    granted: Mapped[bool]
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

@@ -10,43 +10,21 @@ right away:
 
 import uuid
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db import Base, IdTimeMixin, get_session
+from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.schemas import ApiModel
-from app.modules.accounts.models import enum_column
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.session import CurrentUser
+from app.modules.children.models import ChildConsent, ConsentKind
 from app.modules.children.service import get_visible_child, require_owner
 from app.modules.play.models import forget_voices
 from app.modules.therapists.models import stop_all
-
-
-class ConsentKind(StrEnum):
-    health = "health"
-    movement_videos = "movement_videos"
-    therapist_share = "therapist_share"
-    voice_recording = "voice_recording"
-
-
-class ChildConsent(IdTimeMixin, Base):
-    """The current state per child and kind. The full history of changes is in the audit log."""
-
-    __tablename__ = "child_consents"
-    __table_args__ = (UniqueConstraint("child_id", "kind"),)
-
-    child_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"))
-    kind: Mapped[ConsentKind] = mapped_column(enum_column(ConsentKind))
-    granted: Mapped[bool]
-    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    changed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 async def has_consent(db: AsyncSession, child_id: uuid.UUID, kind: ConsentKind) -> bool:

@@ -21,7 +21,7 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.core.settings import settings
 from app.modules.accounts.models import Family, FamilyMember, HelperInvite, MemberRole, Role, User
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.mail import MailError, MailSender, get_mail
 from app.modules.auth.service import normalize_email, normalize_phone
 from app.modules.auth.session import CurrentUser

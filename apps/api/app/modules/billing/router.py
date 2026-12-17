@@ -17,7 +17,7 @@ from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import FamilyMember, MemberRole, User
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.billing.models import FamilyPlan, ManualPayment, Payment
 from app.modules.billing.schemas import PlanStatus

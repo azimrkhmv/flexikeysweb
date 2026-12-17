@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import storage
 from app.core.errors import AppError
 from app.core.settings import settings
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.videos.models import PLACEHOLDERS, Exercise, Video, VideoLang, VideoStatus
 from app.modules.videos.schemas import NewVideo, VideoFile, VideoOut
 

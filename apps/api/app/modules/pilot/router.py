@@ -17,7 +17,7 @@ from app.core.schemas import ApiModel
 from app.core.time import TASHKENT
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import FamilyMember, MemberRole, Role, User
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.billing.models import ManualPayment
 from app.modules.children.models import Child
 from app.modules.pilot import rules

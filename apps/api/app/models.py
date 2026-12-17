@@ -5,8 +5,7 @@ from app.modules.assistant.models import AiUsage, Chat, ChatMessage
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import RefreshToken
 from app.modules.billing.models import FamilyPlan, ManualPayment
-from app.modules.children.consents import ChildConsent
-from app.modules.children.models import Child
+from app.modules.children.models import Child, ChildConsent
 from app.modules.clips.models import Clip, ClipReply
 from app.modules.console.models import FeatureFlag, Feedback
 from app.modules.intake.models import IntakeAnswer, IntakeRound

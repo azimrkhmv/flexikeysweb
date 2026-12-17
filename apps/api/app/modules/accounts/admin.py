@@ -15,7 +15,7 @@ from app.core.errors import AppError
 from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Lang, Role, User, UserStatus
-from app.modules.audit import models as audit
+from app.modules.audit import service as audit
 from app.modules.auth import tokens
 from app.modules.auth.schemas import UserOut
 from app.modules.auth.service import normalize_email, normalize_phone
