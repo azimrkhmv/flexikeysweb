@@ -12,7 +12,8 @@ from app.modules.kits.models import KitOrder, KitProduct, KitStatus
 
 async def active_kits(db: AsyncSession) -> list[KitProduct]:
     """Only the boxes that can be ordered today."""
-    return list(await db.scalars(select(KitProduct).where(KitProduct.active).order_by(KitProduct.slug)))
+    query = select(KitProduct).where(KitProduct.active).order_by(KitProduct.slug)
+    return list(await db.scalars(query))
 
 
 async def orders_of(db: AsyncSession, family_id: uuid.UUID) -> list[KitOrder]:
@@ -22,9 +23,10 @@ async def orders_of(db: AsyncSession, family_id: uuid.UUID) -> list[KitOrder]:
 
 
 async def all_orders(db: AsyncSession) -> list[KitOrder]:
-    """The open ones first, because they still need work; newest first."""
+    """The open ones first, because they still need work; in both groups the newest first."""
     done = KitOrder.status.in_([KitStatus.delivered, KitStatus.cancelled])
-    return list(await db.scalars(select(KitOrder).order_by(done, KitOrder.created_at.desc())))
+    query = select(KitOrder).order_by(done, KitOrder.created_at.desc())
+    return list(await db.scalars(query))
 
 
 async def upsert_kits(db: AsyncSession, rows: list[dict[str, Any]]) -> None:

@@ -49,7 +49,7 @@ async def _owner_family(db: AsyncSession, user: User) -> uuid.UUID:
 
 
 def _which_allergy(body: KitOrderIn) -> str | None:
-    """No order without an answer, and a "yes" must name the materials: our team checks the box against them."""
+    """The materials the parent named, or None. No order without an answer, and a "yes" must name them."""
     which = (body.allergy_which or "").strip() or None
     if body.allergy is None or (body.allergy == "yes" and which is None):  # product rule 2
         raise AppError(422, "allergy_needed")  # spec: material allergies are checked before the kit is sent
@@ -57,7 +57,7 @@ def _which_allergy(body: KitOrderIn) -> str | None:
 
 
 async def _check_delivery(db: AsyncSession, body: KitOrderIn) -> None:
-    """The box must be able to arrive: a courier needs an address, a pickup needs an open partner centre."""
+    """The box must be able to arrive: a courier needs an address, a pickup needs a centre that is not hidden."""
     check_place(body.region, body.district)
     if body.delivery == Delivery.courier and not (body.address or "").strip():
         raise AppError(422, "address_needed")
@@ -75,8 +75,8 @@ async def kits(db: AsyncSession) -> list[KitOut]:
 async def order(db: AsyncSession, user: User, body: KitOrderIn) -> KitOrderOut:
     """The order copies the price and the items of the box, because the box may change later."""
     family_id = await _owner_family(db, user)
-    child = await get_visible_child(db, user, body.child_id)  # product rule 6
-    if child.family_id != family_id:
+    child = await get_visible_child(db, user, body.child_id)
+    if child.family_id != family_id:  # product rule 6: a child of a family where this person only helps
         raise AppError(404, "not_found")
     which = _which_allergy(body)
     kit = await db.get(KitProduct, body.product_slug)
