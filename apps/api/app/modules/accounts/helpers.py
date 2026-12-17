@@ -10,24 +10,19 @@ each request, so access ends at once.
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
-from sqlalchemy import ColumnElement, delete, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_session
 from app.core.errors import AppError
-from app.core.schemas import ApiModel
 from app.core.settings import settings
-from app.modules.accounts.models import Family, FamilyMember, HelperInvite, MemberRole, Role, User
+from app.modules.accounts import repository
+from app.modules.accounts.models import FamilyMember, HelperInvite, MemberRole, Role, User
+from app.modules.accounts.schemas import HelperIn, HelperOut, Helpers, InviteForMe, InviteOut
 from app.modules.audit import service as audit
-from app.modules.auth.mail import MailError, MailSender, get_mail
+from app.modules.auth.mail import MailError, MailSender
 from app.modules.auth.service import normalize_email, normalize_phone
-from app.modules.auth.session import CurrentUser
 from app.modules.billing.service import family_of
 
-router = APIRouter(tags=["helpers"])
 log = logging.getLogger("app.helpers")
 INVITE_TTL = timedelta(days=7)
 # The invite email, in the inviting owner's language. No child's name in it.
@@ -43,71 +38,18 @@ INVITE_TEXT = {
 }
 
 
-class HelperIn(ApiModel):
-    email: str | None = None  # B124: the way to invite
-    phone: str | None = None  # before B124; still accepted
-
-
-class InviteOut(ApiModel):
-    id: uuid.UUID
-    email: str | None
-    phone: str | None
-    expires_at: datetime
-
-
-class HelperOut(ApiModel):
-    user_id: uuid.UUID
-    name: str | None
-    email: str | None
-    phone: str | None
-    since: datetime
-
-
-def invites_for(user: User) -> ColumnElement[bool]:
-    """Invites made for this person's checked email or phone. Never matches on an empty value."""
-    if user.email:
-        return HelperInvite.email == user.email
-    if user.phone:
-        return HelperInvite.phone == user.phone
-    return false()
-
-
-class Helpers(ApiModel):
-    family_id: uuid.UUID  # the family these are of (the person's own family first)
-    helpers: list[HelperOut]
-    invites: list[InviteOut]  # not yet accepted, not expired
-
-
-class InviteForMe(ApiModel):
-    id: uuid.UUID
-    owner_name: str | None
-    expires_at: datetime
-
-
 async def _own_family(db: AsyncSession, user: User) -> uuid.UUID:
+    """Only the owner decides who else is in the family."""
     family_id, role = await family_of(db, user)
     if role != MemberRole.owner:
         raise AppError(403, "owner_only")
     return family_id
 
 
-async def _helper_count(db: AsyncSession, family_id: uuid.UUID) -> int:
-    count = select(func.count()).where(FamilyMember.family_id == family_id, FamilyMember.role == MemberRole.helper)
-    return await db.scalar(count) or 0
-
-
 async def _helpers(db: AsyncSession, family_id: uuid.UUID) -> Helpers:
-    members = await db.execute(
-        select(FamilyMember, User)
-        .join(User, User.id == FamilyMember.user_id)
-        .where(FamilyMember.family_id == family_id, FamilyMember.role == MemberRole.helper)
-        .order_by(FamilyMember.created_at)
-    )
-    invites = await db.scalars(
-        select(HelperInvite)
-        .where(HelperInvite.family_id == family_id, HelperInvite.expires_at > func.now())
-        .order_by(HelperInvite.created_at)
-    )
+    """The same answer for the owner's list and for a helper who just joined."""
+    members = await repository.helpers_of(db, family_id)
+    invites = await repository.open_invites(db, family_id)
     return Helpers(
         family_id=family_id,
         helpers=[
@@ -117,126 +59,98 @@ async def _helpers(db: AsyncSession, family_id: uuid.UUID) -> Helpers:
     )
 
 
-@router.post("/family/helpers", status_code=201)
-async def invite_helper(
-    body: HelperIn,
-    user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_session)],
-    mail: Annotated[MailSender, Depends(get_mail)],
-) -> InviteOut:
-    """Owner only. By email (B124: an email tells the person) or, for older accounts, by phone. 422 invalid_email /
-    invalid_phone; 409 too_many_helpers (the limit is a setting, 1 now), already_member, already_invited,
-    not_a_parent (staff and therapists cannot be helpers)."""
-    family_id = await _own_family(db, user)
+def _address(body: HelperIn) -> tuple[str | None, str | None]:
+    """The email or the phone to invite, never both: an email that was sent wins over a phone."""
     email = normalize_email(body.email) if body.email is not None else None
     phone = normalize_phone(body.phone) if body.phone is not None and body.email is None else None
     if body.email is not None and not email:
         raise AppError(422, "invalid_email")
     if not email and not phone:
         raise AppError(422, "invalid_phone" if body.phone is not None else "invalid_email")
-    if await _helper_count(db, family_id) >= settings.max_helpers_per_family:
-        raise AppError(409, "too_many_helpers", max=settings.max_helpers_per_family)
-    person = await db.scalar(select(User).where(User.email == email if email else User.phone == phone))
+    return email, phone
+
+
+async def _check_person(db: AsyncSession, family_id: uuid.UUID, email: str | None, phone: str | None) -> None:
+    """Somebody without an account may be invited; staff, members and people with an open invite may not."""
+    person = await repository.person_with(db, email, phone)
     if person is not None:
         if person.role != Role.parent:
             raise AppError(409, "not_a_parent")
-        member = select(FamilyMember.id).where(FamilyMember.family_id == family_id, FamilyMember.user_id == person.id)
-        if await db.scalar(member):
+        if await repository.is_member(db, family_id, person.id):
             raise AppError(409, "already_member")
-    same = HelperInvite.email == email if email else HelperInvite.phone == phone
-    open_invite = select(HelperInvite.id).where(
-        HelperInvite.family_id == family_id, same, HelperInvite.expires_at > func.now()
-    )
-    if await db.scalar(open_invite):
+    if await repository.has_open_invite(db, family_id, email, phone):
         raise AppError(409, "already_invited")
+
+
+async def _tell(mail: MailSender, user: User, email: str) -> None:
+    """The invite stays even if the email fails: the owner can tell the person themselves."""
+    try:
+        text = INVITE_TEXT[user.lang].format(url=f"{settings.site_url}/login")
+        await mail.send(email, INVITE_SUBJECT[user.lang], text)
+    except MailError as e:
+        log.error("helper invite email failed: %s", e)
+
+
+async def invite_helper(db: AsyncSession, mail: MailSender, user: User, body: HelperIn) -> InviteOut:
+    """The email goes out only after the commit, so that nobody is told about an invite that was not saved."""
+    family_id = await _own_family(db, user)
+    email, phone = _address(body)
+    if await repository.helper_count(db, family_id) >= settings.max_helpers_per_family:
+        raise AppError(409, "too_many_helpers", max=settings.max_helpers_per_family)
+    await _check_person(db, family_id, email, phone)
     invite = HelperInvite(
         family_id=family_id, email=email, phone=phone, invited_by=user.id, expires_at=datetime.now(UTC) + INVITE_TTL
     )
     db.add(invite)
-    await db.flush()
+    await db.flush()  # gives the invite its id, for the audit entry
     audit.record(db, user.id, "family.helper_invited", family_id, invite=str(invite.id))
     await db.commit()
-    if email:  # the invite stays even if the email fails: the owner can tell the person themselves
-        try:
-            text = INVITE_TEXT[user.lang].format(url=f"{settings.site_url}/login")
-            await mail.send(email, INVITE_SUBJECT[user.lang], text)
-        except MailError as e:
-            log.error("helper invite email failed: %s", e)
+    if email:
+        await _tell(mail, user, email)
     return InviteOut(id=invite.id, email=email, phone=phone, expires_at=invite.expires_at)
 
 
-@router.get("/family/helpers")
-async def list_helpers(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]) -> Helpers:
-    """The helpers and open invites of the family this person belongs to (their own first)."""
+async def list_helpers(db: AsyncSession, user: User) -> Helpers:
+    """Every member of the family sees who else can see the children."""
     family_id, _ = await family_of(db, user)
     return await _helpers(db, family_id)
 
 
-@router.delete("/family/helpers/{user_id}", status_code=204)
-async def remove_helper(
-    user_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> Response:
-    """Owner only. The helper's next request already gets "not found" for the family's children."""
+async def remove_helper(db: AsyncSession, user: User, user_id: uuid.UUID) -> None:
+    """Deletes the membership itself: every child address asks for it, so nothing else has to be switched off."""
     family_id = await _own_family(db, user)
-    gone = await db.execute(
-        delete(FamilyMember).where(
-            FamilyMember.family_id == family_id,
-            FamilyMember.user_id == user_id,
-            FamilyMember.role == MemberRole.helper,
-        )
-    )
-    if not gone.rowcount:  # type: ignore[attr-defined]
+    if not await repository.remove_helper(db, family_id, user_id):  # product rule 6
         raise AppError(404, "not_found")
     audit.record(db, user.id, "family.helper_removed", family_id, helper=str(user_id))
     await db.commit()
-    return Response(status_code=204)
 
 
-@router.delete("/family/helper-invites/{invite_id}", status_code=204)
-async def cancel_invite(
-    invite_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> Response:
+async def cancel_invite(db: AsyncSession, user: User, invite_id: uuid.UUID) -> None:
+    """The owner can change their mind until the invite is accepted."""
     family_id = await _own_family(db, user)
-    gone = await db.execute(
-        delete(HelperInvite).where(HelperInvite.id == invite_id, HelperInvite.family_id == family_id)
-    )
-    if not gone.rowcount:  # type: ignore[attr-defined]
+    if not await repository.remove_invite(db, family_id, invite_id):  # product rule 6
         raise AppError(404, "not_found")
     await db.commit()
-    return Response(status_code=204)
 
 
-@router.get("/me/helper-invites")
-async def my_invites(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]) -> list[InviteForMe]:
-    """Invites to help in another family, made for this person's email (or number)."""
-    rows = await db.execute(
-        select(HelperInvite, User.name)
-        .join(
-            FamilyMember, (FamilyMember.family_id == HelperInvite.family_id) & (FamilyMember.role == MemberRole.owner)
-        )
-        .join(User, User.id == FamilyMember.user_id)
-        .where(invites_for(user), HelperInvite.expires_at > func.now())
-        .order_by(HelperInvite.created_at)
-    )
+async def my_invites(db: AsyncSession, user: User) -> list[InviteForMe]:
+    """With the owner's name, so that the person knows which family asks."""
+    rows = await repository.invites_for(db, user)
     return [InviteForMe(id=i.id, owner_name=name, expires_at=i.expires_at) for i, name in rows]
 
 
-@router.post("/me/helper-invites/{invite_id}/accept")
-async def accept_invite(
-    invite_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> Helpers:
-    """Join the family as its helper. The family's children then appear in GET /children."""
-    invite = await db.scalar(select(HelperInvite).where(HelperInvite.id == invite_id, invites_for(user)))
+async def accept_invite(db: AsyncSession, user: User, invite_id: uuid.UUID) -> Helpers:
+    """Everything is checked again here: days may have passed since the invite."""
+    invite = await repository.invite_for(db, invite_id, user)  # product rule 6: only the person it was made for
     if invite is None or invite.expires_at <= datetime.now(UTC):
         raise AppError(404, "invite_not_found")
     if user.role != Role.parent:
         raise AppError(409, "not_a_parent")
     # Lock the family row, so two accepts at the same moment cannot both pass the limit.
-    await db.execute(select(Family.id).where(Family.id == invite.family_id).with_for_update())
-    if await _helper_count(db, invite.family_id) >= settings.max_helpers_per_family:
+    await repository.lock_family(db, invite.family_id)
+    if await repository.helper_count(db, invite.family_id) >= settings.max_helpers_per_family:
         raise AppError(409, "too_many_helpers", max=settings.max_helpers_per_family)
-    member = select(FamilyMember.id).where(FamilyMember.family_id == invite.family_id, FamilyMember.user_id == user.id)
-    if await db.scalar(member):
+    if await repository.is_member(db, invite.family_id, user.id):
         raise AppError(409, "already_member")
     family_id = invite.family_id
     db.add(FamilyMember(family_id=family_id, user_id=user.id, role=MemberRole.helper))

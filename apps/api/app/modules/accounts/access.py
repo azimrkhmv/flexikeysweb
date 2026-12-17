@@ -9,19 +9,17 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.modules.accounts.models import FamilyMember, MemberRole, Role, User
+from app.modules.accounts import repository
+from app.modules.accounts.models import MemberRole, Role, User
 from app.modules.auth.session import CurrentUser
 
 
 async def family_role(db: AsyncSession, user: User, family_id: uuid.UUID) -> MemberRole | None:
     """owner, helper, or None when the person is not in that family."""
-    return await db.scalar(
-        select(FamilyMember.role).where(FamilyMember.family_id == family_id, FamilyMember.user_id == user.id)
-    )
+    return await repository.member_role(db, family_id, user.id)  # product rule 6
 
 
 async def may_see_child(db: AsyncSession, user: User, child_family_id: uuid.UUID) -> bool:
@@ -32,7 +30,7 @@ async def may_see_child(db: AsyncSession, user: User, child_family_id: uuid.UUID
 
 
 async def require_child_access(db: AsyncSession, user: User, child_family_id: uuid.UUID) -> None:
-    if not await may_see_child(db, user, child_family_id):
+    if not await may_see_child(db, user, child_family_id):  # product rule 6
         raise AppError(404, "not_found")
 
 
