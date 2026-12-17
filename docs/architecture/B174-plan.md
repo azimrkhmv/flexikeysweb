@@ -397,7 +397,8 @@ The children of a family, and each child's consents.
 - Every member of the family sees its children. Only the owner adds, changes or deletes a child, or gives a consent.
 - service.py: the children. consents.py: asking for one of the four consents (health answers, movement videos, sharing
   with a therapist, recorded voice). consent_settings.py: the page where the owner gives them or takes them back.
-- Used by: every module about a child starts with `service.get_visible_child`. A feature that needs a consent asks
+- Used by: every address of the family about a child starts with `service.get_visible_child` (a therapist's with
+  `therapists/service.get_shared_child`). A feature that needs a consent asks
   `consents.require_consent` or `has_consent` at the moment of use.
 - Taking back the sharing stops every share. Taking back the voice deletes the recordings; the cards stay.
 - Taking back the health answers makes a new plan with games only at once, and the AI and the therapist no longer get the
@@ -952,8 +953,10 @@ Your data: everything stored about a child as one file, deleting an account, and
   delete), the worker (`service.purge_files`, every night).
 - Deleting an account also deletes the family this person owns and its children: in the database at once, the files with
   the next nightly job (03:30 in Tashkent).
-- Some rows stay and only lose their link to the person: Home Kit orders (without the phone, the address
-  and the allergy answer once the order is finished, see module kits), the audit log, feedback, reports about a place, what the AI cost.
+- Some rows stay and only lose their link to the person: Home Kit orders (without the phone, the address and the allergy
+  answer once the order is finished, see module kits), the audit log, feedback, reports about a place, what the AI cost; what a helper or a therapist added for a child
+  of another family (answers, done and paused days, clips and replies, voice cards, bookings); and, from staff, video
+  approvals and reviews, recorded payments, a clinic's places.
 - Staff and therapist accounts are closed by an admin.
 ```
 

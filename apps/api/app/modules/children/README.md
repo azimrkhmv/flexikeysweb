@@ -4,7 +4,8 @@ The children of a family, and each child's consents.
 - Every member of the family sees its children. Only the owner adds, changes or deletes a child, or gives a consent.
 - service.py: the children. consents.py: asking for one of the four consents (health answers, movement videos, sharing
   with a therapist, recorded voice). consent_settings.py: the page where the owner gives them or takes them back.
-- Used by: every module about a child starts with `service.get_visible_child`. A feature that needs a consent asks
+- Used by: every address of the family about a child starts with `service.get_visible_child` (a therapist's with
+  `therapists/service.get_shared_child`). A feature that needs a consent asks
   `consents.require_consent` or `has_consent` at the moment of use.
 - Taking back the sharing stops every share. Taking back the voice deletes the recordings; the cards stay.
 - Taking back the health answers makes a new plan with games only at once, and the AI and the therapist no longer get the
