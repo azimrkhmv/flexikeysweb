@@ -1,7 +1,7 @@
 """The shape of the server's code, checked by reading the files (B181, docs/agents/backend-task-file.md §2).
 
 Everywhere: only main.py knows the routers; a module never opens another module's repository; settings, db and the
-other shared parts come from app.core. Inside a module, the layer rules count once it is in DONE_MODULES.
+other shared parts come from app.core. Inside a module, the layer rules count once it has its README.md.
 """
 
 import ast
@@ -12,10 +12,16 @@ from pathlib import Path
 import pytest
 
 API = Path(__file__).parents[1]
+MODULES = API / "app/modules"
 
-# Modules already split into router / schemas / service / repository (B174). A worker adds its module here in its last
-# commit; everything else in this file is the lead's.
-DONE_MODULES: set[str] = set()
+# A module is finished (B174) when it has its README.md, its worker's last file. Nobody keeps a list by hand.
+DONE_MODULES = {readme.parent.name for readme in MODULES.glob("*/README.md")}
+NOT_NEEDED = {  # files that would be empty
+    "audit": {"router.py", "schemas.py"},  # no addresses of its own: every module writes to it
+    "health": {"schemas.py"},
+    "privacy": {"schemas.py"},
+}
+DEPENDENCIES = {"app/modules/accounts/access.py", "app/modules/auth/session.py"}  # `_: Admin`, `user: CurrentUser`
 
 MOVED = {"settings", "db", "errors", "logs", "crypto", "storage", "redis", "schemas"}  # to app/core/ in B181
 QUERIES = {"select", "insert", "update", "delete"}
@@ -54,32 +60,34 @@ def outside_problems(path: str, source: str) -> list[str]:
 
 
 def inside_problems(path: str, source: str) -> list[str]:
-    """The layer rules for one file of a finished module: router -> service -> repository -> models."""
+    """The layer rules for one file of a finished module: router -> service -> repository -> models. A file with
+    another name (play/cards.py) follows the rules of service.py."""
     parts = path.split("/")
     module, file = parts[2], parts[-1]
     found = []
     for line, name in imports(source, ".".join(parts[:-1])):
-        if name.startswith("fastapi.") or name == "fastapi":
-            if file == "repository.py":
-                found.append(f"{path}:{line} a repository knows nothing about HTTP ({name})")
-            if file == "service.py" and name != "fastapi.BackgroundTasks":
-                found.append(f"{path}:{line} a service raises AppError and takes no {name}")
-        here = f"app.modules.{module}"
-        if file == "router.py" and name.startswith(f"{here}.repository"):
+        bits = name.split(".")
+        if bits[0] in ("fastapi", "starlette") and file != "router.py" and path not in DEPENDENCIES:
+            if name != "fastapi.BackgroundTasks" or file in ("schemas.py", "repository.py", "models.py"):
+                found.append(f"{path}:{line} only router.py knows HTTP; a service raises AppError ({name})")
+        if file == "router.py" and name.startswith(f"app.modules.{module}.repository"):
             found.append(f"{path}:{line} a router asks its service, not its repository")
-        if file == "repository.py" and name.startswith(f"{here}.service"):
-            found.append(f"{path}:{line} a repository never calls its service")
-    if file in ("repository.py", "models.py"):
-        return found
+        if file == "repository.py" and bits[:2] == ["app", "modules"] and len(bits) > 3 and bits[3] != "models":
+            found.append(f"{path}:{line} a repository knows only models.py files ({name})")
     for node in ast.walk(ast.parse(source)):
-        if not isinstance(node, ast.Call):
+        if not isinstance(node, ast.Call) or file == "models.py":
             continue
         call = node.func
-        if isinstance(call, ast.Name) and call.id in QUERIES:
+        if isinstance(call, ast.Name) and call.id in QUERIES and file != "repository.py":
             found.append(f"{path}:{node.lineno} {call.id}() belongs in repository.py")
-        if isinstance(call, ast.Attribute) and call.attr in RUNS_QUERY:
-            if isinstance(call.value, ast.Name) and call.value.id in ("db", "session"):
-                found.append(f"{path}:{node.lineno} {call.value.id}.{call.attr}() belongs in repository.py")
+        if isinstance(call, ast.Attribute) and isinstance(call.value, ast.Name) and call.value.id in ("db", "session"):
+            on, what = call.value.id, call.attr
+            if file == "router.py" and (on == "db" or what in RUNS_QUERY):  # `session` there is auth/session.py
+                found.append(f"{path}:{node.lineno} a router never uses the database ({on}.{what}())")
+            elif file == "repository.py" and what in ("commit", "rollback"):
+                found.append(f"{path}:{node.lineno} only a service ends the transaction ({on}.{what}())")
+            elif file not in ("router.py", "repository.py") and what in RUNS_QUERY:
+                found.append(f"{path}:{node.lineno} {on}.{what}() belongs in repository.py")
     return found
 
 
@@ -97,8 +105,8 @@ def test_modules_use_each_other_only_through_the_front_door() -> None:
 def test_finished_modules_keep_their_layers() -> None:
     problems = []
     for module in sorted(DONE_MODULES):
-        for part in ("router.py", "schemas.py", "service.py", "README.md"):
-            if not (API / "app/modules" / module / part).is_file():
+        for part in {"router.py", "schemas.py", "service.py"} - NOT_NEEDED.get(module, set()):
+            if not (MODULES / module / part).is_file():
                 problems.append(f"app/modules/{module}/{part} is missing")
         for path, source in files(f"app/modules/{module}"):
             problems += inside_problems(path, source)
@@ -140,11 +148,17 @@ def test_the_check_lets_a_right_import_pass(path: str, source: str) -> None:
     [
         ("router.py", "rows = select(Kit)"),
         ("router.py", "async def f(db): await db.scalars(q)"),
+        ("router.py", "async def f(db): await db.commit()"),
         ("router.py", "from app.modules.kits.repository import all_kits"),
         ("service.py", "from sqlalchemy import delete\nq = delete(Kit)"),
         ("service.py", "from fastapi import HTTPException"),
+        ("orders.py", "from fastapi import APIRouter"),
+        ("orders.py", "async def f(db): await db.execute(q)"),
+        ("schemas.py", "from fastapi import BackgroundTasks"),
         ("repository.py", "from fastapi import Depends"),
         ("repository.py", "from app.modules.kits import service"),
+        ("repository.py", "from app.modules.children.service import get_visible_child"),
+        ("repository.py", "async def f(db): await db.commit()"),
     ],
 )
 def test_the_check_sees_a_broken_layer(file: str, source: str) -> None:
@@ -152,12 +166,16 @@ def test_the_check_sees_a_broken_layer(file: str, source: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("file", "source"),
+    ("path", "source"),
     [
-        ("router.py", "from app.modules.kits import service\n@router.delete('/x')\nasync def f(): ..."),
-        ("service.py", "from fastapi import BackgroundTasks\nfrom app.modules.kits import repository"),
-        ("repository.py", "from sqlalchemy import select\nasync def f(db): return await db.scalars(select(Kit))"),
+        ("kits/router.py", "from app.modules.kits import service\n@router.delete('/x')\nasync def f(): ..."),
+        ("auth/router.py", "from app.modules.auth import session\ndef f(response): session.clear(response)"),
+        ("accounts/access.py", "from fastapi import Depends, Request"),
+        ("kits/service.py", "from fastapi import BackgroundTasks\nfrom app.modules.kits import repository"),
+        ("kits/service.py", "async def f(db): db.add(x); await db.flush(); await db.commit()"),
+        ("kits/repository.py", "from sqlalchemy import select\nasync def f(db): return await db.scalars(select(Kit))"),
+        ("kits/repository.py", "from app.modules.children.models import Child"),
     ],
 )
-def test_the_check_lets_a_right_layer_pass(file: str, source: str) -> None:
-    assert inside_problems(f"app/modules/kits/{file}", source) == []
+def test_the_check_lets_a_right_layer_pass(path: str, source: str) -> None:
+    assert inside_problems(f"app/modules/{path}", source) == []
