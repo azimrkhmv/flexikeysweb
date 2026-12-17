@@ -1544,6 +1544,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B186` Health consent taken back: the server only records it. The plan keeps its exercises, the assistant's AI is still told the condition, the therapist's form still shows the parent's answers, and the answers stay stored. Spec §4: without it games and Find help only; the privacy page says the use stops at once (found 17 Dec 2026)
   - Done when: after taking it back there are no exercises in the plan, the condition does not go to the AI, the therapist does not see the parent's health answers, and the stored answers are handled as Bekzod decided; a test for each
   - Needs: —
+  - Note (17 Dec 2026): every use stops now (plan with games only, AI, therapist's form, answers-in-use; tests/test_health_consent.py), and starts again when the consent is given again. Open: delete the stored health answers (as the demo does) or keep them unused? Bekzod decides.
 - [ ] **Bekzod** — `B187` The privacy page and the delete dialogs do not say that Home Kit orders stay after the account is deleted, with the phone, address and encrypted allergy answer (kept for accounting, spec §19). Change the text, or clear these fields when the account is deleted (found 17 Dec 2026)
   - Done when: Bekzod decided which; the texts in uz, ru and en and the server say and do the same
   - Needs: —

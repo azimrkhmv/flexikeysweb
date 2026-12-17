@@ -247,19 +247,26 @@ async def therapist_input(db: AsyncSession, child_id: uuid.UUID, health: bool) -
     )
 
 
-async def _saved_answers(db: AsyncSession, round_id: uuid.UUID | None) -> dict[str, Any]:
+async def _saved_answers(db: AsyncSession, round_id: uuid.UUID | None, health: bool) -> dict[str, Any]:
+    """Without the health consent the health answers (the encrypted ones) are left out, as if never given: taking the
+    consent back stops their use at once (B186), and the rules then take the careful choice (product rule 2)."""
     rows = await db.execute(
         select(IntakeAnswer.question_id, IntakeAnswer.value, IntakeAnswer.secret).where(
             IntakeAnswer.round_id == round_id
         )
     )
-    return {q: decrypt_json(secret) if secret else value for q, value, secret in rows}
+    return {q: decrypt_json(secret) if secret else value for q, value, secret in rows if health or secret is None}
 
 
-async def _round_answers(db: AsyncSession, round_id: uuid.UUID | None) -> dict[str, Any]:
+async def _round_answers(db: AsyncSession, round_id: uuid.UUID | None, health: bool) -> dict[str, Any]:
     """A round's answers as the rules read them (the CEO's questionnaire through intake/bridge.py, IQ3)."""
     questionnaire_id = await db.scalar(select(IntakeRound.questionnaire).where(IntakeRound.id == round_id))
-    return rules_view(questionnaire_id or "p41", await _saved_answers(db, round_id), datetime.now(TASHKENT).date())
+    saved = await _saved_answers(db, round_id, health)
+    answers = rules_view(questionnaire_id or "p41", saved, datetime.now(TASHKENT).date())
+    if health:
+        return answers
+    # The new questionnaire does not count its movement picture (C10) as health, but P12, made from it, is.
+    return {q: v for q, v in answers.items() if q not in QUESTIONS or not QUESTIONS[q].health}
 
 
 async def _latest_round(db: AsyncSession, child_id: uuid.UUID) -> uuid.UUID | None:
@@ -269,7 +276,8 @@ async def _latest_round(db: AsyncSession, child_id: uuid.UUID) -> uuid.UUID | No
 
 
 async def latest_parent_answers(db: AsyncSession, child_id: uuid.UUID) -> dict[str, Any]:
-    return await _round_answers(db, await _latest_round(db, child_id))
+    health = await has_consent(db, child_id, ConsentKind.health)
+    return await _round_answers(db, await _latest_round(db, child_id), health)
 
 
 async def _not_asked(db: AsyncSession, child_id: uuid.UUID) -> list[str]:
@@ -277,7 +285,8 @@ async def _not_asked(db: AsyncSession, child_id: uuid.UUID) -> list[str]:
     last = await _latest_round(db, child_id)
     if await db.scalar(select(IntakeRound.questionnaire).where(IntakeRound.id == last)) in (None, "p41"):
         return []
-    return questionnaire.typical_filled(await _saved_answers(db, last), datetime.now(TASHKENT).date())
+    health = await has_consent(db, child_id, ConsentKind.health)
+    return questionnaire.typical_filled(await _saved_answers(db, last, health), datetime.now(TASHKENT).date())
 
 
 async def child_limits(db: AsyncSession, child: Child) -> tuple[frozenset[str], dict[str, dict[str, str]]]:
@@ -291,7 +300,7 @@ async def child_limits(db: AsyncSession, child: Child) -> tuple[frozenset[str], 
         .limit(1)
     )
     health = await has_consent(db, child.id, ConsentKind.health)
-    used, _ = await answers_in_use(db, child.id, await _round_answers(db, last), health)
+    used, _ = await answers_in_use(db, child.id, await _round_answers(db, last, health), health)
     therapist = await therapist_input(db, child.id, health)
     today = datetime.now(TASHKENT).date()
     facts = plan_facts(used, birth_date=child.birth_date, start_date=today, health_consent=health, therapist=therapist)
@@ -314,7 +323,7 @@ async def plan_inputs(
     """What a plan is built from now: the round's answers with the therapists' put in, whether the health consent is
     given, and what the therapists set."""
     health = await has_consent(db, child_id, ConsentKind.health)
-    used, _ = await answers_in_use(db, child_id, await _round_answers(db, round_id), health)
+    used, _ = await answers_in_use(db, child_id, await _round_answers(db, round_id, health), health)
     return used, health, await therapist_input(db, child_id, health)
 
 

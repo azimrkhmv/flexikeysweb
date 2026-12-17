@@ -21,14 +21,14 @@ from app.core.settings import settings
 from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole
 from app.modules.audit import service as audit
 from app.modules.auth.session import CurrentUser
-from app.modules.children import consents
+from app.modules.children import consent_settings
 from app.modules.children.models import Child, Sex
 from app.modules.children.service import forget_files, get_visible_child, require_owner
 from app.modules.plans.models import Plan
 from app.modules.play.models import AccessProfile
 
 router = APIRouter(prefix="/children", tags=["children"])
-consents_router = consents.router
+consents_router = consent_settings.router
 
 Color = Literal["sky", "leaf", "sun", "lavender", "peach"]
 
