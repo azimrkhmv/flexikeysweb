@@ -1529,7 +1529,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B174` Clean backend: same FastAPI + PostgreSQL, routers / schemas / services / repositories per module, documented; API and database unchanged (15 Dec 2026) (spec: docs/agents/backend-task-file.md)
   - Done when: openapi.json unchanged, `alembic check` clean, all tests, ruff and mypy green, docs/architecture.md explains the code
   - Needs: B181
-- [ ] **Bekzod** — `B182` The data export (`GET /children/{id}/export`) answers 500 when the child's name has a Cyrillic letter or the Uzbek ʻ: the name goes into the `Content-Disposition` header, which takes only Latin-1 (`privacy/router.py`); the tests only use "Ali" (found 17 Dec 2026)
+- [x] **Bekzod** — `B182` The data export (`GET /children/{id}/export`) answers 500 when the child's name has a Cyrillic letter or the Uzbek ʻ: the name goes into the `Content-Disposition` header, which takes only Latin-1 (`privacy/router.py`); the tests only use "Ali" (found 17 Dec 2026)
   - Done when: the export works for "Мадина" and "Gʻulom", with a test for both
   - Needs: —
 - [ ] **Bekzod** — `B183` `billing.extend` has no lock: two payments for one family in the same moment can count as one month. Today only the simulated payment and the admin's extra Pro days use it; fix before real online payments (found 17 Dec 2026)

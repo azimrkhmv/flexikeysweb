@@ -899,7 +899,7 @@ it makes every table known. The text at the top of router.py explains the export
   commits by itself (accounts relies on it). Everything else goes by ON DELETE CASCADE.
 - purge_files: one commit per prefix, on purpose: after a crash only the rest is done again.
 
-The header fails with a 500 for a child's name in Cyrillic (known, part 6). Do not fix it here; it is its own task.
+`_download_as` (B182, 17 Dec, after this plan was written; so router.py lines moved) makes the header: it stays in router.py.
 
 **Product rules**: 6: `export` through `get_visible_child` and `require_owner`.
 
@@ -1278,7 +1278,7 @@ For the lead after the waves: two texts outside the modules name a file that its
 
 Found on the way, not part of B174 (a new task each, please):
 
-3. **Bug on the live server**: `GET /children/{id}/export` fails with a 500 for a child whose name has a Cyrillic letter or
+3. **Fixed on main as B182 (17 Dec).** Bug: `GET /children/{id}/export` fails with a 500 for a child whose name has a Cyrillic letter or
    the Uzbek ʻ: the name goes into a header that takes only Latin-1 (`privacy/router.py`, `Content-Disposition`). The
    tests only use "Ali".
 4. No code writes the table `FixedLevel` ("the therapist fixed this level"), only a test; `plans.exercise_levels` reads it.

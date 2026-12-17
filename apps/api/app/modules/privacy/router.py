@@ -5,9 +5,11 @@ off one of those (a round's answers, a plan's items, a chat's messages, a clip's
 the file without changing this code. Encrypted health answers and chat texts are written out readable.
 """
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.encoders import jsonable_encoder
@@ -35,6 +37,14 @@ def _readable(row: dict[str, Any]) -> dict[str, Any]:
             row[k.removesuffix("_secret") if k != "secret" else "decrypted"] = decrypt_json(v)
             del row[k]
     return row
+
+
+def _download_as(name: str) -> str:
+    """The header that names the file. A header takes only plain letters; every other name (Мадина, Gʻulom) goes into
+    `filename*`, percent-encoded, which all browsers read (B182)."""
+    if re.fullmatch(r"[A-Za-z0-9 ._-]+", name):
+        return f'attachment; filename="{name}"'
+    return f"attachment; filename=\"flexikeys.json\"; filename*=UTF-8''{quote(name, safe='')}"
 
 
 @router.get("/{child_id}/export")
@@ -67,7 +77,7 @@ async def export(
     audit.record(db, user.id, "child.exported", child_id)
     await db.commit()
     name = f"flexikeys-{child.name}-{datetime.now(UTC).date()}.json"
-    return JSONResponse(jsonable_encoder(data), headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    return JSONResponse(jsonable_encoder(data), headers={"Content-Disposition": _download_as(name)})
 
 
 @me_router.delete("", status_code=204)

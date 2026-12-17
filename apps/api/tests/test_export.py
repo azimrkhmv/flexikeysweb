@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import unquote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -52,6 +53,19 @@ def test_the_file_holds_everything_about_the_child(client: TestClient) -> None:
 
     for name, n in run(client, counts).items():  # every row, not only some
         assert len(data["tables"][name]) == n, name
+
+
+@pytest.mark.parametrize("name", ["Мадина", "Gʻulom", 'Ali "Alisher"', "Ali\nAli"])
+def test_the_file_is_named_after_any_child(client: TestClient, name: str) -> None:
+    """B182: a header takes only plain letters, so any other name goes into `filename*`, percent-encoded."""
+    owner = parent(client)
+    child = add_child(client, owner, name=name)
+    got = client.get(f"{API}/children/{child}/export", headers=owner)
+    assert got.status_code == 200
+    assert got.json()["child"]["name"] == name
+    plain, encoded = got.headers["content-disposition"].split("; filename*=UTF-8''")
+    assert plain == 'attachment; filename="flexikeys.json"'
+    assert unquote(encoded).startswith(f"flexikeys-{name}-")
 
 
 def test_only_the_owner_downloads(client: TestClient) -> None:
