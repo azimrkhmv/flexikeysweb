@@ -1532,7 +1532,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B182` The data export (`GET /children/{id}/export`) answers 500 when the child's name has a Cyrillic letter or the Uzbek ʻ: the name goes into the `Content-Disposition` header, which takes only Latin-1 (`privacy/router.py`); the tests only use "Ali" (found 17 Dec 2026)
   - Done when: the export works for "Мадина" and "Gʻulom", with a test for both
   - Needs: —
-- [ ] **Bekzod** — `B183` `billing.extend` has no lock: two payments for one family in the same moment can count as one month. Today only the simulated payment and the trial side use it; fix before real online payments (found 17 Dec 2026)
+- [ ] **Bekzod** — `B183` `billing.extend` has no lock: two payments for one family in the same moment can count as one month. Today only the simulated payment and the admin's extra Pro days use it; fix before real online payments (found 17 Dec 2026)
   - Done when: two payments at the same time give two months, with a test
   - Needs: B174
 - [ ] **Bekzod** — `B184` Nothing writes the table `fixed_level` ("the therapist fixed this level"), but plans read it: build the therapist's button or remove the table's use (found 17 Dec 2026)
