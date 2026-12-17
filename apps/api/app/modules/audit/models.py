@@ -8,8 +8,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
-from app.errors import request_id
+from app.core.db import Base, IdTimeMixin
+from app.core.errors import request_id
 
 
 class AuditEntry(IdTimeMixin, Base):

@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.settings import settings
 from app.modules.accounts.models import Lang
 from app.modules.assistant import research
 from app.modules.assistant.ai import FakeAi
-from app.settings import settings
 from tests.test_assistant_chat import ai, client  # noqa: F401
 from tests.test_children import API, add_child, parent
 from tests.test_therapist_form import share

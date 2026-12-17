@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin, TimeMixin
+from app.core.db import Base, IdTimeMixin, TimeMixin
 from app.modules.accounts.models import enum_column
 
 

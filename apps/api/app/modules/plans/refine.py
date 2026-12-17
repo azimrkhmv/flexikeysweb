@@ -17,15 +17,16 @@ from arq.connections import RedisSettings
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
+from app.core.settings import settings
+from app.core.time import TASHKENT
 from app.modules.assistant.ai import Ai, over_budget
 from app.modules.children.models import Child
 from app.modules.plans import ai_plan
 from app.modules.plans.models import Plan, PlanItem
-from app.modules.plans.router import TASHKENT, ai_cost, create_plan, exercise_titles, library
+from app.modules.plans.router import ai_cost, create_plan, exercise_titles, library
 from app.modules.therapists.form import plan_inputs
 from app.modules.today.models import PausedDay, TaskDone
-from app.settings import settings
 
 log = logging.getLogger("app.plans")
 QUEUE_TIMEOUT = 1  # seconds; the parent is waiting, and the plan is already saved

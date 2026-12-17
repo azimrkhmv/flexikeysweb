@@ -9,14 +9,14 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
 from app.modules.accounts import consent
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.auth.router import UserOut
 from app.modules.auth.session import CurrentUser, SignedInUser
 from app.modules.pilot.router import link_for
-from app.schemas import ApiModel
 
 router = APIRouter(tags=["me"])
 

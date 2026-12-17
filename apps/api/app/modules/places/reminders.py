@@ -5,16 +5,15 @@ G10: they will go through the mobile app's notifications, with the other reminde
 finds and marks each due reminder, but sends no SMS (BY_SMS)."""
 
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.time import TASHKENT
 from app.modules.accounts.models import Lang, User
 from app.modules.auth.sms import SmsSender
 from app.modules.places.models import Booking, BookingStatus, Place, Slot
 
-TASHKENT = ZoneInfo("Asia/Tashkent")
 DAY, SOON = timedelta(hours=24), timedelta(hours=2)
 BY_SMS = False  # G10: no SMS; the mobile app sends these once it exists
 

@@ -9,12 +9,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import Role
 from app.modules.billing.models import FamilyPlan
 from app.modules.billing.router import status_of
 from app.modules.children.models import Child
-from app.settings import settings
 from tests.test_admin_changes import make
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_videos_register import run, title

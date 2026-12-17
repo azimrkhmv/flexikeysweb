@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.billing.models import FamilyPlan
 from app.modules.children.models import Child
-from app.settings import settings
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, parent
 from tests.test_intake_rounds import complete, finish

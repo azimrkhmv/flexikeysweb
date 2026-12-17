@@ -34,8 +34,8 @@ from alembic.config import Config  # noqa: E402
 from sqlalchemy import make_url  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine  # noqa: E402
 
-from app import redis  # noqa: E402
-from app.db import SessionLocal, engine  # noqa: E402
+from app.core import redis  # noqa: E402
+from app.core.db import SessionLocal, engine  # noqa: E402
 
 
 async def _recreate_database(url: str) -> None:

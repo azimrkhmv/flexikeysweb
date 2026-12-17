@@ -3,7 +3,7 @@
 from fastapi import Request
 from redis.asyncio import Redis
 
-from app.settings import settings
+from app.core.settings import settings
 
 
 def connect() -> "Redis":

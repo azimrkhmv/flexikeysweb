@@ -8,7 +8,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from app import storage
+from app.core import storage
 from app.main import app
 from app.modules.privacy.router import purge_files
 from app.modules.videos.router import load_exercises

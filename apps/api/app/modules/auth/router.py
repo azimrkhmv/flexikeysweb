@@ -17,9 +17,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crypto import decrypt_json
-from app.db import get_session
-from app.errors import AppError, problem
+from app.core.crypto import decrypt_json
+from app.core.db import get_session
+from app.core.errors import AppError, problem
+from app.core.redis import get_redis
+from app.core.schemas import ApiModel
+from app.core.settings import settings
 from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, Role, User, UserStatus
 from app.modules.auth import otp, session, tokens, totp
 from app.modules.auth.mail import CODE_HTML, CODE_SUBJECT, CODE_TEXT, MailError, MailSender, get_mail
@@ -27,9 +30,6 @@ from app.modules.auth.otp import Check
 from app.modules.auth.sms import SmsError, SmsSender, get_sms
 from app.modules.auth.telegram import TelegramIdentity, fake_page, get_telegram, pkce_challenge
 from app.modules.therapists.models import link_for_code, pending_for
-from app.redis import get_redis
-from app.schemas import ApiModel
-from app.settings import settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 log = logging.getLogger("app.auth")

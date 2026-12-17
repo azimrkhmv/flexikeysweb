@@ -16,8 +16,11 @@ from redis.asyncio import Redis
 from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.redis import get_redis
+from app.core.schemas import ApiModel
+from app.core.time import TASHKENT
 from app.modules.accounts.models import Lang
 from app.modules.assistant.ai import Ai, get_ai, over_budget
 from app.modules.assistant.models import AiPurpose, AiUsage
@@ -25,11 +28,9 @@ from app.modules.auth.session import CurrentUser
 from app.modules.children.consents import ConsentKind, has_consent
 from app.modules.children.models import Child
 from app.modules.plans.models import ItemKind, PlanItem, PlanReason
-from app.modules.plans.router import TASHKENT, current_plan_of
+from app.modules.plans.router import current_plan_of
 from app.modules.therapists.form import therapist_input
 from app.modules.today.models import Feeling, PausedDay, TaskDone
-from app.redis import get_redis
-from app.schemas import ApiModel
 
 router = APIRouter(tags=["assistant"])
 KEEP = timedelta(days=7)

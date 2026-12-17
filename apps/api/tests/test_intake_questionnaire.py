@@ -11,11 +11,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
+from app.core.settings import settings
 from app.main import app
 from app.modules.intake import questionnaire
 from app.modules.intake.models import IntakeAnswer, IntakeRound
-from app.settings import settings
 from tests.test_children import API, add_child, parent
 from tests.test_intake_rounds import finish, next_round, three_months_pass
 from tests.test_intake_save import health_consent, raw, save, saved

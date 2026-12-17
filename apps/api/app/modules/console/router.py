@@ -11,8 +11,9 @@ from pydantic import Field
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Role, User
 from app.modules.assistant.models import AiUsage
@@ -25,7 +26,6 @@ from app.modules.children.models import Child
 from app.modules.console.models import FLAGS, FeatureFlag, Feedback
 from app.modules.health.router import CHECKS, _run
 from app.modules.play.models import GameSession
-from app.schemas import ApiModel
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 flags_router = APIRouter(tags=["admin"])

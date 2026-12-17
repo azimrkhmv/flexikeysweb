@@ -19,9 +19,9 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crypto import decrypt_json, encrypt_json
-from app.db import SessionLocal, engine
-from app.errors import AppError
+from app.core.crypto import decrypt_json, encrypt_json
+from app.core.db import SessionLocal, engine
+from app.core.errors import AppError
 from app.modules.accounts.admin import create_staff
 from app.modules.accounts.models import Role, User
 from app.modules.auth import totp

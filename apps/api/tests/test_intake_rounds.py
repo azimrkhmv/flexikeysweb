@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, update
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
 from app.main import app
 from app.modules.intake.models import IntakeRound
 from app.modules.intake.rules import QUESTIONS, Question, is_shown

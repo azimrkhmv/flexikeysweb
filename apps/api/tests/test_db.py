@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
-from app.db import IdTimeMixin
+from app.core.db import IdTimeMixin
 from tests.conftest import TEST_DB
 
 pytestmark = pytest.mark.anyio

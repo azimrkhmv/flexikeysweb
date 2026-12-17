@@ -7,7 +7,7 @@ from enum import StrEnum
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 from app.modules.accounts.models import enum_column
 
 

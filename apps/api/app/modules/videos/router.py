@@ -17,9 +17,11 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import storage
-from app.db import get_session
-from app.errors import AppError
+from app.core import storage
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
 from app.modules.accounts.access import Admin, require_role
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.audit import models as audit
@@ -34,8 +36,6 @@ from app.modules.videos.models import (
     VideoStatus,
     servable,
 )
-from app.schemas import ApiModel
-from app.settings import settings
 
 router = APIRouter(prefix="/admin/videos", tags=["videos"])
 review_router = APIRouter(prefix="/review/videos", tags=["videos"])

@@ -3,7 +3,6 @@
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -11,8 +10,10 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.time import TASHKENT
 from app.modules.auth.session import CurrentUser
 from app.modules.billing.router import is_pro
 from app.modules.children.router import get_visible_child
@@ -34,9 +35,6 @@ from app.modules.play.models import (
     SkillSnapshot,
     Try,
 )
-from app.schemas import ApiModel
-
-TASHKENT = ZoneInfo("Asia/Tashkent")
 
 router = APIRouter(prefix="/children", tags=["play"])
 

@@ -12,8 +12,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.time import TASHKENT
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import FamilyMember, MemberRole, Role, User
 from app.modules.audit import models as audit
@@ -22,9 +24,7 @@ from app.modules.children.models import Child
 from app.modules.pilot import rules
 from app.modules.pilot.models import CenterLink
 from app.modules.play.models import Try
-from app.modules.play.tries import TASHKENT
 from app.modules.today.models import TaskDone
-from app.schemas import ApiModel
 
 router = APIRouter(prefix="/admin", tags=["pilot"])
 

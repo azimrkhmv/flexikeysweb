@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import Lang
 from app.modules.assistant.ai import FakeAi, get_ai
 from app.modules.assistant.safety import answer_lang, is_emergency, name_pattern
-from app.settings import settings
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_save import health_consent, save

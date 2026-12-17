@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from app.errors import AppError
+from app.core.errors import AppError
 from app.modules.auth.router import normalize_phone
 
 NO_NOT_SURE = {"P1", "P2"}  # apps/web/src/content/intake.ts NO_NOT_SURE

@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app import storage
+from app.core import storage
 from app.main import app
 from app.modules.accounts.models import Family, Role, User
 from app.modules.children.models import Child

@@ -10,7 +10,8 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
+
+from app.core.time import TASHKENT
 
 # The skill areas (games spec 8 Nov 2026, §2.1). `literacy` and `numeracy` keep their stored names; people see
 # "Language" and "Math". `access` stays in the model but is a setting, never shown as a skill.
@@ -183,7 +184,6 @@ HISTORY_WEEKS = 8  # weeks in the history line
 BEFORE_WEEKS = 4  # how far back "4 weeks ago" is
 CAN_DO_DAYS = 14  # "can do now" (§8.2): the hardest step with at least 3 right clean tries in the last 14 days
 CAN_DO_RIGHT = 3
-TASHKENT = ZoneInfo("Asia/Tashkent")
 
 
 def skill_level(theta: float) -> int:

@@ -12,9 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.core.settings import Settings
 from app.main import app
 from app.modules.auth.mail import CODE_HTML, MailError, ZeptoMail, get_mail
-from app.settings import Settings
 
 URL = "https://cpaas.zoho.eu/v1.1/email"
 

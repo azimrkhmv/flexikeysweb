@@ -6,9 +6,9 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
-from app.db import engine
-from app.errors import problem
-from app.settings import settings
+from app.core.db import engine
+from app.core.errors import problem
+from app.core.settings import settings
 
 router = APIRouter(tags=["health"])
 

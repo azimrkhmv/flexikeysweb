@@ -9,9 +9,9 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field
 from redis.asyncio import Redis
 
-from app.errors import AppError
-from app.redis import get_redis
-from app.schemas import ApiModel
+from app.core.errors import AppError
+from app.core.redis import get_redis
+from app.core.schemas import ApiModel
 
 router = APIRouter(tags=["client-log"])
 log = logging.getLogger("app.client")

@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app import redis
 from app.cli import set_second_step
+from app.core import redis
 from app.main import app
 from app.modules.accounts.admin import create_staff
 from app.modules.accounts.models import Role

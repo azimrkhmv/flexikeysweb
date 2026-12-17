@@ -5,10 +5,10 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.assistant.ai import FakeAi, get_ai
 from app.modules.assistant.summaries import WeekFacts, only_given
-from app.settings import settings
 from tests.test_children import API, add_child, parent
 from tests.test_free_limits import free_family_with_plan
 from tests.test_videos_register import title

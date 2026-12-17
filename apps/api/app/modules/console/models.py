@@ -6,7 +6,7 @@ import uuid
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin, TimeMixin
+from app.core.db import Base, IdTimeMixin, TimeMixin
 
 # key: (on until an admin changes it, what it does)
 FLAGS: dict[str, tuple[bool, str]] = {

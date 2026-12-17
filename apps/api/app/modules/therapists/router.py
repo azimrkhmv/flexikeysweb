@@ -18,8 +18,10 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
 from app.modules.accounts.access import require_role
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.audit import models as audit
@@ -32,8 +34,6 @@ from app.modules.children.consents import ConsentKind, has_consent, require_cons
 from app.modules.children.models import Child, Sex
 from app.modules.children.router import get_visible_child, require_owner
 from app.modules.therapists.models import CareLink, ShareStatus, code_hash, link_for_code
-from app.schemas import ApiModel
-from app.settings import settings
 
 router = APIRouter(prefix="/children", tags=["therapists"])
 therapist_router = APIRouter(prefix="/therapist", tags=["therapists"])

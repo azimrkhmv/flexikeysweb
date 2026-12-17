@@ -9,9 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
+from app.core.time import TASHKENT
 from app.main import app
 from app.modules.plans.models import Plan
-from app.modules.plans.router import TASHKENT, day_dates
+from app.modules.plans.router import day_dates
 from app.modules.today.models import PausedDay
 from tests.test_children import API
 from tests.test_plan_create import approved_putty  # noqa: F401 (fixture)

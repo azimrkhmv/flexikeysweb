@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
 from app.main import app
 from app.modules.accounts.models import Family, Role, User
 from app.modules.auth.models import RefreshToken

@@ -10,15 +10,15 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
 from app.modules.accounts.access import Admin
 from app.modules.accounts.models import Lang, Role, User, UserStatus
 from app.modules.audit import models as audit
 from app.modules.auth import tokens
 from app.modules.auth.router import UserOut, normalize_email, normalize_phone
 from app.modules.privacy.router import erase_user
-from app.schemas import ApiModel
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 

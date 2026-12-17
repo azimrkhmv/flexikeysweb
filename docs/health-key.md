@@ -1,7 +1,7 @@
 # The health key
 
 The server encrypts every health answer (diagnosis, safety, equipment, …) with one secret key, `HEALTH_KEYS`
-(`apps/api/app/crypto.py`). Without that key, nobody can read them — **including us**. If the key is lost, every
+(`apps/api/app/core/crypto.py`). Without that key, nobody can read them — **including us**. If the key is lost, every
 health answer in the database is lost for good. So the key has one rule: **always two copies, in two places.**
 
 ## What the key looks like

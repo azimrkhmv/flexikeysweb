@@ -3,14 +3,16 @@
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
+from app.core.time import TASHKENT
 from app.modules.accounts.models import User
 from app.modules.assistant.ai import Ai, AiReply, over_budget
 from app.modules.assistant.models import AiPurpose, AiUsage
@@ -23,10 +25,7 @@ from app.modules.plans.models import FixedLevel, ItemKind, Plan, PlanItem, PlanR
 from app.modules.plans.safety import LibraryExercise, Therapist
 from app.modules.today.models import Feeling, PausedDay, TaskDone
 from app.modules.videos.models import Exercise, Video, servable
-from app.schemas import ApiModel
-from app.settings import settings
 
-TASHKENT = ZoneInfo("Asia/Tashkent")
 router = APIRouter(prefix="/children", tags=["plans"])
 
 

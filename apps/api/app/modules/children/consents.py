@@ -18,15 +18,15 @@ from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin, get_session
-from app.errors import AppError
+from app.core.db import Base, IdTimeMixin, get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
 from app.modules.accounts.models import enum_column
 from app.modules.audit import models as audit
 from app.modules.auth.session import CurrentUser
 from app.modules.children.router import get_visible_child, require_owner
 from app.modules.play.models import forget_voices
 from app.modules.therapists.models import stop_all
-from app.schemas import ApiModel
 
 
 class ConsentKind(StrEnum):

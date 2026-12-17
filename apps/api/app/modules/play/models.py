@@ -27,8 +27,8 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app import storage
-from app.db import Base, IdTimeMixin, TimeMixin
+from app.core import storage
+from app.core.db import Base, IdTimeMixin, TimeMixin
 from app.modules.accounts.models import enum_column
 
 

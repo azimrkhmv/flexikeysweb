@@ -14,8 +14,8 @@ from typing import cast
 
 from redis.asyncio import Redis
 
-from app.errors import AppError
-from app.settings import settings
+from app.core.errors import AppError
+from app.core.settings import settings
 
 CODE_TTL = 5 * 60
 RESEND_AFTER = 60

@@ -4,7 +4,7 @@ keeps the code on their account (users.ref_code), so the pilot numbers show the 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 
 
 class CenterLink(IdTimeMixin, Base):

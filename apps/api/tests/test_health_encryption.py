@@ -11,8 +11,8 @@ from cryptography.fernet import Fernet, MultiFernet
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app import crypto
-from app.db import SessionLocal
+from app.core import crypto
+from app.core.db import SessionLocal
 from app.main import app
 from tests.test_children import add_child, parent
 from tests.test_intake_save import health_consent, save, saved

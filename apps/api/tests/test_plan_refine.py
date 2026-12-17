@@ -14,16 +14,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app import worker
-from app.db import SessionLocal
-from app.db import engine as database
-from app.errors import AppError
+from app.core.db import SessionLocal
+from app.core.db import engine as database
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.modules.assistant.ai import Ai, AiReply, FakeAi, OpenRouterAi
 from app.modules.assistant.models import AiUsage
 from app.modules.plans import engine, refine
 from app.modules.plans.models import Plan, PlanItem
 from app.modules.therapists.form import rebuild_plan
 from app.modules.today.models import PausedDay, TaskDone
-from app.settings import settings
 from tests.test_assistant_chat import ai, client  # noqa: F401
 from tests.test_assistant_research import library  # noqa: F401
 from tests.test_children import API, add_child, parent

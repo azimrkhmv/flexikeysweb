@@ -14,8 +14,10 @@ from pydantic import Field, field_validator
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.schemas import ApiModel
+from app.core.settings import settings
 from app.modules.accounts.access import family_role, require_child_access
 from app.modules.accounts.models import Family, FamilyMember, Lang, MemberRole, User
 from app.modules.audit import models as audit
@@ -24,8 +26,6 @@ from app.modules.children.models import Child, Sex
 from app.modules.plans.models import Plan
 from app.modules.play.models import AccessProfile
 from app.modules.privacy.models import StorageCleanup
-from app.schemas import ApiModel
-from app.settings import settings
 
 router = APIRouter(prefix="/children", tags=["children"])
 

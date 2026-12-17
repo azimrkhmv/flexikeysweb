@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import SessionLocal
-from app.errors import AppError
+from app.core.db import SessionLocal
+from app.core.errors import AppError
 from app.main import app
 from app.modules.accounts.access import may_see_child, require_child_access
 from app.modules.accounts.models import Family, FamilyMember, MemberRole, Role, User

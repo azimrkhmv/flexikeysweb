@@ -2,16 +2,15 @@
 before tries from it arrive; a whole month is removed in one step once it is older than 90 days (A6.2)."""
 
 from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
+from app.core.time import TASHKENT
 from app.modules.play.models import Try
 
 PREFIX = "tries_y"
 KEEP_DAYS = 90  # TASKS.md section 3: tries are deleted after 90 days
-TASHKENT = ZoneInfo("Asia/Tashkent")
 
 
 def month_table(month: date) -> str:
