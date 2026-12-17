@@ -337,8 +337,9 @@ Wave 2. Today: `router.py` 215 lines, `service.py` 62.
 The family's plan: Free or Pro, the 7-day trial, and the payments the team takes by hand.
 - Addresses: /family/plan, /family/trial, /family/pay, /admin/users/{id}/pro, /admin/billing,
   /admin/families/{id}/payments.
-- Used by: every module with a Free limit asks `service.require_pro`; accounts and kits ask `service.family_of`.
-- Pro means: paid until a later day, or inside the trial. Only the family's owner starts the trial or pays.
+- Used by: modules with a Free limit ask `service.require_pro` (clips, therapists, today), `service.is_pro` (plans, play,
+  therapists) or `service.plan_of` (assistant); accounts and kits ask `service.family_of`.
+- Pro means: the paid time or the 7-day trial is not over yet. Only the family's owner starts the trial or pays.
 - /family/pay is a simulated payment; the production server refuses it. Real payments are recorded by an admin.
 - The same payment id sent twice counts once. A payment by hand never makes the paid time shorter.
 ```
@@ -698,7 +699,8 @@ The numbers of the pilot for our team, and the links that tell which centre sent
 - Addresses (admins only): /admin/center-links, /admin/pilot.
 - Used by: accounts asks `service.link_for` at sign-up; the first known code stays on the account.
 - rules.py: when a family counts as retained, and when it is "quiet" (we should call it).
-- A day counts when the family finished an exercise or a game on it, in Tashkent time.
+- A day counts when an exercise or a game was marked done on it, or when a child of the family made at least one try in a
+  game (Tashkent time).
 - The money is the sum of the payments taken by hand (module billing). The payments of a deleted family are deleted too, so
   the sum can fall.
 ```
