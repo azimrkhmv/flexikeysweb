@@ -35,6 +35,12 @@ async def lock_family(db: AsyncSession, family_id: uuid.UUID) -> None:
     await db.execute(select(Family.id).where(Family.id == family_id).with_for_update())
 
 
+async def lock_child(db: AsyncSession, child_id: uuid.UUID) -> None:
+    """Before a health consent changes: the worker's new plan (plans/refine.py) and this change wait for each other."""
+    # NO KEY UPDATE: rows that point at the child can still be saved meanwhile
+    await db.execute(select(Child.id).where(Child.id == child_id).with_for_update(key_share=True))
+
+
 async def child_count(db: AsyncSession, family_id: uuid.UUID) -> int:
     """For the limit of children per family."""
     query = select(func.count()).select_from(Child).where(Child.family_id == family_id)

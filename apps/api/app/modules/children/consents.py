@@ -2,8 +2,8 @@
 
 Every feature that needs one calls `require_consent` at the moment of use, so taking a consent back stops that use
 right away:
-- health: storing and using health answers (intake, A2.4-A2.5) and the plan's health filters. Taking it back makes
-  the plan games only (B186);
+- health: storing and using health answers (intake, A2.4-A2.5) and the plan's health filters. Taking it back deletes
+  the answers and makes the plan games only (B186);
 - movement_videos: movement and feedback clips (A8.3);
 - therapist_share: a therapist seeing the child (A8.1);
 - voice_recording: the parent's own recorded voice on My Voice cards (G8). Taking it back deletes the recordings.

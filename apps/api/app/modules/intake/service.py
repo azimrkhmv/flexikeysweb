@@ -122,6 +122,8 @@ async def save_answers(db: AsyncSession, user: User, child_id: uuid.UUID, number
     if any(health_of.values()):
         await require_consent(db, child_id, ConsentKind.health)
     await _store(db, r.id, body.answers, health_of, user.id)
+    if any(health_of.values()):  # taken back at this very moment: the save waited for it (intake/health.py)
+        await require_consent(db, child_id, ConsentKind.health)
     await db.commit()
     return await _out(db, r)
 

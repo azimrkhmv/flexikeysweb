@@ -8,8 +8,8 @@ The children of a family, and each child's consents.
   `therapists/service.get_shared_child`). A feature that needs a consent asks
   `consents.require_consent` or `has_consent` at the moment of use.
 - Taking back the sharing stops every share. Taking back the voice deletes the recordings; the cards stay.
-- Taking back the health answers makes a new plan with games only at once, and the AI and the therapist no longer get the
-  answers (B186); given again, a new plan is made with them. The answers stay stored until Bekzod decides.
+- Taking back the health consent deletes the stored health answers for good and makes a new plan with games only at once
+  (B186). Given again, the last round of questions is open again; exercises come back when the parent has finished it.
 - Taking back the videos deletes nothing: the server refuses new ones, and a therapist no longer sees the clips.
 - Product rule 6: for another family the child does not exist (404).
 - Deleting a child deletes its data at once and its files overnight (`service.forget_files`, module privacy). Its Home Kit
