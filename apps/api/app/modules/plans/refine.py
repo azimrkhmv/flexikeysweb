@@ -14,7 +14,6 @@ from datetime import datetime
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal
@@ -22,11 +21,10 @@ from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.assistant.ai import Ai, over_budget
 from app.modules.children.models import Child
-from app.modules.plans import ai_plan
-from app.modules.plans.models import Plan, PlanItem
+from app.modules.plans import ai_plan, repository
+from app.modules.plans.models import Plan
 from app.modules.plans.service import ai_cost, create_plan, exercise_titles, library
 from app.modules.therapists.form import plan_inputs
-from app.modules.today.models import PausedDay, TaskDone
 
 log = logging.getLogger("app.plans")
 QUEUE_TIMEOUT = 1  # seconds; the parent is waiting, and the plan is already saved
@@ -47,12 +45,8 @@ async def enqueue(child_id: uuid.UUID, plan_id: uuid.UUID) -> None:
 
 async def _untouched(db: AsyncSession, child_id: uuid.UUID, plan_id: uuid.UUID) -> Plan | None:
     """The plan, while it is still the child's newest one and nothing in it is done or paused."""
-    plan = await db.scalar(select(Plan).where(Plan.child_id == child_id).order_by(Plan.created_at.desc()).limit(1))
-    if plan is None or plan.id != plan_id:
-        return None
-    done = select(TaskDone.id).join(PlanItem, TaskDone.plan_item_id == PlanItem.id).where(PlanItem.plan_id == plan_id)
-    paused = select(PausedDay.id).where(PausedDay.plan_id == plan_id)
-    if await db.scalar(done.limit(1)) or await db.scalar(paused.limit(1)):
+    plan = await repository.newest_plan(db, child_id)
+    if plan is None or plan.id != plan_id or await repository.is_started(db, plan_id):
         return None
     return plan
 
@@ -81,8 +75,8 @@ async def refine(child_id: uuid.UUID, plan_id: uuid.UUID, ai: Ai) -> str:
     async with SessionLocal() as db:
         # A done mark and a new plan point at the child, a paused day at the plan: saving one waits for these locks, or
         # these wait for it. So the check below stays true until the new plan is saved.
-        child = await db.scalar(select(Child).where(Child.id == child_id).with_for_update())
-        await db.execute(select(Plan.id).where(Plan.id == plan_id).with_for_update())
+        child = await repository.lock_child(db, child_id)
+        await repository.lock_plan(db, plan_id)
         plan = await _untouched(db, child_id, plan_id)
         if plan is None or child is None or plan.round_id is None:
             return "skipped: started, replaced or gone meanwhile"

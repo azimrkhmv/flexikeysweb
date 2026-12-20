@@ -44,3 +44,15 @@ class ReasonOut(ApiModel):
     ref: str
     level: int
     source: str | None  # A4.6: the research the AI's pick rests on ("KB-HAND-02: Novak et al., 2020"); None = rules
+
+
+class PlanOut(ApiModel):
+    id: uuid.UUID
+    start_date: date
+    engine_version: str
+    exercises_allowed: bool
+    quick: bool  # B103: a first plan from the quick start; finishing the full questionnaire makes a new one
+    days: list[DayOut]
+    reasons: list[ReasonOut]
+    paused: list[date]  # the paused days; with `days` and their `done` marks this is the week view
+    free_days: int | None  # on Free only the first free_days days are in `days` (A7.2); None on Pro

@@ -1,10 +1,9 @@
-"""Plans, for the other modules: making a plan, reading it, and which day it is today (spec §7, §13)."""
+"""Plans (spec §7, §13): made by the engine from a round of questions, stored with their reasons."""
 
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -16,18 +15,16 @@ from app.modules.assistant.models import AiPurpose, AiUsage
 from app.modules.billing.service import is_pro
 from app.modules.children.models import Child
 from app.modules.children.service import get_visible_child
-from app.modules.plans import ai_plan, engine
-from app.modules.plans.models import FixedLevel, ItemKind, Plan, PlanItem, PlanReason
+from app.modules.plans import ai_plan, engine, repository
+from app.modules.plans.models import ItemKind, Plan, PlanItem, PlanReason
 from app.modules.plans.safety import LibraryExercise, Therapist
-from app.modules.plans.schemas import DayOut, DoneMark, ExerciseItem, GameItem
-from app.modules.today.models import PausedDay, TaskDone
-from app.modules.videos.models import Exercise, Video, servable
+from app.modules.plans.schemas import DayOut, DoneMark, ExerciseItem, GameItem, PlanOut, ReasonOut, TodayOut
 
 
 async def library(db: AsyncSession) -> list[LibraryExercise]:
     """Every active exercise, with the languages its video is approved in (no approved video = never in a plan)."""
     approved: dict[str, set[str]] = {}
-    for exercise_id, lang in await db.execute(select(Video.exercise_id, Video.lang).where(servable())):
+    for exercise_id, lang in await repository.approved_langs(db):
         approved.setdefault(exercise_id, set()).add(lang.value)
     return [
         LibraryExercise(
@@ -41,62 +38,45 @@ async def library(db: AsyncSession) -> list[LibraryExercise]:
             conflicts=tuple(e.conflicts),
             approved=frozenset(approved.get(e.id, ())),
         )
-        for e in await db.scalars(select(Exercise).where(Exercise.active))
+        for e in await repository.active_exercises(db)
     ]
 
 
 async def exercise_titles(db: AsyncSession) -> dict[str, str]:
     """Each exercise's English title, as the AI reads it."""
-    return {i: t.get("en", i) for i, t in await db.execute(select(Exercise.id, Exercise.title))}
+    return {i: t.get("en", i) for i, t in await repository.exercise_titles(db)}
 
 
 def ai_cost(child: Child, calls: list[AiReply]) -> AiUsage:
+    """One row for all calls of one choice, so that they count in the AI's monthly budget."""
     tokens_in, tokens_out, cost = ai_plan.cost(calls)
     return AiUsage(family_id=child.family_id, purpose=AiPurpose.plan, model=calls[-1].model,
                    input_tokens=tokens_in, output_tokens=tokens_out, cost_usd=cost)  # fmt: skip
 
 
-async def create_plan(
+async def _ask_ai(
     db: AsyncSession,
+    ai: Ai,
     child: Child,
-    round_id: uuid.UUID,
     answers: dict[str, Any],
+    exercises: list[LibraryExercise],
+    start: date,
     health_consent: bool,
-    therapist: Therapist | None = None,
-    ai: Ai | None = None,
-    *,
-    quick: bool = False,
-    picked: tuple[engine.Choice, dict[str, str]] | None = None,
-) -> Plan:
-    """Build the 4-week plan from the round's answers (and what the child's therapists set) and add it, with its
-    items and reasons, to the session. Starts today in Tashkent. Older plans stay as the child's history; the newest
-    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py)."""
-    start = datetime.now(TASHKENT).date()
-    exercises = await library(db)
-    lang = child.lang.value
-    choice, sources = picked or (None, dict[str, str]())
-    if ai is not None and settings.ai_plan and not await over_budget(db):  # A4.6, inside the rules
-        titles = await exercise_titles(db)
-        choice, calls, sources = await ai_plan.choose(
-            ai, answers, exercises, titles, birth_date=child.birth_date, start_date=start, lang=lang,
-            health_consent=health_consent, therapist=therapist,
-        )  # fmt: skip
-        if calls:
-            db.add(ai_cost(child, calls))
-    built = engine.build_plan(
-        answers, exercises, birth_date=child.birth_date, start_date=start, lang=lang, health_consent=health_consent,
-        therapist=therapist, choice=choice,
+    therapist: Therapist | None,
+) -> tuple[engine.Choice | None, dict[str, str]]:
+    """The AI's choice (or None) and the papers behind it. What it cost is saved also when nothing was usable."""
+    titles = await exercise_titles(db)
+    choice, calls, sources = await ai_plan.choose(
+        ai, answers, exercises, titles, birth_date=child.birth_date, start_date=start, lang=child.lang.value,
+        health_consent=health_consent, therapist=therapist,
     )  # fmt: skip
-    plan = Plan(
-        child_id=child.id,
-        round_id=round_id,
-        start_date=start,
-        engine_version=engine.ENGINE_VERSION + ("+ai" if built.ai else ""),
-        exercises_allowed=built.exercises_allowed,
-        quick=True if quick else None,  # B103: from the quick start's answers
-    )
-    db.add(plan)
-    await db.flush()
+    if calls:
+        db.add(ai_cost(child, calls))
+    return choice, sources
+
+
+def _add_rows(db: AsyncSession, plan: Plan, built: engine.BuiltPlan, sources: dict[str, str]) -> None:
+    """What to do on each day, and why; the plan already has its id."""
     for d, day in enumerate(built.days):
         db.add_all(
             PlanItem(plan_id=plan.id, day=d, position=i, kind=ItemKind.exercise, ref=ref, level=level)
@@ -118,12 +98,50 @@ async def create_plan(
         )
         for i, r in enumerate(built.reasons)
     )
+
+
+async def create_plan(
+    db: AsyncSession,
+    child: Child,
+    round_id: uuid.UUID,
+    answers: dict[str, Any],
+    health_consent: bool,
+    therapist: Therapist | None = None,
+    ai: Ai | None = None,
+    *,
+    quick: bool = False,
+    picked: tuple[engine.Choice, dict[str, str]] | None = None,
+) -> Plan:
+    """Build the 4-week plan from the round's answers (and what the child's therapists set) and add it, with its
+    items and reasons, to the session. Starts today in Tashkent. Older plans stay as the child's history; the newest
+    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py)."""
+    start = datetime.now(TASHKENT).date()
+    exercises = await library(db)
+    choice, sources = picked or (None, dict[str, str]())
+    if ai is not None and settings.ai_plan and not await over_budget(db):  # A4.6, inside the rules
+        choice, sources = await _ask_ai(db, ai, child, answers, exercises, start, health_consent, therapist)
+    built = engine.build_plan(
+        answers, exercises, birth_date=child.birth_date, start_date=start, lang=child.lang.value,
+        health_consent=health_consent, therapist=therapist, choice=choice,
+    )  # fmt: skip
+    plan = Plan(
+        child_id=child.id,
+        round_id=round_id,
+        start_date=start,
+        engine_version=engine.ENGINE_VERSION + ("+ai" if built.ai else ""),
+        exercises_allowed=built.exercises_allowed,
+        quick=True if quick else None,  # B103: from the quick start's answers
+    )
+    db.add(plan)
+    await db.flush()  # gives the plan its id, for its rows
+    _add_rows(db, plan, built, sources)
     return plan
 
 
 async def current_plan_of(db: AsyncSession, user: User, child_id: uuid.UUID) -> Plan:
+    """The newest plan: most addresses about the plan start here."""
     await get_visible_child(db, user, child_id)  # any member of the family; 404 for everyone else
-    plan = await db.scalar(select(Plan).where(Plan.child_id == child_id).order_by(Plan.created_at.desc()).limit(1))
+    plan = await repository.newest_plan(db, child_id)
     if plan is None:
         raise AppError(404, "no_plan")  # the first question round is not finished yet
     return plan
@@ -133,31 +151,19 @@ async def exercise_levels(db: AsyncSession, plan: Plan) -> dict[str, int]:
     """Each exercise's level now: its level in the plan, moved by the parent's easy / hard ratings, unless a
     therapist fixed it (spec §8). The stored plan items keep the level the plan was made with."""
     start: dict[str, int] = {}
-    for ref, level in await db.execute(
-        select(PlanItem.ref, PlanItem.level)
-        .where(PlanItem.plan_id == plan.id, PlanItem.kind == ItemKind.exercise)
-        .order_by(PlanItem.day, PlanItem.position)
-    ):
+    for ref, level in await repository.exercise_items(db, plan.id):
         start.setdefault(ref, level or 1)
     feelings: dict[str, list[str | None]] = {}
-    for ref, feeling in await db.execute(
-        select(PlanItem.ref, TaskDone.feeling)
-        .join(PlanItem, TaskDone.plan_item_id == PlanItem.id)
-        .where(PlanItem.plan_id == plan.id)
-        .order_by(TaskDone.created_at)
-    ):
+    for ref, feeling in await repository.feelings(db, plan.id):
         feelings.setdefault(ref, []).append(feeling)
-    fixed: dict[str, int] = {
-        e: lvl
-        for e, lvl in await db.execute(
-            select(FixedLevel.exercise_id, FixedLevel.level).where(FixedLevel.child_id == plan.child_id)
-        )
-    }
+    fixed: dict[str, int] = {e: lvl for e, lvl in await repository.fixed_levels(db, plan.child_id)}
+    # product rule 4: a level that a therapist fixed wins over the parent's ratings
     return {ref: fixed.get(ref) or engine.level_after(lvl, feelings.get(ref, [])) for ref, lvl in start.items()}
 
 
 async def paused_dates(db: AsyncSession, plan: Plan) -> list[date]:
-    return list(await db.scalars(select(PausedDay.paused_on).where(PausedDay.plan_id == plan.id).order_by("paused_on")))
+    """The days that moved the rest of this plan, the first one first."""
+    return await repository.paused_on(db, plan.id)
 
 
 def day_dates(start: date, paused: list[date]) -> list[date]:
@@ -172,22 +178,14 @@ def day_dates(start: date, paused: list[date]) -> list[date]:
 
 
 async def plan_days(db: AsyncSession, plan: Plan, only: int | None = None) -> list[DayOut]:
-    query = select(PlanItem).where(PlanItem.plan_id == plan.id).order_by(PlanItem.day, PlanItem.position)
-    if only is not None:
-        query = query.where(PlanItem.day == only)
-    items = list(await db.scalars(query))
-    rows = await db.execute(
-        select(Exercise.id, Exercise.title, Exercise.tool).where(Exercise.id.in_({i.ref for i in items}))
-    )
+    """The days as the website shows them: names, tools, the levels of now, done marks and dates. `only`: one day."""
+    items = await repository.items_of(db, plan.id, only)
+    rows = await repository.exercise_info(db, {i.ref for i in items})
     info: dict[str, tuple[dict[str, str], str | None]] = {eid: (title, tool) for eid, title, tool in rows}
     levels = await exercise_levels(db, plan)
     done = {
         item_id: DoneMark(id=done_id, feeling=feeling)
-        for item_id, done_id, feeling in await db.execute(
-            select(TaskDone.plan_item_id, TaskDone.id, TaskDone.feeling).where(
-                TaskDone.plan_item_id.in_({i.id for i in items})
-            )
-        )
+        for item_id, done_id, feeling in await repository.done_marks(db, {i.id for i in items})
     }
     dates = day_dates(plan.start_date, await paused_dates(db, plan))
     days = {
@@ -226,3 +224,36 @@ async def plan_day_today(db: AsyncSession, plan: Plan) -> tuple[int | None, bool
         return (today - plan.start_date).days - sum(p < today for p in paused), True
     dates = day_dates(plan.start_date, paused)
     return (dates.index(today) if today in dates else None), False
+
+
+# ---------------------------------------------------------------- the addresses
+
+
+async def current_plan(db: AsyncSession, user: User, child_id: uuid.UUID) -> PlanOut:
+    """On Free only the days that Free includes leave the server."""
+    plan = await current_plan_of(db, user, child_id)
+    limit = await free_days(db, child_id)
+    reasons = await repository.reasons_of(db, plan.id)
+    return PlanOut(
+        id=plan.id,
+        start_date=plan.start_date,
+        engine_version=plan.engine_version,
+        exercises_allowed=plan.exercises_allowed,
+        quick=bool(plan.quick),
+        days=[d for d in await plan_days(db, plan) if limit is None or d.day < limit],
+        reasons=[ReasonOut(slot=r.slot, goal=r.goal, ref=r.ref, level=r.level, source=r.source) for r in reasons],
+        paused=await paused_dates(db, plan),
+        free_days=limit,
+    )
+
+
+async def today(db: AsyncSession, user: User, child_id: uuid.UUID) -> TodayOut:
+    """A paused day is empty on purpose: nothing to do, and nothing missed."""
+    plan = await current_plan_of(db, user, child_id)
+    day, paused = await plan_day_today(db, plan)
+    if day is None:
+        raise AppError(404, "no_task_today")
+    await require_plan_day(db, child_id, day)
+    if paused:
+        return TodayOut(day=day, date=datetime.now(TASHKENT).date(), exercises=[], games=[], paused=True)
+    return TodayOut(**(await plan_days(db, plan, only=day))[0].model_dump(), paused=False)
