@@ -8,4 +8,4 @@ The exercise library and one video per exercise and language. A physiotherapist 
   Only the role physio decides, not even an admin. A new file always waits for review again.
 - Every decision is kept: when, which file, the note for the video team, and who (until that account is deleted).
 - Placeholder clips (`load-placeholder-videos`) are for test servers and count as approved there without a
-  physiotherapist. Production refuses to load them and never shows one.
+  physiotherapist. Production refuses to load them and never shows one to a family.
