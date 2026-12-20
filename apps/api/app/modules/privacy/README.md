@@ -12,4 +12,6 @@ Your data: everything stored about a child as one file, deleting an account, and
   answer once the order is finished, see module kits), the audit log, feedback, reports about a place, what the AI cost; what a helper or a therapist added for a child
   of another family (answers, done and paused days, clips and replies, voice cards, bookings); and, from staff, video
   approvals and reviews, recorded payments, a clinic's places.
+- Their recorded voice does not stay (B189): the recordings on the My Voice cards they made and their voice notes in the
+  questionnaire are deleted. The cards stay, without the recording.
 - Staff and therapist accounts are closed by an admin.

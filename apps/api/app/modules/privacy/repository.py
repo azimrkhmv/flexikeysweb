@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import Base
 from app.modules.accounts.models import Family, FamilyMember, MemberRole
 from app.modules.children.models import Child
+from app.modules.intake.models import IntakeAnswer
+from app.modules.play.models import VoiceCard
 from app.modules.privacy.models import StorageCleanup
 
 
@@ -63,6 +65,18 @@ async def remove_children(db: AsyncSession, family_id: uuid.UUID) -> None:
 async def remove_family(db: AsyncSession, family_id: uuid.UUID) -> None:
     """With its members, invitations and payments (ON DELETE CASCADE)."""
     await db.execute(delete(Family).where(Family.id == family_id))
+
+
+async def recorded_cards(db: AsyncSession, user_id: uuid.UUID) -> list[VoiceCard]:
+    """The My Voice cards this person made that have a recording."""
+    query = select(VoiceCard).where(VoiceCard.made_by == user_id, VoiceCard.audio_key.is_not(None))
+    return list(await db.scalars(query))
+
+
+async def voice_notes(db: AsyncSession, user_id: uuid.UUID) -> list[IntakeAnswer]:
+    """The voice notes this person recorded for the questionnaire, also their copies in later rounds."""
+    query = select(IntakeAnswer).where(IntakeAnswer.answered_by == user_id, IntakeAnswer.question_id == "P39_voice")
+    return list(await db.scalars(query))
 
 
 async def cleanup_jobs(db: AsyncSession) -> list[StorageCleanup]:

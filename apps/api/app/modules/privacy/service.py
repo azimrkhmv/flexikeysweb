@@ -24,6 +24,7 @@ from app.modules.accounts.models import Role, User
 from app.modules.audit import service as audit
 from app.modules.children.service import forget_files, get_visible_child, require_owner
 from app.modules.privacy import repository
+from app.modules.privacy.models import StorageCleanup
 
 
 def child_tables() -> list[tuple[Table, Table | None]]:
@@ -39,11 +40,24 @@ def child_tables() -> list[tuple[Table, Table | None]]:
     return [(t, None) for t in direct] + nested  # parents first: their ids select the nested rows
 
 
+async def _forget_voice(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """This person's recorded voice about a child of another family (B189). The cards stay, without the recording;
+    the files go with the nightly cleanup, so that they are only deleted when the account really is."""
+    for card in await repository.recorded_cards(db, user_id):
+        db.add(StorageCleanup(prefix=card.audio_key))
+        card.audio_key = None
+    for note in await repository.voice_notes(db, user_id):
+        if note.value:
+            db.add(StorageCleanup(prefix=note.value))
+        await db.delete(note)
+
+
 async def erase_user(db: AsyncSession, user: User, actor_id: uuid.UUID | None = None) -> None:
     """Delete an account for good: the family they own with its children and everything about them (files follow
     overnight), then the account. Sign-ins, helper places and their other links go with it (ON DELETE CASCADE / SET
     NULL). Some rows stay and only lose their link: Home Kit orders, the audit log, feedback, reports about a place,
-    what the AI cost, and what this person added for a child of another family or did as staff.
+    what the AI cost, and what this person added for a child of another family or did as staff; their recorded
+    voice goes (B189).
     Used by a parent's own delete and by an admin (accounts/admin.py, B161)."""
     family_id = await repository.owned_family(db, user.id)
     if family_id is not None:
@@ -51,6 +65,7 @@ async def erase_user(db: AsyncSession, user: User, actor_id: uuid.UUID | None = 
             forget_files(db, child_id)
         await repository.remove_children(db, family_id)
         await repository.remove_family(db, family_id)
+    await _forget_voice(db, user.id)
     audit.record(db, actor_id, "user.deleted", user.id, role=user.role.value)
     await db.delete(user)
     await db.commit()
