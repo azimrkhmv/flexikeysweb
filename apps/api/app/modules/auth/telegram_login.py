@@ -132,7 +132,11 @@ async def telegram_callback(
 ) -> GoTo:
     """The state works once and only in the browser that started (`cookie`). Nobody is signed in here yet: the sign-in
     mode only makes the ticket for /telegram/finish."""
-    raw = await redis.getdel(f"tg:state:{state}") if state and hmac.compare_digest(cookie, state) else None
+    raw = (
+        await redis.getdel(f"tg:state:{state}")
+        if state and hmac.compare_digest(cookie.encode(), state.encode())
+        else None
+    )
     if raw is None:
         return GoTo("/login", {"tg": "failed"})
     saved = json.loads(raw)
@@ -162,7 +166,7 @@ async def held_ticket(redis: Redis, ticket: str, cookie: str) -> dict[str, Any]:
     the router looks who is signed in."""
     raw = await redis.get(f"tg:ticket:{ticket}")
     held: dict[str, Any] | None = json.loads(raw) if raw else None
-    if held is None or not hmac.compare_digest(cookie, str(held.get("state"))):
+    if held is None or not hmac.compare_digest(cookie.encode(), str(held.get("state")).encode()):
         raise AppError(400, "telegram_expired")
     return held
 

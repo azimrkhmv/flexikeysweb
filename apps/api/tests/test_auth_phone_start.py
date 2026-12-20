@@ -1,5 +1,6 @@
 """A1.2: sign-in codes. Needs Redis: `docker compose up -d db redis`."""
 
+import asyncio
 from collections.abc import AsyncIterator, Iterator
 
 import pytest
@@ -87,3 +88,53 @@ async def test_right_code_works_once(redis: Redis) -> None:
     code = await otp.new_code(redis, "+998905555555", "6.6.6.6")
     assert await otp.check_code(redis, "+998905555555", code) == Check.ok
     assert await otp.check_code(redis, "+998905555555", code) == Check.code_expired
+
+
+@pytest.mark.anyio
+async def test_guesses_at_the_same_moment_get_no_extra_tries(redis: Redis, monkeypatch: pytest.MonkeyPatch) -> None:
+    """B190: every guess is counted before it is compared."""
+    who = "+998906666666"
+    await otp.new_code(redis, who, "6.6.6.6")
+    compared: list[str] = []
+
+    def spy(_: str, code: str) -> str:
+        compared.append(code)
+        return "wrong"
+
+    monkeypatch.setattr(otp, "_hash", spy)
+    results = await asyncio.gather(*(otp.check_code(redis, who, f"{n:06d}") for n in range(30)))
+    assert len(compared) == otp.MAX_TRIES
+    assert results.count(Check.invalid_code) == 4 and results.count(Check.too_many_tries) == 26
+
+
+@pytest.mark.anyio
+async def test_a_late_guess_leaves_nothing_behind_for_good(redis: Redis, monkeypatch: pytest.MonkeyPatch) -> None:
+    """B190: the code is used up between reading it and counting the guess."""
+    who = "+998907777777"
+    code = await otp.new_code(redis, who, "7.7.7.7")
+    read = redis.hgetall
+
+    async def read_then_lose(key: str) -> object:
+        stored = await read(key)
+        await redis.delete(key)
+        return stored
+
+    monkeypatch.setattr(redis, "hgetall", read_then_lose)
+    assert await otp.check_code(redis, who, "000000") == Check.invalid_code
+    monkeypatch.undo()
+    assert 0 < await redis.ttl(f"otp:{who}") <= otp.CODE_TTL
+    assert await otp.check_code(redis, who, code) == Check.code_expired
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "\u0669\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667",  # Arabic digits
+        "\uff19\uff10\uff11\uff12\uff13\uff14\uff15\uff16\uff17",  # full-width digits
+        "90123456\u0667",
+    ],
+)
+def test_digits_of_other_alphabets_are_no_phone_number(client: TestClient, written: str) -> None:
+    """B190: each way of writing had its own limit of codes."""
+    r = client.post("/api/v1/auth/phone/start", json={"phone": written})
+    assert (r.status_code, r.json()["title"]) == (422, "invalid_phone")

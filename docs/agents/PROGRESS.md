@@ -26,7 +26,8 @@ Lead model: Opus 5.5      Phase: B174, at BSTOP 3 (wave 3 merged)
 - B174 wave 2 merged (8984e76): billing + pilot, children + privacy, accounts. The architect compared 875 requests with the
   old code: no difference. Gates after each merge green, 1016 passed
 - B174 wave 3 merged (3bf13f7): auth, places + clips, videos + console + health + client_log. The architect compared 1,542
-  requests with the old code: no difference for the caller. Gates of each merge green, 1016 passed. Old bugs: B190 to B194
+  requests with the old code: no difference for the caller. Gates of each merge green, 1016 passed. Old bugs: B190 to B196;
+  B190 (sign-in limits) is fixed on main
 - BSTOP 3: waiting for Bekzod's go for wave 4
 
 ## Next

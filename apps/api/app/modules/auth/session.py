@@ -75,7 +75,7 @@ def check_csrf(request: Request) -> None:
     if request.method in SAFE_METHODS:
         return
     cookie, header = request.cookies.get(CSRF_COOKIE, ""), request.headers.get("x-csrf-token", "")
-    if not cookie or not hmac.compare_digest(cookie, header):
+    if not cookie or not hmac.compare_digest(cookie.encode(), header.encode()):
         raise AppError(403, "csrf_failed")
 
 

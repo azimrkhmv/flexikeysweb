@@ -64,15 +64,17 @@ class Check(StrEnum):
 
 
 async def check_code(redis: Redis, who: str, code: str) -> Check:
-    """Used by sign-in (A1.3). A right code is used up; a wrong one counts as a try."""
+    """Used by sign-in (A1.3). A right code is used up. Every guess is counted before it is compared, so guesses sent at
+    the same moment get no extra tries (B190)."""
     key = f"otp:{who}"
     stored = cast(dict[str, str], await redis.hgetall(key))  # decode_responses=True gives str
-    if not stored:
+    if "hash" not in stored:  # no code, or only the count of a guess that came too late
         return Check.code_expired
-    if int(stored["tries"]) >= MAX_TRIES:
+    tries = await redis.hincrby(key, "tries", 1)
+    await redis.expire(key, CODE_TTL, nx=True)  # the code was used up meanwhile: do not keep its count for good
+    if tries > MAX_TRIES:
         return Check.too_many_tries
     if hmac.compare_digest(stored["hash"], _hash(who, code.strip())):
         await redis.delete(key)
         return Check.ok
-    tries = await redis.hincrby(key, "tries", 1)
     return Check.too_many_tries if tries >= MAX_TRIES else Check.invalid_code

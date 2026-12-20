@@ -1556,8 +1556,8 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B189` When a helper's or therapist's account is deleted, the voice and clips they recorded stay with the other family's child, without the person's name. Keep or delete? (found 17 Dec 2026)
   - Done when: Bekzod decided, and the server and the privacy page do and say the same
   - Needs: —
-- [ ] **Bekzod** — `B190` Sign-in, old bugs found in the B174 review: (a) `/auth/phone/start` takes Arabic or full-width digits, and each way of writing gets its own limit, so the 60-second wait and the 5 codes an hour do not count (production answers 403 today, phone sign-in is off); (b) characters outside ASCII in the second step, the Telegram `state` or the CSRF value give a 500 instead of the normal refusal; (c) a wrong code is counted after it is compared, so requests at the same moment may get more than 5 tries (from reading, not tried); (d) an unhandled database error writes the email or phone into the server's log (found 20 Dec 2026)
-  - Done when: each is fixed with a test, and openapi.json is unchanged; (a) must be done before a real SMS provider is turned on
+- [x] **Bekzod** — `B190` Sign-in, old bugs found in the B174 review: (a) `/auth/phone/start` took Arabic or full-width digits, and each way of writing got its own limit of codes; (b) characters outside ASCII in the second step, the Telegram `state` or the CSRF value gave a 500 instead of the normal refusal; (c) guesses of a code sent at the same moment got more than 5 tries (found and fixed 20 Dec 2026)
+  - Done when: each is fixed with a test, and openapi.json is unchanged
   - Needs: —
 - [ ] **Bekzod** — `B191` One uploaded film can be added as two clips; deleting one removes the file of both, and the other stays in the list with a dead link (found 20 Dec 2026)
   - Done when: the same file cannot be added twice, with a test
@@ -1570,6 +1570,12 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Needs: —
 - [ ] **Bekzod** — `B194` Small server errors (500) that should be a clear refusal: `/places` with `lat=inf`; an admin's place with an unknown clinic; two reports of one place by the same person at the same moment. And `test_today_videos` fails when the `test_videos_*` files run before it (found 20 Dec 2026)
   - Done when: each has the right answer and a test; the test passes in any order
+  - Needs: —
+- [ ] **Bekzod** — `B195` An unhandled database error writes its values, so also an email or a phone number, into the server's log (found 20 Dec 2026)
+  - Done when: such an error leaves no personal data in the log, with a test
+  - Needs: —
+- [ ] **Bekzod** — `B196` Visit reminders: if one SMS fails, the families before it get theirs again 5 minutes later, because the marks are saved only at the end. No effect while `BY_SMS` is off (found 20 Dec 2026)
+  - Done when: each reminder is marked as soon as it is sent, with a test; before `BY_SMS` is turned on
   - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"

@@ -44,9 +44,9 @@ def normalize_phone(raw: str) -> str | None:
 
     Same rule as the website (apps/web/src/lib/api/auth.ts normalizePhone).
     """
-    digits = re.sub(r"\D", "", raw)
+    digits = re.sub(r"[^0-9]", "", raw)  # not \D: it keeps the digits of other alphabets (B190)
     local = digits[3:] if len(digits) == 12 and digits.startswith("998") else digits
-    return f"+998{local}" if re.fullmatch(r"\d{9}", local) else None
+    return f"+998{local}" if re.fullmatch(r"[0-9]{9}", local) else None
 
 
 def normalize_email(raw: str) -> str | None:
@@ -198,13 +198,14 @@ async def second_step(db: AsyncSession, redis: Redis, user: User, code: str) -> 
     if user.role != Role.admin or not user.totp_secret:
         raise AppError(409, "second_step_not_set")
     tries = f"totp:tries:{user.id}"
-    if int(await redis.get(tries) or 0) >= SECOND_STEP_TRIES:
+    # Counted before it is compared, so guesses sent at the same moment get no extra tries (B190).
+    if await redis.incr(tries) > SECOND_STEP_TRIES:
         raise AppError(429, "too_many_tries")
+    await redis.expire(tries, 900)
     step = totp.matching_step(decrypt_json(user.totp_secret), code, time.time())
     if step is None or (user.totp_last_step is not None and step <= user.totp_last_step):
-        await redis.incr(tries)
-        await redis.expire(tries, 900)
         raise AppError(400, "invalid_code")
+    await redis.decr(tries)  # a right code is not a wrong try
     user.totp_last_step = step
     pair = await tokens.issue(db, user, mfa=True)
     await db.commit()

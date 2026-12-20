@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
@@ -90,3 +91,37 @@ def test_wrong_codes_are_limited(client: TestClient) -> None:
 def test_the_codes_follow_rfc_6238() -> None:
     # RFC 6238 test secret "12345678901234567890" (base32), T = 59 s: 94287082, last 6 digits.
     assert totp.code_at("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59 // 30) == "287082"
+
+
+def test_guesses_at_the_same_moment_get_no_extra_tries(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """B190: every guess is counted before it is compared."""
+    phone, _ = new_admin(client)
+    sms_only = {"Authorization": f"Bearer {sms_sign_in(client, phone)['accessToken']}"}
+    compared: list[str] = []
+
+    def spy(_: str, code: str, __: float) -> None:
+        compared.append(code)
+
+    monkeypatch.setattr(totp, "matching_step", spy)
+
+    def guess(n: int) -> tuple[int, str]:
+        return title(client.post(f"{API}/auth/second-step", headers=sms_only, json={"code": f"{n:06d}"}))
+
+    with ThreadPoolExecutor(10) as pool:
+        answers = list(pool.map(guess, range(20)))
+    assert len(compared) == 5
+    assert answers.count((400, "invalid_code")) == 5 and answers.count((429, "too_many_tries")) == 15
+
+
+def test_digits_of_other_alphabets_are_a_wrong_code(client: TestClient) -> None:
+    """B190: they gave a 500, and the try was not counted."""
+    phone, secret = new_admin(client)
+    sms_only = {"Authorization": f"Bearer {sms_sign_in(client, phone)['accessToken']}"}
+    for _ in range(4):
+        wrong = {"code": "\u0661\u0662\u0663\u0664\u0665\u0666"}  # Arabic digits
+        assert title(client.post(f"{API}/auth/second-step", headers=sms_only, json=wrong)) == (400, "invalid_code")
+    right = {"code": totp.code_at(secret, int(time.time() // totp.STEP))}
+    assert client.post(f"{API}/auth/second-step", headers=sms_only, json=right).status_code == 200
+    # The right code was no wrong try: one more is left before the limit.
+    for expected in ((400, "invalid_code"), (429, "too_many_tries")):
+        assert title(client.post(f"{API}/auth/second-step", headers=sms_only, json={"code": "000000"})) == expected

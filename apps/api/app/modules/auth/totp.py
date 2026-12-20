@@ -29,4 +29,6 @@ def code_at(secret: str, step: int) -> str:
 def matching_step(secret: str, code: str, now: float) -> int | None:
     """The time step this code belongs to (now, or one step either side for a slow clock), or None."""
     current = int(now // STEP)
-    return next((s for s in (current, current - 1, current + 1) if hmac.compare_digest(code_at(secret, s), code)), None)
+    given = code.encode()  # as bytes: compare_digest refuses text with digits of other alphabets
+    steps = (current, current - 1, current + 1)
+    return next((s for s in steps if hmac.compare_digest(code_at(secret, s).encode(), given)), None)

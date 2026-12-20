@@ -122,6 +122,7 @@ def test_too_many_starts_from_one_address(client: TestClient) -> None:
 def test_the_state_must_match_this_browser_and_works_once(client: TestClient) -> None:
     state, _ = start(client)
     assert callback(client, "someone-elses-state", person()).endswith("/login?tg=failed")
+    assert callback(client, "st\u00e4te", person()).endswith("/login?tg=failed")  # B190: this was a 500
     client.cookies.clear()
     assert callback(client, state, person()).endswith("/login?tg=failed")  # no cookie: another browser
 
