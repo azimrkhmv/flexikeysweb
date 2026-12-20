@@ -1545,7 +1545,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B186` Health consent taken back: the server only records it. The plan keeps its exercises, the assistant's AI is still told the condition, the therapist's form still shows the parent's answers, and the answers stay stored. Spec §4: without it games and Find help only; the privacy page says the use stops at once (found 17 Dec 2026)
   - Done when: after taking it back there are no exercises in the plan, the condition does not go to the AI, the therapist does not see the parent's health answers, and the stored answers are handled as Bekzod decided; a test for each
   - Needs: —
-  - Note (17 Dec 2026): every use stops now (plan with games only, AI, therapist's form, answers-in-use; tests/test_health_consent.py), and starts again when the consent is given again. Open: delete the stored health answers (as the demo does) or keep them unused? Bekzod decides.
+  - Note (17 Dec 2026): every use stops now (plan with games only, AI, therapist's form, answers-in-use; tests/test_health_consent.py), and starts again when the consent is given again. Bekzod decided on 20 Dec 2026: delete the stored health answers (A), and let the parent answer again at once. To do after B174 wave 4, because it touches intake
 - [ ] **Bekzod** — `B187` The privacy page and the delete dialogs do not say that Home Kit orders stay after the account is deleted, with the phone, address and encrypted allergy answer (kept for accounting, spec §19). Change the text, or clear these fields when the account is deleted (found 17 Dec 2026)
   - Done when: Bekzod decided which; the texts in uz, ru and en and the server say and do the same
   - Needs: —
@@ -1556,6 +1556,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B189` When a helper's or therapist's account is deleted, the voice and clips they recorded stay with the other family's child, without the person's name. Keep or delete? (found 17 Dec 2026)
   - Done when: Bekzod decided, and the server and the privacy page do and say the same
   - Needs: —
+  - Note (20 Dec 2026): Bekzod decided: delete the voice (My Voice cards and the questionnaire's voice note), keep the clips. To do after B174 wave 4, because it touches intake
 - [x] **Bekzod** — `B190` Sign-in, old bugs found in the B174 review: (a) `/auth/phone/start` took Arabic or full-width digits, and each way of writing got its own limit of codes; (b) characters outside ASCII in the second step, the Telegram `state` or the CSRF value gave a 500 instead of the normal refusal; (c) guesses of a code sent at the same moment got more than 5 tries (found and fixed 20 Dec 2026)
   - Done when: each is fixed with a test, and openapi.json is unchanged
   - Needs: —
@@ -1592,6 +1593,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B178` The e2e-live suite: 15 of 20 tests have failed on GitHub since before 12 Dec, because a test helper finds "Please answer this question to continue." 4 times (strict mode); fix the helper and whatever it hid; needed before D6 (16 Dec 2026)
   - Done when: all e2e-live tests are green on GitHub
   - Needs: —
+  - Note (20 Dec 2026): the cause is in `.github/workflows/e2e-live.yml`: it starts the server with `INTAKE_QUESTIONNAIRE=p41`, but the tests answer the new questionnaire (B130). With the line's value gone, 19 of 20 pass on a computer. Two more things to change in the tests: answer the tour first (localStorage `fk-tour` = 1; Cloudy's window covers "Add card"), and `plan.e2e.ts` looks for "Games", the page now says "1 game"
 
 ### Hosting (31 Oct 2026)
 

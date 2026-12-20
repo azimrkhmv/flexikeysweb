@@ -1,7 +1,7 @@
 # Progress — updated 20 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, at BSTOP 3 (wave 3 merged)
+Lead model: Opus 5.5      Phase: B174, wave 4
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -28,10 +28,14 @@ Lead model: Opus 5.5      Phase: B174, at BSTOP 3 (wave 3 merged)
 - B174 wave 3 merged (3bf13f7): auth, places + clips, videos + console + health + client_log. The architect compared 1,542
   requests with the old code: no difference for the caller. Gates of each merge green, 1016 passed. Old bugs: B190 to B196;
   B190 (sign-in limits) is fixed on main
-- BSTOP 3: waiting for Bekzod's go for wave 4
+- BSTOP 3 (20 Dec): Bekzod said go on with wave 4, 2 workers. B189: delete the voice, keep the clips. B186: A,
+  delete the stored health answers. He also wants the deploy prepared
+- Deploy check of c98dab5 (20 Dec): the website in live mode against the server on this laptop, all 20 journeys of
+  e2e-live work (B178 has what the tests themselves need). The live server runs d038ecd; the only database change
+  is 0049 (two new empty columns). Waiting for Bekzod's word to run the deploy
 
 ## Next
-- Wave 4 after his go: plans (slot 1), intake (slot 2), then today with whoever is free first. Then wave 5: play,
+- Wave 4: plans (slot 1), intake (slot 2), then today with whoever is free first. Then B186 A and B189. Then wave 5: play,
   therapists, assistant; then the docs and BSTOP 4
 - After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
   `lock_family` in two (children, accounts)
@@ -59,16 +63,15 @@ Lead model: Opus 5.5      Phase: B174, at BSTOP 3 (wave 3 merged)
 | 3 | auth | 1 | b174-auth | merged |
 | 3 | places + clips | 2 | b174-places-clips | merged |
 | 3 | videos + console + health + client_log | 1 | b174-videos-console | merged |
+| 4 | plans | 1 | b174-plans | started 20 Dec |
+| 4 | intake | 2 | b174-intake | started 20 Dec |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
-- BSTOP 3: go on with wave 4?
-- B186: delete the stored health answers when the consent is taken back (A), or keep them unused (B)?
-- B189: do a helper's recorded voice and clips stay with the family's child after the helper's account is deleted?
-- The deploy and the phone check (STOP 0)
+- His word to run the deploy of c98dab5; after it the phone check (STOP 0)
 - `grep AI_PLAN deploy/.env.prod` on the server (is the AI plan on?). The spec's log command finds no finish times: the
   API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
 
