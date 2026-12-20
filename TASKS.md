@@ -1556,6 +1556,21 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B189` When a helper's or therapist's account is deleted, the voice and clips they recorded stay with the other family's child, without the person's name. Keep or delete? (found 17 Dec 2026)
   - Done when: Bekzod decided, and the server and the privacy page do and say the same
   - Needs: —
+- [ ] **Bekzod** — `B190` Sign-in, old bugs found in the B174 review: (a) `/auth/phone/start` takes Arabic or full-width digits, and each way of writing gets its own limit, so the 60-second wait and the 5 codes an hour do not count (production answers 403 today, phone sign-in is off); (b) characters outside ASCII in the second step, the Telegram `state` or the CSRF value give a 500 instead of the normal refusal; (c) a wrong code is counted after it is compared, so requests at the same moment may get more than 5 tries (from reading, not tried); (d) an unhandled database error writes the email or phone into the server's log (found 20 Dec 2026)
+  - Done when: each is fixed with a test, and openapi.json is unchanged; (a) must be done before a real SMS provider is turned on
+  - Needs: —
+- [ ] **Bekzod** — `B191` One uploaded film can be added as two clips; deleting one removes the file of both, and the other stays in the list with a dead link (found 20 Dec 2026)
+  - Done when: the same file cannot be added twice, with a test
+  - Needs: —
+- [ ] **Bekzod** — `B192` Bookings: when the family cancels at the moment the clinic confirms, the visit ends as confirmed; when a clinic deletes a free time, its cancelled bookings vanish from the family's list, and so would one booked at that same moment, without telling the family (found 20 Dec 2026)
+  - Done when: the booking row and the free time are locked before the decision; a cancelled booking stays in the family's list; tests
+  - Needs: —
+- [ ] **Bekzod** — `B193` The admin's switch `ai_assistant` only hides the assistant on the website: the server still answers, and the AI still costs money. An installed Android app would not stop either. `ai_weekly_reports` is the same (found 20 Dec 2026)
+  - Done when: with the switch off the server refuses with a code it already has (503 `ai_unavailable`), but emergency words still get the 103 answer; a test
+  - Needs: —
+- [ ] **Bekzod** — `B194` Small server errors (500) that should be a clear refusal: `/places` with `lat=inf`; an admin's place with an unknown clinic; two reports of one place by the same person at the same moment. And `test_today_videos` fails when the `test_videos_*` files run before it (found 20 Dec 2026)
+  - Done when: each has the right answer and a test; the test passes in any order
+  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173

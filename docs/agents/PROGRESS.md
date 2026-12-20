@@ -1,7 +1,7 @@
-# Progress — updated 17 Dec 2026
+# Progress — updated 20 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, wave 3
+Lead model: Opus 5.5      Phase: B174, at BSTOP 3 (wave 3 merged)
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -25,10 +25,13 @@ Lead model: Opus 5.5      Phase: B174, wave 3
 
 - B174 wave 2 merged (8984e76): billing + pilot, children + privacy, accounts. The architect compared 875 requests with the
   old code: no difference. Gates after each merge green, 1016 passed
-- Wave 3 runs: see the table below
+- B174 wave 3 merged (3bf13f7): auth, places + clips, videos + console + health + client_log. The architect compared 1,542
+  requests with the old code: no difference for the caller. Gates of each merge green, 1016 passed. Old bugs: B190 to B194
+- BSTOP 3: waiting for Bekzod's go for wave 4
 
 ## Next
-- Wave 3 after auth and places + clips: videos + console + health + client_log with whoever is free first, then BSTOP 3
+- Wave 4 after his go: plans (slot 1), intake (slot 2), then today with whoever is free first. Then wave 5: play,
+  therapists, assistant; then the docs and BSTOP 4
 - After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
   `lock_family` in two (children, accounts)
 
@@ -52,14 +55,16 @@ Lead model: Opus 5.5      Phase: B174, wave 3
 | 2 | billing + pilot | 1 | b174-billing-pilot | merged |
 | 2 | children + privacy | 2 | b174-children-privacy | merged |
 | 2 | accounts | 1 | b174-accounts | merged |
-| 3 | auth | 1 | b174-auth | building |
-| 3 | places + clips | 2 | b174-places-clips | building |
+| 3 | auth | 1 | b174-auth | merged |
+| 3 | places + clips | 2 | b174-places-clips | merged |
+| 3 | videos + console + health + client_log | 1 | b174-videos-console | merged |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
+- BSTOP 3: go on with wave 4?
 - B186: delete the stored health answers when the consent is taken back (A), or keep them unused (B)?
 - B189: do a helper's recorded voice and clips stay with the family's child after the helper's account is deleted?
 - The deploy and the phone check (STOP 0)
@@ -67,6 +72,8 @@ Lead model: Opus 5.5      Phase: B174, wave 3
   API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
 
 ## Notes for the next session
+- Start the session's shell in `flexikeysweb-api\apps\api`: a worker gets its own worktree only from inside the repository
+- Two full suites at the same time take 8 minutes instead of 4 to 5 each, lowest free memory 0.5 GB: not three
 - Agents are found only in the start folder and above it. Bekzod starts in `Desktop\FlexiKeys` (above this repository),
   so the three files of `.claude/agents/` are also copied to `Desktop\FlexiKeys\.claude\agents\`. Change both.
 - B169 was not checked: on a real phone, with a real AI call, in ru in a browser, at tablet size, and the e2e-live suite,
