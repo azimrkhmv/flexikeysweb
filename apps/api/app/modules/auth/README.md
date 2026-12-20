@@ -1,6 +1,6 @@
 # auth
-Signing in: a 6-digit code by email (SMS for older accounts), "Log in with Telegram", the admin's second step, and the
-tokens that keep a person signed in.
+Signing in: a 6-digit code by email or SMS (SMS is off in production until a real provider is set), "Log in with Telegram",
+the admin's second step, and the tokens that keep a person signed in.
 - Addresses: everything under /auth.
 - service.py: codes, new accounts, sessions, the second step. telegram_login.py: the steps of a Telegram sign-in.
   telegram.py: talking to Telegram. otp.py: codes and their limits. mail.py, sms.py: the senders. totp.py: the

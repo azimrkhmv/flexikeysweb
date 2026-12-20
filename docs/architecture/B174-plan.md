@@ -254,8 +254,8 @@ and the other names of `tokens.py` (tests); `otp`, `totp`, `telegram` (tests, cl
 
 **telegram_login.py** (new; same rules as service.py): `TG_TTL`, `TG_STARTS_PER_IP_PER_HOUR`, `_safe_next`, `NeedsChoice`,
 `telegram_account` (482-515, unchanged), and
-- `telegram_start(redis, ip, lang, next_path, invite, link_user)`: the limit, the saved state; returns Telegram's address and
-  the state.
+- `count_start(redis, ip)`: the limit. The router calls it before `_optional_user`, so that the order of errors stays.
+- `telegram_start(redis, lang, next_path, invite, link_user)`: the saved state; returns Telegram's address and the state.
 - `telegram_callback(db, redis, cookie, code, state, error)` 438-471: returns a dataclass `GoTo(path, query, keep_state)`, the page
   of the website to open. The link mode 454-467 becomes `_link(db, who, link_id, back)`.
 - `held_ticket(redis, ticket, cookie)` 542-545 and `telegram_finish(db, redis, signed_in, held, body)` 546-563: `NewSession` or
@@ -288,8 +288,8 @@ test_accounts_me, test_admin_changes, test_pilot, test_settings, test_therapists
 **README.md**
 ```
 # auth
-Signing in: a 6-digit code by email (SMS for older accounts), "Log in with Telegram", the admin's second step, and the
-tokens that keep a person signed in.
+Signing in: a 6-digit code by email or SMS (SMS is off in production until a real provider is set), "Log in with Telegram",
+the admin's second step, and the tokens that keep a person signed in.
 - Addresses: everything under /auth.
 - service.py: codes, new accounts, sessions. telegram_login.py: the steps of a Telegram sign-in. telegram.py: talking to
   Telegram. otp.py: codes and their limits. mail.py, sms.py: the senders. totp.py: the authenticator code.
