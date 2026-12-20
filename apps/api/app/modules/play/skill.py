@@ -160,6 +160,7 @@ def speed_open(access: Mapping[str, Any] | None, recent: Sequence[bool]) -> bool
     an access event. No access settings yet (no play check) = no Speed. Closed again later: Speed hides, θ is kept."""
     if not access or access["input_mode"] != "touch" or access["repeat_lock"] or not access["release_ok"]:
         return False
+    # product rule 5: access events hide Speed, they never lower a level
     return len(recent) >= SPEED_TRIES and sum(1 for r in recent if r) < SPEED_ACCESS_SHARE * len(recent)
 
 
