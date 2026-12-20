@@ -37,7 +37,7 @@ async def count(redis: Redis, key: str, limit: int) -> bool:
 
 async def new_code(redis: Redis, who: str, ip: str, limits: bool = True) -> str:
     """Make and store a fresh 6-digit code, or raise 429 when a limit is hit. `limits=False` only for the load test's
-    reserved numbers (auth/router.py `_loadtest`)."""
+    reserved numbers (auth/service.py `_loadtest`)."""
     if limits:
         await _check_limits(redis, who, ip)
     code = f"{secrets.randbelow(900_000) + 100_000}"
