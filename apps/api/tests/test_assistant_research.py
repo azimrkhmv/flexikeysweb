@@ -4,19 +4,29 @@ names the papers, and with no matching entry the assistant says it does not know
 real knowledge base is kept outside the repository."""
 
 import json
-from collections.abc import Iterator
+import uuid
+from collections.abc import Awaitable, Callable, Iterator
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, select
 
+from app.core.db import SessionLocal
+from app.core.errors import AppError
 from app.core.settings import settings
+from app.main import app
 from app.modules.accounts.models import Lang
 from app.modules.assistant import research
-from app.modules.assistant.ai import FakeAi
+from app.modules.assistant.ai import AiReply, FakeAi, get_ai
+from app.modules.assistant.models import AiUsage, Chat
 from tests.test_assistant_chat import ai, client  # noqa: F401
 from tests.test_children import API, add_child, parent
 from tests.test_therapist_form import share
+from tests.test_videos_register import run, title
 
 KB = """# Made-up knowledge base
 
@@ -149,3 +159,65 @@ def test_a_therapist_may_get_entries_not_for_parents(library: None, client: Test
     r = client.post(f"{API}/children/{child}/assistant/messages", headers=therapist,
                     json={"text": "Is there research on apps?", "lang": "en"})  # fmt: skip
     assert r.json()["answer"] == "Few studies exist.\n\nSource: Hoare et al., 2019"
+
+
+def costs(client: TestClient, user_id: str) -> list[tuple[bool, Decimal]]:
+    """Of each question: does it count for the family's day, and what did it cost?"""
+
+    async def go(db: Any) -> list[tuple[bool, Decimal]]:
+        rows = await db.scalars(select(AiUsage).where(AiUsage.user_id == uuid.UUID(user_id)))
+        return [(u.family_id is not None, u.cost_usd) for u in rows]
+
+    return run(client, go)  # type: ignore[no-any-return]
+
+
+@dataclass
+class PaidAi(FakeAi):
+    """Every call costs a cent; `before` runs first, with the number of the call."""
+
+    before: Callable[[int], Awaitable[None]] | None = None
+
+    async def chat(self, messages: list[dict[str, str]]) -> AiReply:
+        if self.before:
+            await self.before(len(self.sent) + 1)
+        reply = await super().chat(messages)
+        return replace(reply, cost_usd=Decimal("0.01"))
+
+
+def test_the_first_call_is_paid_also_when_the_second_fails(client: TestClient, library: None) -> None:
+    """B208: 503 and nothing in the chat; the cost counts for the month, not as one of the family's questions."""
+
+    async def fail_second(n: int) -> None:
+        if n == 2:
+            raise AppError(503, "ai_unavailable")
+
+    paid = PaidAi(replies=[pick("KB-HAND-01")], before=fail_second)
+    app.dependency_overrides[get_ai] = lambda: paid
+    owner = parent(client)
+    me = client.get(f"{API}/me", headers=owner).json()["id"]
+    url = f"{API}/children/{add_child(client, owner)}/assistant/messages"
+    body = {"text": "How can my child use both hands?", "lang": "en"}
+    assert title(client.post(url, headers=owner, json=body)) == (503, "ai_unavailable")
+    assert client.get(url, headers=owner).json() == [] and costs(client, me) == [(False, Decimal("0.010000"))]
+
+
+def test_a_chat_deleted_while_the_ai_thinks_stays_deleted(client: TestClient) -> None:
+    """B208: the person gets the answer, nothing of it is saved, and the call is counted."""
+    owner = parent(client)
+    me = client.get(f"{API}/me", headers=owner).json()["id"]
+    child = add_child(client, owner)
+    url = f"{API}/children/{child}/assistant/messages"
+    body = {"text": "How can my child use both hands?", "lang": "en"}
+    assert client.post(url, headers=owner, json=body).status_code == 200  # the chat is there
+
+    async def delete_it(n: int) -> None:
+        async with SessionLocal() as db:
+            await db.execute(delete(Chat).where(Chat.child_id == uuid.UUID(child)))
+            await db.commit()
+
+    paid = PaidAi(before=delete_it)
+    app.dependency_overrides[get_ai] = lambda: paid
+    second = client.post(url, headers=owner, json=body)
+    assert second.status_code == 200 and second.json()["answer"].startswith("This is a pretend answer")
+    assert client.get(url, headers=owner).json() == []
+    assert (True, Decimal("0.010000")) in costs(client, me)

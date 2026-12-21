@@ -31,6 +31,12 @@ async def chat_of(db: AsyncSession, child_id: uuid.UUID, user_id: uuid.UUID) -> 
     return await db.scalar(query)
 
 
+async def keep_chat(db: AsyncSession, chat_id: uuid.UUID) -> bool:
+    """False: it was deleted meanwhile. True: it cannot be deleted until the commit."""
+    query = select(Chat.id).where(Chat.id == chat_id).with_for_update(read=True, key_share=True)
+    return await db.scalar(query) is not None
+
+
 async def questions_since(db: AsyncSession, family_id: uuid.UUID, since: datetime) -> int:
     """The family's questions that went to the AI. A therapist's question is stored without a family."""
     query = select(func.count()).where(

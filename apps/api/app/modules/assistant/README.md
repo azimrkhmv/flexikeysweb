@@ -11,8 +11,9 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
   with an ending. It does not find a Russian ending in Latin letters ("Timura"); other people's names, a phone number or an
   email in a question are not looked for. These go to the AI as they were typed (B201).
 - Emergency words get the fixed 103 answer first, without any limit and without the AI.
-- One commit per question: when the AI does not answer (503), nothing is saved. A therapist's questions do not count
-  against the family's daily limit.
+- One commit per question: when the AI does not answer (503), nothing of the question is saved, only the cost of a call
+  that did work. A chat deleted while the AI is thinking stays deleted: the person gets the answer, nothing is saved
+  (B208). A therapist's questions do not count against the family's daily limit.
 - Product rule 2: in the chat the AI is told what to avoid, and an answer that names a forbidden movement (word lists
   in safety.py) or the title of a forbidden exercise is replaced by a fixed safe one. The two short texts get only the
   facts and have no such check.

@@ -1526,7 +1526,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B181` Ground work for a parallel backend clean-up: app/core/, one public door (service.py) per module for what others use, a test slot per agent, an architecture test; API and database unchanged (17 Dec 2026)
   - Done when: no module imports another module's router; tests/test_architecture.py green; FK_TEST_SLOT=1 and =2 suites can run at the same time; openapi.json unchanged; gates green
   - Needs: B169
-- [ ] **Bekzod** — `B174` Clean backend: same FastAPI + PostgreSQL, routers / schemas / services / repositories per module, documented; API and database unchanged (15 Dec 2026) (spec: docs/agents/backend-task-file.md)
+- [x] **Bekzod** — `B174` Clean backend: same FastAPI + PostgreSQL, routers / schemas / services / repositories per module, documented; API and database unchanged (15 Dec 2026) (spec: docs/agents/backend-task-file.md)
   - Done when: openapi.json unchanged, `alembic check` clean, all tests, ruff and mypy green, docs/architecture.md explains the code
   - Needs: B181
 - [x] **Bekzod** — `B182` The data export (`GET /children/{id}/export`) answers 500 when the child's name has a Cyrillic letter or the Uzbek ʻ: the name goes into the `Content-Disposition` header, which takes only Latin-1 (`privacy/router.py`); the tests only use "Ali" (found 17 Dec 2026)
@@ -1615,11 +1615,17 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B207` Games and My Voice, cases our own website cannot send, but an app could: the same try twice in one batch moves the level twice; a try time without a time zone gives a 500 and the batch is lost; a card change with an empty field or an unknown recording fails after the old photo is already deleted (found 21 Dec 2026)
   - Done when: each try counts once; a time without a zone gets 422; old files go only after the commit; tests
   - Needs: — (before the Android app)
-- [ ] **Bekzod** — `B208` Assistant: when the first of two AI calls worked and the second failed, its cost is not written down, so the month's budget counts too little; when the chat is deleted while the AI is thinking, the answer is a 500 (found 21 Dec 2026)
+- [x] **Bekzod** — `B208` Assistant: when the first of two AI calls worked and the second failed, its cost is not written down, so the month's budget counts too little; when the chat is deleted while the AI is thinking, the answer is a 500 (found 21 Dec 2026)
   - Done when: every AI call that was paid for is counted; the deleted chat gives a clear answer; tests
   - Needs: —
 - [ ] **Bekzod** — `B209` Five website tests are out of date, so ci-web is red on every push and a new error would not be seen: dashboards (2), questionnaire (B76), seo (language of the page), therapist-form (an excluded exercise) (found 21 Dec 2026)
   - Done when: each test checks what the page does today, and ci-web is green
+  - Needs: —
+- [ ] **Bekzod** — `B210` Product rule 1: the AI in the chat is told "never diagnose", but nothing checks its answer for a diagnosis, a percentage or a comparison with other children (found 21 Dec 2026)
+  - Done when: such an answer is replaced by a safe one, as for product rule 2, with a test in uz, ru and en
+  - Needs: —
+- [ ] **Bekzod** — `B211` Product rule 7 is barely tested: a list of words and one game. `playcheck.e2e.ts` promises "no timer, no red, no failure sound" in its comment and checks none of them (found 21 Dec 2026)
+  - Done when: a wrong answer in each game shows no timer, no red, no X and plays no failure sound, with a test
   - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"

@@ -116,12 +116,13 @@ def _store(
     text: str,
     emergency: bool = False,
     topics: list[str] | None = None,
+    at: datetime | None = None,
 ) -> None:
     """One message of the chat. It can hold health details, so its text is stored encrypted."""
     db.add(
         ChatMessage(
             chat_id=chat.id, speaker=speaker, text_secret=encrypt_json(text), lang=lang, topics=topics,
-            emergency=emergency, created_at=datetime.now(UTC),  # not now(): both messages share one transaction
+            emergency=emergency, created_at=at or datetime.now(UTC),  # not now(): both share one transaction
         )
     )  # fmt: skip
 
@@ -168,19 +169,28 @@ async def _messages_for_ai(
 
 
 async def _checked_answer(
-    ai: Ai, child: Child, lang: Lang, text: str, therapist: bool, messages: list[dict[str, str]], limits: Limits
-) -> tuple[str, bool, list[AiReply]]:
-    """Asks the AI and checks what it wrote. Returns the answer for the person, whether it was replaced because it
-    touched a restriction, and every AI call that was made (for the costs)."""
+    ai: Ai,
+    child: Child,
+    lang: Lang,
+    text: str,
+    therapist: bool,
+    messages: list[dict[str, str]],
+    limits: Limits,
+    calls: list[AiReply],
+) -> tuple[str, bool]:
+    """Asks the AI and checks what it wrote. Returns the answer for the person and whether it was replaced because it
+    touched a restriction. Every AI call that was made goes into `calls`, also when a later one fails (B208)."""
     restrictions, forbidden = limits
     library = research.for_asker(research.library(settings.research_path), therapist)
-    pick, chosen, about_plan = None, list[research.Entry](), False
+    chosen, about_plan = list[research.Entry](), False
     if library:  # A9.8: the AI gets only the matching research passages, and its answer must cite them
         pick = await ai.chat(research.pick_prompt(library, without_child(text, child)))
+        calls.append(pick)
         chosen, about_plan = research.picked(pick.text, library)
         messages[0]["content"] += "\n\n" + research.passages(chosen)
     reply = await ai.chat(messages) if not library or chosen or about_plan else None
-    calls = [r for r in (pick, reply) if r]
+    if reply:
+        calls.append(reply)
     blocked = reply is not None and (  # product rule 2
         breaks_restriction(reply.text, restrictions) is not None
         or names_any(reply.text, (t for title in forbidden.values() for t in title.values()))
@@ -193,12 +203,22 @@ async def _checked_answer(
         answer = research.with_sources(reply.text, chosen, about_plan, lang) or research.NO_SOURCE[lang]
     else:
         answer = reply.text
-    return answer, blocked, calls
+    return answer, blocked
+
+
+def _usage(calls: list[AiReply], user_id: uuid.UUID, family_id: uuid.UUID | None) -> AiUsage:
+    """What the AI calls of one question cost together. With a family it counts as one of its questions today."""
+    return AiUsage(
+        family_id=family_id, user_id=user_id, purpose=AiPurpose.chat, model=calls[-1].model,
+        input_tokens=sum(r.input_tokens for r in calls), output_tokens=sum(r.output_tokens for r in calls),
+        cost_usd=sum((r.cost_usd for r in calls), Decimal(0)),
+    )  # fmt: skip
 
 
 async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Question) -> Answer:
     """The order is the safety: emergency words before any limit, and an answer is saved only after its check. One
-    commit at the end, so when the AI does not answer (503) nothing is saved, not even a new chat."""
+    commit at the end, so when the AI does not answer (503) nothing of the question is saved, not even a new chat:
+    only the cost of a call that did work (B208)."""
     child = await asking_about(db, user, child_id)
     lang = answer_lang(body.text, body.lang)
     chat = await repository.chat_of(db, child.id, user.id)
@@ -223,20 +243,20 @@ async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Q
         left = None if limit is None else limit - used
         return Answer(answer=RESTING_ANSWER[lang], emergency=False, remaining_today=left)
 
-    # The recent chat is read before the question is added: a query first writes what was added, and the question
-    # would go to the AI twice.
     messages, limits = await _messages_for_ai(db, chat, child, lang, body.text, therapist)
-    _store(db, chat, lang, Speaker.adult, body.text, topics=topics_of(body.text))
-    answer, blocked, calls = await _checked_answer(ai, child, lang, body.text, therapist, messages, limits)
-    _store(db, chat, lang, Speaker.assistant, answer, topics=[RESTRICTED] if blocked else None)
-    db.add(
-        AiUsage(
-            family_id=None if therapist else child.family_id,  # a therapist's question is not the family's
-            user_id=user.id, purpose=AiPurpose.chat, model=calls[-1].model,
-            input_tokens=sum(r.input_tokens for r in calls), output_tokens=sum(r.output_tokens for r in calls),
-            cost_usd=sum((r.cost_usd for r in calls), Decimal(0)),
-        )
-    )  # fmt: skip
+    asked_at, user_id, calls = datetime.now(UTC), user.id, list[AiReply]()
+    try:
+        answer, blocked = await _checked_answer(ai, child, lang, body.text, therapist, messages, limits, calls)
+    except AppError:
+        await db.rollback()
+        if calls:  # paid for, but the person got no answer: the month's money, not the family's day
+            db.add(_usage(calls, user_id, None))
+            await db.commit()
+        raise
+    if await repository.keep_chat(db, chat.id):  # deleted while the AI was thinking: the person still gets the answer
+        _store(db, chat, lang, Speaker.adult, body.text, topics=topics_of(body.text), at=asked_at)
+        _store(db, chat, lang, Speaker.assistant, answer, topics=[RESTRICTED] if blocked else None)
+    db.add(_usage(calls, user_id, None if therapist else child.family_id))  # a therapist's is not the family's
     await db.commit()
     return Answer(answer=answer, emergency=False, remaining_today=None if limit is None else max(limit - used - 1, 0))
 

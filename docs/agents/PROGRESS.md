@@ -1,7 +1,7 @@
 # Progress — updated 21 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, docs, then BSTOP 4
+Lead model: Opus 5.5      Phase: BSTOP 4 (B174 is done)
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
