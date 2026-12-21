@@ -189,8 +189,10 @@ def _shared(child: Child, link: CareLink) -> SharedChild:
 
 
 async def _accept(db: AsyncSession, user: User, link: CareLink | None) -> SharedChild:
-    """The caller has checked that the invite is for this therapist."""
-    if link is None or link.expires_at <= datetime.now(UTC):
+    """The caller has checked that the invite is for this therapist. A stop or another accept at the same moment is
+    seen here (B204)."""
+    link = await repository.lock_invite(db, link.id, user.id) if link else None
+    if link is None or link.status != ShareStatus.invited or link.expires_at <= datetime.now(UTC):
         raise AppError(404, "invite_not_found")
     if await repository.is_shared(db, link.child_id, user.id):
         raise AppError(409, "already_shared")

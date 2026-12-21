@@ -67,6 +67,14 @@ async def has_open_link(
     return await db.scalar(query) is not None
 
 
+async def lock_invite(db: AsyncSession, link_id: uuid.UUID, therapist_id: uuid.UUID) -> CareLink | None:
+    """The invite as it is now, not as it was read before; it cannot change until the commit. The therapist's row is
+    locked first, so one person accepts one invite at a time."""
+    await db.execute(select(User.id).where(User.id == therapist_id).with_for_update(key_share=True))
+    query = select(CareLink).where(CareLink.id == link_id).with_for_update()
+    return await db.scalar(query.execution_options(populate_existing=True))
+
+
 async def is_shared(db: AsyncSession, child_id: uuid.UUID, therapist_id: uuid.UUID) -> bool:
     """Only an accepted share counts, not a waiting invite."""
     query = select(CareLink.id).where(
