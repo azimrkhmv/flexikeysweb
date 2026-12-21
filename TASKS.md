@@ -1602,6 +1602,12 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B203` Product rule 2: the weekly summary and the plan explanation written by the AI are not checked for forbidden movements, as the chat's answers are. The AI gets only numbers and the plan's goals there, so the risk is small (found 21 Dec 2026)
   - Done when: a text that names a forbidden movement is replaced by the fixed sentence, with a test
   - Needs: —
+- [x] **Bekzod** — `B204` Product rule 6: an invite that the family stopped at the same moment as the therapist accepted it became active; two therapists with one code both got a yes; one therapist could get two shares of one child (found and fixed 21 Dec 2026)
+  - Done when: the invite is locked and read again before it is accepted; a test for each
+  - Needs: —
+- [ ] **Bekzod** — `B205` A therapist invite that ran out after 7 days still blocks a new invite to the same person (409 already_invited), counts for the limit of 5, and the family's list still says "invited", until the owner stops it (found 21 Dec 2026)
+  - Done when: an invite that ran out blocks nothing and the list does not call it open, with a test
+  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173
