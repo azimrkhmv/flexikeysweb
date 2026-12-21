@@ -1590,6 +1590,18 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B199` An answer sent while another phone finished the same round was saved and looked used, but the plan never saw it (found and fixed 21 Dec 2026)
   - Done when: such an answer gets 409 round_finished; a test
   - Needs: —
+- [x] **Bekzod** — `B200` A child saved with a longer name ("Ali Vali"): when the parent wrote only "Ali" in the chat, the name went to the AI. The live server has this until the next deploy (found and fixed 21 Dec 2026)
+  - Done when: the whole name and each word of it are taken out, also without -jon or -xon; tests
+  - Needs: —
+- [ ] **Bekzod** — `B201` Still sent to the AI when a parent types it in the chat: the child's name with a Russian ending in Latin letters ("Timura", "Madiny"), a phone number, an email address (found 21 Dec 2026)
+  - Done when: all three are taken out, with tests, and usual words and numbers ("time", "10 minutes") stay
+  - Needs: —
+- [ ] **Bekzod** — `B202` Assistant chat: a question and its answer with the same saved time can come in the wrong order, on the screen and in what the AI gets (found 21 Dec 2026)
+  - Done when: the question always comes first, with a test
+  - Needs: —
+- [ ] **Bekzod** — `B203` Product rule 2: the weekly summary and the plan explanation written by the AI are not checked for forbidden movements, as the chat's answers are. The AI gets only numbers and the plan's goals there, so the risk is small (found 21 Dec 2026)
+  - Done when: a text that names a forbidden movement is replaced by the fixed sentence, with a test
+  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173
