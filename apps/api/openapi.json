@@ -86,6 +86,28 @@
     }
    }
   },
+  "/api/v1/app/config": {
+   "get": {
+    "tags": [
+     "app"
+    ],
+    "summary": "App Config",
+    "description": "For the phone app when it starts, without signing in: the oldest version that still works, the newest one, and\nwhat is on (B180).",
+    "operationId": "app_config_api_v1_app_config_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AppConfig"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/phone/start": {
    "post": {
     "tags": [
@@ -6655,6 +6677,32 @@
      "answers"
     ],
     "title": "AnswersIn"
+   },
+   "AppConfig": {
+    "properties": {
+     "minAppVersion": {
+      "type": "string",
+      "title": "Minappversion"
+     },
+     "latestAppVersion": {
+      "type": "string",
+      "title": "Latestappversion"
+     },
+     "features": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Features"
+     }
+    },
+    "type": "object",
+    "required": [
+     "minAppVersion",
+     "latestAppVersion",
+     "features"
+    ],
+    "title": "AppConfig"
    },
    "ApprovedVideo": {
     "properties": {

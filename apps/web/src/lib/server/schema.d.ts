@@ -64,6 +64,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/app/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Config
+         * @description For the phone app when it starts, without signing in: the oldest version that still works, the newest one, and
+         *     what is on (B180).
+         */
+        get: operations["app_config_api_v1_app_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/phone/start": {
         parameters: {
             query?: never;
@@ -2589,6 +2610,17 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** AppConfig */
+        AppConfig: {
+            /** Minappversion */
+            minAppVersion: string;
+            /** Latestappversion */
+            latestAppVersion: string;
+            /** Features */
+            features: {
+                [key: string]: boolean;
+            };
+        };
         /** ApprovedVideo */
         ApprovedVideo: {
             /** Exerciseid */
@@ -4980,6 +5012,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    app_config_api_v1_app_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppConfig"];
                 };
             };
         };

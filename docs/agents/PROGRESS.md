@@ -1,7 +1,7 @@
 # Progress — updated 21 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: BSTOP 4 (B174 is done)
+Lead model: Opus 5.5      Phase: B180 done; next the Android shell (no task file yet)
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -41,7 +41,8 @@ Lead model: Opus 5.5      Phase: BSTOP 4 (B174 is done)
   difference. Gates of each merge green, 1023 passed. Old bugs: B197 to B199 (B199 is fixed on main), more in B194
 - B189 and B186 A are on main, server and website. All 20 tests of e2e-live passed with them. Not deployed yet
 - B174 wave 5 merged: therapists (b8a4f9e), play (d9eb27a), assistant (767b601). All 20 modules are done, 1031 tests. The architect compared 1,758 requests with
-  the old code: no difference. Old bugs: B200 to B209; fixed: B200, B204, B206 to B209. docs/architecture.md is done. Now BSTOP 4
+  the old code: no difference. Old bugs: B200 to B209; fixed: B200, B204, B206 to B209. docs/architecture.md is done. BSTOP 4 (21 Dec): Bekzod
+  said yes to the deploy of main (95658a2) and to B180
 - The query `owned_family` is in three repositories (billing, children, privacy), `lock_family` in two (children, accounts).
   The lead left them on purpose (21 Dec): two lines each, and one shared place would tie the modules together
 
@@ -80,7 +81,7 @@ Lead model: Opus 5.5      Phase: BSTOP 4 (B174 is done)
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
-- His word to deploy the B186 window (main after 919a68e; no database change); the phone check (STOP 0)
+- The phone check (STOP 0). His word for the next deploy (B180)
 - B198: the physiotherapist decides about "Not sure". A native speaker reads the new Uzbek texts of B186
 - `AI_PLAN` is not in the server's .env.prod, so the AI plan is off (21 Dec). The spec's log command finds no finish times: the
   API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines

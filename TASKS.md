@@ -1624,6 +1624,12 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B210` Product rule 1: the AI in the chat is told "never diagnose", but nothing checks its answer for a diagnosis, a percentage or a comparison with other children (found 21 Dec 2026)
   - Done when: such an answer is replaced by a safe one, as for product rule 2, with a test in uz, ru and en
   - Needs: —
+- [x] **Bekzod** — `B180` Ready for the Android app (spec: docs/agents/backend-task-file.md, "B180"): `GET /app/config` without signing in (oldest and newest app version, what is on), and tests that a whole visit works with the tokens in the answers, by email and by Telegram (21 Dec 2026)
+  - Done when: openapi.json changed only by this address, the tests pass, docs/architecture.md §6 tells how the app uses it
+  - Needs: B174, Bekzod's yes (21 Dec 2026)
+- [ ] **Bekzod** — `B212` The website's build downloads the fonts Nunito and Fredoka from Google each time. On 21 Dec a deploy stopped because Google did not answer for a moment (the live site stayed up; the second try worked). Keep the font files in the repository (`next/font/local`) (found 21 Dec 2026)
+  - Done when: the website builds without the internet's font server, and looks the same in uz, ru and en
+  - Needs: —
 - [ ] **Bekzod** — `B211` Product rule 7 is barely tested: a list of words and one game. `playcheck.e2e.ts` promises "no timer, no red, no failure sound" in its comment and checks none of them (found 21 Dec 2026)
   - Done when: a wrong answer in each game shows no timer, no red, no X and plays no failure sound, with a test
   - Needs: —
@@ -1643,6 +1649,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: all e2e-live tests are green on GitHub
   - Needs: —
   - Note (20 Dec 2026): the cause is in `.github/workflows/e2e-live.yml`: it starts the server with `INTAKE_QUESTIONNAIRE=p41`, but the tests answer the new questionnaire (B130). With the line's value gone, 19 of 20 pass on a computer. Two more things to change in the tests: answer the tour first (localStorage `fk-tour` = 1; Cloudy's window covers "Add card"), and `plan.e2e.ts` looks for "Games", the page now says "1 game"
+  - Note (21 Dec 2026): both tests' changes are done; all 20 pass on a computer. Left: the workflow line (needs a push with the workflow right)
 
 ### Hosting (31 Oct 2026)
 
@@ -1737,6 +1744,8 @@ These are not programming. The named developer asks the right person and writes 
   - Needed for: B112 (the `/privacy` page is a draft until answered)
 - [ ] **Bekzod** — `Q21` flexikeys.org expires 25.10.2027 (ahost.uz) — auto-renew on? Who pays the renewal?
   - Needed for: keeping the live site up (deploy/README.md "Domain renewal")
+- [ ] **Bekzod** — `Q24` Notifications on the phone (push): do we want them in the first Android app? They need a Firebase account (Google), a new table for the phones, and a decision what we send and when
+  - Needed for: push notifications (not in B180; the app works without them)
 - [ ] **Bekzod** — `Q23` The "Log in with Telegram" button is Telegram blue #2AABEE with white text: contrast 2.6:1, below WCAG AA (3:1 for big bold text). Keep it (people know Telegram's button by it), or use Telegram's darker #0088CC (3.9:1, passes for the big bold label)? One value in `content/pictureColors.ts` `TELEGRAM_BUTTON`.
   - Needed for: nothing (B168 ships with #2AABEE until answered)
 

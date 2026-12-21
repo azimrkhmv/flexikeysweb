@@ -23,7 +23,10 @@ export async function birthDate(page: Page, iso: string) {
 
 /** Email and code; a new email then gets the district and consent step. */
 export async function signIn(page: Page, phone: string) {
-  await page.addInitScript(() => localStorage.setItem("fk_lang", JSON.stringify("en")));
+  await page.addInitScript(() => {
+    localStorage.setItem("fk_lang", JSON.stringify("en"));
+    localStorage.setItem("fk-tour", "1"); // Cloudy's tour is answered: its window covers "Add card" (B178)
+  });
   await page.goto("/login");
   const english = page.getByRole("button", { name: "English" });
   if (await english.isVisible()) await english.click();

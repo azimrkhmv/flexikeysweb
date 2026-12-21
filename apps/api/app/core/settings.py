@@ -2,7 +2,7 @@
 
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_HEALTH_KEY = "rns5GjXuzrOlYZEsm_Rpxq6AYW-NsEDRLg9XzFxbZSQ="  # the key in .env.example: public, dev only
@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     telegram_client_secret: str = ""
     telegram_redirect_uri: str = ""  # prod: https://flexikeys.org/api/v1/auth/telegram/callback
     telegram_bot_token: str = ""
+    # The phone app (B180, app/modules/app_config): three numbers with dots. An app older than app_min_version asks for
+    # an update and does not go on, so raise it only when old versions really cannot work.
+    app_min_version: str = Field(default="1.0.0", pattern=r"^\d+\.\d+\.\d+$")
+    app_latest_version: str = Field(default="1.0.0", pattern=r"^\d+\.\d+\.\d+$")
     site_url: str = "http://localhost:3000"  # the website, for links in SMS (deploy: https://<domain>)
     # Websites allowed to call the server from the browser at its own address (api.<domain>), comma-separated.
     # Empty = none. The website itself calls /api/v1 on its own domain, so it needs no CORS there.
@@ -92,6 +96,9 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def safe_in_production(self) -> Self:
         """The server refuses to start in production with settings that are only safe on a developer's computer."""
+        oldest, newest = (tuple(int(n) for n in v.split(".")) for v in (self.app_min_version, self.app_latest_version))
+        if oldest > newest:
+            raise ValueError("APP_MIN_VERSION is newer than APP_LATEST_VERSION: no phone could open the app.")
         if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
             raise ValueError("SMS_PROVIDER=eskiz needs ESKIZ_EMAIL and ESKIZ_PASSWORD (the Eskiz.uz account).")
         if self.mail_provider == "smtp" and not (self.smtp_user and self.smtp_password):
