@@ -41,7 +41,7 @@ Lead model: Opus 5.5      Phase: BSTOP 4 (B174 is done)
   difference. Gates of each merge green, 1023 passed. Old bugs: B197 to B199 (B199 is fixed on main), more in B194
 - B189 and B186 A are on main, server and website. All 20 tests of e2e-live passed with them. Not deployed yet
 - B174 wave 5 merged: therapists (b8a4f9e), play (d9eb27a), assistant (767b601). All 20 modules are done, 1031 tests. The architect compared 1,758 requests with
-  the old code: no difference. Old bugs: B200 to B209 (B200 and B204 are fixed). Then the docs and BSTOP 4
+  the old code: no difference. Old bugs: B200 to B209; fixed: B200, B204, B206 to B209. docs/architecture.md is done. Now BSTOP 4
 - The query `owned_family` is in three repositories (billing, children, privacy), `lock_family` in two (children, accounts).
   The lead left them on purpose (21 Dec): two lines each, and one shared place would tie the modules together
 
