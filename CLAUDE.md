@@ -16,7 +16,8 @@ and games, and does a short task each day.
   app.worker.WorkerSettings` (background worker only; new job = a function in `app/worker.py`), `uv run pytest` (needs
   `docker compose up -d db redis minio`; builds a fresh `flexikeys_test` database), `uv run alembic upgrade head`,
   `uv run ruff check .`, `uv run ruff format .`, `uv run mypy app tests migrations`. New feature = new folder in
-  `app/modules/` with a `router.py`, included in `app/main.py`.
+  `app/modules/` with router / schemas / service / repository and a `README.md`, its router included in `app/main.py`, see
+  `docs/architecture.md`.
   Addresses live under `/api/v1` (the website proxies it). A signed-in address takes `user: session.CurrentUser`
   (`app/modules/auth/session.py`: cookie + CSRF for the website, Bearer token for the app).
   Exercise library (after each change to `app/content/exercises.json`): `uv run python -m app.cli load-exercises`.

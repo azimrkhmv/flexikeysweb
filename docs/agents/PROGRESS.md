@@ -1,7 +1,7 @@
 # Progress — updated 21 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, wave 5
+Lead model: Opus 5.5      Phase: B174, docs, then BSTOP 4
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -42,8 +42,8 @@ Lead model: Opus 5.5      Phase: B174, wave 5
 - B189 and B186 A are on main, server and website. All 20 tests of e2e-live passed with them. Not deployed yet
 - B174 wave 5 merged: therapists (b8a4f9e), play (d9eb27a), assistant (767b601). All 20 modules are done, 1031 tests. The architect compared 1,758 requests with
   the old code: no difference. Old bugs: B200 to B209 (B200 and B204 are fixed). Then the docs and BSTOP 4
-- After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
-  `lock_family` in two (children, accounts)
+- The query `owned_family` is in three repositories (billing, children, privacy), `lock_family` in two (children, accounts).
+  The lead left them on purpose (21 Dec): two lines each, and one shared place would tie the modules together
 
 ## Decided by the lead (plan part 6)
 - Other modules may use service.py or another service file that the module's README names (accounts/admin, assistant/ai,
@@ -71,21 +71,24 @@ Lead model: Opus 5.5      Phase: B174, wave 5
 | 4 | plans | 1 | b174-plans | merged |
 | 4 | intake | 2 | b174-intake | merged |
 | 4 | today | 1 | b174-today | merged |
-| 5 | play | 1 | b174-play | started 21 Dec |
-| 5 | therapists | 2 | b174-therapists | started 21 Dec |
+| 5 | play | 1 | b174-play | merged |
+| 5 | therapists | 2 | b174-therapists | merged |
+| 5 | assistant | 2 | b174-assistant | merged |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
-- His word to run the deploy of c98dab5; after it the phone check (STOP 0)
-- `grep AI_PLAN deploy/.env.prod` on the server (is the AI plan on?). The spec's log command finds no finish times: the
+- His word to deploy the B186 window (main after 919a68e; no database change); the phone check (STOP 0)
+- B198: the physiotherapist decides about "Not sure". A native speaker reads the new Uzbek texts of B186
+- `AI_PLAN` is not in the server's .env.prod, so the AI plan is off (21 Dec). The spec's log command finds no finish times: the
   API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
 
 ## Notes for the next session
 - Start the session's shell in `flexikeysweb-api\apps\api`: a worker gets its own worktree only from inside the repository
-- Two full suites at the same time take 8 minutes instead of 4 to 5 each, lowest free memory 0.5 GB: not three
+- Two full suites at the same time take 8 minutes instead of 4 to 5 each, lowest free memory 0.5 GB: not three. One suite
+  split by files over slots 0, 1 and 2 takes 1.5 to 3 minutes (21 Dec); keep the files in their normal order (B194)
 - Agents are found only in the start folder and above it. Bekzod starts in `Desktop\FlexiKeys` (above this repository),
   so the three files of `.claude/agents/` are also copied to `Desktop\FlexiKeys\.claude\agents\`. Change both.
 - B169 was not checked: on a real phone, with a real AI call, in ru in a browser, at tablet size, and the e2e-live suite,
