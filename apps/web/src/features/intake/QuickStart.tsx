@@ -12,7 +12,7 @@ import { useLang, useT } from "@/lib/i18n";
 import type { IntakeValue } from "@/lib/types";
 import { notify } from "@/components/Toasts";
 import { FinishPanel, useFinish } from "./Finish";
-import { Question, QuickCheck, readDraft, writeDraft } from "./Questionnaire";
+import { Question, QuickCheck, startDraft, writeDraft } from "./Questionnaire";
 import { Ready } from "./Wizard";
 import { PrivacyLink } from "@/components/PrivacyLink";
 
@@ -35,7 +35,7 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   // B135 (founders' test, 29 Nov 2026): as the full questionnaire (B120), what the parent answers is also kept on this
   // phone (the same draft), so going offline or closing the page loses nothing.
   const draftKey = `fk-q-draft:${initialChild ?? "new"}`;
-  const [typed, setAnswers] = useState<QAnswers>(() => ({ ...(childId ? upgrade(sel.intakeAnswers(db, childId, round)) : {}), ...readDraft(draftKey) }));
+  const [typed, setAnswers] = useState<QAnswers>(() => ({ ...(childId ? upgrade(sel.intakeAnswers(db, childId, round)) : {}), ...startDraft(db, childId, draftKey) }));
   useEffect(() => writeDraft(draftKey, typed), [draftKey, typed]);
   const answers = quickCheckDefaults(typed);
   const health = childId ? sel.hasConsent(db, childId, "health") : false;

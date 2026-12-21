@@ -20,6 +20,8 @@ import { AccessPicker, AvatarGrid } from "./pickers";
 import { ProLock } from "./ProLock";
 import { SkillCards } from "./SkillProgress";
 import { SupportCard } from "./support";
+import { HealthAgain } from "@/features/intake/PlanTab";
+import { forgetHealthDraft } from "@/features/intake/Questionnaire";
 import { FREE } from "@/content/plans";
 import { PrivacyLink } from "@/components/PrivacyLink";
 
@@ -672,6 +674,7 @@ export function PrivacyTab({ child }: { child: Child }) {
   const consents = sel.consents(db, child.id);
   const [confirm, setConfirm] = useState(false);
   const [typed, setTyped] = useState("");
+  const [healthOff, setHealthOff] = useState(false); // B186: asks first, the answers are deleted for good
   const set = useAction(api.setConsent);
   const exp = useAction(api.exportChild);
   const del = useAction(api.deleteChild);
@@ -707,12 +710,13 @@ export function PrivacyTab({ child }: { child: Child }) {
                 <p className="text-sm font-semibold">{t(`consent.${s}`)}</p>
                 {c?.grantedAt && <p className="mt-1 text-xs text-muted">{t("parent.privacy.since", { date: fmtDate(c.grantedAt, lang), v: c.version })}</p>}
               </div>
-              <Toggle checked={!!c} onChange={(v) => set.run(child.id, s, v)} label={t(`consent.${s}`)} />
+              <Toggle checked={!!c} onChange={(v) => (s === "health" && !v ? setHealthOff(true) : set.run(child.id, s, v))} label={t(`consent.${s}`)} />
             </div>
           );
         })}
-        {set.error && <p role="alert" className="text-sm font-semibold text-primary">{set.error}</p>}
+        {set.error && !healthOff && <p role="alert" className="text-sm font-semibold text-primary">{set.error}</p>}
         <p className="text-xs text-muted">{t("parent.privacy.withdrawHint")}</p>
+        <HealthAgain child={child} />
       </Card>
 
       <div className="space-y-6">
@@ -741,6 +745,28 @@ export function PrivacyTab({ child }: { child: Child }) {
           </Button>
         </Card>
       </div>
+
+      <Modal open={healthOff} onClose={() => setHealthOff(false)} title={t("parent.privacy.healthTitle")}>
+        <p className="mb-3 text-muted">{t("parent.privacy.healthText", { name: child.name })}</p>
+        <p className="text-muted">{t("parent.privacy.healthPlan")}</p>
+        {set.error && <p role="alert" className="mt-3 text-sm font-semibold text-primary">{set.error}</p>}
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" onClick={() => setHealthOff(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            pending={set.pending}
+            onClick={async () => {
+              if ((await set.run(child.id, "health", false)) === undefined) return;
+              forgetHealthDraft(child.id);
+              setHealthOff(false);
+            }}
+          >
+            {t("parent.privacy.healthYes")}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         open={confirm}
