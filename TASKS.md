@@ -1609,10 +1609,10 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B205` A therapist invite that ran out after 7 days still blocks a new invite to the same person (409 already_invited), counts for the limit of 5, and the family's list still says "invited", until the owner stops it (found 21 Dec 2026)
   - Done when: an invite that ran out blocks nothing and the list does not call it open, with a test
   - Needs: —
-- [ ] **Bekzod** — `B206` Games: two devices that send tries of one child at the same moment. All tries are stored, but the skill level counted only a part of them (4 of 7), and for a new child one device got a 500. The first /skills and /games of a new child at the same moment give a 500 too (found 21 Dec 2026)
+- [x] **Bekzod** — `B206` Games: two devices that send tries of one child at the same moment. All tries are stored, but the skill level counted only a part of them (4 of 7), and for a new child one device got a 500. The first /skills and /games of a new child at the same moment give a 500 too (found 21 Dec 2026)
   - Done when: the child's level rows are made once and locked before they change, with a test for each case
   - Needs: —
-- [ ] **Bekzod** — `B207` Games and My Voice, cases our own website cannot send, but an app could: the same try twice in one batch moves the level twice; a try time without a time zone gives a 500 and the batch is lost; a card change with an empty field or an unknown recording fails after the old photo is already deleted (found 21 Dec 2026)
+- [x] **Bekzod** — `B207` Games and My Voice, cases our own website cannot send, but an app could: the same try twice in one batch moves the level twice; a try time without a time zone gives a 500 and the batch is lost; a card change with an empty field or an unknown recording fails after the old photo is already deleted (found 21 Dec 2026)
   - Done when: each try counts once; a time without a zone gets 422; old files go only after the commit; tests
   - Needs: — (before the Android app)
 - [ ] **Bekzod** — `B208` Assistant: when the first of two AI calls worked and the second failed, its cost is not written down, so the month's budget counts too little; when the chat is deleted while the AI is thinking, the answer is a 500 (found 21 Dec 2026)

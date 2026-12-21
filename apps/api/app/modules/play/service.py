@@ -149,7 +149,7 @@ async def _skills_out(db: AsyncSession, child_id: uuid.UUID, rows: dict[SkillAre
 async def place(db: AsyncSession, user: User, child_id: uuid.UUID, body: Placement) -> list[SkillOut]:
     """What the child just did says more than an answer in the questions, so it corrects the first guess."""
     await get_visible_child(db, user, child_id)
-    rows = await scoring.skill_rows(db, child_id)
+    rows = await scoring.skill_rows(db, child_id, lock=True)
     for area, bucket in body.buckets.items():
         rows[area].theta = skill.corrected(rows[area].theta, bucket)
     return await _skills_out(db, child_id, rows)

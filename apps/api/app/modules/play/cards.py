@@ -90,15 +90,16 @@ async def change_card(
     change = body.model_dump(exclude_unset=True)
     if change.get("audio_key"):
         await require_consent(db, child_id, ConsentKind.voice_recording)
-    for field in ("photo_key", "audio_key"):
-        if field in change:
-            _check_file(child_id, change[field])
-            if getattr(card, field) and getattr(card, field) != change[field]:
-                storage.remove(getattr(card, field))
+    files = [f for f in ("photo_key", "audio_key") if f in change]
+    for field in files:
+        _check_file(child_id, change[field])
+    old = [key for f in files if (key := getattr(card, f)) and key != change[f]]
     for k, v in change.items():
         setattr(card, k, v)
     await db.commit()
     await db.refresh(card)
+    for key in old:  # only now: a change that failed must leave the card its files (B207)
+        storage.remove(key)
     return _out(card)
 
 

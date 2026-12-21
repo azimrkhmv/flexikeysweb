@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field, model_validator
 
 from app.core.schemas import ApiModel
 from app.modules.play.models import Hint, InputMode, Outcome, RunStatus, SkillArea
@@ -45,7 +45,7 @@ class TryIn(ApiModel):
     """One try, as the website records it (lib/tries.ts, spec §7)."""
 
     id: uuid.UUID  # made by the device: a batch sent twice is stored once
-    ts: datetime
+    ts: AwareDatetime  # without a time zone nobody knows when it was: 422 (B207)
     session_id: str | None = None
     game: str = Field(max_length=32)
     level: int = Field(ge=0, le=100)
@@ -143,6 +143,13 @@ class CardChange(ApiModel):
     emoji: str | None = Field(default=None, min_length=1, max_length=16)
     photo_key: str | None = None
     audio_key: str | None = None
+
+    @model_validator(mode="after")
+    def _not_emptied(self) -> "CardChange":
+        # not sent = stays; only the photo and the recording can be taken off (B207)
+        if any(getattr(self, f) is None for f in self.model_fields_set & {"category", "label", "emoji"}):
+            raise ValueError("a card needs a category, a label and an emoji")
+        return self
 
 
 class CardOut(ApiModel):

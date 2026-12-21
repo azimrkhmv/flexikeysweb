@@ -68,10 +68,19 @@ async def games_played(db: AsyncSession, child_id: uuid.UUID) -> list[GamePlayed
 # ---------------------------------------------------------------- tries and what they change
 
 
-async def skill_levels(db: AsyncSession, child_id: uuid.UUID) -> list[SkillLevel]:
-    """The areas that already have a level."""
-    query = select(SkillLevel).where(SkillLevel.child_id == child_id)
+async def skill_levels(db: AsyncSession, child_id: uuid.UUID, *, lock: bool = False) -> list[SkillLevel]:
+    """The areas that already have a level. lock: until the commit, a second one that locks them waits here and then
+    reads what the first one saved."""
+    query = select(SkillLevel).where(SkillLevel.child_id == child_id).order_by(SkillLevel.area)
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
     return list(await db.scalars(query))
+
+
+async def add_first_levels(db: AsyncSession, child_id: uuid.UUID, thetas: dict[SkillArea, float]) -> None:
+    """A level that another request made meanwhile stays as it is."""
+    rows = [{"child_id": child_id, "area": a, "theta": thetas[a], "n_trials": 0} for a in sorted(thetas)]
+    await db.execute(insert(SkillLevel).values(rows).on_conflict_do_nothing())
 
 
 async def last_finished_round(db: AsyncSession, child_id: uuid.UUID) -> IntakeRound | None:

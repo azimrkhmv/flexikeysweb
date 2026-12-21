@@ -15,24 +15,27 @@ from app.modules.play.models import AreaTier, Outcome, SkillArea, SkillLevel
 from app.modules.play.schemas import TriesStored, TryIn
 
 
-async def skill_rows(db: AsyncSession, child_id: uuid.UUID) -> dict[SkillArea, SkillLevel]:
+async def skill_rows(db: AsyncSession, child_id: uuid.UUID, *, lock: bool = False) -> dict[SkillArea, SkillLevel]:
     """All areas. A missing one starts from the first guess: the ability answers of the latest finished intake
     round (spec §13, step 1). Reasoning and speed have no question: they start at the current θ of flexibility and
-    attention (games spec §2.1). ponytail: a therapist's answers join here with A8.2 (they count twice)."""
-    rows = {s.area: s for s in await repository.skill_levels(db, child_id)}
+    attention (games spec §2.1). lock: for a change of the levels, so that two devices wait for each other (B206).
+    ponytail: a therapist's answers join here with A8.2 (they count twice)."""
+    rows = {s.area: s for s in await repository.skill_levels(db, child_id, lock=lock)}
     if len(rows) < len(skill.AREAS):
         last = await repository.last_finished_round(db, child_id)
         # the ability answers are never health answers, so the plain column has them
         plain = await repository.plain_answers(db, last.id if last else None)
         answers = rules_view(last.questionnaire if last else "p41", plain, datetime.now(TASHKENT).date())
+        first: dict[SkillArea, float] = {}
         for area in sorted(skill.AREAS, key=lambda a: a in skill.START_FROM):  # areas with a question first
             if SkillArea(area) not in rows:
-                start = skill.START_FROM.get(area)
-                theta = rows[SkillArea(start)].theta if start else skill.starting_theta(area, answers)
-                row = SkillLevel(child_id=child_id, area=SkillArea(area), theta=theta)
-                row.n_trials = 0
-                rows[SkillArea(area)] = row
-                db.add(row)
+                if start := skill.START_FROM.get(area):
+                    base = SkillArea(start)
+                    first[SkillArea(area)] = rows[base].theta if base in rows else first[base]
+                else:
+                    first[SkillArea(area)] = skill.starting_theta(area, answers)
+        await repository.add_first_levels(db, child_id, first)
+        rows = {s.area: s for s in await repository.skill_levels(db, child_id, lock=lock)}
     return rows
 
 
@@ -44,9 +47,8 @@ async def _note_games_played(db: AsyncSession, child_id: uuid.UUID, new: list[Tr
         await repository.upsert_game_played(db, child_id, game, first_played, max(t.level for t in mine))
 
 
-async def _move_skills(db: AsyncSession, child_id: uuid.UUID, clean: list[TryIn]) -> dict[SkillArea, SkillLevel]:
+def _move_skills(levels: dict[SkillArea, SkillLevel], clean: list[TryIn]) -> None:
     """In the order in which they were played: each try counts a little less than the one before it."""
-    levels = await skill_rows(db, child_id)
     for t in sorted(clean, key=lambda x: x.ts):
         area = skill.AREA_OF.get(t.game)
         if area is None:
@@ -58,7 +60,6 @@ async def _move_skills(db: AsyncSession, child_id: uuid.UUID, clean: list[TryIn]
             correct = skill.speed_correct(correct, t.response_ms, t.tier, t.step)
         row.theta = skill.elo(row.theta, row.n_trials, d, correct)
         row.n_trials += 1
-    return levels
 
 
 async def _open_tiers(
@@ -119,7 +120,8 @@ async def save_tries(db: AsyncSession, user: User, child_id: uuid.UUID, body: li
     """Everything a batch changes is one commit. Only tries that are new go on, so a batch sent twice moves nothing."""
     await get_visible_child(db, user, child_id)
     now = datetime.now(UTC)
-    keep = [t for t in body if now - timedelta(days=tries.KEEP_DAYS) <= t.ts <= now + timedelta(days=1)]
+    once = {t.id: t for t in reversed(body)}  # the same try twice in one batch is one try, the first one (B207)
+    keep = [t for t in once.values() if now - timedelta(days=tries.KEEP_DAYS) <= t.ts <= now + timedelta(days=1)]
     if not keep:
         return TriesStored(stored=0)
     for month in {date(t.ts.year, t.ts.month, 1) for t in keep}:
@@ -133,11 +135,12 @@ async def save_tries(db: AsyncSession, user: User, child_id: uuid.UUID, body: li
         }
         for t in keep
     ]
+    levels = await skill_rows(db, child_id, lock=True)  # before the tries: a second batch of this child waits here
     added = await repository.add_tries(db, rows)
     new = [t for t in keep if t.id in added]
     await _note_games_played(db, child_id, new)
     clean = [t for t in new if not t.access_event and t.outcome != Outcome.skipped]  # product rule 5
-    levels = await _move_skills(db, child_id, clean)
+    _move_skills(levels, clean)
     moved = {a for t in clean if (a := skill.AREA_OF.get(t.game))}
     await _open_tiers(db, child_id, levels, moved, now)  # counts the tries, so after they are stored
     await _write_snapshots(db, child_id, levels, moved, now)
