@@ -1,0 +1,22 @@
+# assistant
+The AI chat about one child, and two short AI texts: the week in two sentences, and why the plan is what it is.
+- Addresses: /children/{id}/assistant/messages, /children/{id}/chats, /therapist/children/{id}/assistant-summary,
+  /children/{id}/weekly-summary, /children/{id}/plan-explanation.
+- service.py: the chat. summaries.py: the two texts. ai.py: the AI (OpenRouter, or a pretend one for tests) and the month's
+  budget. safety.py: emergency words, forbidden movements, the child's name and birth date. research.py: the research library.
+- plans, therapists and the worker take the AI from ai.py.
+- In the chat our instructions tell the AI the child's age in years, the condition, the plan and what to avoid, not the name
+  or the birth date. In a typed text `service.without_child` replaces the birth date in every usual form (B188), but not a
+  day without its year, and the child's name as it is saved and each word of it (B200), in Latin or Cyrillic letters, also
+  with an ending. It does not find a Russian ending in Latin letters ("Timura"); other people's names, a phone number or an
+  email in a question are not looked for. These go to the AI as they were typed (B201).
+- Emergency words get the fixed 103 answer first, without any limit and without the AI.
+- One commit per question: when the AI does not answer (503), nothing is saved. A therapist's questions do not count
+  against the family's daily limit.
+- Product rule 2: in the chat the AI is told what to avoid, and an answer that names a forbidden movement (word lists
+  in safety.py) or the title of a forbidden exercise is replaced by a fixed safe one. The two short texts get only the
+  facts and have no such check.
+- Product rule 1: a short text with a % sign, a number in digits that is not one of the facts, or more than three
+  sentences is thrown away for a fixed sentence (`summaries.only_given`).
+- Product rule 6: `service.asking_about` for the chat; the other addresses ask children, plans or therapists. A therapist
+  sees topics and warnings of the family's chat, never the words.

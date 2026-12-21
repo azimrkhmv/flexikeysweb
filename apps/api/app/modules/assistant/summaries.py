@@ -2,37 +2,32 @@
 sentences, and only from the facts it is given: a text with a number that is not among the facts, a percentage or
 more than three sentences is thrown away and a fixed sentence is used instead. Never the child's name.
 
-Each text is kept in Redis for a week per child, week (or plan) and language, so the AI is asked once."""
+Each text is kept in Redis for a week per child, week and facts (or plan) and language, so the AI is asked once."""
 
 import json
 import re
 import uuid
 from datetime import datetime, timedelta
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from redis.asyncio import Redis
-from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_session
 from app.core.errors import AppError
-from app.core.redis import get_redis
-from app.core.schemas import ApiModel
 from app.core.time import TASHKENT
-from app.modules.accounts.models import Lang
-from app.modules.assistant.ai import Ai, get_ai, over_budget
+from app.modules.accounts.models import Lang, User
+from app.modules.assistant import repository
+from app.modules.assistant.ai import LANG_NAME, Ai, over_budget
 from app.modules.assistant.models import AiPurpose, AiUsage
-from app.modules.auth.session import CurrentUser
+from app.modules.assistant.schemas import PlanExplanation, PlanFacts, WeekFacts, WeekSummary, Written
 from app.modules.children.consents import has_consent
 from app.modules.children.models import Child, ConsentKind
-from app.modules.plans.models import ItemKind, PlanItem, PlanReason
+from app.modules.plans.models import ItemKind
 from app.modules.plans.service import current_plan_of
 from app.modules.therapists.form import therapist_input
-from app.modules.today.models import Feeling, PausedDay, TaskDone
+from app.modules.today.models import Feeling
 
-router = APIRouter(tags=["assistant"])
 KEEP = timedelta(days=7)
 
 GOAL_WORDS = {
@@ -40,38 +35,11 @@ GOAL_WORDS = {
     "understand": "understanding", "eat": "eating", "play_others": "playing with others",
     "school": "getting ready for school",
 }  # fmt: skip
-LANG_NAME = {
-    Lang.uz: "Uzbek (Latin script)",
-    Lang.ru: "Russian",
-    Lang.en: "English",
-}
 WRITE = (
     "Write {what} for a parent of a child in home therapy, in {lang}, in at most two short, warm, plain "
     "sentences. Use ONLY these facts; add nothing else: {facts}. Write numbers as digits. No scores, no "
     "percentages, no comparing with other children, no diagnosis, no medical advice. Call the child 'your child'."
 )
-
-
-class WeekFacts(ApiModel):
-    days_with_tasks: int  # of the last 7
-    exercises_done: int
-    games_done: int
-    felt_easy: int
-    felt_ok: int
-    felt_hard: int
-    days_paused: int
-
-
-class PlanFacts(ApiModel):
-    goals: list[str]  # in the plan's order
-    exercises_allowed: bool  # False: games only, until the health questions or a therapist make exercises safe
-    different_exercises: int
-    therapist_involved: bool
-
-
-class Written(ApiModel):
-    text: str
-    written_by: Literal["ai", "template"]
 
 
 FALLBACK = {
@@ -97,13 +65,15 @@ def only_given(text: str, facts: BaseModel) -> bool:
     allowed = {str(v) for v in facts.model_dump().values() if isinstance(v, int) and not isinstance(v, bool)} | {"7"}
     numbers = set(re.findall(r"\d+", text))
     sentences = len(re.findall(r"[.!?。](\s|$)", text.strip() + " "))
-    return bool(text.strip()) and numbers <= allowed and "%" not in text and sentences <= 3
+    return bool(text.strip()) and numbers <= allowed and "%" not in text and sentences <= 3  # product rule 1
 
 
 async def _write(
     db: AsyncSession, redis: Redis, ai: Ai, child: Child, user_id: uuid.UUID, kind: Literal["week", "plan"],
     key: str, facts: BaseModel, what: str, lang: Lang,
 ) -> Written:  # fmt: skip
+    """One short text, from the store when it was written before; the fixed sentence when the AI's text does not keep to
+    the facts, or when the AI cannot be asked."""
     cache = f"ai:{kind}:{child.id}:{key}:{lang.value}"
     if hit := await redis.get(cache):
         return Written.model_validate_json(hit)
@@ -134,34 +104,17 @@ async def _write(
     return out
 
 
-class WeekSummary(Written):
-    week_start: datetime
-    facts: WeekFacts
-
-
-@router.get("/children/{child_id}/weekly-summary")
 async def weekly_summary(
-    child_id: uuid.UUID,
-    user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_session)],
-    redis: Annotated[Redis, Depends(get_redis)],
-    ai: Annotated[Ai, Depends(get_ai)],
-    lang: Lang = Lang.uz,
+    db: AsyncSession, redis: Redis, ai: Ai, user: User, child_id: uuid.UUID, lang: Lang
 ) -> WeekSummary:
-    """The last 7 days (Tashkent), in two sentences. Free and Pro. 404 no_plan before the first plan."""
+    """The facts are counted here, so that the AI only writes the sentences around them."""
     plan = await current_plan_of(db, user, child_id)
     child = await db.get(Child, child_id)
     assert child is not None  # noqa: S101 (current_plan_of found it)
     today = datetime.now(TASHKENT).date()
     start = today - timedelta(days=6)
-    done = (
-        await db.execute(
-            select(TaskDone.done_on, PlanItem.kind, TaskDone.feeling)
-            .join(PlanItem, PlanItem.id == TaskDone.plan_item_id)
-            .where(TaskDone.child_id == child_id, TaskDone.done_on >= start)
-        )
-    ).all()
-    paused = await db.scalar(select(func.count()).where(PausedDay.plan_id == plan.id, PausedDay.paused_on >= start))
+    done = await repository.done_since(db, child_id, start)
+    paused = await repository.days_paused_since(db, plan.id, start)
     facts = WeekFacts(
         days_with_tasks=len({d.done_on for d in done}),
         exercises_done=sum(d.kind == ItemKind.exercise for d in done),
@@ -169,7 +122,7 @@ async def weekly_summary(
         felt_easy=sum(d.feeling == Feeling.easy for d in done),
         felt_ok=sum(d.feeling == Feeling.ok for d in done),
         felt_hard=sum(d.feeling == Feeling.hard for d in done),
-        days_paused=paused or 0,
+        days_paused=paused,
     )
     # Facts change during the week: the key holds them, so a new done task gives a new text.
     key = ":".join([start.isoformat(), *(str(v) for v in facts.model_dump().values())])
@@ -179,37 +132,19 @@ async def weekly_summary(
     return WeekSummary(**out.model_dump(), week_start=week_start, facts=facts)
 
 
-class PlanExplanation(Written):
-    facts: PlanFacts
-
-
-@router.get("/children/{child_id}/plan-explanation")
 async def plan_explanation(
-    child_id: uuid.UUID,
-    user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_session)],
-    redis: Annotated[Redis, Depends(get_redis)],
-    ai: Annotated[Ai, Depends(get_ai)],
-    lang: Lang = Lang.uz,
+    db: AsyncSession, redis: Redis, ai: Ai, user: User, child_id: uuid.UUID, lang: Lang
 ) -> PlanExplanation:
-    """Why the current plan is what it is, in two sentences. 404 no_plan before the first plan."""
+    """The facts come from the stored plan, so that the AI cannot invent a reason."""
     plan = await current_plan_of(db, user, child_id)
     child = await db.get(Child, child_id)
     assert child is not None  # noqa: S101
-    goals = list(
-        dict.fromkeys(
-            await db.scalars(select(PlanReason.goal).where(PlanReason.plan_id == plan.id).order_by(PlanReason.position))
-        )
-    )
-    different = await db.scalar(
-        select(func.count(distinct(PlanItem.ref))).where(
-            PlanItem.plan_id == plan.id, PlanItem.kind == ItemKind.exercise
-        )
-    )
+    goals = list(dict.fromkeys(await repository.goals_of(db, plan.id)))
+    different = await repository.exercise_count(db, plan.id)
     facts = PlanFacts(
         goals=goals,
         exercises_allowed=plan.exercises_allowed,
-        different_exercises=different or 0,
+        different_exercises=different,
         therapist_involved=await therapist_input(db, child_id, await has_consent(db, child_id, ConsentKind.health))
         is not None,
     )
