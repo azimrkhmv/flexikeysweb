@@ -116,6 +116,7 @@ test("No difficulty skips a section; the Quick check starts filled in; details w
   await pick(page, /^Talking/, "A little");
   await pick(page, /^Everyday care/, "No difficulty");
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator("h1")).not.toHaveText("Quick check"); // the next section is there: a click too early marks its questions
 
   const ready = page.getByRole("heading", { name: "Nigora's plan is ready" });
   const seen: string[] = [];

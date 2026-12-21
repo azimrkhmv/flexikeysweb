@@ -1618,7 +1618,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B208` Assistant: when the first of two AI calls worked and the second failed, its cost is not written down, so the month's budget counts too little; when the chat is deleted while the AI is thinking, the answer is a 500 (found 21 Dec 2026)
   - Done when: every AI call that was paid for is counted; the deleted chat gives a clear answer; tests
   - Needs: —
-- [ ] **Bekzod** — `B209` Five website tests are out of date, so ci-web is red on every push and a new error would not be seen: dashboards (2), questionnaire (B76), seo (language of the page), therapist-form (an excluded exercise) (found 21 Dec 2026)
+- [x] **Bekzod** — `B209` Five website tests are out of date, so ci-web is red on every push and a new error would not be seen: dashboards (2), questionnaire (B76), seo (language of the page), therapist-form (an excluded exercise) (found 21 Dec 2026)
   - Done when: each test checks what the page does today, and ci-web is green
   - Needs: —
 - [ ] **Bekzod** — `B210` Product rule 1: the AI in the chat is told "never diagnose", but nothing checks its answer for a diagnosis, a percentage or a comparison with other children (found 21 Dec 2026)
