@@ -161,13 +161,14 @@ An app on somebody's phone can be months old, and we cannot update it for them. 
 - The app must accept fields that it does not know, and a new word in a list of choices (for example a new status).
 - Signing in is ready for both (`auth/session.py`). The website uses cookies that a page cannot read. An app gets two tokens in
   the answer: one for 15 minutes and one for 30 days that works once and brings the next pair.
-- The first Android app is planned as a shell that opens flexikeys.org, so it signs in like the website. When it starts it asks
+- The first Android app (`apps/app/`, B213) is a shell that opens flexikeys.org, so it signs in like the website. When it starts it asks
   `GET /api/v1/app/config` (B180, no sign-in): the oldest version that still works, the newest one, and what is on. The numbers
   are `APP_MIN_VERSION` and `APP_LATEST_VERSION` in the server's settings.
 - `test_app.py` does a whole visit by email and by Telegram with the two tokens only, so a screen of our own in the app keeps
   working. Telegram needs one cookie on the way: it ties Telegram's answer to the browser that asked.
 - To try before the app ships: "Log in with Telegram" inside the Android WebView. Telegram's page sends the person back to our site,
-  and a WebView may open it outside the app; then the cookie is missing and the sign-in ends with "expired".
+  and a WebView may open it outside the app; then the cookie is missing and the sign-in ends with "expired". The app keeps
+  oauth.telegram.org inside (`PageClient.java`); the whole way with a real Telegram account is still to be tried.
 
 ## 7. What keeps it this way
 

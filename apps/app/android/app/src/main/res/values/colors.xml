@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The website's "sky_soft" colours (apps/web/src/lib/theme.ts): sky1, accentText; splash = the icon's own blue. -->
+<resources>
+    <color name="sky">#EEF7FF</color>
+    <color name="brand">#2361A5</color>
+    <color name="splash">#8FC1EE</color>
+</resources>

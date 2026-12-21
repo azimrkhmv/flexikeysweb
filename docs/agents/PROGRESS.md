@@ -1,7 +1,7 @@
 # Progress — updated 21 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B180 done; next the Android shell (no task file yet)
+Lead model: Opus 5.5      Phase: B180 done; the Android shell B213 built, waits for the website part to go live and a real phone
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -81,12 +81,14 @@ Lead model: Opus 5.5      Phase: B180 done; next the Android shell (no task file
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
-- The phone check (STOP 0). His word for the next deploy (B180)
+- The phone check (STOP 0). His word for the next deploy (B180 and the website part of the Android app, B213)
+- Q25 (Pro in the app) and Q26 (the Google Play organization account)
 - B198: the physiotherapist decides about "Not sure". A native speaker reads the new Uzbek texts of B186
 - `AI_PLAN` is not in the server's .env.prod, so the AI plan is off (21 Dec). The spec's log command finds no finish times: the
   API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
 
 ## Notes for the next session
+- Android app: `apps/app/README.md`. On Bekzod's laptop Java 21 is in `%LOCALAPPDATA%\Programs\Temurin`, the SDK in`n  `%LOCALAPPDATA%\Android\Sdk`, an emulated phone called `fk` (2 GB memory: close other heavy programs)
 - Start the session's shell in `flexikeysweb-api\apps\api`: a worker gets its own worktree only from inside the repository
 - Two full suites at the same time take 8 minutes instead of 4 to 5 each, lowest free memory 0.5 GB: not three. One suite
   split by files over slots 0, 1 and 2 takes 1.5 to 3 minutes (21 Dec); keep the files in their normal order (B194)

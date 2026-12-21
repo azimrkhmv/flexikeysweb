@@ -1,5 +1,6 @@
 import { aacCard } from "@/content/aac";
 import type { Lang } from "@/lib/i18n";
+import { appSaveFile } from "@/lib/nativeApp";
 import type { AacCustomCard, AdaptiveProfile } from "@/lib/types";
 
 // Small, impure-free-in-render helpers for the parent area (dates live here, not in components).
@@ -28,8 +29,13 @@ export function profileLines(p: AdaptiveProfile, t: (k: string, v?: Record<strin
   ];
 }
 
-export function download(filename: string, data: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+/** Saves `data` as a JSON file. In the Android app the phone asks the parent where (B213). */
+export async function download(filename: string, data: unknown): Promise<void> {
+  const type = "application/json";
+  const text = JSON.stringify(data, null, 2);
+  const inApp = appSaveFile();
+  if (inApp) return void (await inApp.save({ name: filename, type, text }));
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;

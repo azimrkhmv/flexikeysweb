@@ -1,0 +1,42 @@
+# The Android app
+
+A small app that opens the website (https://flexikeys.org) full screen. Every page, game and text is the website: a
+change there is in the app at once, with no new version in the store. Only these things live here:
+
+| What | Where |
+|---|---|
+| Address, app ID `org.flexikeys.app`, name | `capacitor.config.js` |
+| Version (app, version code and "FlexiKeysApp/1.0.0" in the browser's name) | `package.json` → `version` |
+| Start screen, back button, space for the phone's bars and keyboard | `MainActivity.java` |
+| What stays in the app, what happens when a page does not open | `PageClient.java` |
+| Links with `target="_blank"`: the phone's browser or app | `WindowClient.java` |
+| "Download my child's data" | `SaveFile.java` |
+| The "no internet" page (uz, ru, en) | `www/offline.html` |
+| Icon and colours | `android/app/src/main/res/` |
+
+The Java files are in `android/app/src/main/java/org/flexikeys/app/`. On the website: `/app` is where the app starts
+(home, the child's games, or sign in), `components/AppUpdate.tsx` shows the update window, `lib/nativeApp.ts` knows
+whether the page is inside the app.
+
+## Build a test version
+
+Needs Node 24, Java 21 and the Android SDK (platform 37, build tools 37 and 36), with `JAVA_HOME` and `ANDROID_HOME` set.
+
+```
+npm ci
+npm run sync
+cd android
+./gradlew assembleDebug        # Windows: .\gradlew.bat assembleDebug
+```
+
+The app is `android/app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install -r <file>`, or send the
+file to the phone and open it. Another website for a test: set `FK_APP_URL` (https) before `npm run sync`, and run the
+sync again without it afterwards.
+
+## A new version
+
+1. Raise `version` in `package.json` (1.0.0 → 1.0.1), run `npm install --package-lock-only`, sync, build.
+2. When it is in the store: `APP_LATEST_VERSION` in the server's `.env.prod` ("a newer version is ready", can wait).
+3. Only when old versions no longer work: `APP_MIN_VERSION` ("please update", nothing else opens).
+
+The key that signs the store version never goes into git (task B215).

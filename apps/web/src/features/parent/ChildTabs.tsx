@@ -731,7 +731,7 @@ export function PrivacyTab({ child }: { child: Child }) {
             pending={exp.pending}
             onClick={async () => {
               const data = await exp.run(child.id);
-              if (data) download(`flexikeys-${child.name}.json`, data);
+              if (data) await download(`flexikeys-${child.name}.json`, data).catch(() => notify.error(t("err.generic")));
             }}
           >
             <Download className="size-4" aria-hidden /> {t("parent.privacy.download")}

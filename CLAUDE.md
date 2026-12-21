@@ -9,6 +9,7 @@ and games, and does a short task each day.
 - `docs/product-spec-2026-10-06.pdf` — the founders' spec. Wins over `PRD.md` and over `TASKS.md`, except the
   points in `TASKS.md` section 3.
 - `apps/web/` — the website (Next.js 16, React 19, TypeScript). See `apps/web/AGENTS.md`.
+- `apps/app/` — the Android app: a Capacitor shell that opens the website. See `apps/app/README.md`.
 - `apps/api/` — the server (Python 3.12, FastAPI, PostgreSQL, SQLAlchemy 2, Alembic, Redis, MinIO, Docker
   Compose).
   Commands, run in `apps/api/`: `cp .env.example .env` (once), `docker compose up -d` (server, background worker,

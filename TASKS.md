@@ -1627,6 +1627,16 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B180` Ready for the Android app (spec: docs/agents/backend-task-file.md, "B180"): `GET /app/config` without signing in (oldest and newest app version, what is on), and tests that a whole visit works with the tokens in the answers, by email and by Telegram (21 Dec 2026)
   - Done when: openapi.json changed only by this address, the tests pass, docs/architecture.md §6 tells how the app uses it
   - Needs: B174, Bekzod's yes (21 Dec 2026)
+- [ ] **Bekzod** — `B213` The Android app, `apps/app/`: a Capacitor shell that opens flexikeys.org (app ID `org.flexikeys.app`), with our icon and start screen, a "no internet" page in uz, ru and en, the update window (`GET /app/config`), the microphone, card photos, saving the child's data file, the back button, and outside links in the phone's browser (Bekzod's yes, 21 Dec 2026)
+  - Done when: a test build installs and all of this works on an Android phone; the website part is live
+  - Needs: B180
+  - Note (22 Dec 2026): built; all of it works on an emulated phone (Android 15), and the store-type build opens flexikeys.org. Left: the website part goes live (`/app`, the update window), then a try on a real phone: filming an exercise and sending it, a card photo, a game with sound, and "Log in with Telegram" before it is switched on
+- [ ] **Bekzod** — `B214` The app may not sell Pro outside Google Play or link to a payment page or chat (Google Play Payments policy, read 22 Dec 2026). Inside the app: no price and no "how to pay" link on Account → Plan, the reminder, the Pro locks and the pricing page; a family that paid on the website keeps Pro
+  - Done when: with "FlexiKeysApp/…" in the browser's name no page shows a price or a payment link, with a test
+  - Needs: Q25
+- [ ] **Bekzod** — `B215` Everything Google Play asks for: the signed release build (key kept outside git), the store texts and pictures in uz, ru and en, the health apps form, the data safety form, the target audience form, and "not a medical device, ask your doctor" in the app and in the store text
+  - Done when: the app is accepted in the internal test track of Google Play
+  - Needs: B213, B214, Q26
 - [ ] **Bekzod** — `B212` The website's build downloads the fonts Nunito and Fredoka from Google each time. On 21 Dec a deploy stopped because Google did not answer for a moment (the live site stayed up; the second try worked). Keep the font files in the repository (`next/font/local`) (found 21 Dec 2026)
   - Done when: the website builds without the internet's font server, and looks the same in uz, ru and en
   - Needs: —
@@ -1746,6 +1756,10 @@ These are not programming. The named developer asks the right person and writes 
   - Needed for: keeping the live site up (deploy/README.md "Domain renewal")
 - [ ] **Bekzod** — `Q24` Notifications on the phone (push): do we want them in the first Android app? They need a Firebase account (Google), a new table for the phones, and a decision what we send and when
   - Needed for: push notifications (not in B180; the app works without them)
+- [ ] **Bekzod** — `Q25` Pro in the Android app: hide the price and the payment link there (recommended for the first version: Google allows an app where people only use what they paid for elsewhere), or sell Pro through Google Play's own payment (Google keeps a part; more work)?
+  - Needed for: B214
+- [ ] **Bekzod** — `Q26` The Google Play account. Google takes health apps only from an **organization** account, not a personal one: it needs a registered company or organization, its D-U-N-S number (free, from Dun & Bradstreet, may take weeks), address, email and phone. Which organization is it? (Google's rule of 12 testers for 14 days is written for personal accounts)
+  - Needed for: B215
 - [ ] **Bekzod** — `Q23` The "Log in with Telegram" button is Telegram blue #2AABEE with white text: contrast 2.6:1, below WCAG AA (3:1 for big bold text). Keep it (people know Telegram's button by it), or use Telegram's darker #0088CC (3.9:1, passes for the big bold label)? One value in `content/pictureColors.ts` `TELEGRAM_BUTTON`.
   - Needed for: nothing (B168 ships with #2AABEE until answered)
 

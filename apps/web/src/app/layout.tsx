@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import { AppUpdate } from "@/components/AppUpdate";
 import { LiveProvider } from "@/lib/live/client";
 import { RefCatcher } from "@/lib/ref";
 import { APPEARANCE_SCRIPT } from "@/lib/appearanceScript";
@@ -32,6 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
         {/* Live mode: one data cache for every page (a no-op in demo mode). */}
         <LiveProvider>{children}</LiveProvider>
+        {/* Only inside the Android app: "a newer version is ready" (B213). */}
+        <AppUpdate />
         {/* A centre link's ?ref= code, kept for sign-up (B113). */}
         <RefCatcher />
       </body>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="uz">
+  <!-- The only page inside the app (capacitor.config.js, errorPath): shown when flexikeys.org did not open. It has the
+       website's address, so it can read the language chosen there (fk_lang, apps/web/src/lib/i18n.tsx). -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FlexiKeys</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box; text-align: center; font-family: system-ui, sans-serif; color: #17324d; background: linear-gradient(180deg, #eef7ff, #dceefc); }
+      svg { width: min(220px, 60vw); height: auto; }
+      h1 { margin: 0; font-size: 1.5rem; }
+      p { margin: 0; max-width: 22rem; font-size: 1.1rem; line-height: 1.5; color: #465e78; }
+      button { margin-top: 8px; min-height: 56px; padding: 0 32px; border: 0; border-radius: 999px; font: inherit; font-size: 1.15rem; font-weight: 700; color: #fff; background: #245fa3; }
+      button:focus-visible { outline: 3px solid #17324d; outline-offset: 4px; }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 200 140" aria-hidden="true">
+      <defs>
+        <radialGradient id="puff" cx=".38" cy=".3" r=".8">
+          <stop offset=".55" stop-color="#fff" />
+          <stop offset="1" stop-color="#c3d8ee" />
+        </radialGradient>
+      </defs>
+      <g fill="url(#puff)">
+        <circle cx="34" cy="106" r="18" /><circle cx="170" cy="104" r="20" /><circle cx="56" cy="88" r="32" />
+        <circle cx="148" cy="84" r="30" /><circle cx="98" cy="62" r="44" /><rect x="30" y="84" width="156" height="40" rx="20" />
+      </g>
+      <path d="M78 84q7-8 14 0M108 84q7-8 14 0M92 97q8 9 16 0" fill="none" stroke="#17324d" stroke-width="3.5" stroke-linecap="round" />
+      <g fill="#f4a9b5" opacity=".6"><ellipse cx="72" cy="97" rx="8" ry="4.5" /><ellipse cx="128" cy="97" rx="8" ry="4.5" /></g>
+    </svg>
+    <h1 id="title"></h1>
+    <p id="text"></p>
+    <button id="again" type="button"></button>
+    <script>
+      var TEXTS = {
+        uz: ["Internet yoʻq", "FlexiKeys ochilmadi. Internetni tekshirib, qayta urinib koʻring.", "Qayta urinish"],
+        ru: ["Нет интернета", "FlexiKeys не открылся. Проверьте интернет и попробуйте ещё раз.", "Попробовать ещё раз"],
+        en: ["No internet", "FlexiKeys did not open. Check your internet and try again.", "Try again"],
+      };
+      var lang = null;
+      try { lang = JSON.parse(localStorage.getItem("fk_lang")); } catch (e) {}
+      if (!TEXTS[lang]) lang = navigator.language.slice(0, 2);
+      if (!TEXTS[lang]) lang = "uz";
+      document.documentElement.lang = lang;
+      ["title", "text", "again"].forEach(function (id, i) { document.getElementById(id).textContent = TEXTS[lang][i]; });
+      // The connection is back: open by itself. replace() keeps this page out of the back button's way.
+      function open() { location.replace("/app"); }
+      document.getElementById("again").addEventListener("click", open);
+      addEventListener("online", open);
+    </script>
+  </body>
+</html>
