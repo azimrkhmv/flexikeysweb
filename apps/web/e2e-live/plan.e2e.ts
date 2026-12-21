@@ -14,12 +14,12 @@ test("a parent sees the real 4-week plan from the server", async ({ page }) => {
   await page.getByRole("link", { name: "See the plan" }).click();
 
   await expect(page.getByRole("heading", { name: "Why this plan" })).toBeVisible();
-  let putty = 0;
   for (let w = 1; w <= 4; w++) {
     await page.getByRole("button", { name: `Week ${w}` }).click();
-    const days = page.getByRole("tabpanel").locator("li").filter({ has: page.getByText("Games", { exact: true }) }); // not the menu's "Games" (B96)
+    const days = page.locator('[data-plan-day]:not([data-games="0"])'); // the week's day cards (B140), each with its games
     await expect(days).toHaveCount(7);
-    putty += await page.getByText("Squeeze the putty").count();
   }
-  expect(putty).toBeGreaterThan(0); // the approved exercise, by name, from the server
+  // The approved exercise, by name, from the server: the cards show only how many, the day page names them (B140).
+  await page.locator('[data-plan-day]:not([data-exercises="0"]) a').first().click();
+  await expect(page.getByText("Squeeze the putty").first()).toBeVisible();
 });

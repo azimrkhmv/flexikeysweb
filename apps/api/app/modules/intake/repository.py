@@ -61,6 +61,12 @@ async def rounds_of(db: AsyncSession, child_id: uuid.UUID) -> list[IntakeRound]:
     return list(await db.scalars(query))
 
 
+async def lock_rounds(db: AsyncSession, child_id: uuid.UUID) -> list[IntakeRound]:
+    """Every round of the child. Until the commit nobody can add an answer to one of them."""
+    query = select(IntakeRound).where(IntakeRound.child_id == child_id).order_by(IntakeRound.number)
+    return list(await db.scalars(query.with_for_update()))
+
+
 async def has_full_plan(db: AsyncSession, round_id: uuid.UUID) -> bool:
     """This finished round already has its plan (a quick plan made before it was finished is not it)."""
     query = select(Plan.id).where(Plan.round_id == round_id, Plan.quick.is_not(True)).limit(1)

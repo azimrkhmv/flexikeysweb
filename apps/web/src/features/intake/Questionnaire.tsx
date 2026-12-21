@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { FileUp, ShieldCheck, Trash2 } from "lucide-react";
 import { Button, Card, Field, Input, Textarea, useAction } from "@/components/ui";
-import { ageInMonths, cmFromFtIn, ftInFromCm, inLang, kgFromLb, ladderTicks, ladderToggle, ladderValue, lbFromKg, offersNotSure, Q_BY_ID, QUESTIONNAIRE, quickCheckDefaults, shownOptions, toggleOption, typedProblem, upgrade, visible, type QAnswer, type QAnswers, type QQuestion } from "@/content/questionnaire";
+import { ageInMonths, cmFromFtIn, ftInFromCm, inLang, isHealthQuestion, kgFromLb, ladderTicks, ladderToggle, ladderValue, lbFromKg, offersNotSure, Q_BY_ID, QUESTIONNAIRE, quickCheckDefaults, shownOptions, toggleOption, typedProblem, upgrade, visible, type QAnswer, type QAnswers, type QQuestion } from "@/content/questionnaire";
 import { pView } from "@/content/questionnaireBridge";
 import { FormError } from "@/features/auth/parts";
 import { api, sel, useDb } from "@/lib/api";
+import type { DB } from "@/lib/api/schema";
 import { useT, useLang } from "@/lib/i18n";
 import { persisted, useStore, type Persisted } from "@/lib/store";
 import type { IntakeValue } from "@/lib/types";
@@ -42,7 +43,7 @@ export function QuestionnaireWizard({ childId: initialChild, version, at }: { ch
   const round = childId ? sel.intakeRound(db, childId)?.round ?? 1 : 1;
   // B120: what the parent types is also kept on this phone, so going offline (or closing the page) loses nothing.
   const draftKey = `fk-q-draft:${initialChild ?? "new"}`;
-  const [typed, setAnswers] = useState<QAnswers>(() => ({ ...(childId ? upgrade(sel.intakeAnswers(db, childId, round)) : {}), ...readDraft(draftKey) }));
+  const [typed, setAnswers] = useState<QAnswers>(() => ({ ...(childId ? upgrade(sel.intakeAnswers(db, childId, round)) : {}), ...startDraft(db, childId, draftKey) }));
   useEffect(() => writeDraft(draftKey, typed), [draftKey, typed]);
   const answers = quickCheckDefaults(typed); // B76: the Quick check starts filled in where the body parts already say
   const [unfolded, setUnfolded] = useState<string[]>([]); // sections whose "Add more details" link was opened
@@ -620,4 +621,15 @@ export function writeDraft(key: string, v: QAnswers | null) {
     if (v && Object.keys(v).length) localStorage.setItem(key, JSON.stringify(v));
     else localStorage.removeItem(key);
   } catch {}
+}
+const withoutHealth = (v: QAnswers): QAnswers => Object.fromEntries(Object.entries(v).filter(([id]) => !isHealthQuestion(id)));
+/** B186: the health consent was taken back, so the health answers kept on this phone go too. */
+export function forgetHealthDraft(childId: string) {
+  writeDraft(`fk-q-draft:${childId}`, withoutHealth(readDraft(`fk-q-draft:${childId}`)));
+}
+/** The draft the questions open with. Without the health consent (taken back on another phone) no health answers. */
+export function startDraft(db: DB, childId: string | null, key: string): QAnswers {
+  const draft = readDraft(key);
+  const none = childId && sel.parts(db, childId, ["consents"]) === "here" && !sel.hasConsent(db, childId, "health");
+  return none ? withoutHealth(draft) : draft;
 }

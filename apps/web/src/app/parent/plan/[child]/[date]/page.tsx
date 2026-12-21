@@ -190,6 +190,15 @@ function NoExercises({ child, plan }: { child: Child; plan: Roadmap }) {
         </LinkButton>
       </Card>
     );
+  if (why === "plan.why.again")
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <p className="min-w-0 flex-1 text-ink">{t(why)}</p>
+        <LinkButton href={answers} variant="outline">
+          {t("child.finish.continue")}
+        </LinkButton>
+      </Card>
+    );
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
       <p className="min-w-0 flex-1 text-ink">{t("day.why.safety")}</p>

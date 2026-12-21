@@ -56,6 +56,7 @@ export function PlanTab({ child }: { child: Child }) {
   return (
     <div className="space-y-6">
       <TherapistUpdates child={child} />
+      <HealthAgain child={child} />
       {sel.parts(db, child.id, ["access"]) === "here" && !sel.accessSettings(db, child.id) && (
         <FinishCard title={t("child.finish.check")} text={t("child.finish.check.d", { name: child.name })} href={`/play/check?child=${child.id}`} />
       )}
@@ -102,6 +103,14 @@ function FinishCard({ title, text, href }: { title: string; text: string; href: 
   );
 }
 
+/** B186: the health answers are gone and may be given again: one card that opens the health questions. */
+export function HealthAgain({ child }: { child: Child }) {
+  const t = useT();
+  const db = useDb();
+  if (sel.parts(db, child.id, ["plan", "rounds", "answers", "consents"]) !== "here" || !sel.healthAgain(db, child.id)) return null;
+  return <FinishCard title={t("child.finish.health")} text={t("child.finish.health.d")} href={`/parent/children/new?child=${child.id}&at=health`} />;
+}
+
 /** Two or three plain sentences from the rules' structured reasons (the AI rewrite comes with the assistant). */
 function Why({ plan }: { plan: Roadmap }) {
   const t = useT();
@@ -128,9 +137,11 @@ function Why({ plan }: { plan: Roadmap }) {
   );
 }
 
-/** The message for a games-only plan: `<prefix>.gamesOnly` (no health consent), `.autism` or `.held` (see a doctor). */
+/** The message for a games-only plan: `<prefix>.gamesOnly` (no health consent), `plan.why.again` (the health answers were
+ * deleted and are asked again, B186), `.autism` or `.held` (see a doctor). */
 export function gamesOnlyKey(db: DB, childId: string, prefix: "plan.why" | "intake.ready") {
   if (!sel.hasConsent(db, childId, "health")) return `${prefix}.gamesOnly`;
+  if (prefix === "plan.why" && sel.healthAgain(db, childId)) return "plan.why.again";
   const holds = sel.holds(db, childId);
   return holds.length && holds.every((h) => h === "autism_only") ? `${prefix}.autism` : `${prefix}.held`;
 }

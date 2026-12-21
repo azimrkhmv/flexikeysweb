@@ -421,3 +421,6 @@ export function quickVisible(a: QAnswers, today: string): string[] {
 /** Required quick questions still without an answer ("Not sure" counts); health ones only with the health consent. */
 export const quickMissing = (a: QAnswers, today: string, health: boolean) =>
   quickVisible(a, today).filter((id) => Q_BY_ID[id].required && (health || !Q_BY_ID[id].health) && a[id] === undefined);
+
+/** A question whose answer needs the health consent, in either question set (P9-P17 of the old one). */
+export const isHealthQuestion = (id: string) => /^P(9|1[0-7])(_|$)/.test(id) || !!Q_BY_ID[id]?.health;

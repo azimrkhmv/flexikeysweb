@@ -12,6 +12,7 @@ from app.modules.children import repository
 from app.modules.children.models import ChildConsent, ConsentKind
 from app.modules.children.schemas import ConsentChange, Consents
 from app.modules.children.service import get_visible_child, require_owner
+from app.modules.intake.health import ask_again, forget_health_answers
 from app.modules.play.models import forget_voices
 from app.modules.therapists.form import rebuild_plan
 from app.modules.therapists.models import stop_all
@@ -36,6 +37,8 @@ async def set_consent(
     """What follows from the change (sharing, recordings, plan) is in the same commit, so that it is never half done."""
     child = await get_visible_child(db, user, child_id)
     await require_owner(db, user, child.family_id)
+    if kind == ConsentKind.health:
+        await repository.lock_child(db, child_id)
     row = await repository.consent_row(db, child_id, kind)
     now = datetime.now(UTC)
     if row is None:
@@ -50,6 +53,11 @@ async def set_consent(
         await forget_voices(db, child_id)
     if kind == ConsentKind.health and row is not None:  # without it games only (spec §4, rule 2)
         await db.flush()  # the new plan must see the changed consent
+        if body.granted:
+            await ask_again(db, child_id)
+        else:
+            await forget_health_answers(db, child_id)
+        await db.flush()
         await rebuild_plan(db, child_id)
     audit.record(db, user.id, f"child.consent_{'given' if body.granted else 'withdrawn'}", child_id, kind=kind.value)
     await db.commit()

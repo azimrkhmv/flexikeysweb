@@ -39,9 +39,8 @@ Lead model: Opus 5.5      Phase: B174, wave 5
 ## Next
 - B174 wave 4 merged (b8c3817): plans, intake, today. The architect compared 1,182 requests with the old code: no
   difference. Gates of each merge green, 1023 passed. Old bugs: B197 to B199 (B199 is fixed on main), more in B194
-- B189 (server) on main. B186 A (server) on branch b186-health-answers, waits for the website part. It changes
-  `plan_inputs` in therapists/form.py: put that change into the new file after the therapists module is merged
-- B174 wave 5: therapists (b8a4f9e) and play (d9eb27a) merged, then assistant. The architect compared 1,758 requests with
+- B189 and B186 A are on main, server and website. All 20 tests of e2e-live passed with them. Not deployed yet
+- B174 wave 5 merged: therapists (b8a4f9e), play (d9eb27a), assistant (767b601). All 20 modules are done, 1031 tests. The architect compared 1,758 requests with
   the old code: no difference. Old bugs: B200 to B209 (B200 and B204 are fixed). Then the docs and BSTOP 4
 - After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
   `lock_family` in two (children, accounts)

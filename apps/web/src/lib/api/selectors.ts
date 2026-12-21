@@ -7,7 +7,7 @@ import { computeMetrics, startingProfile, withFloors } from "../adaptive";
 import { levelAfter } from "../roadmap";
 import { AREA_OF, AREAS, BEFORE_WEEKS, bestLevel, history, SHOWN_AREAS, shownLevel, snapshotAt, SPEED_TRIES, speedOpen, START_FROM, startingTheta, weekStart, type Area, type AreaProgress } from "../skill";
 import type { Answers } from "@/content/intake";
-import { typicalFilled } from "@/content/questionnaire";
+import { isHealthQuestion, typicalFilled } from "@/content/questionnaire";
 import { rulesView } from "@/content/questionnaireBridge";
 import { FREE, TRIAL_DAYS, TRIAL_REMIND_DAYS } from "@/content/plans";
 import { PRICE_FRESH_DAYS } from "@/content/places";
@@ -25,12 +25,13 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 }
 
 export const sel = {
-  /** The round the plans are built from: the last finished one; before that, the open round of a quick plan (B103). */
+  /** The round the plans are built from: the last finished one; without one, the open round of a quick plan (B103) or
+   *  the round opened again for its health answers (B186). */
   planRound(db: DB, childId: string) {
     const done = db.intakeRounds.filter((r) => r.childId === childId && r.completedAt).sort((a, b) => b.round - a.round)[0];
     if (done) return done;
     const plan = sel.roadmap(db, childId);
-    return plan?.quick ? db.intakeRounds.find((r) => r.childId === childId && r.round === plan.round) : undefined;
+    return plan ? db.intakeRounds.find((r) => r.childId === childId && r.round === plan.round) : undefined;
   },
   // ---- intake, roadmap, video library (product spec 2026-10-06)
   /** Latest intake round of a child. */
@@ -307,13 +308,24 @@ export const sel = {
       (db.therapistAnswers ?? []).filter((r) => r.childId === childId).sort((a, b) => a.at.localeCompare(b.at)).map((r) => r.answers),
       sel.hasConsent(db, childId, "health"),
     ),
-  /** The answers the plan is built from: the parent's, with the therapists' answers put in. */
+  /** B186: the health answers were deleted with the consent, the consent is given again, and the questions wait in the
+   *  open round. Until that round is finished the plan has games only, and not because a doctor is needed. */
+  healthAgain(db: DB, childId: string): boolean {
+    const plan = sel.roadmap(db, childId);
+    const open = sel.intakeRound(db, childId);
+    if (!plan || plan.exercisesAllowed || !open || open.completedAt || !sel.hasConsent(db, childId, "health")) return false;
+    const used = sel.planRound(db, childId);
+    if (!used) return false;
+    if (!Object.keys(sel.intakeAnswers(db, childId, used.round)).some(isHealthQuestion)) return true;
+    return !used.completedAt && (!plan.quick || !sel.holds(db, childId).length);
+  },
   /** Why the last finished round gives games only (IQ3, A4.8): "autism_only", or answers that need a doctor first. */
   holds: (db: DB, childId: string): string[] => {
     const round = sel.planRound(db, childId);
     const hold = round ? rulesView(round.questionnaire, sel.intakeAnswers(db, childId, round.round), localDate())._hold : undefined;
     return Array.isArray(hold) ? (hold as string[]) : [];
   },
+  /** The answers the plan is built from: the parent's, with the therapists' answers put in. */
   answersInUse: (db: DB, childId: string, answers: Answers): Answers => {
     const merged: Answers = { ...answers };
     for (const [q, u] of Object.entries(sel.therapistUpdates(db, childId).updated)) merged[q] = u.value;

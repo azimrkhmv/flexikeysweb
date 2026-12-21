@@ -34,6 +34,7 @@ from app.modules.children.models import Child, ConsentKind
 from app.modules.children.service import get_visible_child
 from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view
+from app.modules.intake.health import health_answered
 from app.modules.intake.models import IntakeRound
 from app.modules.intake.rules import QUESTIONS
 from app.modules.plans.safety import P14_TAGS, plan_facts
@@ -152,10 +153,12 @@ async def plan_inputs(
     db: AsyncSession, child_id: uuid.UUID, round_id: uuid.UUID
 ) -> tuple[dict[str, Any], bool, TherapistInput | None]:
     """What a plan is built from now: the round's answers with the therapists' put in, whether the health consent is
-    given, and what the therapists set."""
-    health = await has_consent(db, child_id, ConsentKind.health)
-    used, _ = await answers_in_use(db, child_id, await _round_answers(db, round_id, health), health)
-    return used, health, await therapist_input(db, child_id, health)
+    given and the health answers are there (deleted ones must be given again first, B186), and what the therapists
+    set."""
+    consent = await has_consent(db, child_id, ConsentKind.health)
+    used, _ = await answers_in_use(db, child_id, await _round_answers(db, round_id, consent), consent)
+    health = consent and await health_answered(db, round_id)
+    return used, health, await therapist_input(db, child_id, consent)
 
 
 async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID, ai: Ai | None = None) -> bool:

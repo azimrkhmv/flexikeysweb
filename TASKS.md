@@ -1542,11 +1542,12 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: Bekzod decided what the file holds; section L is not in it as scores; a test proves it
   - Needs: —
   - Note (17 Dec 2026): Bekzod said yes: section L and other people's own chats are not in the file
-- [ ] **Bekzod** — `B186` Health consent taken back: the server only records it. The plan keeps its exercises, the assistant's AI is still told the condition, the therapist's form still shows the parent's answers, and the answers stay stored. Spec §4: without it games and Find help only; the privacy page says the use stops at once (found 17 Dec 2026)
+- [x] **Bekzod** — `B186` Health consent taken back: the server only records it. The plan keeps its exercises, the assistant's AI is still told the condition, the therapist's form still shows the parent's answers, and the answers stay stored. Spec §4: without it games and Find help only; the privacy page says the use stops at once (found 17 Dec 2026)
   - Done when: after taking it back there are no exercises in the plan, the condition does not go to the AI, the therapist does not see the parent's health answers, and the stored answers are handled as Bekzod decided; a test for each
   - Needs: —
   - Note (17 Dec 2026): every use stops now (plan with games only, AI, therapist's form, answers-in-use; tests/test_health_consent.py), and starts again when the consent is given again. Bekzod decided on 20 Dec 2026: delete the stored health answers (A), and let the parent answer again at once. To do after B174 wave 4, because it touches intake
   - Note (21 Dec 2026): the server part is ready on branch `b186-health-answers`, not merged: deletes the answers of every round and their files, opens the last round again when the consent is given again, and gives no exercises until the health answers are there. It waits for the website: today one tap on the switch takes the consent back without a question, so it needs a window that says the answers are deleted for good, a card that leads to the questions after giving it again, and the privacy page text
+  - Note (21 Dec 2026): done with Bekzod's yes: the window, the card, the health answers kept on the phone, the day and exercises pages, the privacy page in uz, ru and en (e2e/health-consent.e2e.ts, e2e-live/questionnaire.e2e.ts). Open: a native speaker reads the new Uzbek texts
 - [ ] **Bekzod** — `B187` The privacy page and the delete dialogs do not say that Home Kit orders stay after the account is deleted, with the phone, address and encrypted allergy answer (kept for accounting, spec §19). Change the text, or clear these fields when the account is deleted (found 17 Dec 2026)
   - Done when: Bekzod decided which; the texts in uz, ru and en and the server say and do the same
   - Needs: —
@@ -1554,11 +1555,11 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B188` A birth date typed into the assistant as 1.5.2019, 01/05/2019 or "1 May 2019" goes to the AI: `without_child` knows only two ways to write it (found 17 Dec 2026)
   - Done when: the usual ways to write the date in uz, ru and en are taken out, with a test
   - Needs: —
-- [ ] **Bekzod** — `B189` When a helper's or therapist's account is deleted, the voice and clips they recorded stay with the other family's child, without the person's name. Keep or delete? (found 17 Dec 2026)
+- [x] **Bekzod** — `B189` When a helper's or therapist's account is deleted, the voice and clips they recorded stay with the other family's child, without the person's name. Keep or delete? (found 17 Dec 2026)
   - Done when: Bekzod decided, and the server and the privacy page do and say the same
   - Needs: —
   - Note (20 Dec 2026): Bekzod decided: delete the voice (My Voice cards and the questionnaire's voice note), keep the clips. To do after B174 wave 4, because it touches intake
-  - Note (21 Dec 2026): the server does it (tests/test_delete.py). Open: one sentence on the privacy page, when the website may change
+  - Note (21 Dec 2026): the server does it (tests/test_delete.py). The privacy page says it too
 - [x] **Bekzod** — `B190` Sign-in, old bugs found in the B174 review: (a) `/auth/phone/start` took Arabic or full-width digits, and each way of writing got its own limit of codes; (b) characters outside ASCII in the second step, the Telegram `state` or the CSRF value gave a 500 instead of the normal refusal; (c) guesses of a code sent at the same moment got more than 5 tries (found and fixed 20 Dec 2026)
   - Done when: each is fixed with a test, and openapi.json is unchanged
   - Needs: —

@@ -7,7 +7,7 @@ import { BlockSkeleton, Needs } from "@/components/Waiting";
 import { SLOTS } from "@/content/exercises";
 import { FormError } from "@/features/auth/parts";
 import { CheckedBySpecialist, isChecked } from "@/features/parent/Checked";
-import { gamesOnlyKey } from "@/features/intake/PlanTab";
+import { gamesOnlyKey, HealthAgain } from "@/features/intake/PlanTab";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 import type { ExerciseVideo } from "@/lib/types";
@@ -54,6 +54,12 @@ export default function Exercises() {
               <Avatar emoji={c.avatar} size={40} tone="lavender" /> {c.name}
             </button>
           ))}
+        </div>
+      )}
+      {/* B186: the exercises are away because the health questions wait to be answered again. */}
+      {child && (
+        <div className="mb-5 empty:hidden">
+          <HealthAgain child={child} />
         </div>
       )}
       {/* B129: a doctor's hold on this child: one line, the same as on the day page. */}

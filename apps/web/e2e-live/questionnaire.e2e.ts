@@ -26,7 +26,7 @@ async function notSureToTheRest(page: Page) {
 }
 
 test("a parent answers the new questionnaire on the server and gets a plan", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await signUp(page, newPhone("97"));
   expect((await fromServer(page, "/intake/questionnaire")).active).toBe("2026-10-16"); // the server's default
 
@@ -61,5 +61,45 @@ test("a parent answers the new questionnaire on the server and gets a plan", asy
   expect(round.answers.B1).toEqual(["cp"]);
   expect(round.answers.B13[0]).toMatch(new RegExp(`^children/${childId}/intake/`));
   expect(round.completedAt).not.toBeNull();
-  expect((await fromServer(page, `/children/${childId}/plan`)).days.length).toBeGreaterThan(0);
+  const plan = await fromServer(page, `/children/${childId}/plan`);
+  expect(plan.days.length).toBeGreaterThan(0);
+
+  // B186: the health consent taken back. It asks first; then the health answers are gone from the server, the others
+  // stay, and the plan has games only.
+  await page.goto(`/parent/child/${childId}#privacy`);
+  await page.reload();
+  const health = page.getByRole("switch", { name: /^Health:/ });
+  await expect(health).toBeChecked();
+  await health.click();
+  const ask = page.getByRole("dialog", { name: "Are you sure?" });
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(health).toBeChecked();
+  expect((await fromServer(page, `/children/${childId}/intake/1`)).answers.B1).toEqual(["cp"]);
+  await health.click();
+  await ask.getByRole("button", { name: "Delete the health answers" }).click();
+  await expect(ask).toBeHidden({ timeout: 20_000 });
+  await expect(health).not.toBeChecked();
+  const without = await fromServer(page, `/children/${childId}/intake/1`);
+  expect(without.answers).not.toHaveProperty("B1");
+  expect(without.answers).not.toHaveProperty("B13");
+  expect(without.answers.A1).toBe("Malika");
+  expect((await fromServer(page, `/children/${childId}/plan`)).exercisesAllowed).toBe(false);
+
+  // Given again: the games plan stays on the page, and the card opens the health questions at once.
+  await health.click();
+  await expect(health).toBeChecked();
+  await expect(page.getByText("Answer the health questions again", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Plan" }).click();
+  await expect(page.getByRole("button", { name: "Week 1" })).toBeVisible();
+  await expect(page.getByText("Please see your doctor")).toHaveCount(0);
+  await page.locator(`a[href*="at=health"]`).first().click();
+  await pick(page, /given your child a diagnosis/, "Cerebral palsy");
+  await pick(page, /Which parts of the body are affected/, "Left arm");
+  await notSureToTheRest(page);
+  for (let n = 0; n < 20 && !(await ready.isVisible()); n++) await notSureToTheRest(page);
+  await expect(ready).toBeVisible();
+  const again = await fromServer(page, `/children/${childId}/intake/1`);
+  expect(again.answers.B1).toEqual(["cp"]);
+  expect(again.completedAt).not.toBeNull();
+  expect((await fromServer(page, `/children/${childId}/plan`)).exercisesAllowed).toBe(plan.exercisesAllowed);
 });

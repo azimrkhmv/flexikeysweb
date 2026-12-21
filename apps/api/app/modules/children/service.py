@@ -34,6 +34,11 @@ def forget_files(db: AsyncSession, child_id: uuid.UUID) -> None:
     db.add(StorageCleanup(prefix=f"children/{child_id}/"))
 
 
+def forget_file(db: AsyncSession, key: str) -> None:
+    """One file of a child, also with the next nightly cleanup."""
+    db.add(StorageCleanup(prefix=key))
+
+
 async def require_owner(db: AsyncSession, user: User, family_id: uuid.UUID) -> None:
     """A helper sees the child, but what changes it or hands out its data is for the owner."""
     if await family_role(db, user, family_id) != MemberRole.owner:
