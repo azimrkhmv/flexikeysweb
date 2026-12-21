@@ -31,16 +31,18 @@ Lead model: Opus 5.5      Phase: B174, wave 5
 - BSTOP 3 (20 Dec): Bekzod said go on with wave 4, 2 workers. B189: delete the voice, keep the clips. B186: A,
   delete the stored health answers. He also wants the deploy prepared
 - Deploy check of c98dab5 (20 Dec): the website in live mode against the server on this laptop, all 20 journeys of
-  e2e-live work (B178 has what the tests themselves need). The live server runs d038ecd; the only database change
-  is 0049 (two new empty columns). Waiting for Bekzod's word to run the deploy
+  e2e-live work (B178 has what the tests themselves need)
+- 21 Dec: Bekzod said yes to the deploy. 919a68e is LIVE on flexikeys.org (database 0049), with B200 and B204. The way
+  back: images `before-919a68e`, ~/backups/before-919a68e and ~/flexikeys-d038ecd.bundle on the server
+- 21 Dec: Bekzod said yes to the "Are you sure?" window of the health consent (B186, website part)
 
 ## Next
 - B174 wave 4 merged (b8c3817): plans, intake, today. The architect compared 1,182 requests with the old code: no
   difference. Gates of each merge green, 1023 passed. Old bugs: B197 to B199 (B199 is fixed on main), more in B194
 - B189 (server) on main. B186 A (server) on branch b186-health-answers, waits for the website part. It changes
   `plan_inputs` in therapists/form.py: put that change into the new file after the therapists module is merged
-- Now wave 5: play,
-  therapists, assistant; then the docs and BSTOP 4
+- B174 wave 5: therapists (b8a4f9e) and play (d9eb27a) merged, then assistant. The architect compared 1,758 requests with
+  the old code: no difference. Old bugs: B200 to B209 (B200 and B204 are fixed). Then the docs and BSTOP 4
 - After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
   `lock_family` in two (children, accounts)
 
