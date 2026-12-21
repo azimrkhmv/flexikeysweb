@@ -84,6 +84,32 @@ def test_the_name_in_every_form() -> None:
     assert hidden("Ali", "alive, align, Alisher") == "alive, align, Alisher"  # other words stay
 
 
+def test_each_word_of_a_longer_name_is_hidden() -> None:
+    """B200"""
+
+    def hidden(name: str, text: str) -> str:
+        return name_pattern(name).sub("*", text)
+
+    assert hidden("Ali Vali", "Ali, Valining, Алига, Ali Vali, Vali Ali, ALI-VALI") == "*, *, *, *, *, *"
+    assert hidden("Анна-Мария", "Анне, Марию, Anna, Анна Мария") == "*, *, *, *"
+    assert hidden("Alijon", "Ali, Alining, Alijonga, Али") == "*, *, *, *"
+    assert hidden("Ali V.", "Ali V. has 5 V. balls, Ali") == "* has 5 V. balls, *"  # one letter alone stays
+    assert hidden("Ali Vali", "alive, valid, Alisher") == "alive, valid, Alisher"
+
+
+def test_the_ai_never_gets_the_first_name_of_a_longer_name(client: TestClient, ai: FakeAi) -> None:
+    """B200"""
+    owner = parent(client)
+    child = add_child(client, owner)
+    r = client.patch(f"{API}/children/{child}", headers=owner, json={"name": "Umida Karimova"})
+    assert r.status_code == 200, r.text
+    url = f"{API}/children/{child}/assistant/messages"
+    client.post(url, headers=owner, json={"text": "What can Umida do today?", "lang": "en"})
+    client.post(url, headers=owner, json={"text": "Умида устала", "lang": "ru"})
+    sent = str(ai.sent).lower()
+    assert len(ai.sent) == 2 and "umida" not in sent and "умида" not in sent and "karimova" not in sent
+
+
 # B93: the answer follows the language of the question, not the screen.
 def test_the_language_of_the_question() -> None:
     uz, ru, en = Lang.uz, Lang.ru, Lang.en

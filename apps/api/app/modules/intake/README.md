@@ -12,8 +12,8 @@ every 3 months.
 - Health answers are saved only with the child's health consent, and encrypted. They are deleted
   when the consent is taken back, with the files uploaded for them (B186, health.py; used by children and therapists).
   Given again, the last round is open again. Until its health answers are there, the plan has games only.
-- Product rule 2: warning signs in the new answers mean no exercises (bridge.py `_hold`) or fewer (`_restrictions`). What
-  bridge.py leaves open, plans/safety.py reads as the cautious answer.
+- Product rule 2: warning signs in the new answers mean no exercises (bridge.py `_hold`) or fewer (`_restrictions`). Most
+  of what bridge.py leaves open, plans/safety.py reads as the cautious answer; "Not sure" to C12, DS2 and E3 is not (B198).
 - Product rule 4: a therapist's answer wins over the parent's (therapists/form.py `answers_in_use`).
 - Product rule 6: an answer can only name an uploaded file of this child (service.py `_checked`).
 - The same logic runs in the website; tests compare both with the same example children.

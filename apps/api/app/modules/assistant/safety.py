@@ -162,11 +162,8 @@ def date_pattern(d: date) -> re.Pattern[str]:
     return re.compile(r"(?<!\d)(?:" + "|".join(forms) + r")(?!\d)", re.IGNORECASE)
 
 
-def name_pattern(name: str) -> re.Pattern[str]:
-    """Finds the name in Latin and in Cyrillic letters, alone or with an Uzbek or Russian ending."""
-    n = _norm(name.strip())
-    if not n:
-        return re.compile(r"(?!)")
+def _name_forms(n: str) -> str:
+    """One name, or one word of it, in Latin and in Cyrillic letters, alone or with an Uzbek or Russian ending."""
     if _CYRILLIC.search(n):
         cyrillic = [_SAME_CYRILLIC.get(c, re.escape(c)) for c in n]
         latin = _spell(n, _TO_LATIN)
@@ -177,8 +174,20 @@ def name_pattern(name: str) -> re.Pattern[str]:
         russian = "".join(cyrillic[:-1]) + "[аяыеуюио](?:й|ю)?"
     else:  # Тимур: Тимура, Тимуру, Тимуром
         russian = "".join(cyrillic) + "(?:а|у|е|ом|ы|и|ой|я|ю|ем|ей)?"
-    forms = ["".join(latin) + _LATIN_ENDING, russian + _CYRILLIC_ENDING]
-    return re.compile(r"(?<!\w)(?:" + "|".join(forms) + r")(?!\w)", re.IGNORECASE)
+    return "".join(latin) + _LATIN_ENDING + "|" + russian + _CYRILLIC_ENDING
+
+
+def name_pattern(name: str) -> re.Pattern[str]:
+    """Finds the whole name and each word of it (B200: parents of "Ali Vali" write "Ali"), also without a -jon or -xon
+    at its end. Words of the name that stand together are one find. A single letter ("Ali V.") is found only as part of
+    the whole name."""
+    n = _norm(name.strip())
+    if not n:
+        return re.compile(r"(?!)")
+    words = [w for part in re.split(r"[^\w']+", n) if len(w := part.strip("'")) > 1]
+    short = [s for w in words if (s := re.sub("(?:jon|xon|жон|хон)$", "", w)) != w and len(s) > 2]
+    one = r"(?<!\w)(?:" + "|".join(_name_forms(w) for w in dict.fromkeys([n, *words, *short])) + r")(?!\w)"
+    return re.compile(rf"{one}(?:[\s\-]+{one})*", re.IGNORECASE)
 
 
 # B93: the language the question is written in. Parents mix Uzbek and Russian and write both in either alphabet, so

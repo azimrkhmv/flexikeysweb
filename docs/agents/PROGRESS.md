@@ -1,7 +1,7 @@
-# Progress — updated 20 Dec 2026
+# Progress — updated 21 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B174, wave 4
+Lead model: Opus 5.5      Phase: B174, wave 5
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -35,7 +35,11 @@ Lead model: Opus 5.5      Phase: B174, wave 4
   is 0049 (two new empty columns). Waiting for Bekzod's word to run the deploy
 
 ## Next
-- Wave 4: plans (slot 1), intake (slot 2), then today with whoever is free first. Then B186 A and B189. Then wave 5: play,
+- B174 wave 4 merged (b8c3817): plans, intake, today. The architect compared 1,182 requests with the old code: no
+  difference. Gates of each merge green, 1023 passed. Old bugs: B197 to B199 (B199 is fixed on main), more in B194
+- B189 (server) on main. B186 A (server) on branch b186-health-answers, waits for the website part. It changes
+  `plan_inputs` in therapists/form.py: put that change into the new file after the therapists module is merged
+- Now wave 5: play,
   therapists, assistant; then the docs and BSTOP 4
 - After all waves (architect, not urgent): the query `owned_family` is in three repositories (billing, children, privacy),
   `lock_family` in two (children, accounts)
@@ -63,8 +67,11 @@ Lead model: Opus 5.5      Phase: B174, wave 4
 | 3 | auth | 1 | b174-auth | merged |
 | 3 | places + clips | 2 | b174-places-clips | merged |
 | 3 | videos + console + health + client_log | 1 | b174-videos-console | merged |
-| 4 | plans | 1 | b174-plans | started 20 Dec |
-| 4 | intake | 2 | b174-intake | started 20 Dec |
+| 4 | plans | 1 | b174-plans | merged |
+| 4 | intake | 2 | b174-intake | merged |
+| 4 | today | 1 | b174-today | merged |
+| 5 | play | 1 | b174-play | started 21 Dec |
+| 5 | therapists | 2 | b174-therapists | started 21 Dec |
 
 ## Test baseline
 17 Dec 2026, f3959ea, on Bekzod's laptop: 947 passed, 1 failed, 5.3 minutes. After B181 step 6: 971 passed, the same 1 failed. Known failure: `test_worker.py::test_the_scheduled_job_runs`

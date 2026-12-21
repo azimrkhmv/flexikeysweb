@@ -1546,6 +1546,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: after taking it back there are no exercises in the plan, the condition does not go to the AI, the therapist does not see the parent's health answers, and the stored answers are handled as Bekzod decided; a test for each
   - Needs: —
   - Note (17 Dec 2026): every use stops now (plan with games only, AI, therapist's form, answers-in-use; tests/test_health_consent.py), and starts again when the consent is given again. Bekzod decided on 20 Dec 2026: delete the stored health answers (A), and let the parent answer again at once. To do after B174 wave 4, because it touches intake
+  - Note (21 Dec 2026): the server part is ready on branch `b186-health-answers`, not merged: deletes the answers of every round and their files, opens the last round again when the consent is given again, and gives no exercises until the health answers are there. It waits for the website: today one tap on the switch takes the consent back without a question, so it needs a window that says the answers are deleted for good, a card that leads to the questions after giving it again, and the privacy page text
 - [ ] **Bekzod** — `B187` The privacy page and the delete dialogs do not say that Home Kit orders stay after the account is deleted, with the phone, address and encrypted allergy answer (kept for accounting, spec §19). Change the text, or clear these fields when the account is deleted (found 17 Dec 2026)
   - Done when: Bekzod decided which; the texts in uz, ru and en and the server say and do the same
   - Needs: —
@@ -1557,6 +1558,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: Bekzod decided, and the server and the privacy page do and say the same
   - Needs: —
   - Note (20 Dec 2026): Bekzod decided: delete the voice (My Voice cards and the questionnaire's voice note), keep the clips. To do after B174 wave 4, because it touches intake
+  - Note (21 Dec 2026): the server does it (tests/test_delete.py). Open: one sentence on the privacy page, when the website may change
 - [x] **Bekzod** — `B190` Sign-in, old bugs found in the B174 review: (a) `/auth/phone/start` took Arabic or full-width digits, and each way of writing got its own limit of codes; (b) characters outside ASCII in the second step, the Telegram `state` or the CSRF value gave a 500 instead of the normal refusal; (c) guesses of a code sent at the same moment got more than 5 tries (found and fixed 20 Dec 2026)
   - Done when: each is fixed with a test, and openapi.json is unchanged
   - Needs: —
@@ -1572,11 +1574,33 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B194` Small server errors (500) that should be a clear refusal: `/places` with `lat=inf`; an admin's place with an unknown clinic; two reports of one place by the same person at the same moment. And `test_today_videos` fails when the `test_videos_*` files run before it (found 20 Dec 2026)
   - Done when: each has the right answer and a test; the test passes in any order
   - Needs: —
+  - Note (21 Dec 2026), more of them: two first answers of a round or two presses on "new round" at the same moment; Done tapped while the worker changes the plan; a round from before B75 with I8 answered and I8_place empty can never start its next round; POST /done with a day beyond 2147483647
 - [ ] **Bekzod** — `B195` An unhandled database error writes its values, so also an email or a phone number, into the server's log (found 20 Dec 2026)
   - Done when: such an error leaves no personal data in the log, with a test
   - Needs: —
 - [ ] **Bekzod** — `B196` Visit reminders: if one SMS fails, the families before it get theirs again 5 minutes later, because the marks are saved only at the end. No effect while `BY_SMS` is off (found 20 Dec 2026)
   - Done when: each reminder is marked as soon as it is sent, with a test; before `BY_SMS` is turned on
+  - Needs: —
+- [ ] **Bekzod** — `B197` The answers to the daily questions never reach the next round of questions: all 8 in `daily.json` update P18-P31, and the questionnaire of 16 Oct 2026 (the default) has none of these ids. The spec asks for small updates between the 3-month rounds, and the text of PUT /daily in openapi.json promises them. The tests do not see it, because they use p41 (found 21 Dec 2026)
+  - Done when: each daily question updates a question of the new questionnaire, or the promise is gone; a test with the new questionnaire
+  - Needs: Bekzod (and the physiotherapist for which question updates which)
+- [ ] **Bekzod** — `B198` Product rule 2: "Not sure" counts like "No" for C12 (the child lost a skill), DS2 (heart) and E3 (pain), and "Not sure" to B6 (seizures) only takes out hard exercises. TASKS.md (IQ3) wants the cautious choice. The website shows "Not sure" on all of them and has the same rule (`intake/bridge.py`, `questionnaireBridge.ts`, the shared example cases) (found 21 Dec 2026)
+  - Done when: the physiotherapist decided for each of the four, and the server, the website and the example cases do the same; a test for each
+  - Needs: the physiotherapist
+- [x] **Bekzod** — `B199` An answer sent while another phone finished the same round was saved and looked used, but the plan never saw it (found and fixed 21 Dec 2026)
+  - Done when: such an answer gets 409 round_finished; a test
+  - Needs: —
+- [x] **Bekzod** — `B200` A child saved with a longer name ("Ali Vali"): when the parent wrote only "Ali" in the chat, the name went to the AI. The live server has this until the next deploy (found and fixed 21 Dec 2026)
+  - Done when: the whole name and each word of it are taken out, also without -jon or -xon; tests
+  - Needs: —
+- [ ] **Bekzod** — `B201` Still sent to the AI when a parent types it in the chat: the child's name with a Russian ending in Latin letters ("Timura", "Madiny"), a phone number, an email address (found 21 Dec 2026)
+  - Done when: all three are taken out, with tests, and usual words and numbers ("time", "10 minutes") stay
+  - Needs: —
+- [ ] **Bekzod** — `B202` Assistant chat: a question and its answer with the same saved time can come in the wrong order, on the screen and in what the AI gets (found 21 Dec 2026)
+  - Done when: the question always comes first, with a test
+  - Needs: —
+- [ ] **Bekzod** — `B203` Product rule 2: the weekly summary and the plan explanation written by the AI are not checked for forbidden movements, as the chat's answers are. The AI gets only numbers and the plan's goals there, so the risk is small (found 21 Dec 2026)
+  - Done when: a text that names a forbidden movement is replaced by the fixed sentence, with a test
   - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"

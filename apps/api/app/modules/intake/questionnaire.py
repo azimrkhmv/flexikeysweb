@@ -319,7 +319,7 @@ def problem_with(q: dict[str, Any], value: Any) -> str | None:
             return None if ok else "out_of_range"
         case "time":
             return None if isinstance(value, str) and TIME.fullmatch(value) else "not_a_time"
-        case "file":  # files the parent uploaded (intake/router.py file_link); the router checks they are this child's
+        case "file":  # files the parent uploaded (intake/service.py file_link); service.py checks they are this child's
             ok = (
                 isinstance(value, list)
                 and len(value) <= FILES_MAX

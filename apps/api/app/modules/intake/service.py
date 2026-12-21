@@ -115,7 +115,8 @@ async def _store(
 async def save_answers(db: AsyncSession, user: User, child_id: uuid.UUID, number: int, body: AnswersIn) -> RoundOut:
     """All answers of the request or none: the commit comes last."""
     await get_visible_child(db, user, child_id)
-    r = await _round(db, child_id, number, create_first=True)  # a new round is only kept if everything below holds
+    # A new round is only kept if everything below holds. The lock: a save waits for a finish that has begun (B199).
+    r = await _round(db, child_id, number, create_first=True, lock=True)
     if r.completed_at is not None:
         raise AppError(409, "round_finished")
     health_of = await _checked(db, r, child_id, body.answers)
