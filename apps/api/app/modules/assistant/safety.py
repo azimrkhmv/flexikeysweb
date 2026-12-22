@@ -8,7 +8,7 @@ a second AI check of the answer when this blocks good answers too often.
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Mapping
 from datetime import date
 from pathlib import Path
 
@@ -74,6 +74,16 @@ SAFE_ANSWER = {
     "aytgan, javobim ularga tegib ketdi. Terapevtingizdan soʻrang yoki rejadagi bugungi vazifani koʻring.",
 }
 
+# B210, product rule 1: the answer told the child's diagnosis, a percentage or a comparison (judgement.py).
+NO_JUDGEMENT_ANSWER = {
+    Lang.en: "I can't answer that one: I don't give a diagnosis or a percentage, and I don't compare children. Please ask "
+    "your child's doctor or therapist, or look at today's task in the plan.",
+    Lang.ru: "На это я не могу ответить: я не ставлю диагнозов, не называю процентов и не сравниваю детей. Спросите врача "
+    "или терапевта ребёнка или посмотрите сегодняшнее задание в плане.",
+    Lang.uz: "Bunga javob bera olmayman: men tashxis qoʻymayman, foiz aytmayman va bolalarni solishtirmayman. "
+    "Farzandingizning shifokori yoki terapevtidan soʻrang yoki rejadagi bugungi vazifani koʻring.",
+}
+
 
 # A9.6: the month's AI money is spent; the assistant still helps with fixed words.
 RESTING_ANSWER = {
@@ -107,26 +117,34 @@ def names_any(answer: str, titles: Iterable[str]) -> bool:
     return any(_norm(t) in text for t in titles)
 
 
+def touches_limits(answer: str, restrictions: frozenset[str], forbidden: Mapping[str, Mapping[str, str]]) -> bool:
+    """Product rule 2 for a text of the AI: it mentions a movement or names an exercise that this child must avoid
+    (both from `therapists.form.child_limits`)."""
+    return breaks_restriction(answer, restrictions) is not None or names_any(
+        answer, (t for title in forbidden.values() for t in title.values())
+    )
+
+
 # B92: the child's name in every form a parent writes it. Uzbek and Russian add endings to a name ("Alining",
 # "Алига", "Мадины"), and parents write a Latin name in Cyrillic and the other way round.
 # ponytail: letter tables and ending lists, so a name can be over-matched ("Alim" for Ali); a name is never let through.
 _APOS = "['ʻʼ‘’`]?"
 _CYRILLIC = re.compile("[а-яёўқғҳ]")
 _TO_CYRILLIC = {
-    "sh": "ш", "ch": "ч", "o'": "[ўоу]", "g'": "[ғг]", "yo": "ё", "yu": "ю", "ya": "я", "ye": "е", "ts": "ц",
-    "a": "а", "b": "б", "d": "д", "e": "[еэ]", "f": "ф", "g": "г", "h": "[ҳх]", "i": "[ийы]", "j": "ж", "k": "к",
+    "sh": "ш", "ch": "ч", "o'": "[ўоу]", "g'": "[ғг]", "yo": "[ёе]", "yu": "ю", "ya": "я", "ye": "е", "ts": "ц",
+    "a": "а", "b": "б", "d": "д", "e": "[еэё]", "f": "ф", "g": "г", "h": "[ҳх]", "i": "[ийы]", "j": "ж", "k": "к",
     "l": "ль?", "m": "м", "n": "н", "o": "[оа]", "p": "п", "q": "[қк]", "r": "р", "s": "с", "t": "т", "u": "у",
     "v": "в", "x": "х", "y": "[йи]", "z": "з", "'": "ъ?",
 }  # fmt: skip
 _TO_LATIN = {
-    "ш": "sh", "ч": "ch", "ў": "o" + _APOS, "ғ": "g" + _APOS, "ё": "yo", "ю": "yu", "я": "ya", "ц": "ts",
+    "ш": "sh", "ч": "ch", "ў": "o" + _APOS, "ғ": "g" + _APOS, "ё": "(?:yo|e)", "ю": "yu", "я": "ya", "ц": "ts",
     "а": "[ao]", "б": "b", "в": "v", "г": "g" + _APOS, "д": "d", "е": "(?:ye|e)", "э": "e", "ж": "j", "з": "z",
     "и": "i", "й": "y", "ы": "i", "к": "[kq]", "қ": "q", "л": "l", "м": "m", "н": "n", "о": "o" + _APOS, "п": "p",
     "р": "r", "с": "s", "т": "t", "у": "(?:u|o" + _APOS + ")", "ф": "f", "х": "[xh]", "ҳ": "h", "ь": "", "ъ": _APOS,
 }  # fmt: skip
-_SAME_CYRILLIC = {c: f"[{pair}]" for pair in ("қк", "ғг", "ўу", "ҳх") for c in pair}
-_LATIN_ENDING = "(?:jon|xon)?(?:m|im|ng|ing|si|i)?(?:ning|ni|ga|ka|qa|da|dan|niki|dagi)?"
-_CYRILLIC_ENDING = "(?:жон|хон)?(?:м|им|нг|инг|си)?(?:нинг|ни|га|ка|да|дан|ники|даги)?"
+_SAME_CYRILLIC = {c: f"[{pair}]" for pair in ("қк", "ғг", "ўу", "ҳх", "ёе") for c in pair}
+_LATIN_ENDING = "(?:jon|xon)?(?:m|im|ng|ing|si|i)?(?:ning|ni|ga|ka|qa|da|dan|niki|dagi|man|mi)?"  # "Dilnozaman": I am
+_CYRILLIC_ENDING = "(?:жон|хон)?(?:м|им|нг|инг|си)?(?:нинг|ни|га|ка|да|дан|ники|даги|ман|ми)?"
 
 
 def _spell(name: str, table: dict[str, str]) -> list[str]:
@@ -162,32 +180,106 @@ def date_pattern(d: date) -> re.Pattern[str]:
     return re.compile(r"(?<!\d)(?:" + "|".join(forms) + r")(?!\d)", re.IGNORECASE)
 
 
+# B201: the Russian endings when a parent writes them in Latin letters ("u Timura", "dlya Madiny").
+_RUSSIAN_LATIN = {
+    "a": "(?:y|i|e|u|oy|oi|oyu|ey|ei|yu|yey)",  # Madina: Madiny, Madine, Madinu, Madinoy
+    "ya": "(?:i|yi|yu|ye|yey|ey|ei)",  # Zulfiya: Zulfii, Zulfiyu; never a bare y ("Anya": "any")
+    "": "(?:a|u|e|y|om|em|oy|oi|ey|ei|ya|yu|ye|yem|yom)",  # Timur: Timura, Timuru, Timurom; Igor: Igorya
+}
+# Words that are a name with such an ending only by chance ("Tim": "time", "Vera": "very"), and words that are a name in
+# another language ("Kim" is "who" in Uzbek, "Li" the Russian question word). They stay in the text.
+USUAL_WORDS = frozenset(
+    "able age any are baby body bone boy busy came care come day dine dona done dona early easy edge every face fine five "
+    "game give gone happy have here hide home key lady late life like line little live love made make many may mine mini "
+    "money more move name nice nine none once one only page place play rate ready ride rose same sama sami samo samoy say "
+    "side size some sure table take they time tiny tone toy tummy use very way were where zone "
+    "an ana aka em han ili kim kan li men may nam non noy ona opa ota pak sen son te ten tong uka yana yani yoz yun "
+    "ан ана ака ем или ким кан ли май мен нам нан он она опа ота пак сен сон те тен тонг ука яна ян ёз "
+    # Uzbek: I walk, does he walk, I take, I stand, I go, I enter, kind, side, his hand, him
+    "yuraman yurami olaman olami turaman turami boraman borami kiraman kirami turi tomoni qo'li uni "
+    "юраман юрами оламан олами тураман турами бораман борами кираман тури томони қўли уни "
+    # Russian: must, knees, floor, people, wife, I believe, given, splint, pull; English: belly, sore
+    "надо колени полу люди людей жена жену жены женой верю дано шина шину шины тяни тяну lyudi veryu belly sore".split()
+)
+_USUAL = "(?!(?:" + "|".join(sorted(USUAL_WORDS)).replace("'", _APOS) + r")(?!\w))"
+# Names, or parts of a passport's name, that are usual words: a relative's is found only inside a longer name.
+# "qizi", "oʻgʻli" (daughter of, son of): "qizim" is "my daughter". Yura: he walks, Zina: stairs, Miya: brain.
+ALSO_WORDS = frozenset(
+    "qizi kizi o'g'li ogli ugli қизи кизи ўғли угли огли оглы кызы yura ola tura bora zina miya mia tursun turdi "
+    "юра ола тура бора зина мия турсун турди мин".split()
+)
+# Two names lose a vowel in Russian: Лев: Льва, Павел: Павла. "Левой рукой" is no form of Лев.
+_SHORT_STEM = {"лев": "льв", "lev": "льв", "павел": "павл", "pavel": "павл"}
+
+
 def _name_forms(n: str) -> str:
     """One name, or one word of it, in Latin and in Cyrillic letters, alone or with an Uzbek or Russian ending."""
     if _CYRILLIC.search(n):
         cyrillic = [_SAME_CYRILLIC.get(c, re.escape(c)) for c in n]
         latin = _spell(n, _TO_LATIN)
+        last = {"а": "a", "я": "ya"}.get(n[-1], "")
     else:
         latin = [_APOS if c == "'" else re.escape(c) for c in n]
         cyrillic = _spell(n, _TO_CYRILLIC)
-    if cyrillic and any(re.fullmatch(cyrillic[-1], v) for v in "ая"):  # Мадина: Мадины, Мадине, Мадину, Мадиной
-        russian = "".join(cyrillic[:-1]) + "[аяыеуюио](?:й|ю)?"
-    else:  # Тимур: Тимура, Тимуру, Тимуром
-        russian = "".join(cyrillic) + "(?:а|у|е|ом|ы|и|ой|я|ю|ем|ей)?"
-    return "".join(latin) + _LATIN_ENDING + "|" + russian + _CYRILLIC_ENDING
+        last = "ya" if n.endswith("ya") else "a" if n.endswith("a") else ""
+    if n in _SHORT_STEM:
+        russian = "".join(cyrillic)
+    elif last:  # Мадина: Мадины, Мадине, Мадину, Мадиной
+        # An Uzbek ending follows only the name itself: "машем" is "we wave", not Маше + м.
+        russian = "(?:" + "".join(cyrillic[:-1]) + r"[аяыеёуюио](?:й|ю)?(?!\w)|" + "".join(cyrillic) + ")"
+    elif re.search("[йьy]$|[aeiou]i$", n):  # Матвей (Matvey, Matvei): Матвея, Матвеем; Игорь: Игорю. Not "Ali"
+        russian = "".join(cyrillic[:-1]) + "[йьяюеёи](?:й|ю|м)?"
+    else:  # Тимур: Тимура, Тимуру, Тимуром; "Igor" is Игорь, but "Den" is not "день" (day)
+        soft = "|ь|ью" if len(n) > 3 and not _CYRILLIC.search(n) else ""
+        russian = "".join(cyrillic) + f"(?:а|у|е|ом|ы|и|ой|я|ю|ем|ей{soft})?"
+    itself = [r"(?:" + "".join(letters) + r")(?!\w)" for letters in (latin, cyrillic)]
+    forms = [*itself, _USUAL + "".join(latin) + _LATIN_ENDING, _USUAL + russian + _CYRILLIC_ENDING]
+    if n not in _SHORT_STEM and len(n) > 2 and (last or n[-1] not in "aeiou'аеёиоуыэю"):  # "Ali" has no Russian endings
+        stem = latin[: -len(last)] if last and not _CYRILLIC.search(n) else latin[:-1] if last else latin
+        forms.append(_USUAL + "".join(stem) + _RUSSIAN_LATIN[last])
+    return "|".join(forms)
 
 
-def name_pattern(name: str) -> re.Pattern[str]:
+def name_words(name: str) -> list[str]:
+    """The words of a name that are searched for alone: "ali", "vali" for "Ali V. Vali"."""
+    return [w for part in re.split(r"[^\w']+", _norm(name)) if len(w := part.strip("'")) > 1]
+
+
+def name_pattern(name: str, not_alone: Collection[str] = ()) -> re.Pattern[str]:
     """Finds the whole name and each word of it (B200: parents of "Ali Vali" write "Ali"), also without a -jon or -xon
-    at its end. Words of the name that stand together are one find. A single letter ("Ali V.") is found only as part of
-    the whole name."""
+    at its end. Words of the name that stand together are one find. A single letter ("Ali V.") and the words in
+    `not_alone` are found only as part of the whole name."""
     n = _norm(name.strip())
-    if not n:
-        return re.compile(r"(?!)")
-    words = [w for part in re.split(r"[^\w']+", n) if len(w := part.strip("'")) > 1]
+    words = name_words(name)
     short = [s for w in words if (s := re.sub("(?:jon|xon|жон|хон)$", "", w)) != w and len(s) > 2]
-    one = r"(?<!\w)(?:" + "|".join(_name_forms(w) for w in dict.fromkeys([n, *words, *short])) + r")(?!\w)"
-    return re.compile(rf"{one}(?:[\s\-]+{one})*", re.IGNORECASE)
+    short += [_SHORT_STEM[w] for w in words if w in _SHORT_STEM]
+    every = [w for w in dict.fromkeys([n, *words, *short]) if w]
+    first = [w for w in every if w not in not_alone]
+    if not first:
+        return re.compile(r"(?!)")
+
+    def one(names: list[str]) -> str:
+        return r"(?<!\w)(?:" + "|".join(_name_forms(w) for w in names) + r")(?!\w)"
+
+    return re.compile(rf"{one(first)}(?:[\s\-]+{one(every)})*", re.IGNORECASE)
+
+
+# B201: ways to reach a person. A phone number is found by how it is written, so counting and times stay.
+_EMAIL = re.compile(r"[\w.+-]+\s?@\s?[\w-]+(?:\.[\w-]+)+")
+_PHONE = re.compile(
+    r"(?<![\d+])(?:"
+    r"\+\s?\d(?:[\s().-]{0,2}\d){8,14}|"  # +998 90 123 45 67, +7 (915) 123-45-67
+    r"(?:998[\s.-]?)?\(?\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|"  # 90 123 45 67, (90) 123-45-67, 901234567
+    r"[78][\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|"  # 8 915 123 45 67
+    r"\d{3}-\d{2}-\d{2}|"  # 123-45-67
+    r"\d{9,}"  # any longer number, also of a document
+    r")(?!\d)"  # a letter may follow: "+998901234567ga"
+)
+
+
+def without_contacts(text: str) -> str:
+    """Email addresses and phone numbers are replaced (B201)."""
+    return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text))
 
 
 # B93: the language the question is written in. Parents mix Uzbek and Russian and write both in either alphabet, so

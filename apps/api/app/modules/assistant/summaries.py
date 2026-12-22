@@ -1,8 +1,10 @@
 """A9.5: the weekly two-sentence summary and the plan explanation (spec §12, §13). AI only writes the friendly
 sentences, and only from the facts it is given: a text with a number that is not among the facts, a percentage or
-more than three sentences is thrown away and a fixed sentence is used instead. Never the child's name.
+more than three sentences is thrown away and a fixed sentence is used instead. So is a text that names what the child
+must avoid (product rule 2) or that judges the child (product rule 1), B203. Never the child's name.
 
-Each text is kept in Redis for a week per child, week and facts (or plan) and language, so the AI is asked once."""
+Each text is kept in Redis for a week per child, week and facts (or plan) and language, so the AI is asked once. A kept
+text is checked again each time: a therapist may have forbidden a movement since it was written."""
 
 import json
 import re
@@ -19,13 +21,16 @@ from app.core.time import TASHKENT
 from app.modules.accounts.models import Lang, User
 from app.modules.assistant import repository
 from app.modules.assistant.ai import LANG_NAME, Ai, over_budget
+from app.modules.assistant.judgement import judges_child
 from app.modules.assistant.models import AiPurpose, AiUsage
+from app.modules.assistant.safety import touches_limits
 from app.modules.assistant.schemas import PlanExplanation, PlanFacts, WeekFacts, WeekSummary, Written
 from app.modules.children.consents import has_consent
 from app.modules.children.models import Child, ConsentKind
+from app.modules.console import service as console
 from app.modules.plans.models import ItemKind
 from app.modules.plans.service import current_plan_of
-from app.modules.therapists.form import therapist_input
+from app.modules.therapists.form import child_limits, therapist_input
 from app.modules.today.models import Feeling
 
 KEEP = timedelta(days=7)
@@ -73,10 +78,21 @@ async def _write(
     key: str, facts: BaseModel, what: str, lang: Lang,
 ) -> Written:  # fmt: skip
     """One short text, from the store when it was written before; the fixed sentence when the AI's text does not keep to
-    the facts, or when the AI cannot be asked."""
+    the facts or to the product rules, or when the AI cannot be asked."""
+    restrictions, forbidden = await child_limits(db, child)
+    fixed = Written(text=FALLBACK[kind][lang].format(**facts.model_dump()), written_by="template")
+
+    def may_be_shown(text: str) -> bool:
+        return (
+            only_given(text, facts)
+            and not touches_limits(text, restrictions, forbidden)  # product rule 2
+            and judges_child(text) is None  # product rule 1
+        )
+
     cache = f"ai:{kind}:{child.id}:{key}:{lang.value}"
     if hit := await redis.get(cache):
-        return Written.model_validate_json(hit)
+        kept = Written.model_validate_json(hit)
+        return kept if may_be_shown(kept.text) else fixed
     words = facts.model_dump()
     if "goals" in words:
         words["goals"] = [GOAL_WORDS.get(g, g) for g in words["goals"]]
@@ -86,7 +102,7 @@ async def _write(
             raise AppError(503, "ai_over_budget")
         reply = await ai.chat([{"role": "user", "content": prompt}])
     except AppError:  # the AI did not answer, or the month's money is spent: the fixed sentence, not cached
-        return Written(text=FALLBACK[kind][lang].format(**facts.model_dump()), written_by="template")
+        return fixed
     purpose = AiPurpose.weekly_summary if kind == "week" else AiPurpose.plan_explanation
     db.add(
         AiUsage(
@@ -95,11 +111,7 @@ async def _write(
         )
     )  # fmt: skip
     await db.commit()
-    ok = only_given(reply.text, facts)
-    out = Written(
-        text=reply.text if ok else FALLBACK[kind][lang].format(**facts.model_dump()),
-        written_by="ai" if ok else "template",
-    )
+    out = Written(text=reply.text, written_by="ai") if may_be_shown(reply.text) else fixed
     await redis.set(cache, out.model_dump_json(), ex=KEEP)
     return out
 
@@ -107,8 +119,11 @@ async def _write(
 async def weekly_summary(
     db: AsyncSession, redis: Redis, ai: Ai, user: User, child_id: uuid.UUID, lang: Lang
 ) -> WeekSummary:
-    """The facts are counted here, so that the AI only writes the sentences around them."""
+    """The facts are counted here, so that the AI only writes the sentences around them. 503 while an admin has the
+    weekly reports switched off (B193), also for a text that is kept."""
     plan = await current_plan_of(db, user, child_id)
+    if not (await console.flags(db))["ai_weekly_reports"]:
+        raise AppError(503, "ai_unavailable")
     child = await db.get(Child, child_id)
     assert child is not None  # noqa: S101 (current_plan_of found it)
     today = datetime.now(TASHKENT).date()

@@ -1,10 +1,13 @@
 """The assistant chat (A9.2, spec §12). A family member, or a therapist the child is shared with (A9.9), asks about
 one child in their own chat; the AI gets the question, the recent chat, the child's age in years, condition and
-restrictions, and the child's plan (B30), never the child's name or birth date. Free families have about 20 messages a
-day, Pro has no limit; a therapist's questions are not counted against the family."""
+restrictions, and the child's plan (B30), never a name of the family, a contact or the birth date (B201). Free families
+have about 20 messages a day, Pro has no limit; a therapist's questions are not counted against the family."""
 
+import logging
+import re
 import uuid
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
@@ -18,50 +21,74 @@ from app.modules.accounts.access import family_role
 from app.modules.accounts.models import Lang, MemberRole, Role, User
 from app.modules.assistant import repository, research
 from app.modules.assistant.ai import LANG_NAME, Ai, AiReply, over_budget
+from app.modules.assistant.judgement import judges_child, known_conditions
 from app.modules.assistant.models import AiPurpose, AiUsage, Chat, ChatMessage, Speaker
 from app.modules.assistant.safety import (
+    ALSO_WORDS,
     EMERGENCY_ANSWER,
+    NO_JUDGEMENT_ANSWER,
     RESTING_ANSWER,
     SAFE_ANSWER,
+    USUAL_WORDS,
     answer_lang,
     avoid_words,
-    breaks_restriction,
     date_pattern,
     is_emergency,
     name_pattern,
-    names_any,
+    name_words,
     topics_of,
+    touches_limits,
+    without_contacts,
 )  # fmt: skip
 from app.modules.assistant.schemas import Answer, ChatOut, ChatSummary, ChatWarning, MessageOut, Question, TopicCount
 from app.modules.audit import service as audit
 from app.modules.billing.service import plan_of
 from app.modules.children.models import Child
 from app.modules.children.service import get_visible_child, require_owner
+from app.modules.console import service as console
 from app.modules.plans.ai_plan import condition_words
 from app.modules.plans.engine import DAYS
 from app.modules.plans.service import free_days, plan_day_today, plan_days
 from app.modules.therapists.form import child_limits, latest_parent_answers
 from app.modules.therapists.service import get_shared_child
 
+log = logging.getLogger("app.assistant")
 RESTRICTED = "restricted"  # the topic of an answer replaced because it touched a restriction (a warning)
 HISTORY = 10  # earlier messages the AI sees
 SYSTEM = (
     "You help {who} in Uzbekistan with a child's home therapy; the child's condition: {condition}. The child is {age} "
-    "years old. Answer in {lang}, in short plain sentences. You are not a doctor: never diagnose, never talk about "
-    "medicine doses, never contradict a doctor's or therapist's advice, never suggest home massage (not part of "
-    "FlexiKeys yet). For a medical question give general "
+    "years old. Answer in {lang}, in short plain sentences. You are not a doctor: never diagnose, never give a "
+    "percentage about the child, never compare the child with other children or with what is usual for an age, never "
+    "talk about medicine doses, never contradict a doctor's or therapist's advice, never suggest home massage (not "
+    "part of FlexiKeys yet). For a medical question give general "
     "information, then advise seeing a doctor. Call the child 'the child'. The child's doctor or therapist said to "
     "avoid: {avoid}. Never suggest these, not even as an option."
 )
-# What `child_limits` gives: the restrictions, and the titles (by language) of every exercise they forbid.
-Limits = tuple[frozenset[str], dict[str, dict[str, str]]]
+# What the answer is checked against. From `child_limits`: the restrictions, and the titles (by language) of every
+# exercise they forbid; then the conditions that the family gave itself, which are no diagnosis (B210).
+Limits = tuple[frozenset[str], dict[str, dict[str, str]], frozenset[str]]
 
 
-def without_child(text: str, child: Child) -> str:
-    """The child's name and birth date are replaced before anything is sent to the AI: the name in any case, in Latin
-    or Cyrillic letters, alone or with an Uzbek or Russian ending (B92); the date in every usual form (B188)."""
-    text = name_pattern(child.name).sub("the child", text)
-    return date_pattern(child.birth_date).sub("[date]", text)
+def without_people(text: str, child: Child, others: Sequence[tuple[str, str]]) -> str:
+    """What tells who a person is, is replaced before anything is sent to the AI: phone numbers and emails (B201), the
+    child's birth date in every usual form (B188), and the names of the child and of `others` (each other person of the
+    family, with the words that replace the name), in any case, in Latin or Cyrillic letters, alone or with an Uzbek or
+    Russian ending (B92). The child comes last: a shared surname alone means the child."""
+    text = date_pattern(child.birth_date).sub("[date]", without_contacts(text))
+    the_child, own = name_pattern(child.name), set(name_words(child.name))
+    for name, instead in others:
+
+        def found(m: re.Match[str], name: str = name, instead: str = instead) -> str:
+            # What the child's own name explains is the child ("Мама Тимура"), also when the relative has the same name;
+            # only a relative's exact other name is not: the sister Kamila of Kamil.
+            said = name_words(m[0])
+            mine = the_child.fullmatch(m[0]) and (said != name_words(name) or own.issuperset(said))
+            return m[0] if mine else instead
+
+        # One or two letters can be a usual word: "и" (and), "но" (but).
+        short = {w for w in (name.strip().lower(), *name_words(name)) if len(w) < 3}
+        text = name_pattern(name, USUAL_WORDS | ALSO_WORDS | short).sub(found, text)
+    return the_child.sub("the child", text)
 
 
 async def asking_about(db: AsyncSession, user: User, child_id: uuid.UUID) -> Child:
@@ -142,8 +169,8 @@ async def _limit_today(db: AsyncSession, child: Child, therapist: bool) -> tuple
 async def _messages_for_ai(
     db: AsyncSession, chat: Chat, child: Child, lang: Lang, text: str, therapist: bool
 ) -> tuple[list[dict[str, str]], Limits]:
-    """What the AI is sent: the instructions with the child's plan, the recent chat and the question, without the name
-    or the birth date. Also the child's limits, so that the answer is checked against the same ones."""
+    """What the AI is sent: the instructions with the child's plan, the recent chat and the question, without names,
+    contacts or the birth date. Also the child's limits, so that the answer is checked against the same ones."""
     earlier = await repository.last_messages(db, chat.id, HISTORY)
     today = datetime.now(TASHKENT).date()
     age = (
@@ -151,7 +178,10 @@ async def _messages_for_ai(
     )
     restrictions, forbidden = await child_limits(db, child)
     who = "a therapist who guides the family" if therapist else "a parent"
-    condition = condition_words(await latest_parent_answers(db, child.id))  # FA9: not every child has CP
+    given = await latest_parent_answers(db, child.id)
+    condition = condition_words(given)  # FA9: not every child has CP
+    told = [decrypt_json(m.text_secret) for m in earlier if m.speaker == Speaker.adult]  # never the AI's own words
+    known = known_conditions(given.get("P9") or [], [*told, text])
     system = SYSTEM.format(
         who=who,
         condition=condition,
@@ -160,45 +190,46 @@ async def _messages_for_ai(
         avoid=avoid_words(restrictions) or "nothing",  # product rule 2
     )
     system += " " + await plan_words(db, child, lang)
+    adults, children = await repository.family_names(db, child.family_id, child.id)
+    others = [(n, "a family member") for n in adults] + [(n, "a sibling") for n in children]
     messages = [{"role": "system", "content": system}]
     for m in earlier:
         role = "user" if m.speaker == Speaker.adult else "assistant"
-        messages.append({"role": role, "content": without_child(decrypt_json(m.text_secret), child)})
-    messages.append({"role": "user", "content": without_child(text, child)})
-    return messages, (restrictions, forbidden)
+        messages.append({"role": role, "content": without_people(decrypt_json(m.text_secret), child, others)})
+    messages.append({"role": "user", "content": without_people(text, child, others)})
+    return messages, (restrictions, forbidden, known)
 
 
 async def _checked_answer(
     ai: Ai,
-    child: Child,
     lang: Lang,
-    text: str,
     therapist: bool,
     messages: list[dict[str, str]],
     limits: Limits,
     calls: list[AiReply],
 ) -> tuple[str, bool]:
     """Asks the AI and checks what it wrote. Returns the answer for the person and whether it was replaced because it
-    touched a restriction. Every AI call that was made goes into `calls`, also when a later one fails (B208)."""
-    restrictions, forbidden = limits
+    touched a restriction: only that is a warning for the therapist, an answer against product rule 1 is not (B210).
+    Every AI call that was made goes into `calls`, also when a later one fails (B208)."""
+    restrictions, forbidden, known = limits
     library = research.for_asker(research.library(settings.research_path), therapist)
     chosen, about_plan = list[research.Entry](), False
     if library:  # A9.8: the AI gets only the matching research passages, and its answer must cite them
-        pick = await ai.chat(research.pick_prompt(library, without_child(text, child)))
+        pick = await ai.chat(research.pick_prompt(library, messages[-1]["content"]))
         calls.append(pick)
         chosen, about_plan = research.picked(pick.text, library)
         messages[0]["content"] += "\n\n" + research.passages(chosen)
     reply = await ai.chat(messages) if not library or chosen or about_plan else None
     if reply:
         calls.append(reply)
-    blocked = reply is not None and (  # product rule 2
-        breaks_restriction(reply.text, restrictions) is not None
-        or names_any(reply.text, (t for title in forbidden.values() for t in title.values()))
-    )
+    blocked = reply is not None and touches_limits(reply.text, restrictions, forbidden)  # product rule 2
     if reply is None:
         answer = research.NO_SOURCE[lang]
     elif blocked:
         answer = SAFE_ANSWER[lang]
+    elif judged := judges_child(reply.text, known):  # product rule 1
+        log.info("assistant answer replaced: %s", judged)  # the kind only: shows when the check is too strict
+        answer = NO_JUDGEMENT_ANSWER[lang]
     elif library:
         answer = research.with_sources(reply.text, chosen, about_plan, lang) or research.NO_SOURCE[lang]
     else:
@@ -216,9 +247,9 @@ def _usage(calls: list[AiReply], user_id: uuid.UUID, family_id: uuid.UUID | None
 
 
 async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Question) -> Answer:
-    """The order is the safety: emergency words before any limit, and an answer is saved only after its check. One
-    commit at the end, so when the AI does not answer (503) nothing of the question is saved, not even a new chat:
-    only the cost of a call that did work (B208)."""
+    """The order is the safety: emergency words before the admin's switch (B193) and any limit, and an answer is saved
+    only after its check. One commit at the end, so when the AI does not answer (503) nothing of the question is saved,
+    not even a new chat: only the cost of a call that did work (B208)."""
     child = await asking_about(db, user, child_id)
     lang = answer_lang(body.text, body.lang)
     chat = await repository.chat_of(db, child.id, user.id)
@@ -233,6 +264,8 @@ async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Q
         await db.commit()
         return Answer(answer=EMERGENCY_ANSWER[lang], emergency=True, remaining_today=None)
 
+    if not (await console.flags(db))["ai_assistant"]:  # for everybody, as the website hides the chat
+        raise AppError(503, "ai_unavailable")
     therapist = user.role == Role.therapist
     limit, used = await _limit_today(db, child, therapist)
 
@@ -246,7 +279,7 @@ async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Q
     messages, limits = await _messages_for_ai(db, chat, child, lang, body.text, therapist)
     asked_at, user_id, calls = datetime.now(UTC), user.id, list[AiReply]()
     try:
-        answer, blocked = await _checked_answer(ai, child, lang, body.text, therapist, messages, limits, calls)
+        answer, blocked = await _checked_answer(ai, lang, therapist, messages, limits, calls)
     except AppError:
         await db.rollback()
         if calls:  # paid for, but the person got no answer: the month's money, not the family's day

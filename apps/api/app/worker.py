@@ -11,6 +11,7 @@ from typing import Any, ClassVar
 from arq import cron
 from arq.connections import RedisSettings
 
+from app.core import logs
 from app.core.db import SessionLocal
 from app.core.settings import settings
 from app.core.time import TASHKENT
@@ -21,6 +22,8 @@ from app.modules.places import reminders
 from app.modules.plans import refine
 from app.modules.play import tries
 from app.modules.privacy.service import purge_files
+
+logs.hide_values()  # arq writes a failed job's error into the log (B195); logs.setup() would write its lines twice
 
 HEARTBEAT_KEY = "worker:heartbeat"
 
