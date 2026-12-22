@@ -1247,6 +1247,10 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: such an answer is in the plan, or later than it, so that the next plan has it; tests
   - Needs: B176
   - Note (22 Dec 2026): 8a3e455
+- [x] **Bekzod** — `B211` Product rule 7 is barely tested: a list of words and one game. `playcheck.e2e.ts` promises "no timer, no red, no failure sound" in its comment and checks none of them (found 21 Dec 2026)
+  - Done when: a wrong answer in each game shows no timer, no red, no X and plays no failure sound, with a test
+  - Needs: —
+  - Note (23 Dec 2026): 612a3f0, d0668bd. `e2e/no-failure.e2e.ts` takes the games from the content and plays each to a real wrong answer (54 boards), or says why it has none; the page is compared before and after, the sounds are recorded. No breach found. Not covered: other colour schemes, dark mode, phone and tablet sizes, hold-to-choose and scanning
 
 ### Hosting (31 Oct 2026)
 

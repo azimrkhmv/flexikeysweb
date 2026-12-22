@@ -41,7 +41,8 @@ Lead model: Opus 5.6      Phase: Phase 3 of the plan of 22 Dec 2026, safety and 
 - 22 Dec: Phase 2 of the plan: finished tasks moved from `TASKS.md` to `docs/tasks-done.md`
 - 22 Dec: Phase 3: two coders in their own worktrees (`p3-safety`, `p3-reliability`), reviewed by the architect, merged into
   main: B210, B203, B201, B195, B193 and B212, B183, B192, B205, B191, B202, B194, B176, B220. Not deployed. The deploy
-  runs migration 0051. Next: B211
+  runs migration 0051
+- 23 Dec: B211 done (tests for product rule 7, no breach found). Next: the deploy, with Bekzod's yes
 
 ## Next
 - B174 wave 4 merged (b8c3817): plans, intake, today. The architect compared 1,182 requests with the old code: no

@@ -9,7 +9,7 @@ name of the developer who does it. Finished tasks and answered questions are in 
 - **What we are building** is described in the founders' spec: `docs/product-spec-2026-10-06.pdf`. Where this file
   and the spec disagree, the spec wins — except for the three points listed in section 3.
 - `PRD.md` is the older product document. The spec replaced the parts where they disagree.
-- **Last updated:** 2026-12-22.
+- **Last updated:** 2026-12-23.
 
 **Contents:** Now · Next · Waiting for a person · 1. How we work · 2. Rules of the product · 3. Decisions already made ·
 4. Who does what · 5. Tasks (the open ones) · 6. Ask and collect · 7. Accounts
@@ -18,10 +18,9 @@ name of the developer who does it. Finished tasks and answered questions are in 
 
 ## Now
 
-Phase 3 of the plan of 22 Dec 2026: safety and reliability. The two lists of tasks are finished (`docs/tasks-done.md`).
+Phase 3 of the plan of 22 Dec 2026: safety and reliability. All its tasks are finished (`docs/tasks-done.md`).
 
-1. `B211` Tests for product rule 7: the child's screens never show failure
-2. Then a deploy with Bekzod's yes (database 0051)
+1. A deploy with Bekzod's yes (database 0051)
 
 ## Next
 
@@ -29,7 +28,7 @@ Phase 3 of the plan of 22 Dec 2026: safety and reliability. The two lists of tas
    dark mode, the pages in batches, Bekzod's yes on localhost, merge. `B217` goes with it
 2. Then `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
 3. `B215` Google Play, as soon as `B213` and `Q26` are done
-4. `B224`, `B221`, `B225`, `B223`, `B222`: small things found in Phase 3
+4. `B224`, `B221`, `B227`, `B228`, `B225`, `B223`, `B222`: small things found in Phase 3
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -42,6 +41,7 @@ finished in the code (`A13.4`, `B78`, `B124`, `F1`, `F2`): check each one and ti
 | Physiotherapist | What "Not sure" means for a lost skill, the heart, pain and seizures | `B198` |
 | Physiotherapist, Bekzod | Which daily question updates which question of the questionnaire | `B197` |
 | Physiotherapist | Is Picture stories an Attention or a Memory game? | nothing (`Q22`) |
+| Physiotherapist, Bekzod | Speed games: is an item that the child leaves alone a wrong answer or a missed tap? | `B226` |
 | Physiotherapist | A check of the first skill levels and of how hard each world is | `C8` |
 | Physiotherapist | The final exercise list with steps and safety tags (`G1`) | `C2`, then `C4`, `C5`, `C6` |
 | Physiotherapist | An email address for the account on the live server | `B143` |
@@ -650,12 +650,18 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B225` Small server errors, second list: `/intake/{number}` with a huge number gives a 500; two therapist invites at the same moment can pass the limit of 5 (found 22 Dec 2026)
   - Done when: each has the right answer and a test
   - Needs: —
+- [ ] **Bekzod** — `B226` Speed games: an item that the child leaves alone counts as a wrong answer for the skill level (`skillSpeed.tsx`, planned so in B87). The child sees nothing of it. Product rule 5 says that a missed tap is not a wrong answer. Is an item left alone in a Speed game a missed tap? (found 23 Dec 2026)
+  - Done when: Bekzod and the physiotherapist decided; the website, the server and a test do the same
+  - Needs: Bekzod, the physiotherapist
+- [ ] **Bekzod** — `B227` The play check is silent when it is opened from the parent's page: `PlayCheck.tsx` never calls `unlockAudio`, although each touch should have a soft sound (found 23 Dec 2026)
+  - Done when: the first touch is heard, with a test that opens the page directly
+  - Needs: —
+- [ ] **Bekzod** — `B228` Child mode with a keyboard: while "Next" is shown, Enter on My Voice presses "Next" (`kit.tsx`); from the code, Pause does the same (found 23 Dec 2026)
+  - Done when: Enter presses the button that has the focus, with a test
+  - Needs: —
 - [ ] **Bekzod** — `B215` Everything Google Play asks for: the signed release build (key kept outside git), the store texts and pictures in uz, ru and en, the health apps form, the data safety form, the target audience form, and "not a medical device, ask your doctor" in the app and in the store text
   - Done when: the app is accepted in the internal test track of Google Play
   - Needs: B213, B214, Q26
-- [ ] **Bekzod** — `B211` Product rule 7 is barely tested: a list of words and one game. `playcheck.e2e.ts` promises "no timer, no red, no failure sound" in its comment and checks none of them (found 21 Dec 2026)
-  - Done when: a wrong answer in each game shows no timer, no red, no X and plays no failure sound, with a test
-  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173
