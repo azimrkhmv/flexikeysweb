@@ -47,12 +47,14 @@ def test_feature_flags(client: TestClient) -> None:
     _, admin, _ = make(client, Role.admin)
     owner = parent(client)
     assert client.get(f"{API}/flags", headers=owner).json()["ai_assistant"] in (True, False)
-    off = client.put(f"{API}/admin/feature-flags", headers=admin, json={"key": "ai_assistant", "enabled": False})
-    assert off.json() == {"key": "ai_assistant", "enabled": False, "description": "The parent's assistant chat"}
-    assert client.get(f"{API}/flags", headers=owner).json()["ai_assistant"] is False
-    listed = {f["key"]: f["enabled"] for f in client.get(f"{API}/admin/feature-flags", headers=admin).json()}
-    assert listed["ai_assistant"] is False
-    client.put(f"{API}/admin/feature-flags", headers=admin, json={"key": "ai_assistant", "enabled": True})
+    try:
+        off = client.put(f"{API}/admin/feature-flags", headers=admin, json={"key": "ai_assistant", "enabled": False})
+        assert off.json() == {"key": "ai_assistant", "enabled": False, "description": "The parent's assistant chat"}
+        assert client.get(f"{API}/flags", headers=owner).json()["ai_assistant"] is False
+        listed = {f["key"]: f["enabled"] for f in client.get(f"{API}/admin/feature-flags", headers=admin).json()}
+        assert listed["ai_assistant"] is False
+    finally:  # the server obeys the switch (B193): left off, every later test of the chat would fail
+        client.put(f"{API}/admin/feature-flags", headers=admin, json={"key": "ai_assistant", "enabled": True})
     assert client.get(f"{API}/flags", headers=owner).json()["ai_assistant"] is True
     unknown = client.put(f"{API}/admin/feature-flags", headers=admin, json={"key": "nope", "enabled": True})
     assert title(unknown) == (404, "not_found")
