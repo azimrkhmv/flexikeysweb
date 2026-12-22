@@ -16,16 +16,18 @@ WAITS = text("SELECT count(*) FROM pg_stat_activity WHERE datname = current_data
 
 
 def during[T](client: TestClient, work: Callable[[AsyncSession], Awaitable[Any]], request: Callable[[], T]) -> T:
-    """Sends `request` when `work` is done but not committed. The commit comes only when the request waits for a lock in
-    the database, or has its answer already."""
+    """Sends `request` when `work` is done but not committed, and commits when the request waits for a lock in the
+    database. A request that answers without waiting fails the test: nothing happened at the same moment then."""
     done, answered = threading.Event(), threading.Event()
 
     async def waits() -> bool:
         async with SessionLocal() as db:
             return bool(await db.scalar(WAITS))
 
-    async def first() -> None:
+    async def first() -> bool:
+        """Whether the request waited."""
         async with SessionLocal() as db:
+            await db.execute(text("SET LOCAL lock_timeout = '10s'"))  # `work` itself must not hang
             await work(db)
             await db.flush()
             done.set()
@@ -35,7 +37,9 @@ def during[T](client: TestClient, work: Callable[[AsyncSession], Awaitable[Any]]
                 await asyncio.sleep(0.05)
             else:
                 raise AssertionError("the request neither waited nor answered")
+            waited = not answered.is_set()
             await db.commit()
+            return waited
 
     def second() -> T:
         try:
@@ -49,5 +53,7 @@ def during[T](client: TestClient, work: Callable[[AsyncSession], Awaitable[Any]]
             if running.done():
                 running.result()  # `work` failed: show its own error
         response = pool.submit(second)
-        running.result(timeout=20)
-        return response.result(timeout=20)
+        waited = running.result(timeout=20)
+        answer = response.result(timeout=20)
+        assert waited, f"the request did not wait for the first change; it answered {answer!r}"
+        return answer

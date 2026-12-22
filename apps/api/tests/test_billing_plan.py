@@ -14,6 +14,7 @@ from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import FamilyMember, MemberRole, Role
 from app.modules.billing.models import FamilyPlan
+from app.modules.billing.repository import lock_family_plan
 from app.modules.billing.service import extend, status_of
 from app.modules.children.models import Child
 from tests.at_once import during
@@ -199,6 +200,19 @@ def test_a_payment_by_hand_at_once_with_another_keeps_the_later_day(client: Test
     assert made.status_code == 201, made.text
     assert len(made.json()["payments"]) == 1
     assert days_left(plan(client, owner)) == 60
+
+
+def test_a_payment_waits_for_one_that_has_only_read_the_date(client: TestClient) -> None:
+    """The first payment has the row and has written nothing yet: only the lock itself makes the second one wait."""
+    owner = parent(client)
+    family = family_of_owner(client, owner)
+    body = {"paymentId": str(uuid.uuid4()), "months": 1}
+    paid = during(
+        client,
+        lambda db: lock_family_plan(db, family),
+        lambda: client.post(f"{API}/family/pay", headers=owner, json=body),
+    )
+    assert (paid.status_code, days_left(paid)) == (200, 30)
 
 
 def test_two_presses_on_the_trial_at_once_start_it_once(client: TestClient) -> None:
