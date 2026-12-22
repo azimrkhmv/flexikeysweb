@@ -65,7 +65,7 @@ async def audit_logs(db: AsyncSession, limit: int, target: uuid.UUID | None) -> 
 
 
 async def flags(db: AsyncSession) -> dict[str, bool]:
-    """The website hides what is off."""
+    """The website hides what is off, and the assistant refuses it (B193)."""
     return await _flags(db)
 
 

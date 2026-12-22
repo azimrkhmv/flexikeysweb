@@ -14,7 +14,10 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
 - What it cannot find goes to the AI as it was typed: people who are not in the family's account (a grandmother, a teacher,
   the therapist), an adult who never entered a name, a pet name ("Тимурчик"), a name written with a mistake, an address. A
   relative's name that is also a usual word ("Kim", "Yana", `safety.USUAL_WORDS`) is found only inside the whole name.
-- Emergency words get the fixed 103 answer first, without any limit and without the AI.
+- Emergency words get the fixed 103 answer first, without any limit and without the AI, also with the chat switched off.
+- An admin's switch counts here too (B193, module console): `ai_assistant` off gives 503 `ai_unavailable` for a new question
+  of anybody, while reading and deleting a chat still work; `ai_weekly_reports` off (the default) gives it for the weekly
+  summary. The plan explanation has no switch.
 - One commit per question: when the AI does not answer (503), nothing of the question is saved, only the cost of a call
   that did work. A chat deleted while the AI is thinking stays deleted: the person gets the answer, nothing is saved
   (B208). A therapist's questions do not count against the family's daily limit.

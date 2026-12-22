@@ -43,6 +43,7 @@ from app.modules.audit import service as audit
 from app.modules.billing.service import plan_of
 from app.modules.children.models import Child
 from app.modules.children.service import get_visible_child, require_owner
+from app.modules.console import service as console
 from app.modules.plans.ai_plan import condition_words
 from app.modules.plans.engine import DAYS
 from app.modules.plans.service import free_days, plan_day_today, plan_days
@@ -234,9 +235,9 @@ def _usage(calls: list[AiReply], user_id: uuid.UUID, family_id: uuid.UUID | None
 
 
 async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Question) -> Answer:
-    """The order is the safety: emergency words before any limit, and an answer is saved only after its check. One
-    commit at the end, so when the AI does not answer (503) nothing of the question is saved, not even a new chat:
-    only the cost of a call that did work (B208)."""
+    """The order is the safety: emergency words before the admin's switch (B193) and any limit, and an answer is saved
+    only after its check. One commit at the end, so when the AI does not answer (503) nothing of the question is saved,
+    not even a new chat: only the cost of a call that did work (B208)."""
     child = await asking_about(db, user, child_id)
     lang = answer_lang(body.text, body.lang)
     chat = await repository.chat_of(db, child.id, user.id)
@@ -251,6 +252,8 @@ async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Q
         await db.commit()
         return Answer(answer=EMERGENCY_ANSWER[lang], emergency=True, remaining_today=None)
 
+    if not (await console.flags(db))["ai_assistant"]:  # for everybody, as the website hides the chat
+        raise AppError(503, "ai_unavailable")
     therapist = user.role == Role.therapist
     limit, used = await _limit_today(db, child, therapist)
 

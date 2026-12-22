@@ -11,6 +11,7 @@ from app.main import app
 from app.modules.assistant.ai import FakeAi, get_ai
 from app.modules.assistant.schemas import WeekFacts
 from app.modules.assistant.summaries import only_given
+from app.modules.console.models import FLAGS
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, parent
 from tests.test_free_limits import free_family_with_plan
@@ -32,6 +33,12 @@ def ai() -> Iterator[FakeAi]:
 def client(ai: FakeAi) -> Iterator[TestClient]:
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _weekly_reports_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Off until an admin turns them on (B193, tests/test_ai_switches.py)."""
+    monkeypatch.setitem(FLAGS, "ai_weekly_reports", (True, FLAGS["ai_weekly_reports"][1]))
 
 
 FACTS = WeekFacts(days_with_tasks=3, exercises_done=5, games_done=2, felt_easy=1, felt_ok=1, felt_hard=0, days_paused=1)
