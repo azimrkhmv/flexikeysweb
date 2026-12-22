@@ -1,7 +1,7 @@
 ---
 name: fk-architect
 description: FlexiKeys backend architect. Use for the B174 backend structure, the module move plan and reviewing backend diffs. Writes Markdown in docs/architecture/ only.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: max
 tools: Read, Grep, Glob, Write, Edit, Bash, PowerShell
 ---

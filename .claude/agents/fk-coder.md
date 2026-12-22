@@ -1,7 +1,7 @@
 ---
 name: fk-coder
 description: FlexiKeys coder. Use to build one step of a spec (one page batch or one backend module), run its tests, take its screenshots and commit.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 disallowedTools: Agent
 ---

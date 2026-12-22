@@ -1,7 +1,7 @@
 ---
 name: fk-api-coder
 description: FlexiKeys backend coder for B181/B174. Use to restructure one or more named modules of apps/api into router/schemas/service/repository, in its own worktree. Never edits shared files.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 isolation: worktree
 disallowedTools: Agent

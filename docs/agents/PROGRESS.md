@@ -1,7 +1,7 @@
-# Progress — updated 21 Dec 2026
+# Progress — updated 22 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.5      Phase: B180 done; the Android shell B213 built, waits for the website part to go live and a real phone
+Lead model: Opus 5.6      Phase: Phase 3 of the plan of 22 Dec 2026, safety and reliability ("Now" at the top of `TASKS.md`)
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -35,6 +35,10 @@ Lead model: Opus 5.5      Phase: B180 done; the Android shell B213 built, waits 
 - 21 Dec: Bekzod said yes to the deploy. 919a68e is LIVE on flexikeys.org (database 0049), with B200 and B204. The way
   back: images `before-919a68e`, ~/backups/before-919a68e and ~/flexikeys-d038ecd.bundle on the server
 - 21 Dec: Bekzod said yes to the "Are you sure?" window of the health consent (B186, website part)
+- 22 Dec: 4194b93 is LIVE on flexikeys.org (database 0050): the website part of the Android app (B213), B214, B216, B180. The
+  way back: images `before-4194b93` and ~/backups/before-4194b93 on the server
+- 22 Dec: B178 done, all 20 live tests are green on GitHub
+- 22 Dec: Phase 2 of the plan: finished tasks moved from `TASKS.md` to `docs/tasks-done.md`
 
 ## Next
 - B174 wave 4 merged (b8c3817): plans, intake, today. The architect compared 1,182 requests with the old code: no
@@ -81,14 +85,17 @@ Lead model: Opus 5.5      Phase: B180 done; the Android shell B213 built, waits 
 (no `signal.SIGUSR1` on Windows). openapi.json, `alembic check`, ruff and mypy clean.
 
 ## Waiting for Bekzod
-- The phone check (STOP 0). His word for the next deploy (B180 and the website part of the Android app, B213)
-- Q25 (Pro in the app) and Q26 (the Google Play organization account)
+- A try of the Android app on a real phone (B213): sign up and answer the questions (the phone check of STOP 0), film an
+  exercise and send it, a card photo, a game with sound
+- Q26, the Google Play organization account: the team is registering a YATT
+- The full list, also of other people, is "Waiting for a person" at the top of `TASKS.md`
 - B198: the physiotherapist decides about "Not sure". A native speaker reads the new Uzbek texts of B186
-- `AI_PLAN` is not in the server's .env.prod, so the AI plan is off (21 Dec). The spec's log command finds no finish times: the
-  API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
 
 ## Notes for the next session
-- Android app: `apps/app/README.md`. On Bekzod's laptop Java 21 is in `%LOCALAPPDATA%\Programs\Temurin`, the SDK in`n  `%LOCALAPPDATA%\Android\Sdk`, an emulated phone called `fk` (2 GB memory: close other heavy programs)
+- `AI_PLAN` is not in the server's .env.prod, so the AI plan is off (21 Dec). The spec's log command finds no finish times: the
+  API runs with `--no-access-log` and Caddy has no log. After the deploy, slow pages show as "client slow_load" lines
+- Android app: `apps/app/README.md`. On Bekzod's laptop Java 21 is in `%LOCALAPPDATA%\Programs\Temurin`, the SDK in
+  `%LOCALAPPDATA%\Android\Sdk`, an emulated phone called `fk` (2 GB memory: close other heavy programs)
 - Start the session's shell in `flexikeysweb-api\apps\api`: a worker gets its own worktree only from inside the repository
 - Two full suites at the same time take 8 minutes instead of 4 to 5 each, lowest free memory 0.5 GB: not three. One suite
   split by files over slots 0, 1 and 2 takes 1.5 to 3 minutes (21 Dec); keep the files in their normal order (B194)
