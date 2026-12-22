@@ -10,6 +10,8 @@ Phase: B173  Step: D1 done, at STOP 1      STOP 0 (B169 deploy + phone check) is
 - D1: docs/redesign/D1-directions.md, page `/dev/directions`, 24 pictures in docs/redesign/d1/
 
 ## Now
+- STOP 1 answered (22 Dec): Bekzod chose F, Buddy. Next: bring `main` into `redesign`, the baseline, then D2 for F, with its
+  dark mode and style tile. Still open from STOP 1: points 2 to 4 below
 - STOP 1, second round (16 Dec): the team did not like A to D and sent four reference pictures (not in the repository). Options
   E Fresh, F Buddy, G Dream, H Blossom follow them (c5332a0 to a0f7686, D1-directions.md part 4b). The team now picks E, F, G
   or H (or a mix); the lead recommends F, then G. E to H have no dark mode and no style tile yet: make them for the chosen one
