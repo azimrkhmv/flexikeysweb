@@ -1,5 +1,5 @@
-"""The family's plan: Free or Pro, the 7-day trial of Pro (spec §14), and the payments. Other modules ask here whose
-family it is and whether it is on Pro now."""
+"""The family's plan: Free or Pro, the first 14 days of Pro for free (B216), and the payments. Other modules ask
+here whose family it is and whether it is on Pro now."""
 
 import uuid
 from datetime import UTC, datetime, time, timedelta
@@ -22,7 +22,7 @@ from app.modules.billing.schemas import (
     Upgrade,
 )
 
-TRIAL = timedelta(days=7)
+TRIAL = timedelta(days=14)  # the website's copy: TRIAL_DAYS in apps/web/src/content/plans.ts
 MONTH = timedelta(days=30)
 
 
@@ -79,13 +79,25 @@ async def extend(db: AsyncSession, family_id: uuid.UUID, days: timedelta) -> Fam
 
 
 async def get_plan(db: AsyncSession, user: User) -> PlanStatus:
-    """Every member of the family, because a helper meets the same Free limits."""
-    family_id, _ = await family_of(db, user)
+    """Every member of the family, because a helper meets the same Free limits. Not `family_of`: a helper also owns
+    a family since their first sign-in, usually an empty one, and its plan says nothing about the child they help."""
+    family_id = await repository.plan_family(db, user.id)
+    if family_id is None:
+        raise AppError(404, "no_family")
     return await plan_of(db, family_id)
 
 
+async def begin_free_pro(db: AsyncSession, user: User) -> None:
+    """At the end of sign-up: Pro is free for the first 14 days, with no button to press (B216). The caller commits.
+    Staff and a family that already had its trial: nothing changes."""
+    family_id = await repository.owned_family(db, user.id)
+    if family_id is not None:
+        await repository.start_trial_once(db, family_id, datetime.now(UTC))
+
+
 async def start_trial(db: AsyncSession, user: User) -> PlanStatus:
-    """The start stays in the row for good, so that a family has only one trial."""
+    """For families that signed up before B216 and never tried Pro. The start stays in the row for good, so that a
+    family has only one trial."""
     family_id, role = await family_of(db, user)
     if role != MemberRole.owner:
         raise AppError(403, "owner_only")

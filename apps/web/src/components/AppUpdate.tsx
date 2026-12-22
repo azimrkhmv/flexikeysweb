@@ -20,6 +20,8 @@ export function AppUpdate() {
   const [state, setState] = useState<"must" | "can" | null>(null);
   useEffect(() => {
     const version = appVersion();
+    // Again after the script in the page (lib/appearanceScript.ts, B214): React drops it if it has to redraw <html>.
+    if (version) document.documentElement.dataset.app = "1";
     if (!LIVE || !version) return;
     http<{ minAppVersion: string; latestAppVersion: string }>("GET", "/app/config")
       .then((c) => setState(updateState(version, c)))

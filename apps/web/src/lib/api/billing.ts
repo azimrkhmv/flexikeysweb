@@ -11,7 +11,7 @@ import { sel } from "./selectors";
 function myFamily() {
   const u = requireUser(["parent"]);
   const db = read();
-  const familyId = sel.familyOf(db, u.id);
+  const familyId = sel.ownFamily(db, u.id) ?? sel.familyOf(db, u.id);
   if (!familyId) throw new ApiError("no_family");
   return { user: u, familyId, owner: sel.ownFamily(db, u.id) === familyId };
 }
@@ -25,7 +25,7 @@ export function extendPro(db: DB, familyId: string, days: number) {
 
 export const billingApi = {
   // ------------------------------------------------------------ Free and Pro (/family/*, spec §14)
-  /** POST /family/trial — the owner tries Pro for 7 days, once per family. */
+  /** POST /family/trial — the owner tries Pro for 14 days, once per family (a new family gets them by itself). */
   async startTrial() {
     const { familyId, owner } = myFamily();
     if (!owner) throw new ApiError("owner_only");
@@ -35,7 +35,7 @@ export const billingApi = {
     });
     return net(sel.familyPlan(read(), familyId));
   },
-  /** POST /family/pay — a simulated payment (Telegram later, Q8): Pro for 30 days per month, from when Pro ends. */
+  /** POST /family/pay — a simulated payment (Telegram later, Q8): Pro for 30 days per month, from when Pro ends; the page pays for 3. */
   async payPro(months: number) {
     const { familyId, owner } = myFamily();
     if (!owner) throw new ApiError("owner_only");

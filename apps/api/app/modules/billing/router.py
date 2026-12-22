@@ -24,7 +24,8 @@ async def get_plan(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_se
 
 @router.post("/trial")
 async def start_trial(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]) -> PlanStatus:
-    """The owner chooses to try Pro: 7 days, once per family (409 trial_used; 403 owner_only for a helper)."""
+    """The owner chooses to try Pro: 14 days, once per family (409 trial_used; 403 owner_only for a helper). New
+    families get these days by themselves when they finish signing up."""
     return await service.start_trial(db, user)
 
 

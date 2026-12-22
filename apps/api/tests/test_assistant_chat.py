@@ -14,7 +14,7 @@ from app.main import app
 from app.modules.accounts.models import Lang
 from app.modules.assistant.ai import FakeAi, get_ai
 from app.modules.assistant.safety import answer_lang, date_pattern, is_emergency, name_pattern
-from tests.test_billing_plan import on_pro
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_save import health_consent, save
 from tests.test_plan_create import approved_putty  # noqa: F401
@@ -137,6 +137,7 @@ def test_a_russian_question_on_the_uzbek_screen_is_answered_in_russian(client: T
 def test_free_has_a_daily_limit_and_pro_none(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "free_ai_messages_per_day", 2)
     owner = parent(client)
+    on_free(client, owner)
     url = f"{API}/children/{add_child(client, owner)}/assistant/messages"
 
     def ask() -> Response:

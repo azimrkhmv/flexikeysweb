@@ -12,7 +12,7 @@ from app.core import storage
 from app.main import app
 from app.modules.privacy.service import purge_files
 from app.modules.videos.service import load_exercises
-from tests.test_billing_plan import on_pro
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_storage import bucket  # noqa: F401 (makes the test bucket)
 from tests.test_therapist_form import share
@@ -44,6 +44,7 @@ def add(client: TestClient, who: dict[str, str], child: str, kind: str = "moveme
 def test_clips_need_the_consent_and_a_real_upload(client: TestClient, bucket: None) -> None:  # noqa: F811
     run(client, load_exercises)
     owner = parent(client)
+    on_free(client, owner)
     child = add_child(client, owner)
     assert title(client.post(f"{API}/children/{child}/clips/upload-link", headers=owner)) == (
         403,

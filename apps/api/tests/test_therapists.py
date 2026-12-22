@@ -20,7 +20,7 @@ from app.main import app
 from app.modules.accounts.models import User
 from app.modules.therapists.models import CareLink, ShareStatus, stop_all
 from tests.test_admin_changes import audit_for
-from tests.test_billing_plan import on_pro
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_videos_register import title
 
@@ -121,6 +121,7 @@ def test_a_link_works_once_and_makes_a_new_number_a_therapist(client: TestClient
 
 def test_only_the_owner_shares_and_only_with_the_consent(client: TestClient) -> None:
     owner = parent(client)
+    on_free(client, owner)
     child = add_child(client, owner)
     helper = add_helper(client, owner)
     url = f"{API}/children/{child}/therapists"

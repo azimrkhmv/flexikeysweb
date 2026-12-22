@@ -1,24 +1,37 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fmtUzs, freeEndsAt, needsPayReminder, OFFER } from "./offer";
+import { seed } from "@/lib/api/seed";
+import { sel } from "@/lib/api/selectors";
+import { fmtUzs, needsPayReminder, OFFER } from "./offer";
 
 describe("the offer (B114)", () => {
-  const signed = "2026-11-01T10:00:00.000Z";
-  it("gives 30 free days from the end of sign-up", () => {
-    expect(OFFER).toEqual({ freeDays: 30, priceUzs: 299_000, periodMonths: 3 });
-    expect(freeEndsAt(signed)).toBe("2026-12-01T10:00:00.000Z");
-    expect(freeEndsAt(undefined)).toBeNull();
+  const ends = "2026-12-01T10:00:00.000Z";
+  it("gives the first 14 days of Pro for free (B216)", () => {
+    expect(OFFER).toEqual({ freeDays: 14, priceUzs: 299_000, periodMonths: 3 });
+    const now = Date.parse("2026-11-01T10:00:00Z");
+    const db = (at: string) => ({ ...seed(), familyPlans: [{ familyId: "f", trialStartedAt: at }] });
+    const first = sel.familyPlan(db("2026-11-01T10:00:00.000Z"), "f", now);
+    expect([first.plan, first.trial, first.trialEndsAt]).toEqual(["pro", true, "2026-11-15T10:00:00.000Z"]);
+    expect(sel.familyPlan(db("2026-10-18T11:00:00.000Z"), "f", now).plan).toBe("pro"); // the last hour of day 14
+    expect(sel.familyPlan(db("2026-10-18T09:00:00.000Z"), "f", now).plan).toBe("free");
   });
 
-  it("reminds only after the free month and only when unpaid", () => {
+  it("reminds only after the free days and only when unpaid", () => {
     const during = Date.parse("2026-11-20T00:00:00Z");
     const after = Date.parse("2026-12-02T00:00:00Z");
-    expect(needsPayReminder(signed, undefined, during)).toBe(false);
-    expect(needsPayReminder(signed, undefined, after)).toBe(true);
-    expect(needsPayReminder(signed, "2027-03-01T00:00:00Z", after)).toBe(false);
-    expect(needsPayReminder(signed, "2026-12-01T00:00:00Z", after)).toBe(true); // paid time over
+    expect(needsPayReminder(ends, undefined, during)).toBe(false);
+    expect(needsPayReminder(ends, undefined, after)).toBe(true);
+    expect(needsPayReminder(ends, "2027-03-01T00:00:00Z", after)).toBe(false);
+    expect(needsPayReminder(ends, "2026-12-01T00:00:00Z", after)).toBe(true); // paid time over
     expect(needsPayReminder(undefined, undefined, after)).toBe(false);
+  });
+
+  it("reminds a family that paid by hand and never had free days, once the paid time is over", () => {
+    const after = Date.parse("2026-12-02T00:00:00Z");
+    expect(needsPayReminder(undefined, ends, after)).toBe(true);
+    expect(needsPayReminder(undefined, "2027-03-01T00:00:00Z", after)).toBe(false);
+    expect(needsPayReminder("2026-12-10T00:00:00Z", ends, after)).toBe(false); // still in the free days
   });
 
   it("writes sums with spaces", () => expect(fmtUzs(299000)).toBe("299 000"));

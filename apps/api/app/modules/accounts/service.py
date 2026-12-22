@@ -12,6 +12,7 @@ from app.modules.accounts import consent
 from app.modules.accounts.models import Lang, Role, User
 from app.modules.accounts.schemas import ConsentText, Me, MeChange, Signup
 from app.modules.auth.schemas import UserOut
+from app.modules.billing.service import begin_free_pro
 from app.modules.pilot.service import link_for
 
 # Region ids and their districts, copied from the website (apps/web/src/content/backend/districts.json).
@@ -64,6 +65,7 @@ async def signup(db: AsyncSession, user: User, body: Signup) -> Me:
     user.consent_version, user.consent_at = consent.VERSION, datetime.now(UTC)
     if user.ref_code is None and (link := await link_for(db, body.ref)):  # first code wins; unknown codes are ignored
         user.ref_code = link.code
+    await begin_free_pro(db, user)
     await db.commit()
     return _me(user)
 

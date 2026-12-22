@@ -576,7 +576,7 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ Free and Pro (apps/api billing/router.py)
-  /** POST /family/trial — the owner tries Pro for 7 days, once per family. */
+  /** POST /family/trial — the owner tries Pro for 14 days, once per family (a new family gets them by itself). */
   async startTrial() {
     const plan = await http<PlanStatus>("POST", "/family/trial", {});
     await queryClient.invalidateQueries({ queryKey: ["family-plan"] });

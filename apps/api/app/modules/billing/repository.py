@@ -2,8 +2,9 @@
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import Row, select
+from sqlalchemy import Row, case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,10 +24,35 @@ async def family_and_role(db: AsyncSession, user_id: uuid.UUID) -> Row[uuid.UUID
     return (await db.execute(query)).first()
 
 
+async def plan_family(db: AsyncSession, user_id: uuid.UUID) -> uuid.UUID | None:
+    """The own family if it has a child, else the family this person helps, else the own, still empty one. Of two
+    helped families the one with the oldest child entry, as in the website's list of children (`familyOf`)."""
+    oldest_child = select(func.min(Child.created_at)).where(Child.family_id == FamilyMember.family_id).scalar_subquery()
+    own = FamilyMember.role == MemberRole.owner
+    query = (
+        select(FamilyMember.family_id)
+        .where(FamilyMember.user_id == user_id)
+        .order_by(
+            case((own & oldest_child.is_not(None), 0), (~own, 1), else_=2),
+            oldest_child.nulls_last(),
+            FamilyMember.created_at,
+        )
+        .limit(1)
+    )
+    return await db.scalar(query)
+
+
 async def family_of_child(db: AsyncSession, child_id: uuid.UUID) -> uuid.UUID | None:
     """The plan belongs to the family, not to the child."""
     query = select(Child.family_id).where(Child.id == child_id)
     return await db.scalar(query)
+
+
+async def start_trial_once(db: AsyncSession, family_id: uuid.UUID, now: datetime) -> None:
+    """One statement, so that sign-up sent twice at once neither fails nor starts the days again."""
+    query = insert(FamilyPlan).values(family_id=family_id, trial_started_at=now)
+    started = func.coalesce(FamilyPlan.trial_started_at, query.excluded.trial_started_at)
+    await db.execute(query.on_conflict_do_update(index_elements=["family_id"], set_={"trial_started_at": started}))
 
 
 async def add_payment(db: AsyncSession, payment_id: uuid.UUID, family_id: uuid.UUID, months: int) -> bool:

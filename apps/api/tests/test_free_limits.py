@@ -14,7 +14,7 @@ from app.core.settings import settings
 from app.main import app
 from app.modules.billing.models import FamilyPlan
 from app.modules.children.models import Child
-from tests.test_billing_plan import on_pro
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, parent
 from tests.test_intake_rounds import complete, finish
 from tests.test_intake_save import health_consent, save
@@ -40,6 +40,7 @@ def free_family_with_plan(client: TestClient) -> tuple[dict[str, str], str]:
 
 def test_free_has_the_first_week_of_the_plan(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     owner, child = free_family_with_plan(client)
+    on_free(client, owner)
     plan = client.get(f"{API}/children/{child}/plan", headers=owner).json()
     assert [d["day"] for d in plan["days"]] == list(range(7)) and plan["freeDays"] == 7
     move_start(client, child, 3)
@@ -62,6 +63,7 @@ def test_free_has_the_first_week_of_the_plan(client: TestClient, monkeypatch: py
 
 def test_a_share_waits_while_the_family_is_on_free(client: TestClient) -> None:
     owner = parent(client)
+    on_free(client, owner)
     child = add_child(client, owner)
     client.put(f"{API}/children/{child}/consents/therapist_share", headers=owner, json={"granted": True})
     assert title(client.post(f"{API}/children/{child}/therapists", headers=owner, json={})) == (403, "pro_only")
@@ -71,8 +73,8 @@ def test_a_share_waits_while_the_family_is_on_free(client: TestClient) -> None:
 
     async def trial_over(db: Any) -> None:
         family = (await db.get(Child, uuid.UUID(child))).family_id
-        week_ago = datetime.now(UTC) - timedelta(days=8)
-        await db.execute(update(FamilyPlan).where(FamilyPlan.family_id == family).values(trial_started_at=week_ago))
+        long_ago = datetime.now(UTC) - timedelta(days=15)
+        await db.execute(update(FamilyPlan).where(FamilyPlan.family_id == family).values(trial_started_at=long_ago))
         await db.commit()
 
     run(client, trial_over)

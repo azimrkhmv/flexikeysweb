@@ -4,7 +4,9 @@ Pro is for the whole family: every adult and every child in it.
 
 Our offer
 
-The first 30 days are free, then 299 000 so'm for 3 months.
+Pro is free for the first 14 days. After that it is 299 000 so'm for 3 months.
+
+Your free Pro days end on Oct 1, 2026.
 
 Your family is trying Pro until Oct 1, 2026
 
@@ -14,7 +16,7 @@ Free
 0 so'm
 
 Pro
-49 000 so'm a month
+299 000 so'm for 3 months
 
 Questions and play check
 
@@ -33,10 +35,6 @@ Sharing with a therapist, and videos for them
 
 Weekly summary
 
-
-The price is not final yet.
-
-Pay for 1 month
-Pay for 12 months
+Pay for 3 months
 
 Payment is simulated for now. Paying through Telegram comes later.

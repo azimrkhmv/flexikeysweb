@@ -51,6 +51,6 @@ class FamilyBilling(ApiModel):
     owner_name: str | None
     owner_email: str | None  # B124
     owner_phone: str | None
-    signed_up_at: datetime | None  # the free month runs from here (apps/web src/content/offer.ts)
+    signed_up_at: datetime | None  # the free days of Pro run from here (B216)
     plan: PlanStatus
     payments: list[ManualPaymentOut]  # newest first

@@ -557,7 +557,8 @@ export interface paths {
         put?: never;
         /**
          * Start Trial
-         * @description The owner chooses to try Pro: 7 days, once per family (409 trial_used; 403 owner_only for a helper).
+         * @description The owner chooses to try Pro: 14 days, once per family (409 trial_used; 403 owner_only for a helper). New
+         *     families get these days by themselves when they finish signing up.
          */
         post: operations["start_trial_api_v1_family_trial_post"];
         delete?: never;

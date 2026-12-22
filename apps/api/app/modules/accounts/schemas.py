@@ -14,7 +14,7 @@ from app.modules.auth.schemas import UserOut
 class Me(UserOut):
     name: str | None
     consent_version: str | None
-    signed_up_at: datetime | None = None  # when sign-up finished; the free month runs from here (B114)
+    signed_up_at: datetime | None = None  # when sign-up finished; the free days of Pro run from here (B216)
     needs_signup: bool  # true until the basic consent is given: the website shows the sign-up step
     needs_second_step: bool = False  # an admin signed in with the SMS code only: ask for the authenticator code
 

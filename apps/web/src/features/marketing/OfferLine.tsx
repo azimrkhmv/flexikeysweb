@@ -11,5 +11,5 @@ export const offerVars = () => ({ days: OFFER.freeDays, price: fmtUzs(OFFER.pric
 /** The one-line offer (landing page, Account → Plan). */
 export function OfferLine({ className = "" }: { className?: string }) {
   const t = useT();
-  return <p className={`text-sm font-semibold text-muted ${className}`}>{t("offer.line", offerVars())}</p>;
+  return <p className={`fk-web-only text-sm font-semibold text-muted ${className}`}>{t("offer.line", offerVars())}</p>;
 }

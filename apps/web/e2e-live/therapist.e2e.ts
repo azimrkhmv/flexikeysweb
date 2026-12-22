@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { childStep, childWithPlan, newPhone, signUp, startTrial } from "./helpers";
+import { childStep, childWithPlan, newPhone, signUp, onFreePro } from "./helpers";
 
 // B26: the parent invites a therapist (the invite link, B30); the therapist signs in through it and changes a
 // restriction and the goals; the parent's plan changes, and the parent sees who changed it.
@@ -9,7 +9,7 @@ test("a therapist's change in the browser changes the parent's plan", async ({ p
   const therapistPhone = `t93${String(Date.now()).slice(-7)}@example.com`;
 
   await signUp(page, newPhone("98"));
-  await startTrial(page); // sharing is Pro (A7.2)
+  await onFreePro(page); // sharing is Pro (A7.2)
   const child = await childWithPlan(page, "Aziz");
   await page.getByRole("link", { name: "See the plan" }).click();
   await expect(page.getByRole("heading", { name: "Why this plan" })).toBeVisible();
@@ -62,7 +62,7 @@ test("a therapist's change in the browser changes the parent's plan", async ({ p
 test("a therapist link signs a new number straight into the share", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signUp(page, newPhone("98"));
-  await startTrial(page); // sharing is Pro (A7.2)
+  await onFreePro(page); // sharing is Pro (A7.2)
   const child = await childStep(page, "Lola");
   await page.goto(`/parent/child/${child}#privacy`);
   await page.reload();

@@ -4,6 +4,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { ApiError, type ChildAuth, type DB } from "@/lib/api/schema";
+import { sel } from "@/lib/api/selectors";
 import { sessionStore } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { http } from "./http";
@@ -281,11 +282,12 @@ export function useLiveDb(): DB {
       // The owner of their own family (the server says which), a helper in any other family their children come from.
       const own = familyQ.data?.familyId ?? null;
       if (own) db.familyMembers.push({ familyId: own, userId: user!.id, role: "owner" });
-      const planFamily = own ?? kids.data?.[0]?.familyId;
-      if (planFamily && familyPlan.data) db.familyPlans.push(familyPlanFrom(planFamily, familyPlan.data));
-      if (planFamily) db.kitOrders.push(...(kitOrders.data ?? []).map((o) => kitOrderFrom(planFamily, o)));
+      const kitFamily = own ?? kids.data?.[0]?.familyId;
+      if (kitFamily) db.kitOrders.push(...(kitOrders.data ?? []).map((o) => kitOrderFrom(kitFamily, o)));
       for (const familyId of new Set((kids.data ?? []).map((k) => k.familyId)))
         if (familyId !== own) db.familyMembers.push({ familyId, userId: user!.id, role: "helper" });
+      const planFamily = sel.familyOf(db, user!.id); // GET /family/plan answers for this one
+      if (planFamily && familyPlan.data) db.familyPlans.push(familyPlanFrom(planFamily, familyPlan.data));
       for (const h of familyQ.data?.helpers ?? []) {
         db.users.push({ ...user!, id: h.userId, name: h.name ?? "", email: h.email ?? undefined, phone: h.phone ?? undefined }); // only name and contact are shown
         if (own) db.familyMembers.push({ familyId: own, userId: h.userId, role: "helper" });

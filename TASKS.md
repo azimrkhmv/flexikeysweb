@@ -140,6 +140,7 @@ Every task must keep these. They come from the spec.
 | Clear sky — soft is the default (Bekzod, 29 Nov 2026) | For the landing page, sign-up and every new account; accounts still on the old default move to it. Replaces the 22 Nov "The landing page is always Warm Hills light, Soft" |
 | White Cloudy (Bekzod, 29 Nov 2026) | Cloudy's cloud form is a white, softly shaded cloud with no outline, in every scheme. Replaces the 15 Nov outlined cloud. His animal forms do not change |
 | Soft and playful look (Bekzod, 29 Nov 2026) | Frosted glass, soft shadows, round corners, a calm sky scene behind the parent pages and small playful touches (floating Cloudy, sparkles, colourful game tiles) |
+| New look: option F, "Buddy" (Bekzod, 22 Dec 2026) | The direction for B173: deep violet-blue melting into peach, white cards, an orange round arrow, Cloudy sitting on the card of today. Described in `docs/redesign/D1-directions.md` part 4b on branch `redesign`. It goes live only after Bekzod's yes on localhost |
 
 **Families**
 
@@ -1631,9 +1632,23 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: a test build installs and all of this works on an Android phone; the website part is live
   - Needs: B180
   - Note (22 Dec 2026): built; all of it works on an emulated phone (Android 15), and the store-type build opens flexikeys.org. Left: the website part goes live (`/app`, the update window), then a try on a real phone: filming an exercise and sending it, a card photo, a game with sound, and "Log in with Telegram" before it is switched on
-- [ ] **Bekzod** — `B214` The app may not sell Pro outside Google Play or link to a payment page or chat (Google Play Payments policy, read 22 Dec 2026). Inside the app: no price and no "how to pay" link on Account → Plan, the reminder, the Pro locks and the pricing page; a family that paid on the website keeps Pro
+- [x] **Bekzod** — `B216` Pro is free for the first 2 weeks (Bekzod, 22 Dec 2026). It starts by itself when sign-up is finished; before, a parent had to press "Try Pro free for 7 days", and the offer said "30 days free" next to it
+  - Done when: a new family is on Pro for 14 days and then on Free, every text says 14 days, tests on the server and the website
+  - Needs: —
+  - Note (22 Dec 2026): `billing.begin_free_pro`, called at the end of sign-up. A family that signed up less than 30 days before the deploy keeps the 30 free days the site promised then (Bekzod, 22 Dec 2026; migration 0050). An older family that never tried Pro keeps the button, now 14 days. The reminder to pay comes when the free days are over
+- [x] **Bekzod** — `B214` The app may not sell Pro outside Google Play or link to a payment page or chat (Google Play Payments policy, read 22 Dec 2026). Inside the app: no price and no "how to pay" link on Account → Plan, the reminder, the Pro locks and the pricing page; a family that paid on the website keeps Pro
   - Done when: with "FlexiKeysApp/…" in the browser's name no page shows a price or a payment link, with a test
   - Needs: Q25
+  - Note (22 Dec 2026): the class `fk-web-only` hides a part inside the app before the page is drawn (`globals.css`, `lib/appearanceScript.ts`); `e2e/android-app.e2e.ts` checks the pages
+- [ ] **Bekzod** — `B217` On a small phone Cloudy's offer of the tour covers the "Play" button of the day page until the parent answers it (found 22 Dec 2026, journey 11)
+  - Done when: at 360 × 800 the offer never covers a button of the day page, with a test
+  - Needs: — (or as part of B173)
+- [ ] **Bekzod** — `B218` From day 15 of a family on Free its therapist still sees the child in the list, but the page shows an empty form and saving says "This is part of Pro" (`therapists/service.py`). The saved answers still protect the child (found 22 Dec 2026)
+  - Done when: the page says clearly why it is closed; Bekzod decided whether a therapist may still add a restriction on Free; a test
+  - Needs: Bekzod
+- [ ] **Bekzod** — `B219` Small things about Free and Pro left from B214 and B216: paying during the free days loses the rest of them (the admin's form suggests today + 3 months); two texts no longer fit ("Try Pro when you're ready", "The free week of the plan is over"); the terms and the privacy page name Payme and Click and contradict each other; a parent who also helps another family sees that child as Free; two presses of the old trial button at once can give a 500 (found 22 Dec 2026)
+  - Done when: each is fixed or decided, texts in uz, ru and en
+  - Needs: Bekzod (what happens with the rest of the free days); the texts of the terms before B215
 - [ ] **Bekzod** — `B215` Everything Google Play asks for: the signed release build (key kept outside git), the store texts and pictures in uz, ru and en, the health apps form, the data safety form, the target audience form, and "not a medical device, ask your doctor" in the app and in the store text
   - Done when: the app is accepted in the internal test track of Google Play
   - Needs: B213, B214, Q26
@@ -1655,11 +1670,12 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [x] **Bekzod** — `B177` `tests/test_other_family.py` checked nothing since B128: it stopped with KeyError 'GameDoneIn' before the first address. Add the missing example body (16 Dec 2026)
   - Done when: the test tries every child address again and another family always gets 404 not_found
   - Needs: —
-- [ ] **Bekzod** — `B178` The e2e-live suite: 15 of 20 tests have failed on GitHub since before 12 Dec, because a test helper finds "Please answer this question to continue." 4 times (strict mode); fix the helper and whatever it hid; needed before D6 (16 Dec 2026)
+- [x] **Bekzod** — `B178` The e2e-live suite: 15 of 20 tests have failed on GitHub since before 12 Dec, because a test helper finds "Please answer this question to continue." 4 times (strict mode); fix the helper and whatever it hid; needed before D6 (16 Dec 2026)
   - Done when: all e2e-live tests are green on GitHub
   - Needs: —
   - Note (20 Dec 2026): the cause is in `.github/workflows/e2e-live.yml`: it starts the server with `INTAKE_QUESTIONNAIRE=p41`, but the tests answer the new questionnaire (B130). With the line's value gone, 19 of 20 pass on a computer. Two more things to change in the tests: answer the tour first (localStorage `fk-tour` = 1; Cloudy's window covers "Add card"), and `plan.e2e.ts` looks for "Games", the page now says "1 game"
   - Note (21 Dec 2026): both tests' changes are done; all 20 pass on a computer. Left: the workflow line (needs a push with the workflow right)
+  - Note (22 Dec 2026): the workflow line is fixed (1ed251f); all 20 pass on GitHub
 
 ### Hosting (31 Oct 2026)
 
@@ -1746,9 +1762,10 @@ These are not programming. The named developer asks the right person and writes 
   - Needed for: nothing
 - [ ] **Bekzod** — `Q17` Which colour scheme and style are the default for the jury demo? (Warm Hills + Soft until answered.)
   - Needed for: nothing (Warm Hills + Soft until answered)
-- [ ] **Bekzod** — `Q18` Final price and free period? (Free month, then 299,000 UZS per 3 months until answered.)
+- [x] **Bekzod** — `Q18` Final price? (299,000 UZS per 3 months until answered.) The pricing page and Account → Plan also still show the old placeholder, 49,000 a month: which one is right? The free time is answered (Bekzod, 22 Dec 2026): the first 14 days of Pro
+  - Answer (Bekzod, 22 Dec 2026): only 299,000 so'm for 3 months; the 49,000 a month price is deleted, and with it the "price is not final" notes and the 1- and 12-month pay buttons (one button: 3 months)
   - Needed for: B114 (the values live in `apps/web/src/content/offer.ts`)
-- [ ] **Bekzod** — `Q19` What happens when the free month ends and a family has not paid? (Only a gentle reminder to the parent until answered; the child is never locked out.)
+- [ ] **Bekzod** — `Q19` What happens when the free days end and a family has not paid? (Until answered: the family is on Free, with a gentle reminder to the parent; the child keeps playing.)
   - Needed for: B114
 - [ ] **Bekzod** — `Q20` Has a lawyer or award mentor checked the privacy policy and the database registration question?
   - Needed for: B112 (the `/privacy` page is a draft until answered)
@@ -1756,9 +1773,11 @@ These are not programming. The named developer asks the right person and writes 
   - Needed for: keeping the live site up (deploy/README.md "Domain renewal")
 - [ ] **Bekzod** — `Q24` Notifications on the phone (push): do we want them in the first Android app? They need a Firebase account (Google), a new table for the phones, and a decision what we send and when
   - Needed for: push notifications (not in B180; the app works without them)
-- [ ] **Bekzod** — `Q25` Pro in the Android app: hide the price and the payment link there (recommended for the first version: Google allows an app where people only use what they paid for elsewhere), or sell Pro through Google Play's own payment (Google keeps a part; more work)?
+- [x] **Bekzod** — `Q25` Pro in the Android app: hide the price and the payment link there (recommended for the first version: Google allows an app where people only use what they paid for elsewhere), or sell Pro through Google Play's own payment (Google keeps a part; more work)?
+  - Answer (Bekzod, 22 Dec 2026): hide both
   - Needed for: B214
 - [ ] **Bekzod** — `Q26` The Google Play account. Google takes health apps only from an **organization** account, not a personal one: it needs a registered company or organization, its D-U-N-S number (free, from Dun & Bradstreet, may take weeks), address, email and phone. Which organization is it? (Google's rule of 12 testers for 14 days is written for personal accounts)
+  - Note (22 Dec 2026): no company yet; the team is registering a YATT (individual entrepreneur). Google's pages do not say whether a YATT counts as an organization: ask Google Play support, and ask for the D-U-N-S number in the YATT's name as soon as it is registered (free, up to 30 days)
   - Needed for: B215
 - [ ] **Bekzod** — `Q23` The "Log in with Telegram" button is Telegram blue #2AABEE with white text: contrast 2.6:1, below WCAG AA (3:1 for big bold text). Keep it (people know Telegram's button by it), or use Telegram's darker #0088CC (3.9:1, passes for the big bold label)? One value in `content/pictureColors.ts` `TELEGRAM_BUTTON`.
   - Needed for: nothing (B168 ships with #2AABEE until answered)

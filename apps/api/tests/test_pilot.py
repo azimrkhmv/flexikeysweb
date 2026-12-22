@@ -148,10 +148,10 @@ def test_admin_records_a_payment_and_revenue_shows(client: TestClient) -> None:
     _, admin, _ = make(client, Role.admin)
     auth, user_id = sign_up(client)
     me = client.get(f"{API}/me", headers=auth).json()
-    assert me["signedUpAt"] is not None  # the free month runs from here
+    assert me["signedUpAt"] is not None  # the free days of Pro run from here (B216)
     before = client.get(f"{API}/admin/pilot", headers=admin).json()
     family = next(f for f in client.get(f"{API}/admin/billing", headers=admin).json() if f["ownerId"] == user_id)
-    assert family["payments"] == [] and family["plan"]["plan"] == "free" and family["ownerPhone"] == me["phone"]
+    assert family["payments"] == [] and family["plan"]["trial"] and family["ownerPhone"] == me["phone"]
 
     until = (datetime.now(UTC) + timedelta(days=90)).date().isoformat()
     body = {"amountUzs": 299000, "method": "Payme", "paidUntil": until, "note": "at the event"}

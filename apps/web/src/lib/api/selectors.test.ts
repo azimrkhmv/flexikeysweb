@@ -50,6 +50,19 @@ describe("families (B2)", () => {
     expect(() => familyForNewChild(db, "u_parent")).toThrow("too_many_children");
     expect(familyForNewChild(db, "u_therapist")).not.toBe("fam_1"); // no family yet: one is made
   });
+
+  it("the plan is the own family's if it has a child, else the helped family's, else the own one's", () => {
+    const db = seed();
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_2");
+    db.familyMembers.push({ familyId: "fam_1", userId: "u_parent2", role: "helper" });
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_2"); // helps, and has a child of their own
+    db.children = db.children.filter((c) => c.familyId !== "fam_2");
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_1"); // a helper whose own family is empty
+    expect(sel.ownFamily(db, "u_parent2")).toBe("fam_2"); // so never the owner of the plan they see
+    db.familyMembers = db.familyMembers.filter((m) => m.role === "owner");
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_2"); // a new parent, no child yet
+    expect(sel.familyOf(db, "u_therapist")).toBeNull();
+  });
 });
 
 describe("parts not loaded yet (B169)", () => {

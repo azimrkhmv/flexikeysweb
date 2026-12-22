@@ -361,8 +361,13 @@ export const sel = {
     const p = sel.familyPlan(db, familyId, now);
     return p.trial && p.trialEndsAt && Date.parse(p.trialEndsAt) - now <= TRIAL_REMIND_DAYS * DAY ? p.trialEndsAt : null;
   },
-  /** The family this adult uses: their own, or the one they help. */
-  familyOf: (db: DB, userId: string) => sel.ownFamily(db, userId) ?? db.familyMembers.find((m) => m.userId === userId)?.familyId ?? null,
+  /** The family whose plan counts for this adult (the server's plan_family): their own if it has a child, else the one
+   * they help, else their own. A helper owns a family too, since their first sign-in, usually an empty one. */
+  familyOf(db: DB, userId: string): string | null {
+    const own = sel.ownFamily(db, userId);
+    if (own && db.children.some((c) => c.familyId === own)) return own;
+    return db.familyMembers.find((m) => m.userId === userId && m.familyId !== own)?.familyId ?? own;
+  },
   isPro: (db: DB, childId: string) => sel.familyPlanUnknown(db) || sel.familyPlan(db, sel.child(db, childId)?.familyId ?? null).plan === "pro",
   /** How many plan days the child's family has (null on Pro): Free has the first week (A7.2). */
   freeDays: (db: DB, childId: string): number | null => (sel.isPro(db, childId) ? null : FREE.planDays),

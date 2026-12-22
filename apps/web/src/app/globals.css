@@ -522,3 +522,9 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
     transition-duration: 0.01ms !important;
   }
 }
+
+/* B214: Google Play allows no price and no way to pay inside the Android app but its own (lib/appearanceScript.ts
+   sets data-app there). Before the first paint, on every page, also without JavaScript state. */
+html[data-app] .fk-web-only {
+  display: none !important;
+}

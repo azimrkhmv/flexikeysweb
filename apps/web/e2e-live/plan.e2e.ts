@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { approvedVideo, childWithPlan, newPhone, signUp, startTrial } from "./helpers";
+import { approvedVideo, childWithPlan, newPhone, signUp, onFreePro } from "./helpers";
 
 // B6: the parent sees the real 4-week plan the server built, with the approved exercises in it.
 
@@ -8,7 +8,7 @@ test("a parent sees the real 4-week plan from the server", async ({ page }) => {
   await approvedVideo("putty_squeeze", "en"); // a physiotherapist approved its English video
 
   await signUp(page, newPhone("98"));
-  await startTrial(page); // all 4 weeks (Free has the first, A7.2)
+  await onFreePro(page); // all 4 weeks (Free has the first, A7.2)
   await childWithPlan(page, "Aziz");
 
   await page.getByRole("link", { name: "See the plan" }).click();

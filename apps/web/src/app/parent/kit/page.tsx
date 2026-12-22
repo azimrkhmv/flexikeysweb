@@ -80,7 +80,7 @@ function HomeKit() {
   const order = useAction(api.orderKit);
   const [done, setDone] = useState(false);
   if (!me) return null;
-  const familyId = sel.familyOf(db, me.id);
+  const familyId = sel.ownFamily(db, me.id) ?? sel.familyOf(db, me.id); // the server's family_of: the own family first
   const owner = !!familyId && sel.ownFamily(db, me.id) === familyId;
   const childId = child ?? kids[0]?.id;
   const reg = region ?? me.district?.region ?? REGIONS[0].id;
