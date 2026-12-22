@@ -8,7 +8,7 @@ a second AI check of the answer when this blocks good answers too often.
 
 import json
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from datetime import date
 from pathlib import Path
 
@@ -143,8 +143,8 @@ _TO_LATIN = {
     "р": "r", "с": "s", "т": "t", "у": "(?:u|o" + _APOS + ")", "ф": "f", "х": "[xh]", "ҳ": "h", "ь": "", "ъ": _APOS,
 }  # fmt: skip
 _SAME_CYRILLIC = {c: f"[{pair}]" for pair in ("қк", "ғг", "ўу", "ҳх") for c in pair}
-_LATIN_ENDING = "(?:jon|xon)?(?:m|im|ng|ing|si|i)?(?:ning|ni|ga|ka|qa|da|dan|niki|dagi)?"
-_CYRILLIC_ENDING = "(?:жон|хон)?(?:м|им|нг|инг|си)?(?:нинг|ни|га|ка|да|дан|ники|даги)?"
+_LATIN_ENDING = "(?:jon|xon)?(?:m|im|ng|ing|si|i)?(?:ning|ni|ga|ka|qa|da|dan|niki|dagi|man|mi)?"  # "Dilnozaman": I am
+_CYRILLIC_ENDING = "(?:жон|хон)?(?:м|им|нг|инг|си)?(?:нинг|ни|га|ка|да|дан|ники|даги|ман|ми)?"
 
 
 def _spell(name: str, table: dict[str, str]) -> list[str]:
@@ -180,32 +180,85 @@ def date_pattern(d: date) -> re.Pattern[str]:
     return re.compile(r"(?<!\d)(?:" + "|".join(forms) + r")(?!\d)", re.IGNORECASE)
 
 
+# B201: the Russian endings when a parent writes them in Latin letters ("u Timura", "dlya Madiny").
+_RUSSIAN_LATIN = {
+    "a": "(?:y|i|e|u|oy|oi|oyu|ey|ei|yu|yey)",  # Madina: Madiny, Madine, Madinu, Madinoy
+    "ya": "(?:i|yi|yu|ye|yey|ey|ei)",  # Zulfiya: Zulfii, Zulfiyu; never a bare y ("Anya": "any")
+    "": "(?:a|u|e|y|om|em|oy|oi|ey|ei|ya|yu|ye|yem|yom)",  # Timur: Timura, Timuru, Timurom; Igor: Igorya
+}
+# Words that are a name with such an ending only by chance ("Tim": "time", "Vera": "very"), and words that are a name in
+# another language ("Kim" is "who" in Uzbek, "Li" the Russian question word). They stay in the text.
+USUAL_WORDS = frozenset(
+    "able age any are baby body bone boy busy came care come day dine dona done dona early easy edge every face fine five "
+    "game give gone happy have here hide home key lady late life like line little live love made make many may mine mini "
+    "money more move name nice nine none once one only page place play rate ready ride rose same sama sami samo samoy say "
+    "side size some sure table take they time tiny tone toy tummy use very way were where zone "
+    "an ana aka em han ili kim kan li men may nam non noy ona opa ota pak sen son te ten tong uka yana yani yoz yun "
+    "ан ана ака ем или ким кан ли май мен нам нан он она опа ота пак сен сон те тен тонг ука яна ян ёз".split()
+)
+_USUAL = "(?!(?:" + "|".join(sorted(USUAL_WORDS)) + r")(?!\w))"
+
+
 def _name_forms(n: str) -> str:
     """One name, or one word of it, in Latin and in Cyrillic letters, alone or with an Uzbek or Russian ending."""
     if _CYRILLIC.search(n):
         cyrillic = [_SAME_CYRILLIC.get(c, re.escape(c)) for c in n]
         latin = _spell(n, _TO_LATIN)
+        last = {"а": "a", "я": "ya"}.get(n[-1], "")
     else:
         latin = [_APOS if c == "'" else re.escape(c) for c in n]
         cyrillic = _spell(n, _TO_CYRILLIC)
+        last = "ya" if n.endswith("ya") else "a" if n.endswith("a") else ""
     if cyrillic and any(re.fullmatch(cyrillic[-1], v) for v in "ая"):  # Мадина: Мадины, Мадине, Мадину, Мадиной
         russian = "".join(cyrillic[:-1]) + "[аяыеуюио](?:й|ю)?"
     else:  # Тимур: Тимура, Тимуру, Тимуром
         russian = "".join(cyrillic) + "(?:а|у|е|ом|ы|и|ой|я|ю|ем|ей)?"
-    return "".join(latin) + _LATIN_ENDING + "|" + russian + _CYRILLIC_ENDING
+    forms = ["".join(latin) + _LATIN_ENDING, russian + _CYRILLIC_ENDING]
+    if len(n) > 2 and (last or n[-1] not in "aeiou'аеёиоуыэю"):  # "Ali" and "Laylo" have no Russian endings
+        stem = latin[: -len(last)] if last and not _CYRILLIC.search(n) else latin[:-1] if last else latin
+        forms.append(_USUAL + "".join(stem) + _RUSSIAN_LATIN[last])
+    return "|".join(forms)
 
 
-def name_pattern(name: str) -> re.Pattern[str]:
+def name_words(name: str) -> list[str]:
+    """The words of a name that are searched for alone: "ali", "vali" for "Ali V. Vali"."""
+    return [w for part in re.split(r"[^\w']+", _norm(name)) if len(w := part.strip("'")) > 1]
+
+
+def name_pattern(name: str, not_alone: Collection[str] = ()) -> re.Pattern[str]:
     """Finds the whole name and each word of it (B200: parents of "Ali Vali" write "Ali"), also without a -jon or -xon
-    at its end. Words of the name that stand together are one find. A single letter ("Ali V.") is found only as part of
-    the whole name."""
+    at its end. Words of the name that stand together are one find. A single letter ("Ali V.") and the words in
+    `not_alone` are found only as part of the whole name."""
     n = _norm(name.strip())
-    if not n:
-        return re.compile(r"(?!)")
-    words = [w for part in re.split(r"[^\w']+", n) if len(w := part.strip("'")) > 1]
+    words = name_words(name)
     short = [s for w in words if (s := re.sub("(?:jon|xon|жон|хон)$", "", w)) != w and len(s) > 2]
-    one = r"(?<!\w)(?:" + "|".join(_name_forms(w) for w in dict.fromkeys([n, *words, *short])) + r")(?!\w)"
-    return re.compile(rf"{one}(?:[\s\-]+{one})*", re.IGNORECASE)
+    every = [w for w in dict.fromkeys([n, *words, *short]) if w]
+    first = [w for w in every if w not in not_alone]
+    if not first:
+        return re.compile(r"(?!)")
+
+    def one(names: list[str]) -> str:
+        return r"(?<!\w)(?:" + "|".join(_name_forms(w) for w in names) + r")(?!\w)"
+
+    return re.compile(rf"{one(first)}(?:[\s\-]+{one(every)})*", re.IGNORECASE)
+
+
+# B201: ways to reach a person. A phone number is found by how it is written, so counting and times stay.
+_EMAIL = re.compile(r"[\w.+-]+\s?@\s?[\w-]+(?:\.[\w-]+)+")
+_PHONE = re.compile(
+    r"(?<![\d+])(?:"
+    r"\+\s?\d(?:[\s().-]{0,2}\d){8,14}|"  # +998 90 123 45 67, +7 (915) 123-45-67
+    r"(?:998[\s.-]?)?\(?\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|"  # 90 123 45 67, (90) 123-45-67, 901234567
+    r"[78][\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|"  # 8 915 123 45 67
+    r"\d{3}-\d{2}-\d{2}|"  # 123-45-67
+    r"\d{9,}"  # any longer number, also of a document
+    r")(?!\d)"  # a letter may follow: "+998901234567ga"
+)
+
+
+def without_contacts(text: str) -> str:
+    """Email addresses and phone numbers are replaced (B201)."""
+    return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text))
 
 
 # B93: the language the question is written in. Parents mix Uzbek and Russian and write both in either alphabet, so

@@ -1,11 +1,12 @@
 """The assistant chat (A9.2, spec §12). A family member, or a therapist the child is shared with (A9.9), asks about
 one child in their own chat; the AI gets the question, the recent chat, the child's age in years, condition and
-restrictions, and the child's plan (B30), never the child's name or birth date. Free families have about 20 messages a
-day, Pro has no limit; a therapist's questions are not counted against the family."""
+restrictions, and the child's plan (B30), never a name of the family, a contact or the birth date (B201). Free families
+have about 20 messages a day, Pro has no limit; a therapist's questions are not counted against the family."""
 
 import logging
 import uuid
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
@@ -26,13 +27,16 @@ from app.modules.assistant.safety import (
     NO_JUDGEMENT_ANSWER,
     RESTING_ANSWER,
     SAFE_ANSWER,
+    USUAL_WORDS,
     answer_lang,
     avoid_words,
     date_pattern,
     is_emergency,
     name_pattern,
+    name_words,
     topics_of,
     touches_limits,
+    without_contacts,
 )  # fmt: skip
 from app.modules.assistant.schemas import Answer, ChatOut, ChatSummary, ChatWarning, MessageOut, Question, TopicCount
 from app.modules.audit import service as audit
@@ -62,11 +66,16 @@ SYSTEM = (
 Limits = tuple[frozenset[str], dict[str, dict[str, str]], frozenset[str]]
 
 
-def without_child(text: str, child: Child) -> str:
-    """The child's name and birth date are replaced before anything is sent to the AI: the name in any case, in Latin
-    or Cyrillic letters, alone or with an Uzbek or Russian ending (B92); the date in every usual form (B188)."""
-    text = name_pattern(child.name).sub("the child", text)
-    return date_pattern(child.birth_date).sub("[date]", text)
+def without_people(text: str, child: Child, others: Sequence[tuple[str, str]]) -> str:
+    """What tells who a person is, is replaced before anything is sent to the AI: phone numbers and emails (B201), the
+    child's birth date in every usual form (B188), and the names of the child and of `others` (each other person of the
+    family, with the words that replace the name), in any case, in Latin or Cyrillic letters, alone or with an Uzbek or
+    Russian ending (B92). The child comes last: a shared surname alone means the child."""
+    text = date_pattern(child.birth_date).sub("[date]", without_contacts(text))
+    not_alone = {*USUAL_WORDS, *name_words(child.name)}
+    for name, instead in others:
+        text = name_pattern(name, not_alone).sub(instead, text)
+    return name_pattern(child.name).sub("the child", text)
 
 
 async def asking_about(db: AsyncSession, user: User, child_id: uuid.UUID) -> Child:
@@ -147,8 +156,8 @@ async def _limit_today(db: AsyncSession, child: Child, therapist: bool) -> tuple
 async def _messages_for_ai(
     db: AsyncSession, chat: Chat, child: Child, lang: Lang, text: str, therapist: bool
 ) -> tuple[list[dict[str, str]], Limits]:
-    """What the AI is sent: the instructions with the child's plan, the recent chat and the question, without the name
-    or the birth date. Also the child's limits, so that the answer is checked against the same ones."""
+    """What the AI is sent: the instructions with the child's plan, the recent chat and the question, without names,
+    contacts or the birth date. Also the child's limits, so that the answer is checked against the same ones."""
     earlier = await repository.last_messages(db, chat.id, HISTORY)
     today = datetime.now(TASHKENT).date()
     age = (
@@ -168,19 +177,19 @@ async def _messages_for_ai(
         avoid=avoid_words(restrictions) or "nothing",  # product rule 2
     )
     system += " " + await plan_words(db, child, lang)
+    adults, children = await repository.family_names(db, child.family_id, child.id)
+    others = [(n, "a family member") for n in adults] + [(n, "a sibling") for n in children]
     messages = [{"role": "system", "content": system}]
     for m in earlier:
         role = "user" if m.speaker == Speaker.adult else "assistant"
-        messages.append({"role": role, "content": without_child(decrypt_json(m.text_secret), child)})
-    messages.append({"role": "user", "content": without_child(text, child)})
+        messages.append({"role": role, "content": without_people(decrypt_json(m.text_secret), child, others)})
+    messages.append({"role": "user", "content": without_people(text, child, others)})
     return messages, (restrictions, forbidden, known)
 
 
 async def _checked_answer(
     ai: Ai,
-    child: Child,
     lang: Lang,
-    text: str,
     therapist: bool,
     messages: list[dict[str, str]],
     limits: Limits,
@@ -193,7 +202,7 @@ async def _checked_answer(
     library = research.for_asker(research.library(settings.research_path), therapist)
     chosen, about_plan = list[research.Entry](), False
     if library:  # A9.8: the AI gets only the matching research passages, and its answer must cite them
-        pick = await ai.chat(research.pick_prompt(library, without_child(text, child)))
+        pick = await ai.chat(research.pick_prompt(library, messages[-1]["content"]))
         calls.append(pick)
         chosen, about_plan = research.picked(pick.text, library)
         messages[0]["content"] += "\n\n" + research.passages(chosen)
@@ -255,7 +264,7 @@ async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Q
     messages, limits = await _messages_for_ai(db, chat, child, lang, body.text, therapist)
     asked_at, user_id, calls = datetime.now(UTC), user.id, list[AiReply]()
     try:
-        answer, blocked = await _checked_answer(ai, child, lang, body.text, therapist, messages, limits, calls)
+        answer, blocked = await _checked_answer(ai, lang, therapist, messages, limits, calls)
     except AppError:
         await db.rollback()
         if calls:  # paid for, but the person got no answer: the month's money, not the family's day

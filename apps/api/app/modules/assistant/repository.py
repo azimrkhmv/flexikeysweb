@@ -8,8 +8,9 @@ from decimal import Decimal
 from sqlalchemy import Row, delete, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.accounts.models import Role, User
+from app.modules.accounts.models import FamilyMember, Role, User
 from app.modules.assistant.models import AiPurpose, AiUsage, Chat, ChatMessage, Speaker
+from app.modules.children.models import Child
 from app.modules.plans.models import ItemKind, Plan, PlanItem, PlanReason
 from app.modules.today.models import Feeling, PausedDay, TaskDone
 
@@ -111,6 +112,17 @@ async def family_messages(
         .where(Chat.child_id == child_id, User.role != Role.therapist)
     )
     return (await db.execute(query)).all()
+
+
+async def family_names(db: AsyncSession, family_id: uuid.UUID, child_id: uuid.UUID) -> tuple[list[str], list[str]]:
+    """The names of the family's adults (owner and helpers) who entered one, and of its other children."""
+    adults = (
+        select(User.name)
+        .join(FamilyMember, FamilyMember.user_id == User.id)
+        .where(FamilyMember.family_id == family_id, User.name.is_not(None))
+    )
+    children = select(Child.name).where(Child.family_id == family_id, Child.id != child_id)
+    return [n for n in await db.scalars(adults) if n], list(await db.scalars(children))
 
 
 # ---------------------------------------------------------------- summaries.py: the facts

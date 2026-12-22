@@ -3,14 +3,17 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
 - Addresses: /children/{id}/assistant/messages, /children/{id}/chats, /therapist/children/{id}/assistant-summary,
   /children/{id}/weekly-summary, /children/{id}/plan-explanation.
 - service.py: the chat. summaries.py: the two texts. ai.py: the AI (OpenRouter, or a pretend one for tests) and the month's
-  budget. safety.py: emergency words, forbidden movements, the child's name and birth date. judgement.py: a diagnosis, a
+  budget. safety.py: emergency words, forbidden movements, names, contacts and the birth date. judgement.py: a diagnosis, a
   percentage or a comparison in the AI's answer. research.py: the research library.
 - plans, therapists and the worker take the AI from ai.py.
 - In the chat our instructions tell the AI the child's age in years, the condition, the plan and what to avoid, not the name
-  or the birth date. In a typed text `service.without_child` replaces the birth date in every usual form (B188), but not a
-  day without its year, and the child's name as it is saved and each word of it (B200), in Latin or Cyrillic letters, also
-  with an ending. It does not find a Russian ending in Latin letters ("Timura"); other people's names, a phone number or an
-  email in a question are not looked for. These go to the AI as they were typed (B201).
+  or the birth date. In a typed text `service.without_people` replaces (B201): phone numbers and emails; the birth date in
+  every usual form (B188), but not a day without its year; the names of the child ("the child"), of the family's adults ("a
+  family member") and of its other children ("a sibling"), as they are saved and each word of them (B200), in Latin or
+  Cyrillic letters, also with an ending. A surname the child shares means the child.
+- What it cannot find goes to the AI as it was typed: people who are not in the family's account (a grandmother, a teacher,
+  the therapist), an adult who never entered a name, a pet name ("Тимурчик"), a name written with a mistake, an address. A
+  relative's name that is also a usual word ("Kim", "Yana", `safety.USUAL_WORDS`) is found only inside the whole name.
 - Emergency words get the fixed 103 answer first, without any limit and without the AI.
 - One commit per question: when the AI does not answer (503), nothing of the question is saved, only the cost of a call
   that did work. A chat deleted while the AI is thinking stays deleted: the person gets the answer, nothing is saved
