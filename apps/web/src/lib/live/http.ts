@@ -119,8 +119,8 @@ export function errorCode(status: number, title: string, path: string): string {
 export const LIMIT_MS = 20_000;
 /** File uploads, and the addresses that wait for the AI inside the request. */
 export const LONG_LIMIT_MS = 120_000;
-/** The assistant's answers, its weekly summary and plan explanation, and the therapist's form (it makes the plan again). */
-const WAITS_FOR_AI = /^POST \/children\/[^/]+\/assistant\/messages$|^GET \/children\/[^/]+\/(weekly-summary|plan-explanation)(\?|$)|^PUT \/therapist\/children\/[^/]+\/form$/;
+/** The assistant's answers, its weekly summary and plan explanation. A new plan never waits for the AI (B169, B176). */
+const WAITS_FOR_AI = /^POST \/children\/[^/]+\/assistant\/messages$|^GET \/children\/[^/]+\/(weekly-summary|plan-explanation)(\?|$)/;
 export const limitFor = (method: string, path: string) => (WAITS_FOR_AI.test(`${method} ${path}`) ? LONG_LIMIT_MS : LIMIT_MS);
 
 /**

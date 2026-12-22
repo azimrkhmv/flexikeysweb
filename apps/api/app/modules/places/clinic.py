@@ -54,12 +54,12 @@ async def add_slot(db: AsyncSession, user: User, place_id: uuid.UUID, body: Slot
 
 
 async def delete_slot(db: AsyncSession, user: User, place_id: uuid.UUID, slot_id: uuid.UUID) -> None:
-    """Only a time nobody has booked: a booking goes from the database together with its time."""
+    """Only a time nobody has booked. The row stays, because a cancelled visit is still in the family's list."""
     await my_place(db, user, place_id)
-    slot = await db.get(Slot, slot_id)
-    if slot is None or slot.place_id != place_id:
+    slot = await repository.lock_slot(db, slot_id)
+    if slot is None or slot.place_id != place_id or slot.removed_at is not None:
         raise AppError(404, "not_found")
     if await repository.is_booked(db, slot_id):
         raise AppError(409, "slot_booked")  # cancel the booking first, so the family is told
-    await db.delete(slot)
+    slot.removed_at = datetime.now(UTC)
     await db.commit()

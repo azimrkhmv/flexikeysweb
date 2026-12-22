@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import Row, false, func, or_, select
+from sqlalchemy import ColumnElement, Row, and_, false, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,13 +32,16 @@ async def shared_with(db: AsyncSession, child_id: uuid.UUID, therapist_id: uuid.
     return (await db.execute(query)).first()
 
 
+def _is_open() -> ColumnElement[bool]:
+    """An active share, or an invite that can still be accepted. `expires_at` is about the invite only: of an accepted
+    share it is long past."""
+    waiting = and_(CareLink.status == ShareStatus.invited, CareLink.expires_at > func.now())
+    return or_(CareLink.status == ShareStatus.active, waiting)
+
+
 async def open_links(db: AsyncSession, child_id: uuid.UUID) -> list[CareLink]:
-    """Invites and active shares, oldest first. An invite that ran out counts too, until somebody stops it."""
-    query = (
-        select(CareLink)
-        .where(CareLink.child_id == child_id, CareLink.status != ShareStatus.stopped)
-        .order_by(CareLink.created_at)
-    )
+    """Active shares and the invites that did not run out, oldest first."""
+    query = select(CareLink).where(CareLink.child_id == child_id, _is_open()).order_by(CareLink.created_at)
     return list(await db.scalars(query))
 
 
@@ -61,9 +64,7 @@ async def has_open_link(
         same.append(CareLink.phone == phone)
     if therapist_id:
         same.append(CareLink.therapist_id == therapist_id)
-    query = select(CareLink.id).where(
-        CareLink.child_id == child_id, CareLink.status != ShareStatus.stopped, or_(false(), *same)
-    )
+    query = select(CareLink.id).where(CareLink.child_id == child_id, _is_open(), or_(false(), *same))
     return await db.scalar(query) is not None
 
 
@@ -172,12 +173,15 @@ async def newest_plan(db: AsyncSession, child_id: uuid.UUID) -> Plan | None:
     return await db.scalar(query)
 
 
-async def answers_by(db: AsyncSession, child_id: uuid.UUID, therapist_id: uuid.UUID) -> list[TherapistAnswer]:
-    """Only this therapist's own."""
-    query = select(TherapistAnswer).where(
+async def answers_by(
+    db: AsyncSession, child_id: uuid.UUID, therapist_id: uuid.UUID
+) -> Sequence[Row[str, Any, str | None]]:
+    """Only this therapist's own: question id, the plain value and the encrypted one, as they are stored. Not the row
+    objects: the session would keep them, and after `upsert_answer` the plan would be made from the old values."""
+    query = select(TherapistAnswer.question_id, TherapistAnswer.value, TherapistAnswer.secret).where(
         TherapistAnswer.child_id == child_id, TherapistAnswer.therapist_id == therapist_id
     )
-    return list(await db.scalars(query))
+    return (await db.execute(query)).all()
 
 
 async def known_exercises(db: AsyncSession, ids: set[str]) -> set[str]:

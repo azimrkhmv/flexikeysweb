@@ -69,10 +69,7 @@ async def require_pro(db: AsyncSession, child_id: uuid.UUID, *, free_allows: boo
 
 async def extend(db: AsyncSession, family_id: uuid.UUID, days: timedelta) -> FamilyPlan:
     """Pro for `days` more, from today or from when Pro already ends."""
-    row = await db.get(FamilyPlan, family_id)
-    if row is None:
-        row = FamilyPlan(family_id=family_id)
-        db.add(row)
+    row = await repository.lock_family_plan(db, family_id)
     now = datetime.now(UTC)
     row.paid_until = max(now, row.paid_until or now) + days
     return row
@@ -101,12 +98,9 @@ async def start_trial(db: AsyncSession, user: User) -> PlanStatus:
     family_id, role = await family_of(db, user)
     if role != MemberRole.owner:
         raise AppError(403, "owner_only")
-    row = await db.get(FamilyPlan, family_id)
-    if row is not None and row.trial_started_at is not None:
+    row = await repository.lock_family_plan(db, family_id)
+    if row.trial_started_at is not None:
         raise AppError(409, "trial_used")
-    if row is None:
-        row = FamilyPlan(family_id=family_id)
-        db.add(row)
     row.trial_started_at = datetime.now(UTC)
     await db.commit()
     return status_of(row)
@@ -188,11 +182,9 @@ async def record_payment(db: AsyncSession, admin: User, family_id: uuid.UUID, bo
             recorded_by=admin.id,
         )
     )
+    await db.flush()  # the payment first, then the lock: the same order as in `pay`
     end = datetime.combine(body.paid_until + timedelta(days=1), time(), TASHKENT).astimezone(UTC)
-    row = await db.get(FamilyPlan, family_id)
-    if row is None:
-        row = FamilyPlan(family_id=family_id)
-        db.add(row)
+    row = await repository.lock_family_plan(db, family_id)
     if row.paid_until is None or row.paid_until < end:
         row.paid_until = end
     audit.record(db, admin.id, "payment.recorded", family_id, amount_uzs=body.amount_uzs, until=str(body.paid_until))

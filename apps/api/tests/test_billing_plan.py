@@ -14,8 +14,10 @@ from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import FamilyMember, MemberRole, Role
 from app.modules.billing.models import FamilyPlan
-from app.modules.billing.service import status_of
+from app.modules.billing.repository import lock_family_plan
+from app.modules.billing.service import extend, status_of
 from app.modules.children.models import Child
+from tests.at_once import during
 from tests.test_admin_changes import make
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_videos_register import run, title
@@ -146,3 +148,83 @@ def test_an_admin_upgrades_a_family_by_hand(client: TestClient) -> None:
         404,
         "no_family",
     )
+
+
+# ---------------------------------------------------------------- B183: two at the same moment
+
+
+def family_of_owner(client: TestClient, owner: dict[str, str]) -> uuid.UUID:
+    owner_id = uuid.UUID(client.get(f"{API}/me", headers=owner).json()["id"])
+    query = select(FamilyMember.family_id).where(FamilyMember.user_id == owner_id)
+    family = run(client, lambda db: db.scalar(query))
+    assert isinstance(family, uuid.UUID)
+    return family
+
+
+def days_left(answer: Any) -> int:
+    """Whole days until Pro ends, rounded."""
+    left = datetime.fromisoformat(answer.json()["paidUntil"]) - datetime.now(UTC)
+    return round(left / timedelta(days=1))
+
+
+@pytest.mark.parametrize("has_row", [True, False])
+def test_two_payments_at_once_both_count(client: TestClient, has_row: bool) -> None:
+    owner = parent(client)
+    if not has_row:
+        on_free(client, owner)
+    family = family_of_owner(client, owner)
+    paid = during(
+        client,
+        lambda db: extend(db, family, timedelta(days=30)),
+        lambda: client.post(f"{API}/family/pay", headers=owner, json={"paymentId": str(uuid.uuid4()), "months": 1}),
+    )
+    assert paid.status_code == 200, paid.text
+    assert days_left(paid) == 60
+    assert plan(client, owner).json()["paidUntil"] == paid.json()["paidUntil"]
+
+
+@pytest.mark.parametrize("has_row", [True, False])
+def test_a_payment_by_hand_at_once_with_another_keeps_the_later_day(client: TestClient, has_row: bool) -> None:
+    owner = parent(client)
+    if not has_row:
+        on_free(client, owner)
+    family = family_of_owner(client, owner)
+    _, admin, _ = make(client, Role.admin)
+    until = (datetime.now(UTC) + timedelta(days=20)).date().isoformat()
+    body = {"amountUzs": 99000, "method": "cash", "paidUntil": until}
+    made = during(
+        client,
+        lambda db: extend(db, family, timedelta(days=60)),
+        lambda: client.post(f"{API}/admin/families/{family}/payments", headers=admin, json=body),
+    )
+    assert made.status_code == 201, made.text
+    assert len(made.json()["payments"]) == 1
+    assert days_left(plan(client, owner)) == 60
+
+
+def test_a_payment_waits_for_one_that_has_only_read_the_date(client: TestClient) -> None:
+    """The first payment has the row and has written nothing yet: only the lock itself makes the second one wait."""
+    owner = parent(client)
+    family = family_of_owner(client, owner)
+    body = {"paymentId": str(uuid.uuid4()), "months": 1}
+    paid = during(
+        client,
+        lambda db: lock_family_plan(db, family),
+        lambda: client.post(f"{API}/family/pay", headers=owner, json=body),
+    )
+    assert (paid.status_code, days_left(paid)) == (200, 30)
+
+
+def test_two_presses_on_the_trial_at_once_start_it_once(client: TestClient) -> None:
+    owner = parent(client)
+    on_free(client, owner)
+    family = family_of_owner(client, owner)
+    started = datetime.now(UTC) - timedelta(minutes=1)
+
+    async def first_press(db: Any) -> None:
+        db.add(FamilyPlan(family_id=family, trial_started_at=started))
+
+    second = during(client, first_press, lambda: client.post(f"{API}/family/trial", headers=owner))
+    assert title(second) == (409, "trial_used")
+    ends = datetime.fromisoformat(plan(client, owner).json()["trialEndsAt"])
+    assert ends == started + timedelta(days=14)

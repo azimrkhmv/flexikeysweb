@@ -43,6 +43,16 @@
   --shadow-lift: 0 14px 34px rgba(var(--shadow), 0.2);
 }
 
+/* The fonts (B212): fonts.ts gives each file its own name, here they become the two names that the site uses. Latin
+   stands first: a few signs are in two files. The stand-ins show while a font loads, or for a letter that it does not
+   have: Arial with the measures of the font. */
+@font-face { font-family: "Nunito Fallback"; src: local("Arial"); ascent-override: 99.71%; descent-override: 34.82%; line-gap-override: 0%; size-adjust: 101.39%; }
+@font-face { font-family: "Fredoka Fallback"; src: local("Arial"); ascent-override: 95.64%; descent-override: 23.17%; line-gap-override: 0%; size-adjust: 101.84%; }
+html {
+  --font-nunito: var(--nunito-latin), var(--nunito-cyrillic), var(--nunito-cyrillic-ext), var(--nunito-latin-ext), "Nunito Fallback";
+  --font-fredoka: var(--fredoka-latin), var(--fredoka-latin-ext), "Fredoka Fallback";
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--sky2);
@@ -82,7 +92,8 @@ body {
   transition: background-color 0.4s, color 0.4s, border-color 0.4s, fill 0.4s, stroke 0.4s, box-shadow 0.4s !important;
 }
 
-/* Headings: Fredoka (Latin letters; Russian headings fall back to Nunito, which has Cyrillic). */
+/* Headings: Fredoka. It has no Cyrillic letters: Russian headings are drawn in its stand-in, Arial, and only a device
+   without Arial takes Nunito for them. */
 h1, h2, h3 {
   font-family: var(--font-display);
 }

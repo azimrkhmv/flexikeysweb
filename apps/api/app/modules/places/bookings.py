@@ -26,7 +26,7 @@ from app.modules.places.schemas import BookingIn, BookingOut, ClinicBooking, Dec
 async def _out(db: AsyncSession, b: Booking) -> BookingOut:
     """With the time and the place, so that the website does not have to ask for them."""
     slot = await db.get(Slot, b.slot_id)
-    assert slot is not None  # noqa: S101 (a booking's slot goes only with the booking)
+    assert slot is not None  # noqa: S101 (a booking's slot goes only with the booking; a removed one stays)
     place = await db.get(Place, slot.place_id)
     return BookingOut(
         id=b.id,
@@ -53,11 +53,14 @@ async def free_slots(db: AsyncSession, place_id: uuid.UUID) -> list[FreeSlot]:
 
 
 async def book(db: AsyncSession, user: User, child_id: uuid.UUID, body: BookingIn) -> BookingOut:
-    """Nobody looks first whether the time is taken: only the database can decide between two at the same moment."""
+    """Nobody looks first whether the time is taken: only the database can decide between two at the same moment. The
+    time is locked, so that the clinic cannot remove it in that moment."""
     await get_visible_child(db, user, child_id)
-    slot = await db.get(Slot, body.slot_id)
-    place = await db.get(Place, slot.place_id) if slot else None
-    if slot is None or place is None or not place.active or slot.starts_at <= datetime.now(UTC):
+    slot = await repository.lock_slot(db, body.slot_id)
+    if slot is None or slot.removed_at is not None or slot.starts_at <= datetime.now(UTC):
+        raise AppError(422, "slot_gone")
+    place = await db.get(Place, slot.place_id)
+    if place is None or not place.active:
         raise AppError(422, "slot_gone")
     if not (slot.online if body.mode == BookingMode.online else slot.in_person):
         raise AppError(422, "mode_not_offered")
@@ -82,7 +85,7 @@ async def family_bookings(db: AsyncSession, user: User, child_id: uuid.UUID) -> 
 async def family_cancel(db: AsyncSession, user: User, child_id: uuid.UUID, booking_id: uuid.UUID) -> BookingOut:
     """Cancelling twice is no error and changes nothing the second time."""
     await get_visible_child(db, user, child_id)
-    b = await db.get(Booking, booking_id)
+    b = await repository.lock_booking(db, booking_id)
     if b is None or b.child_id != child_id:  # product rule 6
         raise AppError(404, "not_found")
     if b.status in OPEN:
@@ -114,8 +117,8 @@ async def clinic_bookings(db: AsyncSession, user: User, place_id: uuid.UUID) -> 
 
 
 async def _clinic_booking(db: AsyncSession, user: User, booking_id: uuid.UUID) -> Booking:
-    """The booking, if it is at a place of this clinic; 404 otherwise."""
-    b = await db.get(Booking, booking_id)
+    """The booking, locked for a change, if it is at a place of this clinic; 404 otherwise."""
+    b = await repository.lock_booking(db, booking_id)
     slot = await db.get(Slot, b.slot_id) if b else None
     if b is None or slot is None:
         raise AppError(404, "not_found")

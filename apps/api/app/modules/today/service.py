@@ -16,7 +16,8 @@ from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.accounts.models import Lang, User
 from app.modules.billing.service import require_pro
-from app.modules.children.service import get_visible_child
+from app.modules.children.service import get_visible_child, lock_child
+from app.modules.plans.engine import DAYS
 from app.modules.plans.models import Plan, PlanItem
 from app.modules.plans.service import (
     current_plan_of,
@@ -50,6 +51,14 @@ async def daily_updates(db: AsyncSession, child_id: uuid.UUID, since: datetime) 
     return {str(question): value for question, value in rows if value is not None}
 
 
+async def _plan_to_tick(db: AsyncSession, user: User, child_id: uuid.UUID) -> Plan:
+    """The current plan, which stays the current one until the commit: the worker's new plan (plans/refine.py) waits for
+    this tap, or the tap waits for it and then counts in the new plan."""
+    await get_visible_child(db, user, child_id)
+    await lock_child(db, child_id)
+    return await current_plan_of(db, user, child_id)
+
+
 async def _out(db: AsyncSession, plan: Plan, done: TaskDone, item: PlanItem) -> DoneOut:
     """With the level of the exercise now, because a rating may just have moved it."""
     level = (await exercise_levels(db, plan))[item.ref]  # product rule 4: a level that a therapist fixed stays
@@ -70,8 +79,10 @@ async def _tick(db: AsyncSession, user: User, child_id: uuid.UUID, plan: Plan, i
 
 async def mark_done(db: AsyncSession, user: User, child_id: uuid.UUID, body: DoneIn) -> tuple[DoneOut, bool]:
     """The record, and whether this tap made it."""
-    plan = await current_plan_of(db, user, child_id)
+    plan = await _plan_to_tick(db, user, child_id)
     await require_plan_day(db, child_id, body.day)
+    if not 0 <= body.day < DAYS:
+        raise AppError(404, "not_found")
     item = await repository.exercise_item(db, plan.id, body.day, body.exercise_id)
     if item is None:
         raise AppError(404, "not_found")
@@ -83,7 +94,7 @@ async def mark_game_done(
     db: AsyncSession, user: User, child_id: uuid.UUID, body: GameDoneIn
 ) -> tuple[GameDoneOut, bool]:
     """Named by its place, because a day can have the same game twice. Also returns whether this tap made the record."""
-    plan = await current_plan_of(db, user, child_id)
+    plan = await _plan_to_tick(db, user, child_id)
     await require_plan_day(db, child_id, body.day)
     games = await repository.game_items(db, plan.id, body.day)
     if body.index >= len(games):
@@ -107,7 +118,7 @@ async def rate_done(db: AsyncSession, user: User, child_id: uuid.UUID, done_id: 
 
 async def pause_today(db: AsyncSession, user: User, child_id: uuid.UUID) -> None:
     """Only a day of the plan can be paused: there is nothing to move before it starts or after it ends."""
-    plan = await current_plan_of(db, user, child_id)
+    plan = await _plan_to_tick(db, user, child_id)
     day, _ = await plan_day_today(db, plan)
     if day is None:
         raise AppError(404, "no_task_today")

@@ -26,8 +26,7 @@ async def answers_since(db: AsyncSession, child_id: uuid.UUID, since: datetime) 
 
 
 async def add_done(db: AsyncSession, child_id: uuid.UUID, item_id: uuid.UUID, day: date, user_id: uuid.UUID) -> bool:
-    """Whether it is new: a second tap keeps the first record. `plans.refine` locks the child and the plan and counts
-    on this insert to wait."""
+    """Whether it is new: a second tap keeps the first record."""
     query = (
         insert(TaskDone)
         .values(id=uuid.uuid4(), child_id=child_id, plan_item_id=item_id, done_on=day, done_by=user_id)

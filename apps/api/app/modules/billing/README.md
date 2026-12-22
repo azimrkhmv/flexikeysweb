@@ -11,4 +11,6 @@ The family's plan: Free or Pro, the first 14 days of Pro for free, and the payme
 - /family/plan answers for the own family if it has a child, else for the family this person helps
   (`repository.plan_family`), because every helper also owns a family, usually an empty one.
 - /family/pay is a simulated payment; the production server refuses it. Real payments are recorded by an admin.
+- Whoever changes the dates takes the row with `repository.lock_family_plan` first, so two payments at the same moment both
+  count (B183). It also makes the row of a family that has none; an empty row means Free.
 - The same payment id sent twice counts once. A payment by hand never makes the paid time shorter.

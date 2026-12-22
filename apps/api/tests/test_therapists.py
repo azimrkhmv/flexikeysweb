@@ -6,13 +6,13 @@ import threading
 import uuid
 from collections.abc import Awaitable, Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal
@@ -22,7 +22,7 @@ from app.modules.therapists.models import CareLink, ShareStatus, stop_all
 from tests.test_admin_changes import audit_for
 from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
-from tests.test_videos_register import title
+from tests.test_videos_register import run, title
 
 _phones = iter(range(1, 10_000))
 
@@ -181,6 +181,52 @@ def test_an_existing_therapist_sees_only_their_own_invites(client: TestClient) -
     }
     # Parents never reach the therapist lists.
     assert title(client.get(f"{API}/therapist/children", headers=owner)) == (403, "forbidden")
+
+
+# B205: an invite that ran out is not open any more.
+def ran_out(client: TestClient, *links: str) -> None:
+    """The 7 days of these invites (or accepted shares) ended a day ago."""
+
+    async def eight_days_later(db: AsyncSession) -> None:
+        ids = [uuid.UUID(link) for link in links]
+        past = datetime.now(UTC) - timedelta(days=1)
+        await db.execute(update(CareLink).where(CareLink.id.in_(ids)).values(expires_at=past))
+        await db.commit()
+
+    run(client, eight_days_later)
+
+
+def test_an_invite_that_ran_out_does_not_stop_a_new_one(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    url = f"{API}/children/{child}/therapists"
+    email = f"t{uuid.uuid4().hex[:8]}@example.com"
+    first = client.post(url, headers=owner, json={"email": email})
+    assert first.status_code == 201, first.text
+    assert title(client.post(url, headers=owner, json={"email": email})) == (409, "already_invited")
+    ran_out(client, first.json()["id"])
+    assert client.get(url, headers=owner).json() == []
+    again = client.post(url, headers=owner, json={"email": email})
+    assert again.status_code == 201, again.text
+    assert [s["id"] for s in client.get(url, headers=owner).json()] == [again.json()["id"]]
+
+
+def test_five_invites_that_ran_out_do_not_stop_the_sixth(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    links = [invite_link(client, owner, child)["id"] for _ in range(5)]
+    assert title(client.post(f"{API}/children/{child}/therapists", headers=owner, json={})) == (409, "too_many_shares")
+    ran_out(client, *links)
+    assert client.post(f"{API}/children/{child}/therapists", headers=owner, json={}).status_code == 201
+
+
+def test_an_accepted_share_stays_open_after_the_seven_days(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    url, phone = f"{API}/children/{child}/therapists", new_phone()
+    link = client.post(url, headers=owner, json={"phone": phone}).json()["id"]
+    therapist, _ = sign_in(client, phone)
+    client.post(f"{API}/therapist/invites/{link}/accept", headers=therapist)
+    ran_out(client, link)
+    assert [(s["id"], s["status"]) for s in client.get(url, headers=owner).json()] == [(link, "active")]
+    assert title(client.post(url, headers=owner, json={"phone": phone})) == (409, "already_invited")
 
 
 # B204: two things at the same moment. One is done but not committed yet when the therapist accepts.

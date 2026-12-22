@@ -101,3 +101,15 @@ def test_only_admins_manage_places(client: TestClient) -> None:
     owner = parent(client)
     assert title(client.post(f"{API}/admin/places", headers=owner, json=PLACE)) == (403, "forbidden")
     assert title(client.get(f"{API}/admin/places", headers=owner)) == (403, "forbidden")
+
+
+def test_a_place_cannot_get_an_unknown_clinic(client: TestClient) -> None:
+    """B194: a wrong id was a 500 when an existing place was changed."""
+    _, admin, _ = make(client, Role.admin)
+    place = client.post(f"{API}/admin/places", headers=admin, json=PLACE).json()["id"]
+    url, nobody = f"{API}/admin/places/{place}", {"clinicId": str(uuid.uuid4())}
+    assert title(client.patch(url, headers=admin, json=nobody)) == (422, "not_a_clinic")
+    clinic_id, _, _ = make(client, Role.clinic)
+    linked = client.patch(url, headers=admin, json={"clinicId": str(clinic_id)})
+    assert (linked.status_code, linked.json()["clinicId"]) == (200, str(clinic_id))
+    assert client.patch(url, headers=admin, json={"clinicId": None}).json()["clinicId"] is None

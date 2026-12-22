@@ -5,10 +5,11 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from sqlalchemy import Row, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.accounts.models import User
-from app.modules.places.models import OPEN, Booking, BookingStatus, Need, Place, PlaceReport, Slot
+from app.modules.places.models import OPEN, Booking, BookingStatus, Need, Place, PlaceReport, ReportReason, Slot
 
 
 async def all_places(db: AsyncSession) -> list[Place]:
@@ -31,9 +32,16 @@ async def open_places(db: AsyncSession, need: Need | None) -> list[Place]:
     return list(await db.scalars(query))
 
 
-async def has_reported(db: AsyncSession, place_id: uuid.UUID, user_id: uuid.UUID) -> bool:
-    """One report per person and place is enough."""
-    query = select(PlaceReport.id).where(PlaceReport.place_id == place_id, PlaceReport.user_id == user_id)
+async def add_report(
+    db: AsyncSession, place_id: uuid.UUID, user_id: uuid.UUID, reason: ReportReason, note: str | None
+) -> bool:
+    """Whether it is new: one report per person and place is enough, also when two arrive at once."""
+    query = (
+        insert(PlaceReport)
+        .values(id=uuid.uuid4(), place_id=place_id, user_id=user_id, reason=reason, note=note)
+        .on_conflict_do_nothing(index_elements=[PlaceReport.place_id, PlaceReport.user_id])
+        .returning(PlaceReport.id)
+    )
     return await db.scalar(query) is not None
 
 
@@ -47,22 +55,34 @@ async def places_of_clinic(db: AsyncSession, user_id: uuid.UUID) -> list[Place]:
 
 
 async def slots_from(db: AsyncSession, place_id: uuid.UUID, start: datetime) -> list[Slot]:
-    """Booked ones too, earliest first."""
-    query = select(Slot).where(Slot.place_id == place_id, Slot.starts_at >= start).order_by(Slot.starts_at)
+    """Booked ones too, never a removed one; earliest first."""
+    query = (
+        select(Slot)
+        .where(Slot.place_id == place_id, Slot.starts_at >= start, Slot.removed_at.is_(None))
+        .order_by(Slot.starts_at)
+    )
     return list(await db.scalars(query))
 
 
 async def slots_near(
     db: AsyncSession, place_id: uuid.UUID, specialist: str | None, start: datetime, end: datetime
 ) -> list[Slot]:
-    """The times of the same specialist that could overlap start-end: a time lasts at most 240 minutes."""
+    """The times of the same specialist that could overlap start-end: a time lasts at most 240 minutes. A removed one
+    does not count, so that the clinic can publish the same hour again."""
     query = select(Slot).where(
         Slot.place_id == place_id,
+        Slot.removed_at.is_(None),
         Slot.specialist.is_(None) if specialist is None else Slot.specialist == specialist,
         Slot.starts_at < end,
         Slot.starts_at > start - timedelta(minutes=240),
     )
     return list(await db.scalars(query))
+
+
+async def lock_slot(db: AsyncSession, slot_id: uuid.UUID) -> Slot | None:
+    """Booking a time and removing it wait for each other here. Always before a booking of the time is locked."""
+    query = select(Slot).where(Slot.id == slot_id).with_for_update(key_share=True)
+    return await db.scalar(query.execution_options(populate_existing=True))
 
 
 async def is_booked(db: AsyncSession, slot_id: uuid.UUID) -> bool:
@@ -74,13 +94,25 @@ async def is_booked(db: AsyncSession, slot_id: uuid.UUID) -> bool:
 # ---------------------------------------------------------------- bookings
 
 
+async def lock_booking(db: AsyncSession, booking_id: uuid.UUID) -> Booking | None:
+    """The family and the clinic change a booking one after the other, and the second one sees what the first did."""
+    query = select(Booking).where(Booking.id == booking_id).with_for_update(key_share=True)
+    return await db.scalar(query.execution_options(populate_existing=True))
+
+
 async def free_slots(db: AsyncSession, place_id: uuid.UUID, now: datetime) -> list[Slot]:
-    """Still to come, not taken and not at a hidden place; earliest first."""
+    """Still to come, not taken, not removed and not at a hidden place; earliest first."""
     taken = select(Booking.slot_id).where(Booking.status.in_(OPEN))
     query = (
         select(Slot)
         .join(Place, Place.id == Slot.place_id)
-        .where(Slot.place_id == place_id, Place.active, Slot.starts_at > now, Slot.id.not_in(taken))
+        .where(
+            Slot.place_id == place_id,
+            Place.active,
+            Slot.starts_at > now,
+            Slot.removed_at.is_(None),
+            Slot.id.not_in(taken),
+        )
         .order_by(Slot.starts_at)
     )
     return list(await db.scalars(query))

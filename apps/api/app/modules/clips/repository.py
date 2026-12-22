@@ -27,6 +27,12 @@ async def replies_to(db: AsyncSession, clip_ids: list[uuid.UUID]) -> Sequence[Ro
     return (await db.execute(query)).all()
 
 
+async def clip_of_file(db: AsyncSession, child_id: uuid.UUID, storage_key: str) -> Clip | None:
+    """The first one: before B191 a file could get two clips."""
+    query = select(Clip).where(Clip.child_id == child_id, Clip.storage_key == storage_key).order_by(Clip.created_at)
+    return await db.scalar(query.limit(1))
+
+
 async def clip_count(db: AsyncSession, child_id: uuid.UUID, kind: ClipKind) -> int:
     """For the limit of clips per child and kind."""
     query = select(func.count()).select_from(Clip).where(Clip.child_id == child_id, Clip.kind == kind)

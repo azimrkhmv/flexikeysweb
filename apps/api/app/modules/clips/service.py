@@ -19,7 +19,7 @@ from app.modules.audit import service as audit
 from app.modules.billing.service import require_pro
 from app.modules.children.consents import has_consent, require_consent
 from app.modules.children.models import ConsentKind
-from app.modules.children.service import get_visible_child
+from app.modules.children.service import get_visible_child, lock_child
 from app.modules.clips import repository
 from app.modules.clips.models import Clip, ClipKind, ClipReply
 from app.modules.clips.schemas import ClipIn, ClipOut, ClipUpload, ReplyIn, ReplyOut
@@ -62,7 +62,8 @@ async def upload_link(db: AsyncSession, user: User, child_id: uuid.UUID) -> Clip
 
 
 async def add_clip(db: AsyncSession, user: User, child_id: uuid.UUID, body: ClipIn) -> ClipOut:
-    """Only a file that really was uploaded, and under this child's own folder."""
+    """Only a file that really was uploaded, and under this child's own folder. The same request sent again (the first
+    answer got lost) gives the clip that is there already."""
     await get_visible_child(db, user, child_id)
     await require_consent(db, child_id, ConsentKind.movement_videos)
     own_file = body.storage_key.startswith(f"children/{child_id}/clips/")  # product rule 6
@@ -74,10 +75,15 @@ async def add_clip(db: AsyncSession, user: User, child_id: uuid.UUID, body: Clip
             raise AppError(422, "unknown_exercise")
     elif body.exercise_id is not None:
         raise AppError(422, "unknown_exercise")  # a movement clip is not about one exercise
-    if await repository.clip_count(db, child_id, body.kind) >= MAX[body.kind]:
-        raise AppError(409, "too_many_clips", max=MAX[body.kind])
-    clip = Clip(child_id=child_id, uploaded_by=user.id, **body.model_dump())
-    db.add(clip)
+    await lock_child(db, child_id)  # two requests at once: one clip per file, and never more than the limit
+    clip = await repository.clip_of_file(db, child_id, body.storage_key)
+    if clip is None:
+        if await repository.clip_count(db, child_id, body.kind) >= MAX[body.kind]:
+            raise AppError(409, "too_many_clips", max=MAX[body.kind])
+        clip = Clip(child_id=child_id, uploaded_by=user.id, **body.model_dump())
+        db.add(clip)
+    elif (clip.kind, clip.exercise_id) != (body.kind, body.exercise_id):
+        raise AppError(422, "unknown_file")  # one file, one clip: deleting it must not empty another one
     await db.commit()
     return next(c for c in await _clips(db, child_id) if c.id == clip.id)
 
