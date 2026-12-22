@@ -4,6 +4,7 @@ restrictions, and the child's plan (B30), never a name of the family, a contact 
 have about 20 messages a day, Pro has no limit; a therapist's questions are not counted against the family."""
 
 import logging
+import re
 import uuid
 from collections import Counter
 from collections.abc import Sequence
@@ -23,6 +24,7 @@ from app.modules.assistant.ai import LANG_NAME, Ai, AiReply, over_budget
 from app.modules.assistant.judgement import judges_child, known_conditions
 from app.modules.assistant.models import AiPurpose, AiUsage, Chat, ChatMessage, Speaker
 from app.modules.assistant.safety import (
+    ALSO_WORDS,
     EMERGENCY_ANSWER,
     NO_JUDGEMENT_ANSWER,
     RESTING_ANSWER,
@@ -73,10 +75,20 @@ def without_people(text: str, child: Child, others: Sequence[tuple[str, str]]) -
     family, with the words that replace the name), in any case, in Latin or Cyrillic letters, alone or with an Uzbek or
     Russian ending (B92). The child comes last: a shared surname alone means the child."""
     text = date_pattern(child.birth_date).sub("[date]", without_contacts(text))
-    not_alone = {*USUAL_WORDS, *name_words(child.name)}
+    the_child, own = name_pattern(child.name), set(name_words(child.name))
     for name, instead in others:
-        text = name_pattern(name, not_alone).sub(instead, text)
-    return name_pattern(child.name).sub("the child", text)
+
+        def found(m: re.Match[str], name: str = name, instead: str = instead) -> str:
+            # What the child's own name explains is the child ("Мама Тимура"), also when the relative has the same name;
+            # only a relative's exact other name is not: the sister Kamila of Kamil.
+            said = name_words(m[0])
+            mine = the_child.fullmatch(m[0]) and (said != name_words(name) or own.issuperset(said))
+            return m[0] if mine else instead
+
+        # One or two letters can be a usual word: "и" (and), "но" (but).
+        short = {w for w in (name.strip().lower(), *name_words(name)) if len(w) < 3}
+        text = name_pattern(name, USUAL_WORDS | ALSO_WORDS | short).sub(found, text)
+    return the_child.sub("the child", text)
 
 
 async def asking_about(db: AsyncSession, user: User, child_id: uuid.UUID) -> Child:

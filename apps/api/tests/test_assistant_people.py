@@ -94,6 +94,75 @@ def test_a_shared_surname_means_the_child() -> None:
     assert cleaned("Kim Elena, Елена", "Timur Karimov", others) == "a family member, a family member"
 
 
+ADULT, SIBLING = "a family member", "a sibling"
+
+
+@pytest.mark.parametrize(
+    ("adult", "name", "sibling", "typed", "sent"),
+    [
+        ("Karimova Dilnoza Anvar qizi", "Madina", None, "Qizim yura olmaydi", "Qizim yura olmaydi"),
+        ("Karimov Anvar Botir oʻgʻli", "Timur", None, "Oʻgʻlimning chap qoʻli zaif", "Oʻgʻlimning chap qoʻli zaif"),
+        ("Мама Тимура", "Тимур", None, "У Тимура болит рука", "У the child болит рука"),
+        ("Timurning onasi", "Timur", None, "Timurning qoʻli ogʻriyapti", "the child qoʻli ogʻriyapti"),
+        ("Надя", "Timur", None, "Сколько раз надо делать?", "Сколько раз надо делать?"),
+        ("Dilnoza", "Timur", "Коля", "Колени не разгибаются", "Колени не разгибаются"),
+        ("Dilnoza", "Timur", "Лев", "Можно заниматься левой рукой?", "Можно заниматься левой рукой?"),
+        ("Dilnoza", "Timur", "Юра", "Bolam yura olmaydi", "Bolam yura olmaydi"),
+        ("Dilnoza", "Timur", "Поля", "Он сидит на полу", "Он сидит на полу"),
+        ("Dilnoza", "Timur", "Bella", "Can he lie on his belly?", "Can he lie on his belly?"),
+        ("Но Елена", "Timur", None, "У него болит нога, но он ходит", "У него болит нога, но он ходит"),
+        ("Dilnoza", "Матвей", None, "У Матвея болит рука", "У the child болит рука"),
+        ("Dilnoza", "Игорь", None, "Игорю пять лет", "the child пять лет"),
+        (
+            "Dilnoza",
+            "Артём",
+            None,
+            "Артем не сидит, у Артема слабая спина",
+            "the child не сидит, у the child слабая спина",
+        ),
+        ("Dilnoza", "Лев", None, "У Льва болит левая рука", "У the child болит левая рука"),
+        ("Dilnoza", "Igor", None, "Игорь устал", "the child устал"),
+        (
+            "Aziz",
+            "Aziza",
+            None,
+            "Aziza yura olmaydi, Aziz ushlab turadi",
+            f"the child yura olmaydi, {ADULT} ushlab turadi",
+        ),
+        ("Dilnoza", "Алия", "Али", "Алия не сидит", "the child не сидит"),
+        ("Dilnoza", "Kamola", "Kamol", "Kamola charchadi, Kamolga ham", f"the child charchadi, {SIBLING} ham"),
+        (
+            "Dilnoza",
+            "Kamil",
+            "Kamila",
+            "Kamila bilan oʻynasinmi? Kamil charchadi",
+            f"{SIBLING} bilan oʻynasinmi? the child charchadi",
+        ),
+        (
+            "Aziz Karimov",
+            "Timur Karimov",
+            None,
+            "Karimov charchadi, Aziz Karimov keldi",
+            f"the child charchadi, {ADULT} keldi",
+        ),
+        ("Dilnoza Karimova", "Timur", "Kamila", "Dilnoza opa Kamilaga aytdi", f"{ADULT} opa {SIBLING} aytdi"),
+        # an adult who saved the child's name as their own, and one who saved a single letter
+        ("Timur", "Timur", None, "Timur charchadi", "the child charchadi"),
+        ("И", "Timur", None, "Он сидит и играет", "Он сидит и играет"),
+        # words that only begin like a name: we wave, we love, day, herself
+        ("Dilnoza", "Timur", "Маша", "Машем рукой, играет с Машей", f"Машем рукой, играет с {SIBLING}"),
+        ("Dilnoza", "Timur", "Люба", "Любим играть", "Любим играть"),
+        ("Dilnoza", "Timur", "Den", "Каждый день", "Каждый день"),
+        ("Dilnoza", "Sami", None, "Рука сама сжимается", "Рука сама сжимается"),
+        ("Dilnoza", "Matvei", None, "Матвей с мамой, играю с Матвеем", "the child с мамой, играю с the child"),
+    ],
+)
+def test_only_the_right_person_is_replaced(adult: str, name: str, sibling: str | None, typed: str, sent: str) -> None:
+    """The adult's name, the child's and the sister's or brother's, as they are saved."""
+    others = [(adult, ADULT)] + ([(sibling, SIBLING)] if sibling else [])
+    assert cleaned(typed, name, others) == sent
+
+
 SECRETS = [
     "timur",
     "тимур",

@@ -10,10 +10,15 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
   or the birth date. In a typed text `service.without_people` replaces (B201): phone numbers and emails; the birth date in
   every usual form (B188), but not a day without its year; the names of the child ("the child"), of the family's adults ("a
   family member") and of its other children ("a sibling"), as they are saved and each word of them (B200), in Latin or
-  Cyrillic letters, also with an ending. A surname the child shares means the child.
+  Cyrillic letters, also with an ending. A name that the child's own name explains means the child: a shared surname,
+  "Мама Тимура".
 - What it cannot find goes to the AI as it was typed: people who are not in the family's account (a grandmother, a teacher,
   the therapist), an adult who never entered a name, a pet name ("Тимурчик"), a name written with a mistake, an address. A
-  relative's name that is also a usual word ("Kim", "Yana", `safety.USUAL_WORDS`) is found only inside the whole name.
+  relative's name that is also a usual word is found only inside a longer name ("Kim Elena"), so a brother saved just as
+  "Юра" is not found at all ("yura" is "he walks"): `safety.USUAL_WORDS`, `safety.ALSO_WORDS` and every name of one or two
+  letters. The child's own name is always taken out, also where it is a usual word.
+- The other way round, a usual word that is also a form of a name is lost when it is not in USUAL_WORDS: "левой" (left) for
+  a child called Лёва, "qizim" (my daughter) straight after the name of "Dilnoza Anvar qizi".
 - Emergency words get the fixed 103 answer first, without any limit and without the AI, also with the chat switched off.
 - An admin's switch counts here too (B193, module console): `ai_assistant` off gives 503 `ai_unavailable` for a new question
   of anybody, while reading and deleting a chat still work; `ai_weekly_reports` off (the default) gives it for the weekly

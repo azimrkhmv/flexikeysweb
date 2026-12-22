@@ -131,18 +131,18 @@ def touches_limits(answer: str, restrictions: frozenset[str], forbidden: Mapping
 _APOS = "['ʻʼ‘’`]?"
 _CYRILLIC = re.compile("[а-яёўқғҳ]")
 _TO_CYRILLIC = {
-    "sh": "ш", "ch": "ч", "o'": "[ўоу]", "g'": "[ғг]", "yo": "ё", "yu": "ю", "ya": "я", "ye": "е", "ts": "ц",
-    "a": "а", "b": "б", "d": "д", "e": "[еэ]", "f": "ф", "g": "г", "h": "[ҳх]", "i": "[ийы]", "j": "ж", "k": "к",
+    "sh": "ш", "ch": "ч", "o'": "[ўоу]", "g'": "[ғг]", "yo": "[ёе]", "yu": "ю", "ya": "я", "ye": "е", "ts": "ц",
+    "a": "а", "b": "б", "d": "д", "e": "[еэё]", "f": "ф", "g": "г", "h": "[ҳх]", "i": "[ийы]", "j": "ж", "k": "к",
     "l": "ль?", "m": "м", "n": "н", "o": "[оа]", "p": "п", "q": "[қк]", "r": "р", "s": "с", "t": "т", "u": "у",
     "v": "в", "x": "х", "y": "[йи]", "z": "з", "'": "ъ?",
 }  # fmt: skip
 _TO_LATIN = {
-    "ш": "sh", "ч": "ch", "ў": "o" + _APOS, "ғ": "g" + _APOS, "ё": "yo", "ю": "yu", "я": "ya", "ц": "ts",
+    "ш": "sh", "ч": "ch", "ў": "o" + _APOS, "ғ": "g" + _APOS, "ё": "(?:yo|e)", "ю": "yu", "я": "ya", "ц": "ts",
     "а": "[ao]", "б": "b", "в": "v", "г": "g" + _APOS, "д": "d", "е": "(?:ye|e)", "э": "e", "ж": "j", "з": "z",
     "и": "i", "й": "y", "ы": "i", "к": "[kq]", "қ": "q", "л": "l", "м": "m", "н": "n", "о": "o" + _APOS, "п": "p",
     "р": "r", "с": "s", "т": "t", "у": "(?:u|o" + _APOS + ")", "ф": "f", "х": "[xh]", "ҳ": "h", "ь": "", "ъ": _APOS,
 }  # fmt: skip
-_SAME_CYRILLIC = {c: f"[{pair}]" for pair in ("қк", "ғг", "ўу", "ҳх") for c in pair}
+_SAME_CYRILLIC = {c: f"[{pair}]" for pair in ("қк", "ғг", "ўу", "ҳх", "ёе") for c in pair}
 _LATIN_ENDING = "(?:jon|xon)?(?:m|im|ng|ing|si|i)?(?:ning|ni|ga|ka|qa|da|dan|niki|dagi|man|mi)?"  # "Dilnozaman": I am
 _CYRILLIC_ENDING = "(?:жон|хон)?(?:м|им|нг|инг|си)?(?:нинг|ни|га|ка|да|дан|ники|даги|ман|ми)?"
 
@@ -194,9 +194,22 @@ USUAL_WORDS = frozenset(
     "money more move name nice nine none once one only page place play rate ready ride rose same sama sami samo samoy say "
     "side size some sure table take they time tiny tone toy tummy use very way were where zone "
     "an ana aka em han ili kim kan li men may nam non noy ona opa ota pak sen son te ten tong uka yana yani yoz yun "
-    "ан ана ака ем или ким кан ли май мен нам нан он она опа ота пак сен сон те тен тонг ука яна ян ёз".split()
+    "ан ана ака ем или ким кан ли май мен нам нан он она опа ота пак сен сон те тен тонг ука яна ян ёз "
+    # Uzbek: I walk, does he walk, I take, I stand, I go, I enter, kind, side, his hand, him
+    "yuraman yurami olaman olami turaman turami boraman borami kiraman kirami turi tomoni qo'li uni "
+    "юраман юрами оламан олами тураман турами бораман борами кираман тури томони қўли уни "
+    # Russian: must, knees, floor, people, wife, I believe, given, splint, pull; English: belly, sore
+    "надо колени полу люди людей жена жену жены женой верю дано шина шину шины тяни тяну lyudi veryu belly sore".split()
 )
-_USUAL = "(?!(?:" + "|".join(sorted(USUAL_WORDS)) + r")(?!\w))"
+_USUAL = "(?!(?:" + "|".join(sorted(USUAL_WORDS)).replace("'", _APOS) + r")(?!\w))"
+# Names, or parts of a passport's name, that are usual words: a relative's is found only inside a longer name.
+# "qizi", "oʻgʻli" (daughter of, son of): "qizim" is "my daughter". Yura: he walks, Zina: stairs, Miya: brain.
+ALSO_WORDS = frozenset(
+    "qizi kizi o'g'li ogli ugli қизи кизи ўғли угли огли оглы кызы yura ola tura bora zina miya mia tursun turdi "
+    "юра ола тура бора зина мия турсун турди мин".split()
+)
+# Two names lose a vowel in Russian: Лев: Льва, Павел: Павла. "Левой рукой" is no form of Лев.
+_SHORT_STEM = {"лев": "льв", "lev": "льв", "павел": "павл", "pavel": "павл"}
 
 
 def _name_forms(n: str) -> str:
@@ -209,12 +222,19 @@ def _name_forms(n: str) -> str:
         latin = [_APOS if c == "'" else re.escape(c) for c in n]
         cyrillic = _spell(n, _TO_CYRILLIC)
         last = "ya" if n.endswith("ya") else "a" if n.endswith("a") else ""
-    if cyrillic and any(re.fullmatch(cyrillic[-1], v) for v in "ая"):  # Мадина: Мадины, Мадине, Мадину, Мадиной
-        russian = "".join(cyrillic[:-1]) + "[аяыеуюио](?:й|ю)?"
-    else:  # Тимур: Тимура, Тимуру, Тимуром
-        russian = "".join(cyrillic) + "(?:а|у|е|ом|ы|и|ой|я|ю|ем|ей)?"
-    forms = ["".join(latin) + _LATIN_ENDING, russian + _CYRILLIC_ENDING]
-    if len(n) > 2 and (last or n[-1] not in "aeiou'аеёиоуыэю"):  # "Ali" and "Laylo" have no Russian endings
+    if n in _SHORT_STEM:
+        russian = "".join(cyrillic)
+    elif last:  # Мадина: Мадины, Мадине, Мадину, Мадиной
+        # An Uzbek ending follows only the name itself: "машем" is "we wave", not Маше + м.
+        russian = "(?:" + "".join(cyrillic[:-1]) + r"[аяыеёуюио](?:й|ю)?(?!\w)|" + "".join(cyrillic) + ")"
+    elif re.search("[йьy]$|[aeiou]i$", n):  # Матвей (Matvey, Matvei): Матвея, Матвеем; Игорь: Игорю. Not "Ali"
+        russian = "".join(cyrillic[:-1]) + "[йьяюеёи](?:й|ю|м)?"
+    else:  # Тимур: Тимура, Тимуру, Тимуром; "Igor" is Игорь, but "Den" is not "день" (day)
+        soft = "|ь|ью" if len(n) > 3 and not _CYRILLIC.search(n) else ""
+        russian = "".join(cyrillic) + f"(?:а|у|е|ом|ы|и|ой|я|ю|ем|ей{soft})?"
+    itself = [r"(?:" + "".join(letters) + r")(?!\w)" for letters in (latin, cyrillic)]
+    forms = [*itself, _USUAL + "".join(latin) + _LATIN_ENDING, _USUAL + russian + _CYRILLIC_ENDING]
+    if n not in _SHORT_STEM and len(n) > 2 and (last or n[-1] not in "aeiou'аеёиоуыэю"):  # "Ali" has no Russian endings
         stem = latin[: -len(last)] if last and not _CYRILLIC.search(n) else latin[:-1] if last else latin
         forms.append(_USUAL + "".join(stem) + _RUSSIAN_LATIN[last])
     return "|".join(forms)
@@ -232,6 +252,7 @@ def name_pattern(name: str, not_alone: Collection[str] = ()) -> re.Pattern[str]:
     n = _norm(name.strip())
     words = name_words(name)
     short = [s for w in words if (s := re.sub("(?:jon|xon|жон|хон)$", "", w)) != w and len(s) > 2]
+    short += [_SHORT_STEM[w] for w in words if w in _SHORT_STEM]
     every = [w for w in dict.fromkeys([n, *words, *short]) if w]
     first = [w for w in every if w not in not_alone]
     if not first:
