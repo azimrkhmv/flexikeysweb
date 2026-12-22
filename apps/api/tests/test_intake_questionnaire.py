@@ -3,7 +3,7 @@ display rules; health answers are encrypted; a round keeps its question set, so 
 
 import uuid
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx2
@@ -21,7 +21,7 @@ from tests.test_intake_rounds import finish, next_round, three_months_pass
 from tests.test_intake_save import health_consent, raw, save, saved
 from tests.test_storage import bucket  # noqa: F401 (makes the test bucket)
 from tests.test_therapist_form import PHYSIO, share
-from tests.test_videos_register import title
+from tests.test_videos_register import run, title
 
 NEW = questionnaire.SET
 
@@ -261,3 +261,24 @@ def test_an_old_round_keeps_its_questions(client: TestClient, monkeypatch: pytes
     rounds = client.get(f"{API}/children/{child}/intake", headers=owner).json()
     assert [r["questionnaire"] for r in rounds] == ["p41"]
     assert client.get(f"{API}/intake/questionnaire", headers=owner).json() == {"active": NEW}  # for a new child
+
+
+def test_a_retired_answer_next_to_not_sure_starts_the_next_round(client: TestClient) -> None:
+    """B194. A round from before B75: I8 was answered, and later I8_place, which replaces it, with "Not sure"."""
+    owner = parent(client)
+    child = add_child(client, owner)
+
+    async def old_round(db: Any) -> None:
+        finished = datetime.now(UTC) - timedelta(days=91)
+        r = IntakeRound(child_id=uuid.UUID(child), number=1, questionnaire=NEW, completed_at=finished)
+        db.add(r)
+        await db.flush()
+        old: dict[str, Any] = {"I8": ["state", "uzbek_doctor"], "I8_place": None}
+        db.add_all(IntakeAnswer(round_id=r.id, question_id=q, value=v) for q, v in old.items())
+        await db.commit()
+
+    run(client, old_round)
+    r = next_round(client, owner, child)
+    assert r.status_code == 201, r.text
+    answers = r.json()["answers"]
+    assert answers["I8_place"] is None and answers["I8_lang"] == ["uz"]  # "Not sure" stays, the language is kept

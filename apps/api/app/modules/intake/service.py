@@ -21,7 +21,7 @@ from app.core.time import TASHKENT
 from app.modules.accounts.models import User
 from app.modules.children.consents import has_consent, require_consent
 from app.modules.children.models import ConsentKind
-from app.modules.children.service import get_visible_child
+from app.modules.children.service import get_visible_child, lock_child
 from app.modules.intake import questionnaire, repository
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.models import IntakeAnswer, IntakeRound
@@ -50,6 +50,9 @@ async def _round(
     if found:
         return found
     if create_first and number == 1:  # round 1 starts with the first saved answer; later rounds start in A2.7
+        await lock_child(db, child_id)  # two first answers at once: the second one finds the round of the first
+        if found := await find(db, child_id, number):
+            return found
         found = IntakeRound(child_id=child_id, number=1, questionnaire=settings.intake_questionnaire)
         db.add(found)
         await db.flush()
@@ -239,14 +242,16 @@ async def _carry_over(
             )
     if new.questionnaire != "p41":  # a retired question's answer moves on as its replacement (never a health answer)
         plain = {a.question_id: a.value for a in old if a.value is not None}
+        had = {a.question_id for a in old}  # also "Not sure" to the replacement: that answer was copied above
         for qid, value in questionnaire.upgrade(plain).items():
-            if qid not in plain and _health_question(new.questionnaire, qid) is False:
+            if qid not in had and _health_question(new.questionnaire, qid) is False:
                 db.add(IntakeAnswer(round_id=new.id, question_id=qid, value=value, answered_by=user_id))
 
 
 async def start_next_round(db: AsyncSession, user: User, child_id: uuid.UUID) -> RoundOut:
     """The old round stays as it is: the new one gets copies of its answers."""
     await get_visible_child(db, user, child_id)
+    await lock_child(db, child_id)  # a second press waits here and then finds the round of the first one
     last, finished_at = _check_ready(await repository.last_round(db, child_id))
     new = IntakeRound(child_id=child_id, number=last.number + 1, questionnaire=settings.intake_questionnaire)
     db.add(new)
