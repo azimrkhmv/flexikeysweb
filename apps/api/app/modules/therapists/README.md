@@ -8,6 +8,8 @@ A child shared with a therapist: the invite, the share, and the therapist's form
   `latest_parent_answers`, `plan_inputs`, `rebuild_plan`).
 - The share and the consent are checked on every request, so stopping one works at once. Opening a child
   (/therapist/children/{id}) is in the audit log. Sharing needs Pro, unless the setting `free_therapist_sharing` is on.
+- An invite runs out after 7 days (B205). Then it leaves the owner's list, does not count in the limit of 5, and the same
+  person can be invited again. An accepted share has no end, only the owner stops it.
 - Product rule 4: a therapist's answer replaces the parent's. Two therapists: the newer answer, but every restriction (T6)
   and every excluded exercise (T8) counts.
 - Product rule 2: the answers stay after the share ends or the therapist's account is deleted, so that no restriction quietly
