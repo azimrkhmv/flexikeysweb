@@ -254,9 +254,26 @@ test("6. Mashqlar: the cards for each kind of child; only approved ones, and the
   // listed (B146).
   await expect(cards.first()).toContainText(T("exercises.inPlan"));
   await expect(cards.filter({ hasText: T("exercises.waiting") })).toHaveCount(0);
+  // B146: play asks for full screen and does not wait for the answer, so the video can be there before the full screen
+  // is. Keep the answer: "in", or "refused" where the browser does not allow it.
+  await page.evaluate(() => {
+    const ask = Element.prototype.requestFullscreen as typeof Element.prototype.requestFullscreen | undefined;
+    document.body.dataset.fullscreen = ask ? "" : "refused";
+    if (!ask) return;
+    Element.prototype.requestFullscreen = function (options) {
+      const asked = ask.call(this, options);
+      asked.then(
+        () => (document.body.dataset.fullscreen = "in"),
+        () => (document.body.dataset.fullscreen = "refused"),
+      );
+      return asked;
+    };
+  });
   await cards.first().getByRole("button", { name: /./ }).first().click();
   await expect(cards.first().locator("video")).toHaveAttribute("src", /placeholder-videos/);
-  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined)); // B146: play went full screen
+  await expect(page.locator("body")).toHaveAttribute("data-fullscreen", /^(in|refused)$/);
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true); // the page is free again
   // Madina (no plan yet): the same library.
   await page.getByRole("radio", { name: "Madina" }).click();
   await expect(cards).toHaveCount(all);
