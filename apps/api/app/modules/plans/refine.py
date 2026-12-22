@@ -76,8 +76,10 @@ async def refine(child_id: uuid.UUID, plan_id: uuid.UUID, ai: Ai) -> str:
         return "kept the rules' plan: no usable AI choice"
     async with SessionLocal() as db:
         # A done mark and a new plan point at the child, a paused day at the plan: saving one waits for these locks, or
-        # these wait for it. So the check below stays true until the new plan is saved.
+        # these wait for it. So the check below stays true until the new plan is saved. The round: an answer that is
+        # being saved is either in the new plan, or later than it (B220).
         child = await repository.lock_child(db, child_id)
+        await repository.lock_round(db, plan.round_id)
         await repository.lock_plan(db, plan_id)
         plan = await _untouched(db, child_id, plan_id)
         if plan is None or child is None or plan.round_id is None:

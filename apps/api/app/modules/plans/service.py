@@ -79,6 +79,12 @@ def _add_rows(db: AsyncSession, plan: Plan, built: engine.BuiltPlan, sources: di
     )
 
 
+async def lock_round(db: AsyncSession, round_id: uuid.UUID) -> None:
+    """Before a plan is made from this round's answers, after the child is locked. An answer that is being saved comes
+    first, and the next one waits for the plan and then has a later time (intake `_has_this_quick_plan`)."""
+    await repository.lock_round(db, round_id)
+
+
 async def create_plan(
     db: AsyncSession,
     child: Child,
@@ -93,7 +99,7 @@ async def create_plan(
     """Build the 4-week plan from the round's answers (and what the child's therapists set) and add it, with its
     items and reasons, to the session. Starts today in Tashkent. Older plans stay as the child's history; the newest
     is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py). The caller
-    has locked the child before it read the answers, so that no plan is made from old ones."""
+    has locked the child and the round before it read the answers, so that no plan is made from old ones."""
     start = datetime.now(TASHKENT).date()
     exercises = await library(db)
     choice, sources = picked or (None, dict[str, str]())

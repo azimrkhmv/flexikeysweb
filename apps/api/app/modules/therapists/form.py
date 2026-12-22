@@ -43,7 +43,7 @@ from app.modules.plans.models import Plan
 from app.modules.plans.safety import P14_TAGS, plan_facts
 from app.modules.plans.safety import Therapist as TherapistInput
 from app.modules.plans.schemas import ReasonOut
-from app.modules.plans.service import create_plan
+from app.modules.plans.service import create_plan, lock_round
 from app.modules.therapists import repository
 from app.modules.therapists.models import Profession, TherapistProfile
 from app.modules.therapists.questions import FORM, HEALTH, REBUILDS, REPLACING, replaces, required
@@ -177,6 +177,7 @@ async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID) -> Plan | None:
     child = await db.get(Child, child_id)
     if last is None or child is None:
         return None
+    await lock_round(db, last.id)  # an answer that the parent is saving now must be in this plan (B220)
     used, health, therapist = await plan_inputs(db, child_id, last.id)
     return await create_plan(db, child, last.id, used, health, therapist, quick=quick)
 

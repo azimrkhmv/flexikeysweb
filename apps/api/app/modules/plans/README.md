@@ -8,7 +8,8 @@ The 4-week plan: making it from a round of questions, reading it, and today's ta
 - Used by: intake (finishing a round makes the plan, the quick start makes a first one), therapists (a new plan after a
   change in the form that matters for it, or of the health consent), today, assistant, and the worker (`refine.refine`).
 - `service.create_plan` never commits: the caller saves the plan together with its own change. The caller locks the child
-  (`children/service.lock_child`) before it reads the answers, so that two new plans are made one after the other.
+  (`children/service.lock_child`) and then the round (`service.lock_round`) before it reads the answers, so that two new
+  plans are made one after the other, and an answer that is being saved is in the plan or later than it (B220).
 - Old plans stay as history; the newest is the current one. A new plan's `created_at` is always later than the one before,
   also when its transaction started earlier and had to wait (`repository.next_created_at`). A paused day moves the rest one day later.
 - On Free a family sees the first days only (`service.free_days`).

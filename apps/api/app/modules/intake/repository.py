@@ -40,7 +40,13 @@ async def upsert_answer(
 ) -> None:
     """One answer per question: a second one takes the place of the first."""
     stmt = insert(IntakeAnswer).values(
-        id=uuid.uuid4(), round_id=round_id, question_id=question_id, value=value, secret=secret, answered_by=user_id
+        id=uuid.uuid4(),
+        round_id=round_id,
+        question_id=question_id,
+        value=value,
+        secret=secret,
+        answered_by=user_id,
+        updated_at=func.clock_timestamp(),  # not now(): a save that had to wait is later than the plan it waited for
     )
     await db.execute(
         stmt.on_conflict_do_update(

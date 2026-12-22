@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from fastapi.testclient import TestClient
-from httpx2 import Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,9 +15,7 @@ from app.core.db import SessionLocal
 WAITS = text("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
 
 
-def during(
-    client: TestClient, work: Callable[[AsyncSession], Awaitable[Any]], request: Callable[[], Response]
-) -> Response:
+def during[T](client: TestClient, work: Callable[[AsyncSession], Awaitable[Any]], request: Callable[[], T]) -> T:
     """Sends `request` when `work` is done but not committed. The commit comes only when the request waits for a lock in
     the database, or has its answer already."""
     done, answered = threading.Event(), threading.Event()
@@ -40,7 +37,7 @@ def during(
                 raise AssertionError("the request neither waited nor answered")
             await db.commit()
 
-    def second() -> Response:
+    def second() -> T:
         try:
             return request()
         finally:

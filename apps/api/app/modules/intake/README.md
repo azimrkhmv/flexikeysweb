@@ -9,6 +9,9 @@ every 3 months.
 - Finishing a round and making the plan are one commit: no round is finished without a plan. The quick start
   (`?quick=true`) makes a first plan and leaves the round open. With AI_PLAN on, the worker looks at the plan afterwards
   (plans/refine.py).
+- An answer's `updated_at` is the moment it was written, not the start of its request, and a plan locks the round before it
+  reads the answers. So "no answer since this plan" (service.py `_has_this_quick_plan`) is true also for two things at
+  once (B220).
 - Health answers are saved only with the child's health consent, and encrypted. They are deleted
   when the consent is taken back, with the files uploaded for them (B186, health.py; used by children and therapists).
   Given again, the last round is open again. Until its health answers are there, the plan has games only.

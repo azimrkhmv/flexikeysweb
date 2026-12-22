@@ -8,6 +8,7 @@ from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.children.models import Child
+from app.modules.intake.models import IntakeRound
 from app.modules.plans.models import FixedLevel, ItemKind, Plan, PlanItem, PlanReason
 from app.modules.today.models import Feeling, PausedDay, TaskDone
 from app.modules.videos.models import Exercise, Video, VideoLang, servable
@@ -125,6 +126,11 @@ async def lock_child(db: AsyncSession, child_id: uuid.UUID) -> Child | None:
     """A done mark and a new plan point at the child: saving one waits until the transaction ends."""
     query = select(Child).where(Child.id == child_id).with_for_update()
     return await db.scalar(query)
+
+
+async def lock_round(db: AsyncSession, round_id: uuid.UUID | None) -> None:
+    """An answer of the round that is being saved comes first: the new plan is made with it (B220)."""
+    await db.execute(select(IntakeRound.id).where(IntakeRound.id == round_id).with_for_update(key_share=True))
 
 
 async def lock_plan(db: AsyncSession, plan_id: uuid.UUID) -> None:
