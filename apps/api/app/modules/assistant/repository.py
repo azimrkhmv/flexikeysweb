@@ -48,7 +48,10 @@ async def questions_since(db: AsyncSession, family_id: uuid.UUID, since: datetim
 async def last_messages(db: AsyncSession, chat_id: uuid.UUID, limit: int) -> list[ChatMessage]:
     """The newest messages of this chat, the oldest of them first."""
     query = (
-        select(ChatMessage).where(ChatMessage.chat_id == chat_id).order_by(ChatMessage.created_at.desc()).limit(limit)
+        select(ChatMessage)
+        .where(ChatMessage.chat_id == chat_id)
+        .order_by(ChatMessage.created_at.desc(), ChatMessage.speaker.desc())  # as in messages_of, turned round
+        .limit(limit)
     )
     return list(await db.scalars(query))[::-1]
 
@@ -71,7 +74,8 @@ async def messages_of(db: AsyncSession, child_id: uuid.UUID, user_id: uuid.UUID)
         select(ChatMessage)
         .join(Chat, Chat.id == ChatMessage.chat_id)
         .where(Chat.child_id == child_id, Chat.user_id == user_id)
-        .order_by(ChatMessage.created_at)
+        # A question and its answer can have the same time: "adult" stands before "assistant" in the alphabet.
+        .order_by(ChatMessage.created_at, ChatMessage.speaker)
     )
     return list(await db.scalars(query))
 
