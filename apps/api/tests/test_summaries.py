@@ -1,6 +1,7 @@
 """A9.5: the weekly summary and the plan explanation keep to the facts they were given."""
 
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,8 +11,12 @@ from app.main import app
 from app.modules.assistant.ai import FakeAi, get_ai
 from app.modules.assistant.schemas import WeekFacts
 from app.modules.assistant.summaries import only_given
+from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, parent
 from tests.test_free_limits import free_family_with_plan
+from tests.test_intake_rounds import finish
+from tests.test_intake_save import health_consent
+from tests.test_therapist_form import PHYSIO, child_with_intake, form, share
 from tests.test_videos_register import title
 
 
@@ -75,3 +80,75 @@ def test_over_the_monthly_limit_the_fixed_sentence(
     owner, child = free_family_with_plan(client)
     r = client.get(f"{API}/children/{child}/weekly-summary", headers=owner, params={"lang": "en"}).json()
     assert r["writtenBy"] == "template" and ai.sent == []
+
+
+def therapist_says(client: TestClient, owner: dict[str, str], child: str, answers: dict[str, Any]) -> None:
+    health_consent(client, owner, child)
+    therapist = share(client, owner, child)
+    assert client.put(f"{API}/therapist/profile", headers=therapist, json=PHYSIO).status_code == 200
+    saved = form(client, therapist, child, answers)
+    assert saved.status_code == 200, saved.text
+
+
+@pytest.mark.parametrize("path", ["weekly-summary", "plan-explanation"])
+@pytest.mark.parametrize(
+    ("lang", "text", "answers"),
+    [
+        ("en", "The walking practice went well this week.", {"T2": 5}),  # level 5: no standing, no walking
+        ("ru", "Ходьба на этой неделе шла хорошо.", {"T2": 5}),
+        ("uz", "Bu hafta yurish mashqlari yaxshi oʻtdi.", {"T2": 5}),
+        ("en", "Jumping was fun this week.", {"T6": {"items": ["jumping"]}}),
+    ],
+    ids=["walking-en", "walking-ru", "walking-uz", "jumping-en"],
+)
+def test_a_forbidden_movement_never_reaches_the_parent(
+    path: str, lang: str, text: str, answers: dict[str, Any], client: TestClient, ai: FakeAi
+) -> None:
+    """B203, product rule 2"""
+    owner, child = child_with_intake(client)
+    on_pro(client, owner)
+    finish(client, owner, child)
+    therapist_says(client, owner, child, {"T2": 1, "T6": {"items": ["nothing"]}})
+    ai.answer = text
+
+    def written() -> tuple[str, str]:
+        r = client.get(f"{API}/children/{child}/{path}", headers=owner, params={"lang": lang}).json()
+        return r["writtenBy"], r["text"]
+
+    assert written() == ("ai", text)  # nothing forbids it yet; it is kept now
+    therapist_says(client, owner, child, answers)
+    by, shown = written()
+    assert by == "template" and shown != text
+
+
+def test_a_kept_text_is_checked_against_todays_limits(
+    client: TestClient, ai: FakeAi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """B203: a therapist forbids the movement after the text was written."""
+
+    async def no_limits(*_: object) -> tuple[frozenset[str], dict[str, dict[str, str]]]:
+        return frozenset(), {}
+
+    async def no_walking(*_: object) -> tuple[frozenset[str], dict[str, dict[str, str]]]:
+        return frozenset({"walking"}), {}
+
+    async def no_bridge(*_: object) -> tuple[frozenset[str], dict[str, dict[str, str]]]:
+        return frozenset(), {"bridge": {"en": "Little bridge"}}
+
+    owner, child = free_family_with_plan(client)
+    url = f"{API}/children/{child}/weekly-summary"
+    ai.answer = "Walking and the little bridge went well this week."
+    seen = []
+    for limits in (no_limits, no_walking, no_bridge, no_limits):
+        monkeypatch.setattr("app.modules.assistant.summaries.child_limits", limits)
+        seen.append(client.get(url, headers=owner, params={"lang": "en"}).json()["writtenBy"])
+    assert seen == ["ai", "template", "template", "ai"] and len(ai.sent) == 1
+
+
+def test_a_text_that_judges_the_child_is_replaced(client: TestClient, ai: FakeAi) -> None:
+    """B203, product rule 1"""
+    owner, child = free_family_with_plan(client)
+    for lang, text in (("en", "Your child has autism."), ("ru", "Ваш ребёнок отстаёт от сверстников.")):
+        ai.answer = text
+        r = client.get(f"{API}/children/{child}/weekly-summary", headers=owner, params={"lang": lang}).json()
+        assert r["writtenBy"] == "template" and r["text"] != text

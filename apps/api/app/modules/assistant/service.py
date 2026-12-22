@@ -28,12 +28,11 @@ from app.modules.assistant.safety import (
     SAFE_ANSWER,
     answer_lang,
     avoid_words,
-    breaks_restriction,
     date_pattern,
     is_emergency,
     name_pattern,
-    names_any,
     topics_of,
+    touches_limits,
 )  # fmt: skip
 from app.modules.assistant.schemas import Answer, ChatOut, ChatSummary, ChatWarning, MessageOut, Question, TopicCount
 from app.modules.audit import service as audit
@@ -201,10 +200,7 @@ async def _checked_answer(
     reply = await ai.chat(messages) if not library or chosen or about_plan else None
     if reply:
         calls.append(reply)
-    blocked = reply is not None and (  # product rule 2
-        breaks_restriction(reply.text, restrictions) is not None
-        or names_any(reply.text, (t for title in forbidden.values() for t in title.values()))
-    )
+    blocked = reply is not None and touches_limits(reply.text, restrictions, forbidden)  # product rule 2
     if reply is None:
         answer = research.NO_SOURCE[lang]
     elif blocked:

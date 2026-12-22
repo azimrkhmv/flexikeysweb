@@ -8,7 +8,7 @@ a second AI check of the answer when this blocks good answers too often.
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date
 from pathlib import Path
 
@@ -115,6 +115,14 @@ def names_any(answer: str, titles: Iterable[str]) -> bool:
     """B30: the answer names one of these exercises (a title in any language)."""
     text = _norm(answer)
     return any(_norm(t) in text for t in titles)
+
+
+def touches_limits(answer: str, restrictions: frozenset[str], forbidden: Mapping[str, Mapping[str, str]]) -> bool:
+    """Product rule 2 for a text of the AI: it mentions a movement or names an exercise that this child must avoid
+    (both from `therapists.form.child_limits`)."""
+    return breaks_restriction(answer, restrictions) is not None or names_any(
+        answer, (t for title in forbidden.values() for t in title.values())
+    )
 
 
 # B92: the child's name in every form a parent writes it. Uzbek and Russian add endings to a name ("Alining",

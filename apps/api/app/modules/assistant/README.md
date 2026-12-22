@@ -17,12 +17,13 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
   (B208). A therapist's questions do not count against the family's daily limit.
 - Product rule 2: in the chat the AI is told what to avoid, and an answer that names a forbidden movement (word lists
   in safety.py) or the title of a forbidden exercise is replaced by a fixed safe one. The two short texts get only the
-  facts and have no such check.
+  facts, and the same check: the fixed sentence takes the place of a text that fails, also of one that was kept in Redis
+  before a therapist forbade the movement (B203).
 - Product rule 1: the AI is told not to diagnose, give a percentage or compare, and a chat answer that does it is replaced
   by another fixed one (`judgement.judges_child`, B210). A condition the family gave itself (question P9, or typed in this
   chat) may be repeated, and facts about groups of children pass. These are word lists too: a new way to compare can slip
   past. The log gets the kind of a replaced answer, never its words; the therapist sees no warning for it.
 - Also product rule 1: a short text with a % sign, a number in digits that is not one of the facts, or more than three
-  sentences is thrown away for a fixed sentence (`summaries.only_given`).
+  sentences is thrown away for a fixed sentence (`summaries.only_given`), and so is one that `judges_child` finds.
 - Product rule 6: `service.asking_about` for the chat; the other addresses ask children, plans or therapists. A therapist
   sees topics and warnings of the family's chat, never the words.
