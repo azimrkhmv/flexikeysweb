@@ -55,6 +55,19 @@ def refine_now(client: TestClient, child: str, with_ai: Ai) -> str:
     return client.portal.call(refine.refine, uuid.UUID(child), plan.id, with_ai)  # type: ignore[union-attr]
 
 
+def jobs(client: TestClient) -> list[tuple[str, tuple[Any, ...]]]:
+    """What waits for the worker."""
+
+    async def queued() -> list[tuple[str, tuple[Any, ...]]]:
+        pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+        try:
+            return [(j.function, j.args) for j in await pool.queued_jobs()]
+        finally:
+            await pool.aclose()
+
+    return client.portal.call(queued)  # type: ignore[union-attr]
+
+
 def plans(client: TestClient, child: str) -> int:
     count = select(func.count()).select_from(Plan).where(Plan.child_id == uuid.UUID(child))
     return int(run(client, lambda db: db.scalar(count)))
@@ -79,15 +92,7 @@ def test_the_request_does_not_ask_the_ai_and_leaves_a_job(
     _, child = family(client)
     plan = plan_of(client, child)
     assert ai.sent == [] and plan.engine_version == engine.ENGINE_VERSION
-
-    async def jobs() -> list[tuple[str, tuple[Any, ...]]]:
-        pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
-        try:
-            return [(j.function, j.args) for j in await pool.queued_jobs()]
-        finally:
-            await pool.aclose()
-
-    assert client.portal.call(jobs) == [("refine_plan", (child, str(plan.id)))]  # type: ignore[union-attr]
+    assert jobs(client) == [("refine_plan", (child, str(plan.id)))]
 
 
 def test_with_the_ai_off_there_is_no_job(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

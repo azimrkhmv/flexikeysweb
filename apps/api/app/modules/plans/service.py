@@ -10,7 +10,7 @@ from app.core.errors import AppError
 from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.accounts.models import User
-from app.modules.assistant.ai import Ai, AiReply, over_budget
+from app.modules.assistant.ai import AiReply
 from app.modules.assistant.models import AiPurpose, AiUsage
 from app.modules.billing.service import is_pro
 from app.modules.children.models import Child
@@ -54,27 +54,6 @@ def ai_cost(child: Child, calls: list[AiReply]) -> AiUsage:
                    input_tokens=tokens_in, output_tokens=tokens_out, cost_usd=cost)  # fmt: skip
 
 
-async def _ask_ai(
-    db: AsyncSession,
-    ai: Ai,
-    child: Child,
-    answers: dict[str, Any],
-    exercises: list[LibraryExercise],
-    start: date,
-    health_consent: bool,
-    therapist: Therapist | None,
-) -> tuple[engine.Choice | None, dict[str, str]]:
-    """The AI's choice (or None) and the papers behind it. What it cost is saved also when nothing was usable."""
-    titles = await exercise_titles(db)
-    choice, calls, sources = await ai_plan.choose(
-        ai, answers, exercises, titles, birth_date=child.birth_date, start_date=start, lang=child.lang.value,
-        health_consent=health_consent, therapist=therapist,
-    )  # fmt: skip
-    if calls:
-        db.add(ai_cost(child, calls))
-    return choice, sources
-
-
 def _add_rows(db: AsyncSession, plan: Plan, built: engine.BuiltPlan, sources: dict[str, str]) -> None:
     """What to do on each day, and why; the plan already has its id."""
     for d, day in enumerate(built.days):
@@ -107,19 +86,17 @@ async def create_plan(
     answers: dict[str, Any],
     health_consent: bool,
     therapist: Therapist | None = None,
-    ai: Ai | None = None,
     *,
     quick: bool = False,
     picked: tuple[engine.Choice, dict[str, str]] | None = None,
 ) -> Plan:
     """Build the 4-week plan from the round's answers (and what the child's therapists set) and add it, with its
     items and reasons, to the session. Starts today in Tashkent. Older plans stay as the child's history; the newest
-    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py)."""
+    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py). The caller
+    has locked the child before it read the answers, so that no plan is made from old ones."""
     start = datetime.now(TASHKENT).date()
     exercises = await library(db)
     choice, sources = picked or (None, dict[str, str]())
-    if ai is not None and settings.ai_plan and not await over_budget(db):  # A4.6, inside the rules
-        choice, sources = await _ask_ai(db, ai, child, answers, exercises, start, health_consent, therapist)
     built = engine.build_plan(
         answers, exercises, birth_date=child.birth_date, start_date=start, lang=child.lang.value,
         health_consent=health_consent, therapist=therapist, choice=choice,
@@ -131,6 +108,7 @@ async def create_plan(
         engine_version=engine.ENGINE_VERSION + ("+ai" if built.ai else ""),
         exercises_allowed=built.exercises_allowed,
         quick=True if quick else None,  # B103: from the quick start's answers
+        created_at=await repository.next_created_at(db, child.id),
     )
     db.add(plan)
     await db.flush()  # gives the plan its id, for its rows

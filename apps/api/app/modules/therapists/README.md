@@ -14,6 +14,9 @@ A child shared with a therapist: the invite, the share, and the therapist's form
   and every excluded exercise (T8) counts.
 - Product rule 2: the answers stay after the share ends or the therapist's account is deleted, so that no restriction quietly
   disappears. Saving T2 or T5-T8 makes a new plan in the same commit, if the child has a finished round or a quick plan.
+  The rules make it at once; with AI_PLAN on, the worker asks the AI afterwards (plans/refine.py, B176).
+- Only answers that changed are saved and named in the audit log. The same form sent again makes no second plan, and its
+  answer says `planRebuilt: false`.
 - Without the child's health consent the health answers of the parent and of the therapists are not used for the plan
   (B186). The parent's are deleted when the consent is taken back; the therapists' stay stored.
 - Product rule 1: the therapist's scores (section L) are never in the parent's answers (`in_use`) and not in

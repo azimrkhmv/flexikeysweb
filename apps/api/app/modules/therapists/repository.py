@@ -173,12 +173,15 @@ async def newest_plan(db: AsyncSession, child_id: uuid.UUID) -> Plan | None:
     return await db.scalar(query)
 
 
-async def answers_by(db: AsyncSession, child_id: uuid.UUID, therapist_id: uuid.UUID) -> list[TherapistAnswer]:
-    """Only this therapist's own."""
-    query = select(TherapistAnswer).where(
+async def answers_by(
+    db: AsyncSession, child_id: uuid.UUID, therapist_id: uuid.UUID
+) -> Sequence[Row[str, Any, str | None]]:
+    """Only this therapist's own: question id, the plain value and the encrypted one, as they are stored. Not the row
+    objects: the session would keep them, and after `upsert_answer` the plan would be made from the old values."""
+    query = select(TherapistAnswer.question_id, TherapistAnswer.value, TherapistAnswer.secret).where(
         TherapistAnswer.child_id == child_id, TherapistAnswer.therapist_id == therapist_id
     )
-    return list(await db.scalars(query))
+    return (await db.execute(query)).all()
 
 
 async def known_exercises(db: AsyncSession, ids: set[str]) -> set[str]:

@@ -2,9 +2,9 @@
 
 import uuid
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime, timedelta
 
-from sqlalchemy import Row, select
+from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.children.models import Child
@@ -35,6 +35,15 @@ async def newest_plan(db: AsyncSession, child_id: uuid.UUID) -> Plan | None:
     """The current one; the older plans are the child's history."""
     query = select(Plan).where(Plan.child_id == child_id).order_by(Plan.created_at.desc()).limit(1)
     return await db.scalar(query)
+
+
+async def next_created_at(db: AsyncSession, child_id: uuid.UUID) -> datetime:
+    """Now, but always after the child's newest plan. now() is the start of the transaction: one that waited for another
+    plan would otherwise save an older time than that plan, and its own plan would never be the current one."""
+    after_the_newest = func.max(Plan.created_at) + timedelta(microseconds=1)  # NULL without a plan; greatest skips it
+    query = select(func.greatest(func.now(), after_the_newest)).where(Plan.child_id == child_id)
+    created_at: datetime = (await db.scalars(query)).one()
+    return created_at
 
 
 # ---------------------------------------------------------------- levels

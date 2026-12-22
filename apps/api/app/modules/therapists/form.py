@@ -6,7 +6,8 @@ so the parent sees "Updated by …". When two therapists answer the same questio
 therapist's restrictions (T6) and excluded exercises (T8) count. T9 (notes on the parent's movement clips) lives with
 the clips (A8.3).
 
-A change to T2, T5, T6, T7 or T8 rebuilds the plan at once (A8.5).
+A change to T2, T5, T6, T7 or T8 rebuilds the plan at once by the rules (A8.5); with AI_PLAN on, the worker asks the AI
+afterwards (B176, plans/refine.py).
 
 IQ6: "L" holds the therapist's assessment of the CEO's questionnaire (section L: date, GMFM scores, trunk control,
 goals, aids, hand function, massage areas). Its L2 (GMFCS) is T2 and its L9 (restrictions) is T6. A T6 answer also
@@ -25,18 +26,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import decrypt_json, encrypt_json
 from app.core.errors import AppError
+from app.core.settings import settings
 from app.core.time import TASHKENT
 from app.modules.accounts.models import User
-from app.modules.assistant.ai import Ai
 from app.modules.audit import service as audit
 from app.modules.children.consents import has_consent, require_consent
 from app.modules.children.models import Child, ConsentKind
-from app.modules.children.service import get_visible_child
+from app.modules.children.service import get_visible_child, lock_child
 from app.modules.intake import questionnaire
 from app.modules.intake.bridge import rules_view
 from app.modules.intake.health import health_answered
 from app.modules.intake.models import IntakeRound
 from app.modules.intake.rules import QUESTIONS
+from app.modules.plans import refine  # the module, not its functions: refine.py imports this file too
+from app.modules.plans.models import Plan
 from app.modules.plans.safety import P14_TAGS, plan_facts
 from app.modules.plans.safety import Therapist as TherapistInput
 from app.modules.plans.schemas import ReasonOut
@@ -161,10 +164,10 @@ async def plan_inputs(
     return used, health, await therapist_input(db, child_id, consent)
 
 
-async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID, ai: Ai | None = None) -> bool:
+async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID) -> Plan | None:
     """A new plan from the last finished round and what the therapists set now; before that, from the round of a
-    quick plan (B103), and the new plan is quick too. False when there is neither (the plan then comes when the
-    parent finishes the questions)."""
+    quick plan (B103), and the new plan is quick too. None when there is neither (the plan then comes when the
+    parent finishes the questions). The caller has locked the child, and commits."""
     last = await repository.last_finished_round(db, child_id)
     quick = False
     if last is None:
@@ -173,10 +176,9 @@ async def rebuild_plan(db: AsyncSession, child_id: uuid.UUID, ai: Ai | None = No
             last, quick = await db.get(IntakeRound, plan.round_id), True
     child = await db.get(Child, child_id)
     if last is None or child is None:
-        return False
+        return None
     used, health, therapist = await plan_inputs(db, child_id, last.id)
-    await create_plan(db, child, last.id, used, health, therapist, ai, quick=quick)
-    return True
+    return await create_plan(db, child, last.id, used, health, therapist, quick=quick)
 
 
 async def in_use(db: AsyncSession, user: User, child_id: uuid.UUID) -> InUse:
@@ -229,12 +231,15 @@ async def _not_asked(db: AsyncSession, child_id: uuid.UUID) -> list[str]:
     return questionnaire.typical_filled(await _saved_answers(db, last, health), datetime.now(TASHKENT).date())
 
 
+async def _mine(db: AsyncSession, user: User, child_id: uuid.UUID) -> dict[str, Any]:
+    """What this therapist has saved about the child."""
+    rows = await repository.answers_by(db, child_id, user.id)
+    return {q: decrypt_json(secret) if secret else value for q, value, secret in rows}
+
+
 async def _form(db: AsyncSession, user: User, child_id: uuid.UUID, profession: Profession) -> FormOut:
     """The therapist's own answers, next to what the parent said to the same things."""
-    mine = {
-        a.question_id: decrypt_json(a.secret) if a.secret else a.value
-        for a in await repository.answers_by(db, child_id, user.id)
-    }
+    mine = await _mine(db, user, child_id)
     parent = await latest_parent_answers(db, child_id)
     return FormOut(
         answers=mine,
@@ -291,18 +296,28 @@ async def _store(db: AsyncSession, child_id: uuid.UUID, user_id: uuid.UUID, clea
         await repository.upsert_answer(db, child_id, user_id, q, plain, secret)
 
 
-async def save_form(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: FormIn) -> FormOut:
-    """The answers and the new plan are one commit, so that no plan stays without a restriction that was saved."""
+async def save_form(db: AsyncSession, user: User, child_id: uuid.UUID, body: FormIn) -> FormOut:
+    """The answers and the new plan are one commit, so that no plan stays without a restriction that was saved. An
+    answer that did not change is not saved again: it would become the newest one, which wins over another
+    therapist's (rule 4), and the same form sent twice would make a second plan."""
     await get_shared_child(db, user, child_id)
     profession = await _profession(db, user)
     clean = await _checked(db, body.answers)
+    await lock_child(db, child_id)  # from here the consent, the answers and the plan change only one after the other
     if HEALTH & {q for q, v in clean.items() if v is not None}:
         await require_consent(db, child_id, ConsentKind.health)
-    await _store(db, child_id, user.id, clean)
-    audit.record(db, user.id, "therapist.form_saved", child_id, questions=sorted(clean))
-    rebuilt = bool(REBUILDS & clean.keys()) and await rebuild_plan(db, child_id, ai)
+    before = await _mine(db, user, child_id)
+    changed = {q: v for q, v in clean.items() if v != before.get(q)}
+    plan = None
+    if changed:
+        await _store(db, child_id, user.id, changed)
+        audit.record(db, user.id, "therapist.form_saved", child_id, questions=sorted(changed))
+        if REBUILDS & changed.keys():
+            plan = await rebuild_plan(db, child_id)
     await db.commit()
-    return (await _form(db, user, child_id, profession)).model_copy(update={"plan_rebuilt": rebuilt})
+    if plan is not None and settings.ai_plan:
+        await refine.enqueue(child_id, plan.id)
+    return (await _form(db, user, child_id, profession)).model_copy(update={"plan_rebuilt": plan is not None})
 
 
 async def plan_reasons(db: AsyncSession, user: User, child_id: uuid.UUID) -> PlanReasons:

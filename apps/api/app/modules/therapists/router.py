@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.modules.accounts.access import Therapist
-from app.modules.assistant.ai import Ai, get_ai
 from app.modules.auth.mail import MailSender, get_mail
 from app.modules.auth.session import CurrentUser
 from app.modules.auth.sms import SmsSender, get_sms
@@ -145,10 +144,9 @@ async def save_form(
     body: FormIn,
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_session)],
-    ai: Annotated[Ai, Depends(get_ai)],
 ) -> FormOut:
     """Save some answers; the others stay. All valid, or nothing is saved. The answers are used at once."""
-    return await form.save_form(db, ai, user, child_id, body)
+    return await form.save_form(db, user, child_id, body)
 
 
 @form_therapist_router.get("/children/{child_id}/plan-reasons")

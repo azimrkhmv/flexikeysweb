@@ -170,7 +170,10 @@ def _missing(r: IntakeRound, answers: dict[str, Any], health: bool, quick: bool,
 async def finish_round(db: AsyncSession, user: User, child_id: uuid.UUID, number: int, quick: bool) -> RoundOut:
     """The round and its plan are saved in one commit, so that no round is finished without a plan."""
     child = await get_visible_child(db, user, child_id)
-    r = await _round(db, child_id, number, lock=True)  # a second press waits here until the first one is saved
+    # The plan is made from the round, the consent and the therapists' answers: none of them changes until the commit.
+    # A second press waits here until the first one is saved. The child before the round, like everywhere.
+    await lock_child(db, child_id)
+    r = await _round(db, child_id, number, lock=True)
     if r.completed_at is not None:
         if await repository.has_full_plan(db, r.id):
             return await _out(db, r)

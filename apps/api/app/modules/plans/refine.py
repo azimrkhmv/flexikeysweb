@@ -1,9 +1,10 @@
 """The AI's look at a new plan, after the request (B169).
 
-Finishing the questionnaire answers at once with the rules' plan. With AI_PLAN on, the worker then asks the AI to
-choose inside the same rules (plans/ai_plan.py) and saves its choice as a new plan. The rules' plan stays the current
-one when the AI is off, fails or picks nothing usable, when a newer plan came meanwhile, and when the family already
-started: a done mark or a paused day belongs to the plan it was made on, and would disappear with a new one.
+Finishing the questionnaire answers at once with the rules' plan, and so does saving the therapist's form (B176). With
+AI_PLAN on, the worker then asks the AI to choose inside the same rules (plans/ai_plan.py) and saves its choice as a new
+plan. The rules' plan stays the current one when the AI is off, fails or picks nothing usable, when a newer plan came
+meanwhile, and when the family already started: a done mark or a paused day belongs to the plan it was made on, and
+would disappear with a new one.
 """
 
 import asyncio
@@ -24,14 +25,15 @@ from app.modules.children.models import Child
 from app.modules.plans import ai_plan, repository
 from app.modules.plans.models import Plan
 from app.modules.plans.service import ai_cost, create_plan, exercise_titles, library
-from app.modules.therapists.form import plan_inputs
+from app.modules.therapists import form  # the module, not its functions: form.py imports this file too
 
 log = logging.getLogger("app.plans")
 QUEUE_TIMEOUT = 1  # seconds; the parent is waiting, and the plan is already saved
 
 
 async def enqueue(child_id: uuid.UUID, plan_id: uuid.UUID) -> None:
-    """Ask the worker (app/worker.py refine_plan). Never fails: without Redis the rules' plan simply stays."""
+    """Ask the worker (app/worker.py refine_plan). Never fails: without Redis the rules' plan simply stays. Only after
+    the commit: the worker must find the plan, and nothing waits for Redis while the child is locked."""
     try:
         async with asyncio.timeout(QUEUE_TIMEOUT):
             pool = await create_pool(replace(RedisSettings.from_dsn(settings.redis_url), conn_retries=0))
@@ -59,7 +61,7 @@ async def refine(child_id: uuid.UUID, plan_id: uuid.UUID, ai: Ai) -> str:
             return "skipped: started, replaced or gone"
         if not settings.ai_plan or await over_budget(db):
             return "skipped: the AI is off or over its budget"
-        answers, health, therapist = await plan_inputs(db, child_id, plan.round_id)
+        answers, health, therapist = await form.plan_inputs(db, child_id, plan.round_id)
         exercises, titles = await library(db), await exercise_titles(db)
     # No database session from here: the two AI calls may take a minute.
     choice, calls, sources = await ai_plan.choose(
@@ -81,7 +83,7 @@ async def refine(child_id: uuid.UUID, plan_id: uuid.UUID, ai: Ai) -> str:
         if plan is None or child is None or plan.round_id is None:
             return "skipped: started, replaced or gone meanwhile"
         # The answers as they are now: the rules check the AI's choice against them once more.
-        answers, health, therapist = await plan_inputs(db, child_id, plan.round_id)
+        answers, health, therapist = await form.plan_inputs(db, child_id, plan.round_id)
         new = await create_plan(
             db, child, plan.round_id, answers, health, therapist, quick=bool(plan.quick), picked=(choice, sources)
         )
