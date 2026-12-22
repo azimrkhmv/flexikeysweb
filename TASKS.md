@@ -18,28 +18,10 @@ name of the developer who does it. Finished tasks and answered questions are in 
 
 ## Now
 
-Phase 3 of the plan of 22 Dec 2026: safety and reliability. The full text of each task is in section 5.
+Phase 3 of the plan of 22 Dec 2026: safety and reliability. The two lists of tasks are finished (`docs/tasks-done.md`).
 
-**AI safety and privacy**
-
-1. `B210` The AI's chat answer is checked for a diagnosis, a percentage or a comparison (product rule 1)
-2. `B203` The AI's weekly summary and plan explanation are checked for forbidden movements (product rule 2)
-3. `B201` Names with Russian endings, names of the family, phone numbers and emails do not go to the AI
-4. `B195` A database error leaves no personal data in the server's log
-5. `B193` The admin's switch `ai_assistant` also stops the assistant on the server
-
-**Reliability**
-
-1. `B212` The website builds without Google's font server
-2. `B183` Two payments at the same moment count as two
-3. `B192` Bookings: cancel and confirm at the same moment, and a deleted free time
-4. `B205` A therapist invite that ran out blocks nothing
-5. `B191` One film cannot be added as two clips
-6. `B202` Assistant chat: the question always comes before its answer
-7. `B194` Small server errors (500) become clear refusals
-8. `B176` The therapist's form does not wait for the AI
-
-**After both lists:** `B211` (tests for product rule 7), then a deploy with Bekzod's yes.
+1. `B211` Tests for product rule 7: the child's screens never show failure
+2. Then a deploy with Bekzod's yes (database 0051)
 
 ## Next
 
@@ -47,6 +29,7 @@ Phase 3 of the plan of 22 Dec 2026: safety and reliability. The full text of eac
    dark mode, the pages in batches, Bekzod's yes on localhost, merge. `B217` goes with it
 2. Then `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
 3. `B215` Google Play, as soon as `B213` and `Q26` are done
+4. `B224`, `B221`, `B225`, `B223`, `B222`: small things found in Phase 3
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -73,6 +56,8 @@ finished in the code (`A13.4`, `B78`, `B124`, `F1`, `F2`): check each one and ti
 | Bekzod | A try of the Android app on a real phone; the hand check of 29 Nov on his phone | `B213`, then `B215`; `B130` |
 | Bekzod | May a therapist still add a restriction when the family is on Free? | `B218` |
 | Bekzod | What happens with the rest of the free days when a family pays early? | `B219` |
+| Bekzod | May PostgreSQL write shorter errors (`log_error_verbosity=terse`)? Its own log can hold emails and phone numbers. The database restarts for a moment with the next deploy | nothing |
+| Bekzod | After the next deploy: may we check once, reading only, whether the current plans on the live server respect every restriction? | nothing |
 | Bekzod | "The therapist fixed this level": build the button or remove it? | `B184` |
 | Bekzod | The colour of the Telegram button (`Q23`); notifications on the phone (`Q24`) | nothing; push notifications |
 | Bekzod | A dragon picture (`Q16`); the look for the jury demo (`Q17`); who renews the domain name (`Q21`) | nothing; nothing; the live site in Oct 2027 |
@@ -617,15 +602,10 @@ From `FlexiKeys Update 6.docx` (Bekzod, 2 Dec 2026, 16 points with screenshots).
 The spec is `docs/agents/task-file.md`; where the work stands is in `docs/agents/PROGRESS.md`. Order: B169, B173, B174,
 B175, B170, B171. B172 (the games' look) is part of B173.
 
-- [ ] **Bekzod** — `B176` The therapist's form rebuilds the plan with the AI inside the request (`therapists/form.py`): move the AI part to the background, as B169 did for finishing the questionnaire (15 Dec 2026)
-  - Done when: saving the form answers in under 2 s with AI_PLAN on; the AI's plan replaces the rules' plan later through `plans/refine.py`; saving twice makes no second plan
-  - Needs: B169
 - [ ] **Bekzod** — `B173` New look for the whole site: calm but fun (Duolingo/Lumosity feel), built on branch redesign, shown on localhost, merged only after Bekzod's yes (15 Dec 2026)
   - Done when: every page in the new look in uz/ru/en, phone + tablet + desktop; product rules and accessibility tests green; Lighthouse not worse than the baseline; Bekzod said yes on localhost
   - Needs: B169
-- [ ] **Bekzod** — `B183` `billing.extend` has no lock: two payments for one family in the same moment can count as one month. Today only the simulated payment and the admin's extra Pro days use it; fix before real online payments (found 17 Dec 2026)
-  - Done when: two payments at the same time give two months, with a test
-  - Needs: B174
+  - Note (22 Dec 2026): when `main` comes into `redesign`, its two layouts must stop importing `next/font/google` (B212 has a test for it)
 - [ ] **Bekzod** — `B184` Nothing writes the table `fixed_level` ("the therapist fixed this level"), but plans read it: build the therapist's button or remove the table's use (found 17 Dec 2026)
   - Done when: Bekzod decided which, and it is done
   - Needs: B174
@@ -633,22 +613,6 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: Bekzod decided which; the texts in uz, ru and en and the server say and do the same
   - Needs: —
   - Note (17 Dec 2026): Bekzod chose to clear. The server does it every night for orders that are delivered or cancelled and whose family is deleted. Open: the privacy page does not name Home Kit orders at all (`apps/web/src/messages/launch.ts`); add it when the website may change again
-- [ ] **Bekzod** — `B191` One uploaded film can be added as two clips; deleting one removes the file of both, and the other stays in the list with a dead link (found 20 Dec 2026)
-  - Done when: the same file cannot be added twice, with a test
-  - Needs: —
-- [ ] **Bekzod** — `B192` Bookings: when the family cancels at the moment the clinic confirms, the visit ends as confirmed; when a clinic deletes a free time, its cancelled bookings vanish from the family's list, and so would one booked at that same moment, without telling the family (found 20 Dec 2026)
-  - Done when: the booking row and the free time are locked before the decision; a cancelled booking stays in the family's list; tests
-  - Needs: —
-- [ ] **Bekzod** — `B193` The admin's switch `ai_assistant` only hides the assistant on the website: the server still answers, and the AI still costs money. An installed Android app would not stop either. `ai_weekly_reports` is the same (found 20 Dec 2026)
-  - Done when: with the switch off the server refuses with a code it already has (503 `ai_unavailable`), but emergency words still get the 103 answer; a test
-  - Needs: —
-- [ ] **Bekzod** — `B194` Small server errors (500) that should be a clear refusal: `/places` with `lat=inf`; an admin's place with an unknown clinic; two reports of one place by the same person at the same moment. And `test_today_videos` fails when the `test_videos_*` files run before it (found 20 Dec 2026)
-  - Done when: each has the right answer and a test; the test passes in any order
-  - Needs: —
-  - Note (21 Dec 2026), more of them: two first answers of a round or two presses on "new round" at the same moment; Done tapped while the worker changes the plan; a round from before B75 with I8 answered and I8_place empty can never start its next round; POST /done with a day beyond 2147483647
-- [ ] **Bekzod** — `B195` An unhandled database error writes its values, so also an email or a phone number, into the server's log (found 20 Dec 2026)
-  - Done when: such an error leaves no personal data in the log, with a test
-  - Needs: —
 - [ ] **Bekzod** — `B196` Visit reminders: if one SMS fails, the families before it get theirs again 5 minutes later, because the marks are saved only at the end. No effect while `BY_SMS` is off (found 20 Dec 2026)
   - Done when: each reminder is marked as soon as it is sent, with a test; before `BY_SMS` is turned on
   - Needs: —
@@ -658,21 +622,6 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B198` Product rule 2: "Not sure" counts like "No" for C12 (the child lost a skill), DS2 (heart) and E3 (pain), and "Not sure" to B6 (seizures) only takes out hard exercises. TASKS.md (IQ3) wants the cautious choice. The website shows "Not sure" on all of them and has the same rule (`intake/bridge.py`, `questionnaireBridge.ts`, the shared example cases) (found 21 Dec 2026)
   - Done when: the physiotherapist decided for each of the four, and the server, the website and the example cases do the same; a test for each
   - Needs: the physiotherapist
-- [ ] **Bekzod** — `B201` Still sent to the AI when a parent types it in the chat: the child's name with a Russian ending in Latin letters ("Timura", "Madiny"), the name of a brother, a sister or the parent, a phone number, an email address (found 21 Dec 2026)
-  - Done when: all of them are taken out, with tests, and usual words and numbers ("time", "10 minutes") stay
-  - Needs: —
-- [ ] **Bekzod** — `B202` Assistant chat: a question and its answer with the same saved time can come in the wrong order, on the screen and in what the AI gets (found 21 Dec 2026)
-  - Done when: the question always comes first, with a test
-  - Needs: —
-- [ ] **Bekzod** — `B203` Product rule 2: the weekly summary and the plan explanation written by the AI are not checked for forbidden movements, as the chat's answers are. The AI gets only numbers and the plan's goals there, so the risk is small (found 21 Dec 2026)
-  - Done when: a text that names a forbidden movement is replaced by the fixed sentence, with a test
-  - Needs: —
-- [ ] **Bekzod** — `B205` A therapist invite that ran out after 7 days still blocks a new invite to the same person (409 already_invited), counts for the limit of 5, and the family's list still says "invited", until the owner stops it (found 21 Dec 2026)
-  - Done when: an invite that ran out blocks nothing and the list does not call it open, with a test
-  - Needs: —
-- [ ] **Bekzod** — `B210` Product rule 1: the AI in the chat is told "never diagnose", but nothing checks its answer for a diagnosis, a percentage or a comparison with other children (found 21 Dec 2026)
-  - Done when: such an answer is replaced by a safe one, as for product rule 2, with a test in uz, ru and en
-  - Needs: —
 - [ ] **Bekzod** — `B213` The Android app, `apps/app/`: a Capacitor shell that opens flexikeys.org (app ID `org.flexikeys.app`), with our icon and start screen, a "no internet" page in uz, ru and en, the update window (`GET /app/config`), the microphone, card photos, saving the child's data file, the back button, and outside links in the phone's browser (Bekzod's yes, 21 Dec 2026)
   - Done when: a test build installs and all of this works on an Android phone; the website part is live
   - Needs: B180
@@ -683,15 +632,27 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B218` From day 15 of a family on Free its therapist still sees the child in the list, but the page shows an empty form and saving says "This is part of Pro" (`therapists/service.py`). The saved answers still protect the child (found 22 Dec 2026)
   - Done when: the page says clearly why it is closed; Bekzod decided whether a therapist may still add a restriction on Free; a test
   - Needs: Bekzod
-- [ ] **Bekzod** — `B219` Small things about Free and Pro left from B214 and B216: paying during the free days loses the rest of them (the admin's form suggests today + 3 months); two texts no longer fit ("Try Pro when you're ready", "The free week of the plan is over"); the terms and the privacy page name Payme and Click and contradict each other; a parent who also helps another family sees that child as Free; two presses of the old trial button at once can give a 500 (found 22 Dec 2026)
+- [ ] **Bekzod** — `B219` Small things about Free and Pro left from B214 and B216: paying during the free days loses the rest of them (the admin's form suggests today + 3 months); two texts no longer fit ("Try Pro when you're ready", "The free week of the plan is over"); the terms and the privacy page name Payme and Click and contradict each other; a parent who also helps another family sees that child as Free (found 22 Dec 2026)
   - Done when: each is fixed or decided, texts in uz, ru and en
   - Needs: Bekzod (what happens with the rest of the free days); the texts of the terms before B215
+- [ ] **Bekzod** — `B221` Names and contacts that still reach the AI from the chat: a relative saved only as "Юра", "Zina", "Tursun" or "Yana" (also usual words), rare forms of the child's name ("Matveya", "Григория"), short phone numbers ("123 45 67"), "@name" and "t.me/name". And for a child called Лёва the word "левой" (left) is taken for the name (found 22 Dec 2026, review of B201)
+  - Done when: contacts and the rare forms are taken out, usual words stay, with tests; what cannot be solved is in `assistant/README.md`
+  - Needs: —
+- [ ] **Bekzod** — `B222` Five places read our JSON files without naming UTF-8 (`assistant/safety.py` 3 times, `kits/service.py`, `videos/service.py`). No effect on the live server; on Windows without `PYTHONUTF8=1` the Russian emergency words do not work (found 22 Dec 2026)
+  - Done when: each names the encoding; the assistant's tests pass on Windows without the setting
+  - Needs: —
+- [ ] **Bekzod** — `B223` What B195 leaves: an invite email that fails over plain SMTP writes the address into the log (not the live email provider), and "Task exception was never retrieved" would still show a database error's values (no such case in the app today) (found 22 Dec 2026)
+  - Done when: neither leaves personal data in the log, with a test
+  - Needs: —
+- [ ] **Bekzod** — `B224` Product rule 2: an answer of the assistant stays in the old chat when a therapist forbids that movement later (found 22 Dec 2026)
+  - Done when: an old answer that names a movement forbidden now is not shown as advice any more, with a test
+  - Needs: —
+- [ ] **Bekzod** — `B225` Small server errors, second list: `/intake/{number}` with a huge number gives a 500; two therapist invites at the same moment can pass the limit of 5 (found 22 Dec 2026)
+  - Done when: each has the right answer and a test
+  - Needs: —
 - [ ] **Bekzod** — `B215` Everything Google Play asks for: the signed release build (key kept outside git), the store texts and pictures in uz, ru and en, the health apps form, the data safety form, the target audience form, and "not a medical device, ask your doctor" in the app and in the store text
   - Done when: the app is accepted in the internal test track of Google Play
   - Needs: B213, B214, Q26
-- [ ] **Bekzod** — `B212` The website's build downloads the fonts Nunito and Fredoka from Google each time. On 21 Dec a deploy stopped because Google did not answer for a moment (the live site stayed up; the second try worked). Keep the font files in the repository (`next/font/local`) (found 21 Dec 2026)
-  - Done when: the website builds without the internet's font server, and looks the same in uz, ru and en
-  - Needs: —
 - [ ] **Bekzod** — `B211` Product rule 7 is barely tested: a list of words and one game. `playcheck.e2e.ts` promises "no timer, no red, no failure sound" in its comment and checks none of them (found 21 Dec 2026)
   - Done when: a wrong answer in each game shows no timer, no red, no X and plays no failure sound, with a test
   - Needs: —

@@ -1190,6 +1190,63 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Note (20 Dec 2026): the cause is in `.github/workflows/e2e-live.yml`: it starts the server with `INTAKE_QUESTIONNAIRE=p41`, but the tests answer the new questionnaire (B130). With the line's value gone, 19 of 20 pass on a computer. Two more things to change in the tests: answer the tour first (localStorage `fk-tour` = 1; Cloudy's window covers "Add card"), and `plan.e2e.ts` looks for "Games", the page now says "1 game"
   - Note (21 Dec 2026): both tests' changes are done; all 20 pass on a computer. Left: the workflow line (needs a push with the workflow right)
   - Note (22 Dec 2026): the workflow line is fixed (1ed251f); all 20 pass on GitHub
+- [x] **Bekzod** — `B176` The therapist's form rebuilds the plan with the AI inside the request (`therapists/form.py`): move the AI part to the background, as B169 did for finishing the questionnaire (15 Dec 2026)
+  - Done when: saving the form answers in under 2 s with AI_PLAN on; the AI's plan replaces the rules' plan later through `plans/refine.py`; saving twice makes no second plan
+  - Needs: B169
+  - Note (22 Dec 2026): 20c7f93. The form makes the rules' plan at once; the worker asks the AI afterwards. Fixed with it, product rule 2: a plan that had to wait for the worker's plan got an older time, so the plan without the new restriction, or without the taken-back health consent, stayed the current one
+- [x] **Bekzod** — `B183` `billing.extend` has no lock: two payments for one family in the same moment can count as one month. Today only the simulated payment and the admin's extra Pro days use it; fix before real online payments (found 17 Dec 2026)
+  - Done when: two payments at the same time give two months, with a test
+  - Needs: B174
+  - Note (22 Dec 2026): ffe3611. The family's row is locked for a payment, a payment by hand and the old trial button
+- [x] **Bekzod** — `B191` One uploaded film can be added as two clips; deleting one removes the file of both, and the other stays in the list with a dead link (found 20 Dec 2026)
+  - Done when: the same file cannot be added twice, with a test
+  - Needs: —
+  - Note (22 Dec 2026): cc7f77b. The same film sent again gives the first clip back; as another kind or for another exercise it is refused
+- [x] **Bekzod** — `B192` Bookings: when the family cancels at the moment the clinic confirms, the visit ends as confirmed; when a clinic deletes a free time, its cancelled bookings vanish from the family's list, and so would one booked at that same moment, without telling the family (found 20 Dec 2026)
+  - Done when: the booking row and the free time are locked before the decision; a cancelled booking stays in the family's list; tests
+  - Needs: —
+  - Note (22 Dec 2026): 3440527, migration 0051 (`slots.removed_at`). A free time that the clinic deletes is hidden, its row stays for the cancelled bookings
+- [x] **Bekzod** — `B193` The admin's switch `ai_assistant` only hides the assistant on the website: the server still answers, and the AI still costs money. An installed Android app would not stop either. `ai_weekly_reports` is the same (found 20 Dec 2026)
+  - Done when: with the switch off the server refuses with a code it already has (503 `ai_unavailable`), but emergency words still get the 103 answer; a test
+  - Needs: —
+  - Note (22 Dec 2026): 51fac36. `ai_weekly_reports` is off by default, so the weekly summary's address answers 503 until an admin turns it on; the website does not call it
+- [x] **Bekzod** — `B194` Small server errors (500) that should be a clear refusal: `/places` with `lat=inf`; an admin's place with an unknown clinic; two reports of one place by the same person at the same moment. And `test_today_videos` fails when the `test_videos_*` files run before it (found 20 Dec 2026)
+  - Done when: each has the right answer and a test; the test passes in any order
+  - Needs: —
+  - Note (21 Dec 2026), more of them: two first answers of a round or two presses on "new round" at the same moment; Done tapped while the worker changes the plan; a round from before B75 with I8 answered and I8_place empty can never start its next round; POST /done with a day beyond 2147483647
+  - Note (22 Dec 2026): 1ac39a4, 38091bd, 75221cf
+- [x] **Bekzod** — `B195` An unhandled database error writes its values, so also an email or a phone number, into the server's log (found 20 Dec 2026)
+  - Done when: such an error leaves no personal data in the log, with a test
+  - Needs: —
+  - Note (22 Dec 2026): 9a840ad. The server and the worker. What is left: `B223`. PostgreSQL's own log still has the values (waits for Bekzod, first page)
+- [x] **Bekzod** — `B201` Still sent to the AI when a parent types it in the chat: the child's name with a Russian ending in Latin letters ("Timura", "Madiny"), the name of a brother, a sister or the parent, a phone number, an email address (found 21 Dec 2026)
+  - Done when: all of them are taken out, with tests, and usual words and numbers ("time", "10 minutes") stay
+  - Needs: —
+  - Note (22 Dec 2026): be9df23, 627257c. What the filter cannot find is in `assistant/README.md` and `B221`
+- [x] **Bekzod** — `B202` Assistant chat: a question and its answer with the same saved time can come in the wrong order, on the screen and in what the AI gets (found 21 Dec 2026)
+  - Done when: the question always comes first, with a test
+  - Needs: —
+  - Note (22 Dec 2026): 41e0044
+- [x] **Bekzod** — `B203` Product rule 2: the weekly summary and the plan explanation written by the AI are not checked for forbidden movements, as the chat's answers are. The AI gets only numbers and the plan's goals there, so the risk is small (found 21 Dec 2026)
+  - Done when: a text that names a forbidden movement is replaced by the fixed sentence, with a test
+  - Needs: —
+  - Note (22 Dec 2026): bf53d0d. Texts kept in Redis are checked again too
+- [x] **Bekzod** — `B205` A therapist invite that ran out after 7 days still blocks a new invite to the same person (409 already_invited), counts for the limit of 5, and the family's list still says "invited", until the owner stops it (found 21 Dec 2026)
+  - Done when: an invite that ran out blocks nothing and the list does not call it open, with a test
+  - Needs: —
+  - Note (22 Dec 2026): b843099
+- [x] **Bekzod** — `B210` Product rule 1: the AI in the chat is told "never diagnose", but nothing checks its answer for a diagnosis, a percentage or a comparison with other children (found 21 Dec 2026)
+  - Done when: such an answer is replaced by a safe one, as for product rule 2, with a test in uz, ru and en
+  - Needs: —
+  - Note (22 Dec 2026): e71d0e4. The check is a second line behind the instructions to the AI: a new way to compare children can still pass it. The new sentence in uz and ru needs a native speaker (`B44`)
+- [x] **Bekzod** — `B212` The website's build downloads the fonts Nunito and Fredoka from Google each time. On 21 Dec a deploy stopped because Google did not answer for a moment (the live site stayed up; the second try worked). Keep the font files in the repository (`next/font/local`) (found 21 Dec 2026)
+  - Done when: the website builds without the internet's font server, and looks the same in uz, ru and en
+  - Needs: —
+  - Note (22 Dec 2026): c81567b. Built with the network closed; 16 page views compared with the old build
+- [x] **Bekzod** — `B220` Product rule 2: an answer that the parent saves at the moment a plan is being made (for example "lost a skill") could be missing from the plan, and pressing the quick finish again changed nothing. Needs AI_PLAN on, or a therapist's form at the same moment (found 22 Dec 2026, review of B176)
+  - Done when: such an answer is in the plan, or later than it, so that the next plan has it; tests
+  - Needs: B176
+  - Note (22 Dec 2026): 8a3e455
 
 ### Hosting (31 Oct 2026)
 

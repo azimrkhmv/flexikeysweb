@@ -62,7 +62,8 @@ async def clear_old_kit_orders(ctx: dict[str, Any]) -> str:
 
 
 async def refine_plan(ctx: dict[str, Any], child_id: str, plan_id: str) -> str:
-    """After a finished questionnaire (B169): the AI's choice for the new plan, 30 s at most for each AI call."""
+    """After a finished questionnaire (B169) or a therapist's form (B176): the AI's choice for the new plan, 30 s at
+    most for each AI call."""
     return await refine.refine(uuid.UUID(child_id), uuid.UUID(plan_id), make_ai(timeout=30))
 
 
