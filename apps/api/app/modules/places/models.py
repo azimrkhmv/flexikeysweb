@@ -95,6 +95,8 @@ class Slot(IdTimeMixin, Base):
     specialist: Mapped[str | None] = mapped_column(String(80))  # who sees the child, when the clinic says
     in_person: Mapped[bool]
     online: Mapped[bool]
+    # The clinic took it back; the row stays for its cancelled bookings (B192).
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class BookingMode(StrEnum):
