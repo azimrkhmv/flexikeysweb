@@ -74,6 +74,16 @@ SAFE_ANSWER = {
     "aytgan, javobim ularga tegib ketdi. Terapevtingizdan soʻrang yoki rejadagi bugungi vazifani koʻring.",
 }
 
+# B210, product rule 1: the answer told the child's diagnosis, a percentage or a comparison (judgement.py).
+NO_JUDGEMENT_ANSWER = {
+    Lang.en: "I can't answer that one: I don't give a diagnosis or a percentage, and I don't compare children. Please ask "
+    "your child's doctor or therapist, or look at today's task in the plan.",
+    Lang.ru: "На это я не могу ответить: я не ставлю диагнозов, не называю процентов и не сравниваю детей. Спросите врача "
+    "или терапевта ребёнка или посмотрите сегодняшнее задание в плане.",
+    Lang.uz: "Bunga javob bera olmayman: men tashxis qoʻymayman, foiz aytmayman va bolalarni solishtirmayman. "
+    "Farzandingizning shifokori yoki terapevtidan soʻrang yoki rejadagi bugungi vazifani koʻring.",
+}
+
 
 # A9.6: the month's AI money is spent; the assistant still helps with fixed words.
 RESTING_ANSWER = {

@@ -3,6 +3,7 @@ one child in their own chat; the AI gets the question, the recent chat, the chil
 restrictions, and the child's plan (B30), never the child's name or birth date. Free families have about 20 messages a
 day, Pro has no limit; a therapist's questions are not counted against the family."""
 
+import logging
 import uuid
 from collections import Counter
 from datetime import UTC, datetime, time, timedelta
@@ -18,9 +19,11 @@ from app.modules.accounts.access import family_role
 from app.modules.accounts.models import Lang, MemberRole, Role, User
 from app.modules.assistant import repository, research
 from app.modules.assistant.ai import LANG_NAME, Ai, AiReply, over_budget
+from app.modules.assistant.judgement import judges_child, known_conditions
 from app.modules.assistant.models import AiPurpose, AiUsage, Chat, ChatMessage, Speaker
 from app.modules.assistant.safety import (
     EMERGENCY_ANSWER,
+    NO_JUDGEMENT_ANSWER,
     RESTING_ANSWER,
     SAFE_ANSWER,
     answer_lang,
@@ -43,18 +46,21 @@ from app.modules.plans.service import free_days, plan_day_today, plan_days
 from app.modules.therapists.form import child_limits, latest_parent_answers
 from app.modules.therapists.service import get_shared_child
 
+log = logging.getLogger("app.assistant")
 RESTRICTED = "restricted"  # the topic of an answer replaced because it touched a restriction (a warning)
 HISTORY = 10  # earlier messages the AI sees
 SYSTEM = (
     "You help {who} in Uzbekistan with a child's home therapy; the child's condition: {condition}. The child is {age} "
-    "years old. Answer in {lang}, in short plain sentences. You are not a doctor: never diagnose, never talk about "
-    "medicine doses, never contradict a doctor's or therapist's advice, never suggest home massage (not part of "
-    "FlexiKeys yet). For a medical question give general "
+    "years old. Answer in {lang}, in short plain sentences. You are not a doctor: never diagnose, never give a "
+    "percentage about the child, never compare the child with other children or with what is usual for an age, never "
+    "talk about medicine doses, never contradict a doctor's or therapist's advice, never suggest home massage (not "
+    "part of FlexiKeys yet). For a medical question give general "
     "information, then advise seeing a doctor. Call the child 'the child'. The child's doctor or therapist said to "
     "avoid: {avoid}. Never suggest these, not even as an option."
 )
-# What `child_limits` gives: the restrictions, and the titles (by language) of every exercise they forbid.
-Limits = tuple[frozenset[str], dict[str, dict[str, str]]]
+# What the answer is checked against. From `child_limits`: the restrictions, and the titles (by language) of every
+# exercise they forbid; then the conditions that the family gave itself, which are no diagnosis (B210).
+Limits = tuple[frozenset[str], dict[str, dict[str, str]], frozenset[str]]
 
 
 def without_child(text: str, child: Child) -> str:
@@ -151,7 +157,10 @@ async def _messages_for_ai(
     )
     restrictions, forbidden = await child_limits(db, child)
     who = "a therapist who guides the family" if therapist else "a parent"
-    condition = condition_words(await latest_parent_answers(db, child.id))  # FA9: not every child has CP
+    given = await latest_parent_answers(db, child.id)
+    condition = condition_words(given)  # FA9: not every child has CP
+    told = [decrypt_json(m.text_secret) for m in earlier if m.speaker == Speaker.adult]  # never the AI's own words
+    known = known_conditions(given.get("P9") or [], [*told, text])
     system = SYSTEM.format(
         who=who,
         condition=condition,
@@ -165,7 +174,7 @@ async def _messages_for_ai(
         role = "user" if m.speaker == Speaker.adult else "assistant"
         messages.append({"role": role, "content": without_child(decrypt_json(m.text_secret), child)})
     messages.append({"role": "user", "content": without_child(text, child)})
-    return messages, (restrictions, forbidden)
+    return messages, (restrictions, forbidden, known)
 
 
 async def _checked_answer(
@@ -179,8 +188,9 @@ async def _checked_answer(
     calls: list[AiReply],
 ) -> tuple[str, bool]:
     """Asks the AI and checks what it wrote. Returns the answer for the person and whether it was replaced because it
-    touched a restriction. Every AI call that was made goes into `calls`, also when a later one fails (B208)."""
-    restrictions, forbidden = limits
+    touched a restriction: only that is a warning for the therapist, an answer against product rule 1 is not (B210).
+    Every AI call that was made goes into `calls`, also when a later one fails (B208)."""
+    restrictions, forbidden, known = limits
     library = research.for_asker(research.library(settings.research_path), therapist)
     chosen, about_plan = list[research.Entry](), False
     if library:  # A9.8: the AI gets only the matching research passages, and its answer must cite them
@@ -199,6 +209,9 @@ async def _checked_answer(
         answer = research.NO_SOURCE[lang]
     elif blocked:
         answer = SAFE_ANSWER[lang]
+    elif judged := judges_child(reply.text, known):  # product rule 1
+        log.info("assistant answer replaced: %s", judged)  # the kind only: shows when the check is too strict
+        answer = NO_JUDGEMENT_ANSWER[lang]
     elif library:
         answer = research.with_sources(reply.text, chosen, about_plan, lang) or research.NO_SOURCE[lang]
     else:
