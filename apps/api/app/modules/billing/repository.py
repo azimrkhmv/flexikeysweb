@@ -55,6 +55,14 @@ async def start_trial_once(db: AsyncSession, family_id: uuid.UUID, now: datetime
     await db.execute(query.on_conflict_do_update(index_elements=["family_id"], set_={"trial_started_at": started}))
 
 
+async def lock_family_plan(db: AsyncSession, family_id: uuid.UUID) -> FamilyPlan:
+    """The family's row, made when it is missing. Two payments at once count one after the other: the second one waits
+    here until the first is saved, and then reads its new date."""
+    await db.execute(insert(FamilyPlan).values(family_id=family_id).on_conflict_do_nothing())
+    query = select(FamilyPlan).where(FamilyPlan.family_id == family_id).with_for_update()
+    return (await db.scalars(query.execution_options(populate_existing=True))).one()
+
+
 async def add_payment(db: AsyncSession, payment_id: uuid.UUID, family_id: uuid.UUID, months: int) -> bool:
     """Whether it is new: one statement, so that the same payment sent twice at once counts once."""
     query = (
