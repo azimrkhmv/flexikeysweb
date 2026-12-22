@@ -36,7 +36,8 @@ async def lock_family(db: AsyncSession, family_id: uuid.UUID) -> None:
 
 
 async def lock_child(db: AsyncSession, child_id: uuid.UUID) -> None:
-    """Before a health consent changes: the worker's new plan (plans/refine.py) and this change wait for each other."""
+    """Until the commit, another change that also locks this child waits. Used by the health consent
+    (consent_settings.py) and through service.lock_child; the worker's new plan has its own (plans/refine.py)."""
     # NO KEY UPDATE: rows that point at the child can still be saved meanwhile
     await db.execute(select(Child.id).where(Child.id == child_id).with_for_update(key_share=True))
 

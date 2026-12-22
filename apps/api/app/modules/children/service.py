@@ -29,6 +29,11 @@ async def get_visible_child(db: AsyncSession, user: User, child_id: uuid.UUID) -
     return child
 
 
+async def lock_child(db: AsyncSession, child_id: uuid.UUID) -> None:
+    """Until the commit, another change of this child that also locks it waits. Check first who may see the child."""
+    await repository.lock_child(db, child_id)
+
+
 def forget_files(db: AsyncSession, child_id: uuid.UUID) -> None:
     """The child's files (clips, photos, voice) go from storage with the next nightly cleanup (A12.2)."""
     db.add(StorageCleanup(prefix=f"children/{child_id}/"))
