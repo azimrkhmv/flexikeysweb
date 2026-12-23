@@ -562,11 +562,15 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   [data-scheme="buddy"] .fk-top-art { display: block; position: absolute; right: 0; top: 4px; width: 128px; pointer-events: none; }
   /* While he is there, the Cloudy who flies about shows only when he has something to say. */
   [data-scheme="buddy"] body:has([data-buddy-hello]) :is(.fk-cloudy:not([data-talk]), .fk-trail) { visibility: hidden; }
+  [data-scheme="buddy"] body:has(.fk-cloudy[data-talk]) .fk-top-art { visibility: hidden; }
+  /* The buttons are under his drawing, so they may use some of its room (a long word in Russian). */
+  [data-scheme="buddy"] .fk-top-him .fk-top-actions { margin-right: -64px; }
 }
 @media screen and (min-width: 1024px) {
   [data-scheme="buddy"] .fk-top { padding-top: 12px; }
   [data-scheme="buddy"] .fk-top h1 { font-size: 2.5rem; line-height: 2.9rem; letter-spacing: -0.02em; }
   [data-scheme="buddy"] .fk-top-him { min-height: 270px; padding-right: 260px; }
+  [data-scheme="buddy"] .fk-top-him .fk-top-actions { margin-right: 0; }
   [data-scheme="buddy"] .fk-top-him :is(.fk-top-text, .fk-top-actions) { width: 100%; }
   [data-scheme="buddy"] .fk-top-art { width: 210px; right: 8px; top: 6px; }
 }
@@ -594,7 +598,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 /* Phones and tablets: the menu is a floating pill; the chosen entry a white one inside it. */
 [data-scheme="buddy"] .fk-tabbar { left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; padding: 5px; border: 0; border-radius: 999px; background: var(--skyTop); box-shadow: 0 0 0 1px var(--paperSolid), 0 16px 34px -8px rgba(var(--shadow), 0.4); }
 [data-scheme="buddy"] .fk-tabbar ul { border-radius: 999px; }
-[data-scheme="buddy"] .fk-tabbar a { border-radius: 999px; padding: 9px 4px; }
+[data-scheme="buddy"] .fk-tabbar a { border-radius: 999px; padding: 9px 0; }
+@media (max-width: 400px) { [data-scheme="buddy"] .fk-tabbar { left: 6px; right: 6px; padding: 4px; } [data-scheme="buddy"] .fk-tabbar a { font-size: 0.65rem; } }
 [data-scheme="buddy"] .fk-tabbar [aria-current] { background: var(--paperSolid); box-shadow: 0 4px 12px -2px rgba(var(--shadow), 0.24); }
 [data-scheme="buddy"] .fk-tabbar a:focus-visible { outline-offset: -3px; }
 
