@@ -74,7 +74,7 @@ export function seed(): DB {
     ],
     children: [
       { ...kid("ch_ali", "fam_1", "Ali", 2019, "🦊"), equipped: { hat: "hat_crown" } },
-      kid("ch_madina", "fam_1", "Madina", 2021, "🐰", "ru", "dwell"),
+      kid("ch_madina", "fam_1", "Madina", 2021, "🐰", "ru"),
       kid("ch_other", "fam_2", "Jasur", 2020, "🐼"),
     ],
     consents: [
@@ -175,7 +175,7 @@ export function seed(): DB {
 
   const ali: ProfileRecord = {
     childId: "ch_ali", input: "touch", version: 5, lastDir: {}, updatedAt: iso(now - DAY),
-    params: { ...DEFAULT_PROFILE, keyScale: 1.2, spacing: 12, dwellMs: 150, hintLevel: 1, optionCount: 3, targetScale: 1.1, traceTolerance: 48 },
+    params: { ...DEFAULT_PROFILE, keyScale: 1.2, spacing: 12, debounceMs: 325, hintLevel: 1, optionCount: 3, targetScale: 1.1, traceTolerance: 48 },
   };
   const madina: ProfileRecord = {
     childId: "ch_madina", input: "touch", version: 2, lastDir: {}, updatedAt: iso(now - 2 * DAY),
@@ -187,7 +187,7 @@ export function seed(): DB {
   });
   db.changes.push(
     ch("ch_ali", "keyScale", 1, 1.1, "adapt.keyScale.more", 12),
-    ch("ch_ali", "dwellMs", 0, 150, "adapt.dwellMs.more", 11),
+    ch("ch_ali", "debounceMs", 250, 325, "adapt.debounceMs.more", 11),
     ch("ch_ali", "spacing", 8, 12, "adapt.spacing.more", 9),
     ch("ch_ali", "keyScale", 1.1, 1.2, "adapt.keyScale.more", 7),
     ch("ch_ali", "hintLevel", 2, 1, "adapt.hintLevel.less", 4),

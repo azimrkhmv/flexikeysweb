@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { homeFor } from "@/components/brand";
 import { Button, Checkbox, Field, Input, Select, useAction } from "@/components/ui";
 import { districtName, REGIONS, regionById, regionName } from "@/content/districts";
@@ -22,13 +22,12 @@ type Step = "lang" | "phone" | "code" | "details" | "second";
 /** Only same-site relative paths — never "//host" or "/\host" (open redirect). */
 export const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : null);
 
-const DEMOS = [
-  ["parent", DEMO_EMAILS.parent],
-  ["therapist", DEMO_EMAILS.therapist],
-  ["physio", DEMO_EMAILS.physio],
-  ["clinic", DEMO_EMAILS.clinic],
-  ["admin", DEMO_EMAILS.admin],
-] as const;
+/** /login?demo (the parent) or /login?demo=therapist, physio, clinic, admin: signs in to that demo account at once.
+ *  No page lists the demo accounts (Bekzod, 23 Dec 2026). */
+const demoOf = (search: string) => {
+  const role = new URLSearchParams(search).get("demo");
+  return role === null ? undefined : (DEMO_EMAILS as Record<string, string>)[role || "parent"];
+};
 
 /** After any sign-in (email code, Telegram): the step still to do ("details" = sign-up not finished, "second" = an
  *  admin's authenticator code), or null once the person was sent on (`next`, else their home). A therapist's invite
@@ -44,7 +43,7 @@ export async function afterSignIn(u: User, replace: (href: string) => void): Pro
   return null;
 }
 
-export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
+export function PhoneFlow({ demos }: { demos?: boolean }) {
   const t = useT();
   const router = useRouter();
   const db = useDb();
@@ -90,7 +89,21 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
   };
   const busy = send.pending || verify.pending;
 
-  if (!mounted) return null;
+  const demo = demos && mounted ? demoOf(search) : undefined;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!demo || started.current) return;
+    started.current = true;
+    void (async () => {
+      const r = await send.run(demo, lang);
+      const v = r && (await verify.run(demo, r.demoCode, lang));
+      if (v) await go(v.user);
+    })();
+    // once: the address does not change while the page is open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo]);
+
+  if (!mounted || (demo && !send.error && !verify.error)) return null;
   if (step === "lang")
     return (
       <>
@@ -208,37 +221,6 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
             )}
           </div>
         </form>
-      )}
-
-      {showDemos && mounted && new URLSearchParams(search).has("demo") && step === "phone" && (
-        <section aria-labelledby="demo-title" className="mt-8 rounded-fk bg-surface-2 p-4">
-          <h2 id="demo-title" className="font-extrabold text-ink">{t("auth.demo.title")}</h2>
-          <p className="mt-1 text-xs text-muted">{t("auth.phone.demoHint")}</p>
-          <ul className="mt-3 space-y-2">
-            {DEMOS.map(([role, demoEmail]) => (
-              <li key={role} className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-3 py-2">
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold text-ink">{t(`role.${role}`)}</span>
-                  <span className="block truncate text-xs text-muted">{demoEmail}</span>
-                </span>
-                <Button
-                  size="sm"
-                  variant="soft"
-                  disabled={busy}
-                  aria-label={`${t("auth.demo.use")}: ${t(`role.${role}`)}`}
-                  onClick={async () => {
-                    setEmail(demoEmail);
-                    const r = await send.run(demoEmail, lang).catch(() => undefined);
-                    const v = r && (await verify.run(demoEmail, r.demoCode, lang));
-                    if (v) go(v.user);
-                  }}
-                >
-                  {t("auth.demo.use")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </>
   );

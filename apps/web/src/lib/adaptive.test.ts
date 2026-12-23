@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPolicy, BOUNDS, DEFAULT_PROFILE, pressDecision, startingProfile } from "./adaptive";
+import { applyPolicy, BOUNDS, DEFAULT_PROFILE, pressDecision, startingProfile, withFloors } from "./adaptive";
 import type { InteractionEvent, ProfileRecord } from "./types";
 
 const rec = (params = DEFAULT_PROFILE): ProfileRecord => ({ childId: "c", input: "touch", params: { ...params }, version: 1, lastDir: {}, updatedAt: "" });
@@ -38,17 +38,23 @@ describe("applyPolicy", () => {
   });
 
   it("never goes below adult-set floors", () => {
-    let r = rec({ ...DEFAULT_PROFILE, dwellMs: 300 });
-    for (let i = 0; i < 6; i++) r = applyPolicy(r, taps(12, true, 0.1, 1200), { dwellMs: 300, keyScale: 1.2 }).record; // calm, precise sessions
-    expect(r.params.dwellMs).toBe(300);
+    let r = rec();
+    for (let i = 0; i < 6; i++) r = applyPolicy(r, taps(12, true, 0.1, 1200), { keyScale: 1.2 }).record; // calm, precise sessions
     expect(r.params.keyScale).toBeGreaterThanOrEqual(1);
     expect(applyPolicy(rec({ ...DEFAULT_PROFILE, keyScale: 1.2 }), taps(12, true, 0.1, 1200), { keyScale: 1.2 }).record.params.keyScale).toBe(1.2);
+  });
+
+  it("one touch chooses: only an adult can ask for a hold", () => {
+    const short: InteractionEvent[] = Array.from({ length: 12 }, (_, i) => ({ sessionId: "s", t: i * 1000, type: "accidental_tap", pointerType: "touch" }));
+    expect(applyPolicy(rec(), [...short, ...taps(12, true, 0.5)]).record.params.dwellMs).toBe(0); // never by itself
+    expect(startingProfile({ macs: 5 }).dwellMs).toBe(0);
+    expect(withFloors({ ...DEFAULT_PROFILE, dwellMs: 300 }).dwellMs).toBe(0); // an older profile
+    expect(withFloors({ ...DEFAULT_PROFILE, dwellMs: 300 }, { dwellMs: 150 }).dwellMs).toBe(150); // what the adult chose
   });
 
   it("starts children with severe hand or vision difficulties with more help", () => {
     expect(startingProfile()).toEqual(DEFAULT_PROFILE);
     const hands = startingProfile({ macs: 5 });
-    expect(hands.dwellMs).toBeGreaterThan(0);
     expect(hands.targetScale).toBeGreaterThan(1);
     expect(startingProfile({ vfcs: 4 }).optionCount).toBe(2);
     expect(startingProfile({ floors: { debounceMs: 600 } }).debounceMs).toBe(600);

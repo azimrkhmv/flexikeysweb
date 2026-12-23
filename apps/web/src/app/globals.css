@@ -633,7 +633,10 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 @keyframes fk-breathe { 50% { transform: translateY(-3px) scale(1.012, 1.025); } }
 [data-lively] .fk-isle-him.fk-puff-in { animation: fk-puff-in 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards, fk-breathe 4.5s ease-in-out 0.7s infinite; }
 .fk-isle-pal { position: relative; display: block; width: 100%; max-width: 430px; margin: 0 auto; }
-.fk-isle-tap { position: absolute; left: 29.4%; top: 17%; width: 41.2%; height: 43%; border-radius: 45%; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* A little bigger than he is: the ears, the tail and the hands count too. */
+.fk-isle-tap { position: absolute; left: 25%; top: 10%; width: 50%; height: 53%; border-radius: 28%; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fk-top-pal .fk-isle-tap { inset: -4px; width: auto; height: auto; }
+.fk-top-pal .fk-isle-say { left: auto; right: 0; top: 96%; transform: none; }
 .fk-isle-tap:focus-visible { outline: 3px solid var(--accentText); outline-offset: 4px; }
 .fk-isle-say { position: absolute; left: 50%; top: 61%; z-index: 7; transform: translateX(-50%); white-space: nowrap; border-radius: 999px; padding: 8px 16px; background: var(--paperSolid); color: var(--ink); font-weight: 800; box-shadow: var(--lift, 0 8px 22px var(--glow)); }
 .fk-isle-say:not(:empty) { animation: fk-pop-in 0.18s ease-out both; }

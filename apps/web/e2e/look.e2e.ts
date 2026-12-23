@@ -7,7 +7,6 @@ import { setup } from "./helpers";
 const scheme = (page: Page) => page.locator("html").getAttribute("data-scheme");
 const parent = async (page: Page) => {
   await page.goto("/login?demo");
-  await page.getByRole("button", { name: "Log in: Parent" }).click();
   await expect(page).toHaveURL(/\/parent/);
 };
 
@@ -101,6 +100,48 @@ test("the island's Cloudy can be pressed: each press makes him the next animal, 
   const first = await pal.getAttribute("data-form");
   await pal.press("Enter"); // the keyboard works too
   await expect(pal).not.toHaveAttribute("data-form", first!);
+});
+
+test("every press on Cloudy counts, on every parent page and for a parent without a child; no hidden Cloudy takes one", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await parent(page);
+  const pal = page.locator(".fk-isle-tap:visible").first();
+  const six = async (where: string) => {
+    await expect(pal, where).toBeVisible();
+    const box = (await pal.boundingBox())!;
+    const seen = [await pal.getAttribute("data-form")];
+    // Quick presses in the middle and near every side (hands, ears, feet): each one makes him the next animal.
+    for (const [x, y] of [[0.5, 0.5], [0.12, 0.5], [0.88, 0.5], [0.5, 0.08], [0.5, 0.92], [0.5, 0.5]]) {
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+      seen.push(await pal.getAttribute("data-form"));
+    }
+    expect(seen.map((f, i) => (i ? f !== seen[i - 1] : true)), `${where}: ${seen}`).toEqual(seen.map(() => true));
+  };
+  // The tour offer would send the title's Cloudy away: it is answered already.
+  await page.evaluate(() => localStorage.setItem("fk-tour", "1"));
+  for (const where of ["/parent", "/parent/games", "/parent/exercises", "/parent/more"]) {
+    await page.goto(where);
+    await page.waitForTimeout(1200);
+    await six(where);
+  }
+  // No child yet: he stands beside the greeting, without an island.
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("fk_db_v1")!);
+    db.children = [];
+    localStorage.setItem("fk_db_v1", JSON.stringify(db));
+  });
+  await page.goto("/parent");
+  await page.waitForTimeout(1200);
+  await six("no child");
+  // The Cloudy who flies about is hidden here: a press where he is does nothing.
+  const roam = page.locator(".fk-cloudy");
+  await expect(roam).toHaveCSS("visibility", "hidden");
+  await roam.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+  });
+  await page.waitForTimeout(300);
+  await expect(page.locator(".fk-bubble")).toBeHidden();
 });
 
 test("a look saved on an old default moves to Cloud Islands; another saved scheme stays", { tag: "@desktop" }, async ({ page }) => {

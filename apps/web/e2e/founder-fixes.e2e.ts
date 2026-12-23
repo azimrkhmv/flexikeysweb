@@ -5,14 +5,15 @@ import { answer, PLAIN, quickStart } from "./journeys/quick";
 
 // Bugs the B130 journeys found (founders' test, 29 Nov 2026), each with its own test here.
 
-test("the demo accounts show only at /login?demo", { tag: "@desktop" }, async ({ page }) => {
+test("no page lists the demo accounts; /login?demo signs in at once", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "Send the code" })).toBeVisible();
   await expect(page.getByText("Demo accounts")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Log in: / })).toHaveCount(0);
   await page.goto("/login?demo");
-  await expect(page.getByRole("button", { name: /^Log in: / })).toHaveCount(5);
+  await expect(page).toHaveURL(/\/parent/);
+  await expect(page.getByText("Demo accounts")).toHaveCount(0);
 });
 
 test("B133: the pricing page shows the 299 000 / 3 months offer above Free and Pro", { tag: "@desktop" }, async ({ page }) => {
@@ -47,7 +48,6 @@ test("B135: offline in the quick start, Next waits, the answer is kept on the ph
   test.setTimeout(90_000);
   await setup(page);
   await page.goto("/login?demo");
-  await page.getByRole("button", { name: "Log in: Parent" }).click();
   await expect(page).toHaveURL(/\/parent/);
   await page.goto("/parent/children/new?quick=1&q=2026-10-16");
   await quickStart(page, { ...PLAIN, A1: "Nodira" }, "en", "B6");
@@ -71,7 +71,6 @@ test("B136: Finish the questions goes back into the quick start where the parent
   test.setTimeout(90_000);
   await setup(page);
   await page.goto("/login?demo");
-  await page.getByRole("button", { name: "Log in: Parent" }).click();
   await expect(page).toHaveURL(/\/parent/);
   await page.goto("/parent/children/new?quick=1&q=2026-10-16");
   await quickStart(page, { ...PLAIN, A1: "Shahlo" }, "en", "B6");

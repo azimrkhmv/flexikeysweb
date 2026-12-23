@@ -96,9 +96,13 @@ export const childrenApi = {
     requireChildAccess(childId, FAMILY);
     if (s.minTargetMm < 12 || s.dwellMs < 500 || s.dwellMs > 3000) throw new ApiError("invalid_answer"); // spec ranges
     write((db) => {
+      const old = db.accessProfiles.find((a) => a.childId === childId);
       db.accessProfiles = [...db.accessProfiles.filter((a) => a.childId !== childId), { childId, ...s, helpedByAdult, at: iso() }];
       const child = db.children.find((c) => c.id === childId)!;
-      Object.assign(child, accessFromCheck(s, child.support));
+      // The hold an earlier check asked for goes with that check; one set in Settings stays.
+      const { dwellMs, ...floors } = child.support?.floors ?? {};
+      const support = old?.inputMode === "dwell" && dwellMs === old.dwellMs ? { ...child.support, floors } : child.support;
+      Object.assign(child, accessFromCheck(s, support));
     });
     return net(true);
   },

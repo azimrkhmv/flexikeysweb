@@ -35,17 +35,20 @@ export const BOUNDS: Record<ParamKey, [number, number, number]> = {
 export function startingProfile(s?: ChildSupport): AdaptiveProfile {
   const p = { ...DEFAULT_PROFILE };
   const hands = s?.macs ?? 1;
-  if (hands >= 4) Object.assign(p, { keyScale: 1.3, targetScale: 1.3, spacing: 12, dwellMs: 300, debounceMs: 450, traceTolerance: 56 });
-  else if (hands === 3) Object.assign(p, { keyScale: 1.2, targetScale: 1.2, spacing: 12, dwellMs: 150, debounceMs: 375, traceTolerance: 48 });
+  if (hands >= 4) Object.assign(p, { keyScale: 1.3, targetScale: 1.3, spacing: 12, debounceMs: 450, traceTolerance: 56 });
+  else if (hands === 3) Object.assign(p, { keyScale: 1.2, targetScale: 1.2, spacing: 12, debounceMs: 375, traceTolerance: 48 });
   if ((s?.vfcs ?? 1) >= 3) Object.assign(p, { targetScale: 1.4, keyScale: Math.max(p.keyScale, 1.3), optionCount: 2 });
   if ((s?.cfcs ?? 1) >= 4) p.hintLevel = 2;
   return withFloors(p, s?.floors);
 }
 
-/** Raises params to the adult-set minimums. */
+/**
+ * Raises params to the adult-set minimums. One touch chooses (Bekzod, 24 Dec 2026): a hold is needed only when an adult
+ * asked for it, so any hold in the profile itself (an older one, or the server's) does not count.
+ */
 export function withFloors(p: AdaptiveProfile, floors?: Partial<Record<FloorKey, number>>): AdaptiveProfile {
-  if (!floors) return p;
-  const out = { ...p };
+  const out = { ...p, dwellMs: 0 };
+  if (!floors) return out;
   for (const [k, v] of Object.entries(floors) as [FloorKey, number][]) if (typeof v === "number") out[k] = Math.max(out[k], v);
   return out;
 }
@@ -97,9 +100,6 @@ export function computeMetrics(events: InteractionEvent[]): SessionMetrics {
  */
 function wants(m: SessionMetrics): Partial<Record<ParamKey, 1 | -1>> {
   const w: Partial<Record<ParamKey, 1 | -1>> = {};
-
-  if (m.accidentalRate > 0.15) w.dwellMs = 1;
-  else if (m.accidentalRate < 0.03) w.dwellMs = -1;
 
   if (m.debounceRate > 0.1) w.debounceMs = 1;
   else if (m.debounceRate < 0.02) w.debounceMs = -1;

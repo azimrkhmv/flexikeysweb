@@ -215,7 +215,7 @@ function HowItWorks() {
               {(
                 [
                   ["keyScale", "adapt.keyScale.more", "sky"],
-                  ["dwellMs", "adapt.dwellMs.more", "teal"],
+                  ["debounceMs", "adapt.debounceMs.more", "teal"],
                   ["hintLevel", "adapt.hintLevel.less", "leaf"],
                 ] as const
               ).map(([param, key, tone]) => (

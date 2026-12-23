@@ -20,10 +20,11 @@ export async function birthDate(page: Page, iso: string) {
 
 const HOME = { Parent: "/parent", Therapist: "/therapist", Admin: "/admin", "Video reviewer": "/physio", Clinic: "/clinic" };
 
-/** Signs in with one of the seeded demo accounts via the login page's demo buttons (email sign-in, B124). */
+const DEMO = { Parent: "parent", Therapist: "therapist", Admin: "admin", "Video reviewer": "physio", Clinic: "clinic" };
+
+/** Signs in with one of the seeded demo accounts: the address /login?demo=… does it at once. */
 export async function loginAs(page: Page, role: keyof typeof HOME) {
-  await page.goto("/login?demo");
-  await page.getByRole("button", { name: `Log in: ${role}` }).click();
+  await page.goto(`/login?demo=${DEMO[role]}`);
   await expect(page).toHaveURL(new RegExp(HOME[role]));
 }
 

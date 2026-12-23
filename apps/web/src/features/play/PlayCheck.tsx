@@ -211,8 +211,11 @@ function Panel({ children }: { children: React.ReactNode }) {
 }
 
 /** For the parent: what the check found, in plain words, never as a score. Saved with one tap. */
-function Done({ child, settings }: { child: Child; settings: AccessSettings }) {
+function Done({ child, settings: found }: { child: Child; settings: AccessSettings }) {
   const t = useT();
+  // Holding was easier than touching: the parent decides. Without their tick one touch chooses (Bekzod, 24 Dec 2026).
+  const [hold, setHold] = useState(false);
+  const settings: AccessSettings = found.inputMode === "dwell" && !hold ? { ...found, inputMode: "touch" } : found;
   const [helped, setHelped] = useState(false);
   const save = useAction(api.saveAccessSettings);
   const [saved, setSaved] = useState(false);
@@ -230,7 +233,6 @@ function Done({ child, settings }: { child: Child; settings: AccessSettings }) {
       <ul className="max-w-md space-y-1 text-left text-muted">
         <li>{t(`check.mode.${settings.inputMode}`)}</li>
         {(settings.inputMode === "touch" || settings.inputMode === "dwell") && <li>{t("check.size", { mm: settings.minTargetMm })}</li>}
-        {settings.inputMode === "dwell" && <li>{t("check.dwell", { s: (settings.dwellMs / 1000).toFixed(1) })}</li>}
         {settings.repeatLock && <li>{t("check.repeat")}</li>}
         {!settings.releaseOk && <li>{t("check.release")}</li>}
       </ul>
@@ -240,6 +242,7 @@ function Done({ child, settings }: { child: Child; settings: AccessSettings }) {
         </Link>
       ) : (
         <>
+          {found.inputMode === "dwell" && <Checkbox checked={hold} onChange={setHold} label={t("check.useHold", { s: (found.dwellMs / 1000).toFixed(1) })} />}
           <Checkbox checked={helped} onChange={setHelped} label={t("check.helped")} />
           <Button size="lg" pending={save.pending} onClick={store}>
             {t("check.save")}

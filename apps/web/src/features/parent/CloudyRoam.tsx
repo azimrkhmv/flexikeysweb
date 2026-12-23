@@ -395,6 +395,8 @@ export function CloudyRoam() {
 
     const click = (e: MouseEvent) => {
       if (e.target instanceof Element && e.target.closest("button,a,input,select,textarea,label,[role='status'],dialog")) return;
+      // Where another Cloudy stands on the page this one is hidden (globals.css): then he takes no press either.
+      if (getComputedStyle(c).visibility === "hidden") return;
       const r = c.getBoundingClientRect();
       if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) L.tap();
     };

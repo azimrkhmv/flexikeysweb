@@ -3,7 +3,7 @@
 import { Num } from "@/components/Num";
 import Link from "next/link";
 import { ChevronRight, Clock, Flame, Play, Plus, School, Stethoscope } from "lucide-react";
-import { CloudySoft } from "@/components/CloudySoft";
+import { HelloCloudy } from "@/components/IslandCloudy";
 import { Pic } from "@/components/Pics";
 import { Avatar, Card, Chip, LinkButton, Meter, PageHeader, Stat } from "@/components/ui";
 import { LEVEL_BY_ID } from "@/content/levels";
@@ -15,7 +15,6 @@ import { RegionPrompt } from "@/features/parent/RegionPrompt";
 import { PayReminder } from "@/features/parent/Offer";
 import { Today } from "@/features/parent/Today";
 import { GoCards, IslandDays } from "@/features/parent/GoCard";
-import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { LockNote } from "@/features/pro/shared";
 import { MAX_CHILDREN, sel, useDb } from "@/lib/api";
 import { useIslands } from "@/components/islandsLook";
@@ -26,7 +25,6 @@ export default function ParentHome() {
   const [lang] = useLang();
   const db = useDb();
   const me = sel.me(db);
-  const moves = useCloudyMoves();
   const islands = useIslands();
   if (!me) return null;
   const kids = sel.childrenOf(db, me.id);
@@ -51,13 +49,7 @@ export default function ParentHome() {
   return (
     <>
       <PageHeader
-        art={
-          islands && kids.length > 0 ? undefined : <span className="fk-top-art" data-buddy-hello aria-hidden>
-            <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
-              <CloudySoft wave shadow={false} />
-            </span>
-          </span>
-        }
+        art={islands && kids.length > 0 ? undefined : <HelloCloudy />}
         title={t("parent.home.title", { name: me.name })}
         subtitle={kids.length > 0 ? t("parent.home.subtitle") : undefined}
         actions={!islands && actions}

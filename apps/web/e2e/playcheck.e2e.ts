@@ -94,6 +94,36 @@ test("a child for whom touching and holding are hard gets switch scanning", asyn
   expect(access).toBe("scan"); // every game now scans
 });
 
+test("a child for whom holding is easier: one touch still chooses, unless the parent ticks holding", async ({ page }) => {
+  const area = (await page.getByTestId("check-area").boundingBox())!;
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(200);
+    await page.mouse.click(area.x + 10, area.y + 10);
+  }
+  await expect(page.getByText("Hold the ball until it turns green!")).toBeVisible();
+  for (let i = 0; i < 11; i++) await holdBall(page, 1300); // five holds, then the six sizes
+  await expect(page.getByText("Hold the ball, and let go when you like.")).toBeVisible();
+  for (let i = 0; i < 3; i++) await holdBall(page, 1500);
+  await expect(page.getByText("Choosing with a normal touch.")).toBeVisible();
+  const tick = page.getByText(/Choose by holding a button for 1\.\d seconds/);
+  await tick.click();
+  await expect(page.getByText("Choosing by holding a button.")).toBeVisible();
+  await tick.click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/parent\/plan/);
+  const { profile, access } = await saved(page);
+  expect(profile).toMatchObject({ inputMode: "touch" });
+  expect(access).toBe("touch");
+  // In this child's own screens one quick press (a few ms) is enough.
+  await page.goto("/play");
+  await page.getByRole("button", { name: "Ali" }).click();
+  const start = page.getByRole("button", { name: "Boshlash" }); // Ali plays in Uzbek
+  await expect(start).toBeVisible();
+  await page.waitForTimeout(700); // past the guard against double presses
+  await start.click();
+  await expect(start).toBeHidden();
+});
+
 test("opened as the first page, the check has its sounds too (B227)", async ({ page }) => {
   await expect(page.getByTestId("check-area")).toBeVisible();
   await page.reload(); // now it is the first page: the sound that the demo switched on is gone

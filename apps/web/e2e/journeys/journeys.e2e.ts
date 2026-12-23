@@ -19,11 +19,10 @@ async function start(page: Page, lang: Lang = "uz") {
   }, lang);
 }
 
-/** The demo parent (Ali with a plan, Madina without), signed in by the demo button, the site then in Uzbek. */
+/** The demo parent (Ali with a plan, Madina without), signed in by the demo address, the site then in Uzbek. */
 async function parent(page: Page) {
   await start(page, "en");
   await page.goto("/login?demo");
-  await page.getByRole("button", { name: "Log in: Parent" }).click();
   await expect(page).toHaveURL(/\/parent/);
   await page.evaluate(() => localStorage.setItem("fk_lang", JSON.stringify("uz")));
 }

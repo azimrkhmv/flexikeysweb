@@ -86,8 +86,9 @@ export function SupportCard({ child }: { child: Child }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("support.minHold")} hint={t("support.minHoldHint")}>
               <Select value={floors.dwellMs ?? ""} onChange={(e) => setFloor({ dwellMs: num(e.target.value) })}>
-                <option value="">{t("support.auto")}</option>
-                {[150, 300, 450, 600].map((v) => (
+                <option value="">{t("support.oneTouch")}</option>
+                {/* The touch check can set another time: it is in the list too, so it shows and can be switched off. */}
+                {[...new Set([150, 300, 450, 600, ...(floors.dwellMs ? [floors.dwellMs] : [])])].sort((a, b) => a - b).map((v) => (
                   <option key={v} value={v}>
                     {ms(v)}
                   </option>
