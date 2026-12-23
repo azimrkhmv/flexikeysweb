@@ -15,7 +15,7 @@ Privacy
 Consents
 Privacy policy
 
-Core: store my child's nickname, birth year and learning progress on servers in Uzbekistan
+Core: store my child's name (a nickname is fine), date of birth, sex and progress on our server in Uzbekistan
 
 On
 
@@ -37,10 +37,10 @@ Specialists: allow sharing with a therapist that I invite
 
 Given Aug 30, 2026 · version 2026-09-v1
 
-When you turn something off, the related processing stops within 24 hours.
+When you turn something off, that use stops at once.
 
 Everything we store about Ali
-Name, birth year, picture and settings
+Name, date of birth, sex, picture and settings
 Answers to the questions: 33
 Plans: 1
 Your own My Voice cards: 1
@@ -52,6 +52,6 @@ Get everything we store about your child in one file (JSON).
 Download (JSON)
 Delete profile
 
-Deletes the profile and all personal data. Anonymous statistics are removed within 30 days.
+Deletes the profile and everything about the child at once. Videos, photos and voice recordings go the following night.
 
 Delete Ali's profile

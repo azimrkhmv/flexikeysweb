@@ -7,7 +7,7 @@
 export const launch = {
   en: {
     "privacy.title": "Privacy policy",
-    "privacy.updated": "Version of 21 December 2026",
+    "privacy.updated": "Version of 23 December 2026",
     "privacy.draft": "Draft 22 Nov 2026 — needs lawyer/mentor check",
     "privacy.draft.q": "Open question Q20 in TASKS.md",
     "privacy.intro":
@@ -20,7 +20,7 @@ export const launch = {
     "privacy.kept": "How long",
     "privacy.account.t": "Your account",
     "privacy.account.what":
-      "Your phone number, your name if you give it, your language, your region and district, the date and version of the privacy policy you agreed to, and which partner centre's link brought you to FlexiKeys, if any.",
+      "Your email address, which you sign in with (older accounts: your phone number; with Telegram: your Telegram name and number of the account), your name if you give it, your language, your region and district, the date and version of the privacy policy you agreed to, and which partner centre's link brought you to FlexiKeys, if any.",
     "privacy.account.who": "You. The FlexiKeys team, to help you and to count sign-ups by region and centre.",
     "privacy.account.kept": "Until you delete your account (Account → Delete account).",
     "privacy.child.t": "Your child's profile",
@@ -62,6 +62,18 @@ export const launch = {
       "There is no card payment in FlexiKeys yet. When you pay the team, we write down the amount, the way you paid (for example Payme, Click, card transfer or cash), until when it is paid, and a short note. We never see or keep card numbers.",
     "privacy.pay.who": "You and the FlexiKeys team.",
     "privacy.pay.kept": "As long as your account exists.",
+    "privacy.kit.t": "Home Kit orders",
+    "privacy.kit.what":
+      "If you order a Home Kit: what is in the box and its price, your region and district, a phone number, the address for a delivery, and your answer about your child's allergies (stored encrypted).",
+    "privacy.kit.who": "Your family and the FlexiKeys team. The courier or the pick-up place gets only what is needed to hand over the box.",
+    "privacy.kit.kept":
+      "The order (box, price and dates) stays for our accounts. If you delete your account, the phone, address and allergy answer are removed from the order the following night, or, if it is still on its way, once it is delivered or cancelled.",
+    "privacy.delete.t": "How to delete your account",
+    "privacy.delete.d":
+      "In the app or on flexikeys.org: sign in, open More → Account → Delete account, and confirm. Your account, your children's profiles, answers, plans, game records and chats are deleted at once; videos, photos and voice recordings go the following night, and the backup copies within 14 days. To delete only one child, open the child's Privacy tab.",
+    "privacy.delete.stays":
+      "What stays, with no link to your account: finished Home Kit orders, the record of changes, and the messages and reports you sent to the team, as you wrote them.",
+    "privacy.delete.help": "If you cannot sign in, write to our team and we will help you delete it.",
     "privacy.other.t": "Messages to the team and a record of changes",
     "privacy.other.what":
       "Feedback you send from any page, with the page it was sent from. A record of important changes (for example a consent given or taken back, a profile deleted, a share stopped), with who did it and when, so mistakes and misuse can be found.",
@@ -148,7 +160,7 @@ export const launch = {
   },
   uz: {
     "privacy.title": "Maxfiylik siyosati",
-    "privacy.updated": "2026-yil 21-dekabr versiyasi",
+    "privacy.updated": "2026-yil 23-dekabr versiyasi",
     "privacy.draft": "Qoralama, 22-noyabr 2026 — huquqshunos/mentor tekshiruvi kerak",
     "privacy.draft.q": "TASKS.md dagi ochiq savol Q20",
     "privacy.intro":
@@ -161,7 +173,7 @@ export const launch = {
     "privacy.kept": "Qancha saqlanadi",
     "privacy.account.t": "Hisobingiz",
     "privacy.account.what":
-      "Telefon raqamingiz, agar bersangiz ismingiz, tilingiz, viloyat va tumaningiz, siz rozi boʻlgan maxfiylik siyosatining sanasi va versiyasi, hamda sizni FlexiKeys ga qaysi hamkor markaz havolasi olib kelgani (agar shunday boʻlsa).",
+      "Kirish uchun ishlatadigan email manzilingiz (eski hisoblarda: telefon raqamingiz; Telegram orqali kirsangiz: Telegram nomingiz va hisob raqami), agar bersangiz ismingiz, tilingiz, viloyat va tumaningiz, siz rozi boʻlgan maxfiylik siyosatining sanasi va versiyasi, hamda sizni FlexiKeys ga qaysi hamkor markaz havolasi olib kelgani (agar shunday boʻlsa).",
     "privacy.account.who": "Siz. FlexiKeys jamoasi — sizga yordam berish va roʻyxatdan oʻtishlarni viloyat va markaz boʻyicha sanash uchun.",
     "privacy.account.kept": "Hisobingizni oʻchirguningizcha (Hisob → Hisobni oʻchirish).",
     "privacy.child.t": "Farzandingiz profili",
@@ -203,6 +215,18 @@ export const launch = {
       "FlexiKeys da hozircha karta orqali toʻlov yoʻq. Jamoaga toʻlov qilganingizda summani, qanday toʻlaganingizni (masalan Payme, Click, kartaga oʻtkazma yoki naqd), qachongacha toʻlanganini va qisqa izohni yozib qoʻyamiz. Karta raqamlarini hech qachon koʻrmaymiz va saqlamaymiz.",
     "privacy.pay.who": "Siz va FlexiKeys jamoasi.",
     "privacy.pay.kept": "Hisobingiz mavjud ekan.",
+    "privacy.kit.t": "Home Kit buyurtmalari",
+    "privacy.kit.what":
+      "Home Kit buyurtma qilsangiz: qutida nima borligi va narxi, viloyat va tumaningiz, telefon raqami, yetkazib berish manzili hamda farzandingizning allergiyasi haqidagi javobingiz (shifrlangan holda).",
+    "privacy.kit.who": "Oilangiz va FlexiKeys jamoasi. Kuryer yoki olib ketish joyi faqat qutini topshirish uchun kerakli maʼlumotni oladi.",
+    "privacy.kit.kept":
+      "Buyurtma (quti, narx va sanalar) hisob-kitobimiz uchun qoladi. Hisobingizni oʻchirsangiz, telefon, manzil va allergiya haqidagi javob ertasi kecha buyurtmadan oʻchiriladi; buyurtma hali yoʻlda boʻlsa — yetkazilgach yoki bekor qilingach.",
+    "privacy.delete.t": "Hisobni qanday oʻchirish mumkin",
+    "privacy.delete.d":
+      "Ilovada yoki flexikeys.org saytida: kiring, Yana → Hisob → Hisobni oʻchirish boʻlimini oching va tasdiqlang. Hisobingiz, farzandlaringiz profillari, javoblar, rejalar, oʻyin yozuvlari va suhbatlar darhol oʻchiriladi; video, rasm va ovoz yozuvlari ertasi kecha, zaxira nusxalar esa 14 kun ichida oʻchadi. Faqat bitta bolani oʻchirish uchun uning Maxfiylik boʻlimini oching.",
+    "privacy.delete.stays":
+      "Hisobingizga bogʻlanmagan holda qoladigan narsalar: yakunlangan Home Kit buyurtmalari, oʻzgarishlar yozuvi hamda jamoaga yuborgan xabar va shikoyatlaringiz (qanday yozgan boʻlsangiz, shunday).",
+    "privacy.delete.help": "Hisobingizga kira olmasangiz, jamoamizga yozing, uni oʻchirishga yordam beramiz.",
     "privacy.other.t": "Jamoaga xabarlar va oʻzgarishlar yozuvi",
     "privacy.other.what":
       "Istalgan sahifadan yuborgan fikringiz va u qaysi sahifadan yuborilgani. Muhim oʻzgarishlar yozuvi (masalan rozilik berilgani yoki qaytarib olingani, profil oʻchirilgani, ulashish toʻxtatilgani), kim va qachon qilgani bilan — xatolar va suiisteʼmolni topish uchun.",
@@ -289,7 +313,7 @@ export const launch = {
   },
   ru: {
     "privacy.title": "Политика конфиденциальности",
-    "privacy.updated": "Редакция от 21 декабря 2026 года",
+    "privacy.updated": "Редакция от 23 декабря 2026 года",
     "privacy.draft": "Черновик 22.11.2026 — нужна проверка юриста/ментора",
     "privacy.draft.q": "Открытый вопрос Q20 в TASKS.md",
     "privacy.intro":
@@ -302,7 +326,7 @@ export const launch = {
     "privacy.kept": "Сколько хранится",
     "privacy.account.t": "Ваш аккаунт",
     "privacy.account.what":
-      "Ваш номер телефона, имя (если вы его указали), язык, область и район, дата и версия политики конфиденциальности, с которой вы согласились, и ссылка какого центра-партнёра привела вас в FlexiKeys (если была).",
+      "Ваш адрес электронной почты, с которым вы входите (в старых аккаунтах — номер телефона; при входе через Telegram — имя и номер аккаунта Telegram), имя (если вы его указали), язык, область и район, дата и версия политики конфиденциальности, с которой вы согласились, и ссылка какого центра-партнёра привела вас в FlexiKeys (если была).",
     "privacy.account.who": "Вы. Команда FlexiKeys — чтобы помочь вам и считать регистрации по областям и центрам.",
     "privacy.account.kept": "Пока вы не удалите аккаунт (Аккаунт → Удалить аккаунт).",
     "privacy.child.t": "Профиль ребёнка",
@@ -344,6 +368,18 @@ export const launch = {
       "Оплаты картой в FlexiKeys пока нет. Когда вы платите команде, мы записываем сумму, способ оплаты (например Payme, Click, перевод на карту или наличные), до какого числа оплачено и короткую заметку. Номера карт мы никогда не видим и не храним.",
     "privacy.pay.who": "Вы и команда FlexiKeys.",
     "privacy.pay.kept": "Пока существует ваш аккаунт.",
+    "privacy.kit.t": "Заказы Home Kit",
+    "privacy.kit.what":
+      "Если вы заказываете Home Kit: что в коробке и её цена, область и район, номер телефона, адрес доставки и ваш ответ об аллергии ребёнка (хранится в зашифрованном виде).",
+    "privacy.kit.who": "Ваша семья и команда FlexiKeys. Курьер или пункт выдачи получает только то, что нужно, чтобы передать коробку.",
+    "privacy.kit.kept":
+      "Заказ (коробка, цена и даты) остаётся для нашего учёта. Если вы удалите аккаунт, телефон, адрес и ответ об аллергии удаляются из заказа следующей ночью, а если он ещё в пути — после доставки или отмены.",
+    "privacy.delete.t": "Как удалить аккаунт",
+    "privacy.delete.d":
+      "В приложении или на flexikeys.org: войдите, откройте Ещё → Аккаунт → Удалить аккаунт и подтвердите. Аккаунт, профили детей, ответы, планы, записи игр и чаты удаляются сразу; видео, фото и записи голоса — следующей ночью, резервные копии — в течение 14 дней. Чтобы удалить только одного ребёнка, откройте его вкладку «Конфиденциальность».",
+    "privacy.delete.stays":
+      "Что остаётся без связи с вашим аккаунтом: завершённые заказы Home Kit, журнал изменений, а также сообщения и жалобы, которые вы отправили команде, в том виде, как вы их написали.",
+    "privacy.delete.help": "Если не получается войти, напишите нашей команде, и мы поможем удалить аккаунт.",
     "privacy.other.t": "Сообщения команде и журнал изменений",
     "privacy.other.what":
       "Отзывы, которые вы отправляете с любой страницы, и страница, с которой они отправлены. Журнал важных изменений (например, согласие дано или отозвано, профиль удалён, доступ закрыт): кто и когда это сделал — чтобы находить ошибки и злоупотребления.",

@@ -4,11 +4,12 @@ import "@/messages/public";
 import { LIVE } from "@/lib/api/mode";
 import { useT } from "@/lib/i18n";
 import { useSessionRole } from "@/lib/session";
+import { SUPPORT_URL } from "@/lib/site";
 
 // The privacy policy (B112), written from what the code really stores (messages/launch.ts "privacy.*"). Each kind of
 // data says what is kept, who can see it and how long; where it lives is said once, at the top.
 
-const KINDS = ["account", "child", "answers", "plan", "play", "files", "share", "ai", "pay", "other"] as const;
+const KINDS = ["account", "child", "answers", "plan", "play", "files", "share", "ai", "pay", "kit", "other"] as const;
 const TASKS_Q20 = "https://github.com/azimrkhmv/flexikeysweb/blob/main/TASKS.md#6-ask-and-collect";
 
 /** "Draft — needs lawyer/mentor check": only in the demo (mock mode) and for admins, never for parents. */
@@ -61,6 +62,17 @@ export function PrivacyPolicy() {
         ))}
         <Plain id="device" />
         <Plain id="rights" />
+        {/* Google Play asks for an address that explains this: /privacy#delete (B230). */}
+        <section id="delete" aria-labelledby="privacy-delete" className="fk-card scroll-mt-24 p-6">
+          <h2 id="privacy-delete" className="text-lg font-extrabold text-ink">{t("privacy.delete.t")}</h2>
+          <p className="mt-2 leading-relaxed text-muted">{t("privacy.delete.d")}</p>
+          <p className="mt-2 leading-relaxed text-muted">{t("privacy.delete.stays")}</p>
+          {SUPPORT_URL && (
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-bold text-primary underline">
+              {t("privacy.delete.help")}
+            </a>
+          )}
+        </section>
         <Plain id="contact" />
       </div>
     </article>

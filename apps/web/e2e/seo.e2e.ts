@@ -67,3 +67,11 @@ test("public pages hydrate cleanly with translated text (no raw keys, no hydrati
   expect((await page.locator("body").innerText()).match(/\bmkt\.[a-z][\w.]*/g)).toBeNull();
   expect(errors).toEqual([]);
 });
+
+test("the privacy policy names the email and says how to delete the account, at its own address (B230)", { tag: "@desktop" }, async ({ page }) => {
+  for (const [lang, email, how] of [["en", "email address", "How to delete your account"], ["ru", "электронной почты", "Как удалить аккаунт"], ["uz", "email manzilingiz", "Hisobni qanday oʻchirish mumkin"]]) {
+    await page.goto(`/${lang}/privacy#delete`);
+    await expect(page.getByRole("heading", { name: how })).toBeInViewport();
+    await expect(page.getByText(email).first()).toBeAttached();
+  }
+});

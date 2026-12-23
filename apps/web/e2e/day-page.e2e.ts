@@ -197,3 +197,25 @@ test("the plan and day pages fit a 360 px phone", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await noSideways(page)).toBe(true);
 });
+
+test("the buttons at the top of a child's game fit small phones, Pause too (B71)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page);
+  await loginAs(page, "Parent");
+  await page.goto("/parent/child/ch_ali");
+  await page.getByRole("button", { name: "Play now" }).click();
+  await expect(page).toHaveURL(/\/play/);
+  await page.goto("/play?game=find_same&day=1&i=0&date=2026-09-29");
+  await childPress(page.getByRole("button", { name: "Boshlash" })); // Ali plays in Uzbek
+  const top = page.locator("header button");
+  await expect(top).toHaveCount(4); // Back, My Voice, full screen, Pause
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const b of await top.all()) {
+      const box = (await b.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.width).toBeGreaterThanOrEqual(76);
+    }
+  }
+});
