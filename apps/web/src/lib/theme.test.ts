@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BUDDY_SKY, CLOUDY_TONE_FORMS, contrast, PALETTES, SETS, THEME_CSS, TOKEN_NAMES, tokensOf } from "./theme";
+import { BUDDY_SKY, ISLANDS_SKY, CLOUDY_TONE_FORMS, contrast, PALETTES, SETS, THEME_CSS, TOKEN_NAMES, tokensOf } from "./theme";
 import { readdirSync, readFileSync as readSrc, statSync } from "node:fs";
 import { join } from "node:path";
 import { NOTE_COLOURS, NOTE_INK, TASK_COLOURS } from "@/content/taskColors";
 import { ringsOf, TASK_SURFACES, taskRingOn } from "./theme";
 
-// B107, Update 3 spec 2.3: the contrast of the spec's pairs in all 17 sets (15 until B173, 11 until B137) (WCAG 2.2 AA: 4.5:1 for text, 3:1 for a
+// B107, Update 3 spec 2.3: the contrast of the spec's pairs in all 19 sets (15 until B173, 11 until B137) (WCAG 2.2 AA: 4.5:1 for text, 3:1 for a
 // game target's edge), and our own pairs for the pale tints derived in lib/theme.ts.
 
 const SPEC_PAIRS: [what: string, fg: string, bg: string, min: number][] = [
@@ -48,10 +48,10 @@ const OUR_PAIRS: [string, string, string, number][] = [
   ...CLOUDY_TONE_FORMS.map((f): [string, string, string, number] => [`Cloudy's face on the ${f}`, "cloudyFace", `cl-${f}`, 3]),
 ];
 
-describe("the 17 sets", () => {
-  it("are Buddy, the two soft schemes, Warm Hills, Sky, Mint, Lilac, Peach in light and dark, and Night in dark", () => {
+describe("the 19 sets", () => {
+  it("are Cloud Islands, Buddy, the two soft schemes, Warm Hills, Sky, Mint, Lilac, Peach in light and dark, and Night in dark", () => {
     expect(SETS.map((s) => s.join("."))).toEqual([
-      "buddy.light", "buddy.dark", "sky_soft.light", "sky_soft.dark", "valley_soft.light", "valley_soft.dark",
+      "islands.light", "islands.dark", "buddy.light", "buddy.dark", "sky_soft.light", "sky_soft.dark", "valley_soft.light", "valley_soft.dark",
       "warm.light", "warm.dark", "sky.light", "sky.dark", "mint.light", "mint.dark", "lilac.light", "lilac.dark", "peach.light", "peach.dark", "night.dark",
     ]);
   });
@@ -120,17 +120,19 @@ describe("the 17 sets", () => {
   });
 });
 
-describe("contrast in all 17 sets (WCAG 2.2 AA)", () => {
-  // B173: text on Buddy's sky (page titles, the top bar, the landing page's first screen).
+describe("contrast in all 19 sets (WCAG 2.2 AA)", () => {
+  // B173: text on the sky of Buddy and of Cloud Islands (page titles, the top bar, the landing page's first screen).
+  for (const [look, SKY] of [["buddy", BUDDY_SKY], ["islands", ISLANDS_SKY]] as const) {
   for (const m of ["light", "dark"] as const)
-    for (const bg of ["bSky1", "bSky2", "bHaze"]) it(`buddy ${m}: text on the sky (${bg}) ≥ 4.5:1`, () => expect(contrast(BUDDY_SKY[m].onSky, BUDDY_SKY[m][bg])).toBeGreaterThanOrEqual(4.5));
+    for (const bg of ["bSky1", "bSky2", "bHaze"]) it(`${look} ${m}: text on the sky (${bg}) ≥ 4.5:1`, () => expect(contrast(SKY[m].onSky, SKY[m][bg])).toBeGreaterThanOrEqual(4.5));
   for (const m of ["light", "dark"] as const)
     for (const bg of ["bWarm", "bRose"])
-      for (const fg of ["ink", "muted", "accentText"] as const) it(`buddy ${m}: ${fg} on the warm light (${bg}) ≥ 4.5:1`, () => expect(contrast(PALETTES.buddy[m][fg], BUDDY_SKY[m][bg])).toBeGreaterThanOrEqual(4.5));
+      for (const fg of ["ink", "muted", "accentText"] as const) it(`${look} ${m}: ${fg} on the warm light (${bg}) ≥ 4.5:1`, () => expect(contrast(PALETTES[look][m][fg], SKY[m][bg])).toBeGreaterThanOrEqual(4.5));
   for (const m of ["light", "dark"] as const)
-    it(`buddy ${m}: the dark arrow on the orange round ≥ 4.5:1`, () => {
-      for (const bg of ["sun", "sunGlow"] as const) expect(contrast(PALETTES.buddy[m].cloudyFace, PALETTES.buddy[m][bg])).toBeGreaterThanOrEqual(4.5);
+    it(`${look} ${m}: the dark arrow on the orange round ≥ 4.5:1`, () => {
+      for (const bg of ["sun", "sunGlow"] as const) expect(contrast(PALETTES[look][m].cloudyFace, PALETTES[look][m][bg])).toBeGreaterThanOrEqual(4.5);
     });
+  }
   for (const [s, m] of SETS) {
     const t = tokensOf(s, m) as Record<string, string>;
     for (const [what, fg, bg, min] of [...SPEC_PAIRS, ...OUR_PAIRS])

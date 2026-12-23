@@ -13,15 +13,15 @@
  */
 import { TASK_COLOURS, VISION_COLOURS } from "@/content/taskColors";
 
-/** B173: Buddy first (the default), then B137's two soft schemes, then the 19 Nov six. */
-export const SCHEMES = ["buddy", "sky_soft", "valley_soft", "warm", "sky", "mint", "lilac", "peach", "night"] as const;
+/** Cloud Islands first (the default, chosen 23 Dec 2026), then B173's Buddy, then B137's two soft schemes, then the 19 Nov six. */
+export const SCHEMES = ["islands", "buddy", "sky_soft", "valley_soft", "warm", "sky", "mint", "lilac", "peach", "night"] as const;
 export type Scheme = (typeof SCHEMES)[number];
 /** The look of new accounts, the landing page, sign-up and log-in (B173; Clear sky — soft before, B137). */
-export const DEFAULT_SCHEME: Scheme = "buddy";
+export const DEFAULT_SCHEME: Scheme = "islands";
 export const MODES = ["light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 /** Schemes with a light version (Night is dark only). */
-export const DAY_SCHEMES: readonly Scheme[] = ["buddy", "sky_soft", "valley_soft", "warm", "sky", "mint", "lilac", "peach"];
+export const DAY_SCHEMES: readonly Scheme[] = ["islands", "buddy", "sky_soft", "valley_soft", "warm", "sky", "mint", "lilac", "peach"];
 
 /** The tokens of one set (spec 2.1; B137 added the second row's last line). */
 export const TOKEN_NAMES = [
@@ -90,10 +90,28 @@ export const BUDDY_SKY: Record<Mode, Record<string, string>> = {
   light: {onSky:"#FFFFFF",bSky1:"#433CA6",bSky2:"#605AC7",bSky3:"#A9A4E8",bHaze:"#7550CC",bGlow:"#FFC3D6",bWarm:"#FFE3D4",bRose:"#FBE1EE"},
   dark: {onSky:"#FFFFFF",bSky1:"#221C57",bSky2:"#332B7A",bSky3:"#3D3577",bHaze:"#4E3488",bGlow:"#7C4A78",bWarm:"#2E1F3C",bRose:"#2B1F47"},
 };
+/**
+ * Cloud Islands (chosen 23 Dec 2026): a pale turquoise sky that melts into warm peach, white cards, deep teal buttons,
+ * coral for what is done. Dark is the same sky at dusk with warm lantern light. Text on its light sky is dark.
+ */
+const ISLANDS: Record<Mode, BaseTokens & Partial<Tokens>> = {
+  light: {sky1:"#F2FAF9",sky2:"#E2F4F2",paper:"rgba(255,255,255,.96)",paperSolid:"#FFFFFF",ink:"#123F4A",muted:"#456069",accent:"#4FA9B4",accentText:"#0F5C6B",btnA:"#157080",btnB:"#0F5C6B",btnText:"#FFFFFF",line:"#D3EAEA",edge:"#3E8E9A",sun:"#F0866C",sunGlow:"#FFC9A5",hillFar:"#E0F3F1",hill1:"#C4E7E6",hill2:"#A5D8DA",tree1:"#8FD08C",tree2:"#4F9F78",trunk:"#8B5A45",cloud:"#FFFFFF",cloudyBody:"#F6FAFD",cloudyShade:"#CFDFEC",cloudyLine:"#A3BCD0",cheek:"#FF9FAE",gameCloud:"#FFFFFF",gameEdge:"#3A7F8B",shadow:"15,70,84",
+    skyTop:"#DDF2F2",skyBottom:"#F2FAF9",activeA:"#DDF3F3",activeB:"#CBEBEC",chipBg:"#D8F0F0",chipInk:"#0F5C6B",glow:"rgba(15,70,84,.18)",tile1:"#D5F0F2",tile2:"#FFE6D6",tile3:"#DFF3D8",tile4:"#FFE6EC"},
+  dark: {sky1:"#12323C",sky2:"#173E4A",paper:"rgba(27,74,87,.96)",paperSolid:"#1B4A57",ink:"#F1FAF7",muted:"#C2DCDF",accent:"#7CC5CC",accentText:"#B4E8EA",btnA:"#FFD9B5",btnB:"#FFC795",btnText:"#12323B",line:"#2F6675",edge:"#7CC5CC",sun:"#FFB27F",sunGlow:"#FFD3AC",hillFar:"#1D4C59",hill1:"#235664",hill2:"#2B6270",tree1:"#5F9E86",tree2:"#3F7F6C",trunk:"#5C4238",cloud:"#2B6270",cloudyBody:"#F6FAFD",cloudyShade:"#CFDFEC",cloudyLine:"#A3BCD0",cheek:"#FF9FAE",gameCloud:"#6FA6B0",gameEdge:"#CFE6E8",shadow:"3,18,24",
+    skyTop:"#1F5361",skyBottom:"#12323C",activeA:"#2B6270",activeB:"#255968",chipBg:"#255968",chipInk:"#E3F6F6",glow:"rgba(3,18,24,.4)",tile1:"#255968",tile2:"#5A4A48",tile3:"#2F5F54",tile4:"#5A4654"},
+};
+const ISLANDS_FACE = "#24304F";
+/** The islands' sky, with the same names as Buddy's: globals.css draws both looks with the same rules. */
+export const ISLANDS_SKY: Record<Mode, Record<string, string>> = {
+  light: {onSky:"#123F4A",bSky1:"#93D7DE",bSky2:"#B9E7E6",bSky3:"#DDF3EC",bHaze:"#A9DFE4",bGlow:"#FFF1D6",bWarm:"#FFE6D8",bRose:"#FFF1E6"},
+  dark: {onSky:"#F1FAF7",bSky1:"#173F55",bSky2:"#23586A",bSky3:"#3B6470",bHaze:"#1F4E63",bGlow:"#8A6A5C",bWarm:"#2C3A40",bRose:"#1B3E48"},
+};
 /** The small pictures (components/Pics.tsx): pictures of things, the same in every scheme. */
 const PIC_COLOURS = {
   leaf1:"#A9E58A",leaf2:"#55B454",leaf3:"#2F8A48",blue1:"#9FE6FF",blue2:"#45B4F7",blue3:"#2A7BDB",gold1:"#FFF2AE",gold2:"#FFCF45",gold3:"#F19C22",
   violet1:"#CFC3FF",violet2:"#8F79F6",violet3:"#5F45D2",pink1:"#FFD0DF",pink2:"#FF8DB1",pink3:"#E2547F",skin1:"#FFE6CF",skin2:"#FFC898",skin3:"#F0A06C",
+  grass1:"#C9EFB4",grass2:"#8FD08C",grass3:"#4F9F78",pine1:"#D4F6E3",pine2:"#93DBBF",pine3:"#4FA694",bloom1:"#FFDCE6",bloom2:"#F7A8BD",bloom3:"#CF7190",roof1:"#FFD0BD",roof2:"#F79A80",roof3:"#D3654F",
+  soil1:"#F6CDB7",soil2:"#D99A86",soil3:"#A9697A",bark1:"#E0B594",bark2:"#B98263",bark3:"#8B5A45",milk1:"#FFFFFF",milk2:"#F4F1EE",milk3:"#D6CFD2",
   paper1:"#FFFFFF",paper2:"#F0EEFA",paper3:"#CFCBE8",dark:"#2A2350",
 };
 
@@ -109,7 +127,7 @@ export const SOFT_SCHEMES = ["sky_soft", "valley_soft"] as const;
 const NIGHT_FACE = "#2A2F5C";
 type OldScheme = keyof typeof P;
 const isSoft = (s: Scheme): s is (typeof SOFT_SCHEMES)[number] => (SOFT_SCHEMES as readonly string[]).includes(s);
-const faceOf = (s: Scheme) => (s === "night" ? NIGHT_FACE : s === "buddy" ? BUDDY_FACE : isSoft(s) ? SOFT[s].ink : P[s as Exclude<OldScheme, "night">].light.ink);
+const faceOf = (s: Scheme) => (s === "night" ? NIGHT_FACE : s === "islands" ? ISLANDS_FACE : s === "buddy" ? BUDDY_FACE : isSoft(s) ? SOFT[s].ink : P[s as Exclude<OldScheme, "night">].light.ink);
 
 /**
  * B137: the newer tokens for a 19 Nov set, from its own colours, so the older schemes keep their look: the page
@@ -128,6 +146,7 @@ function filled(t: BaseTokens & Partial<Tokens>, face: string): Tokens {
 /** Every set: `PALETTES[scheme][mode]`. Night's light set is its dark set (Night has no light version). */
 export const PALETTES = Object.fromEntries(
   SCHEMES.map((s) => {
+    if (s === "islands") return [s, { light: filled(ISLANDS.light, ISLANDS_FACE), dark: filled(ISLANDS.dark, ISLANDS_FACE) }];
     if (s === "buddy") return [s, { light: filled(BUDDY.light, BUDDY_FACE), dark: filled(BUDDY.dark, BUDDY_FACE) }];
     if (isSoft(s)) return [s, { light: filled(SOFT[s], faceOf(s)), dark: filled(P[SOFT_DARK[s]].dark, faceOf(SOFT_DARK[s])) }];
     const src = P[s] as { light?: BaseTokens; dark: BaseTokens };
@@ -232,7 +251,7 @@ const block = (sel: string, vars: Record<string, string>) => `${sel}{${Object.en
 /** The CSS of every set, for one `<style>` in the root layout. The default scheme's light block is also `:root`. */
 export const THEME_CSS = [
   block(":root", { shine: SHINE, "cvi-screen": VISION_COLOURS.screen, ...Object.fromEntries(Object.entries(PIC_COLOURS).map(([k, v]) => [`pic-${k}`, v])) }),
-  ...MODES.map((m) => block(`[data-scheme="buddy"][data-mode="${m}"]`, BUDDY_SKY[m])),
+  ...MODES.flatMap((m) => [block(`[data-scheme="buddy"][data-mode="${m}"]`, BUDDY_SKY[m]), block(`[data-scheme="islands"][data-mode="${m}"]`, ISLANDS_SKY[m])]),
   ...SCHEMES.flatMap((s) =>
     MODES.map((m) => block(`${s === DEFAULT_SCHEME && m === "light" ? ":root," : ""}[data-scheme="${s}"][data-mode="${m}"]`, { ...tokensOf(s, m), ...ringsOf(s, m), stars: modeFor(s, m) === "dark" ? "1" : "0" })),
   ),
@@ -240,8 +259,8 @@ export const THEME_CSS = [
   ...(["yellow", "red", "green", "blue"] as const).map((c) => block(`[data-cvi${c === "yellow" ? "" : `="${c}"`}]`, { "fk-cvi": VISION_COLOURS[c] })),
 ].join("\n");
 
-/** The browser bar colour (layout.tsx `themeColor`): the default scheme's sky (B173: Buddy's). */
-export const THEME_COLOR = BUDDY_SKY.light.bSky1;
+/** The browser bar colour (layout.tsx `themeColor`): the default scheme's sky (Cloud Islands'). */
+export const THEME_COLOR = ISLANDS_SKY.light.bSky1;
 
 /** The round swatch of a scheme in the settings: its near hill into its accent (demo `swatchBg`). */
 export const swatch = (s: Scheme) => {

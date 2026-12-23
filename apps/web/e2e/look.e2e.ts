@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setup } from "./helpers";
 
-// B173 (23 Dec 2026): Buddy is the default on the landing page, sign-up, log-in and for new accounts; a look saved on an
+// 23 Dec 2026: Cloud Islands is the default on the landing page, sign-up, log-in and for new accounts; a look saved on an
 // old default (B137: Clear sky — soft, before it Warm Hills) moves to it; Account lists it first.
 
 const scheme = (page: Page) => page.locator("html").getAttribute("data-scheme");
@@ -11,15 +11,15 @@ const parent = async (page: Page) => {
   await expect(page).toHaveURL(/\/parent/);
 };
 
-test("a new visitor sees Buddy on the landing page, log-in, sign-up and the parent pages", { tag: "@desktop" }, async ({ page }) => {
+test("a new visitor sees Cloud Islands on the landing page, log-in, sign-up and the parent pages", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   for (const p of ["/", "/en", "/signup", "/login"]) {
     await page.goto(p);
-    expect(await scheme(page), p).toBe("buddy");
+    expect(await scheme(page), p).toBe("islands");
   }
   await parent(page);
-  expect(await scheme(page)).toBe("buddy");
-  // The evening sky is behind the title, and the title is in its light colour.
+  expect(await scheme(page)).toBe("islands");
+  // The sky is behind the title, and the title is in its own colour.
   const [sky, onSky] = await page.evaluate(() => ["--bSky1", "--onSky"].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()));
   expect(sky).toMatch(/^#/);
   expect(onSky).toMatch(/^#/);
@@ -27,22 +27,22 @@ test("a new visitor sees Buddy on the landing page, log-in, sign-up and the pare
   await expect(page.locator(".fk-top h1")).toHaveCSS("color", rgb);
 });
 
-test("Account: Buddy comes first, marked Default, then the two soft schemes; a choice is remembered", { tag: "@desktop" }, async ({ page }) => {
+test("Account: Cloud Islands comes first, marked Default, then Buddy and the two soft schemes; a choice is remembered", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await parent(page);
   await page.goto("/parent/account");
   const colours = page.getByRole("group", { name: "Colour" }).first().getByRole("button");
-  await expect(colours.nth(0)).toContainText("Buddy");
+  await expect(colours.nth(0)).toContainText("Cloud Islands");
   await expect(colours.nth(0)).toContainText("Default");
-  await expect(colours.nth(1)).toContainText("Clear sky — soft");
-  await expect(colours.nth(2)).toContainText("Green valley — soft");
+  await expect(colours.nth(2)).toContainText("Clear sky — soft");
+  await expect(colours.nth(3)).toContainText("Green valley — soft");
   await expect(colours.nth(0)).toHaveAttribute("aria-pressed", "true");
-  await colours.nth(2).click();
+  await colours.nth(3).click();
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "valley_soft");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "valley_soft");
   await page.goto("/"); // the landing page keeps its own look; leaving it brings the parent's back
-  expect(await scheme(page)).toBe("buddy");
+  expect(await scheme(page)).toBe("islands");
   await page.goto("/parent/account");
   expect(await scheme(page)).toBe("valley_soft");
 });
@@ -53,7 +53,7 @@ test("B138: the sky scene is behind the landing and parent pages, never on the c
   await expect(page.locator("[data-fk-scene]")).toBeVisible();
   await parent(page);
   await expect(page.locator("[data-fk-scene]")).toBeVisible();
-  await expect(page.locator(".fk-panel")).toBeHidden(); // Buddy: white cards, no glass (B173)
+  await expect(page.locator(".fk-panel")).toBeHidden(); // white cards, no glass (B173)
   await page.evaluate(() => localStorage.setItem("fk-look", JSON.stringify({ scheme: "sky_soft", mode: "light", style: "soft", v: 6 })));
   await page.goto("/parent");
   await expect(page.locator("[data-fk-scene]")).toBeVisible();
@@ -90,12 +90,12 @@ test("B139: Cloudy is the white cloud (no outline), floats with three stars; the
   await expect(roam.locator(".fk-cloudy-bob")).toHaveCSS("animation-name", "none");
 });
 
-test("a look saved on an old default moves to Buddy; another saved scheme stays", { tag: "@desktop" }, async ({ page }) => {
+test("a look saved on an old default moves to Cloud Islands; another saved scheme stays", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await parent(page);
   await page.evaluate(() => localStorage.setItem("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "sharp" })));
   await page.goto("/parent");
-  await expect(page.locator("html")).toHaveAttribute("data-scheme", "buddy");
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "islands");
   await expect(page.locator("html")).toHaveAttribute("data-style", "sharp");
   await page.evaluate(() => localStorage.setItem("fk-look", JSON.stringify({ scheme: "lilac", mode: "light", style: "soft" })));
   await page.goto("/parent");

@@ -22,16 +22,16 @@ beforeEach(() => {
 });
 
 describe("the parent's look", () => {
-  it("starts as Buddy, light, Soft (B173)", async () => {
+  it("starts as Cloud Islands, light, Soft (B173)", async () => {
     const a = await fresh();
-    expect(a.readParent()).toEqual({ scheme: "buddy", mode: "light", style: "soft", lastDay: "buddy" });
+    expect(a.readParent()).toEqual({ scheme: "islands", mode: "light", style: "soft", lastDay: "islands" });
   });
 
-  it("a look saved on an old default (Warm Hills, Clear sky — soft) moves to Buddy; other choices stay (B137, B173)", async () => {
+  it("a look saved on an old default (Warm Hills, Clear sky — soft) moves to Cloud Islands; other choices stay (B137, B173)", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "sharp", lastDay: "warm" }));
-    expect((await fresh()).readParent()).toEqual({ scheme: "buddy", mode: "light", style: "sharp", lastDay: "buddy" });
+    expect((await fresh()).readParent()).toEqual({ scheme: "islands", mode: "light", style: "sharp", lastDay: "islands" });
     store.set("fk-look", JSON.stringify({ scheme: "sky_soft", mode: "dark", style: "soft", lastDay: "sky_soft", v: 5 }));
-    expect((await fresh()).readParent()).toEqual({ scheme: "buddy", mode: "dark", style: "soft", lastDay: "buddy" });
+    expect((await fresh()).readParent()).toEqual({ scheme: "islands", mode: "dark", style: "soft", lastDay: "islands" });
     store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft", v: 5 })); // chosen after B137
     expect((await fresh()).readParent().scheme).toBe("warm");
     store.set("fk-look", JSON.stringify({ scheme: "lilac", mode: "dark", style: "soft" }));
@@ -66,23 +66,23 @@ describe("the parent's look", () => {
     expect(a.readParent()).toMatchObject({ scheme: "lilac", mode: "light" });
   });
 
-  it("Light from Night with no day scheme used goes to the default, Buddy", async () => {
+  it("Light from Night with no day scheme used goes to the default, Cloud Islands", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "night", mode: "dark" }));
     const a = await fresh();
     a.setParentMode("light");
-    expect(a.readParent()).toMatchObject({ scheme: "buddy", mode: "light" });
+    expect(a.readParent()).toMatchObject({ scheme: "islands", mode: "light" });
   });
 
   it("reads the 15 Nov choice once", async () => {
-    store.set("fk-pal", "hills"); // an old default: now Buddy (B173)
-    expect((await fresh()).readParent().scheme).toBe("buddy");
+    store.set("fk-pal", "hills"); // an old default: now Cloud Islands
+    expect((await fresh()).readParent().scheme).toBe("islands");
     store.set("fk-pal", "sky");
     expect((await fresh()).readParent().scheme).toBe("sky");
   });
 
   it("a broken or blocked store gives the default", async () => {
     store.set("fk-look", "{nope");
-    expect((await fresh()).readParent().scheme).toBe("buddy");
+    expect((await fresh()).readParent().scheme).toBe("islands");
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("blocked");
@@ -136,9 +136,9 @@ describe("the landing page (B116), sign-up and log-in (B137)", () => {
     new Function(APPEARANCE_SCRIPT)();
     return { ...html.dataset };
   };
-  it("are always Buddy, light, Soft, whatever was saved", async () => {
+  it("are always Cloud Islands, light, Soft, whatever was saved", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "night", mode: "dark", style: "sharp" }));
-    for (const p of ["/", "/uz", "/ru/", "/en", "/login", "/signup"]) expect(await paint(p)).toEqual({ scheme: "buddy", mode: "light", style: "soft" });
+    for (const p of ["/", "/uz", "/ru/", "/en", "/login", "/signup"]) expect(await paint(p)).toEqual({ scheme: "islands", mode: "light", style: "soft" });
     expect(await paint("/parent")).toEqual({ scheme: "night", mode: "dark", style: "sharp" });
     expect(await paint("/en/privacy")).toEqual({ scheme: "night", mode: "dark", style: "sharp" });
   });
@@ -149,9 +149,9 @@ describe("the landing page (B116), sign-up and log-in (B137)", () => {
   });
   it("the script moves a look saved on an old default too, and keeps one chosen after", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft" }));
-    expect((await paint("/parent")).scheme).toBe("buddy");
+    expect((await paint("/parent")).scheme).toBe("islands");
     store.set("fk-look", JSON.stringify({ scheme: "sky_soft", mode: "light", style: "soft", v: 5 }));
-    expect((await paint("/parent")).scheme).toBe("buddy");
+    expect((await paint("/parent")).scheme).toBe("islands");
     store.set("fk-look", JSON.stringify({ scheme: "sky_soft", mode: "light", style: "soft", v: 6 }));
     expect((await paint("/parent")).scheme).toBe("sky_soft");
     store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft", v: 5 }));

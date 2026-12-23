@@ -56,7 +56,7 @@ html {
   --dusk: var(--dawn);
 }
 /* B173: Buddy is set in SN Pro, text and headings. */
-html[data-scheme="buddy"] {
+html:is([data-scheme="buddy"], [data-scheme="islands"]) {
   --font-nunito: var(--snpro-okina), var(--snpro-latin), var(--snpro-cyrillic), var(--snpro-cyrillic-ext), var(--snpro-latin-ext), "Nunito Fallback";
   --font-fredoka: var(--font-nunito);
 }
@@ -536,85 +536,112 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
    Text on the sky is always --onSky, and the sky ends before the text does, so it never runs into the fade.
    No blur anywhere: the soft clouds and the sky are gradients. */
 .fk-top-art { display: none; }
-[data-scheme="buddy"] {
+:is([data-scheme="buddy"], [data-scheme="islands"]) {
   --dawn: linear-gradient(180deg, var(--bSky3) 0, color-mix(in srgb, var(--bSky3) 45%, var(--sky1)) 110px, var(--sky1) 46%, var(--bRose) 78%, var(--bWarm) 100%);
   --dusk: radial-gradient(70% 300px at 0 0, color-mix(in srgb, var(--bHaze) 70%, transparent), transparent), linear-gradient(180deg, var(--bSky1) 0, var(--bSky2) 200px, var(--bSky3) 360px, var(--sky1) 520px);
   --lift: 0 2px 4px rgba(var(--shadow), 0.04), 0 14px 30px -10px rgba(var(--shadow), 0.2);
 }
-[data-scheme="buddy"][data-style="soft"] { --r-card: 28px; --r-fk: 24px; }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] { --r-card: 28px; --r-fk: 24px; }
 
 /* The page: its ground and the warm light low on it. The older scenery is not part of this look. */
-[data-scheme="buddy"] .fk-scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 420px at 100% 100%, var(--bWarm), transparent), radial-gradient(70% 380px at 0% 92%, var(--bRose), transparent), var(--sky1); }
-[data-scheme="buddy"] .fk-scene > *, [data-scheme="buddy"] .fk-ground { display: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 420px at 100% 100%, var(--bWarm), transparent), radial-gradient(70% 380px at 0% 92%, var(--bRose), transparent), var(--sky1); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-scene > *, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-ground { display: none; }
 
 /* The sky behind the title of a page. It is as wide as the screen; .fk-main cuts what is outside. */
 @media screen {
-  [data-scheme="buddy"] .fk-main { overflow-x: clip; }
-  [data-scheme="buddy"] .fk-top { position: relative; margin-bottom: 0; padding-bottom: 84px; color: var(--onSky); }
-  [data-scheme="buddy"] .fk-top + * { margin-top: -40px; position: relative; }
-  [data-scheme="buddy"] .fk-top::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -480px; bottom: -60px; pointer-events: none; background: linear-gradient(0deg, var(--bSky3) 40px, var(--bSky2) 132px, var(--bSky1) 400px); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 132px); mask: linear-gradient(0deg, transparent 0, var(--ink) 132px); }
-  [data-scheme="buddy"] .fk-top :is(h1, p) { color: var(--onSky); }
-  [data-scheme="buddy"] .fk-top :is(h1, .fk-top-text p) { max-width: 46rem; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-main { overflow-x: clip; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top { position: relative; margin-bottom: 0; padding-bottom: 84px; color: var(--onSky); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top + * { margin-top: -40px; position: relative; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -480px; bottom: -60px; pointer-events: none; background: linear-gradient(0deg, var(--bSky3) 40px, var(--bSky2) 132px, var(--bSky1) 400px); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 132px); mask: linear-gradient(0deg, transparent 0, var(--ink) 132px); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, p) { color: var(--onSky); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, .fk-top-text p) { max-width: 46rem; }
   /* On a phone a long title keeps its line; the button goes under it. */
-  [data-scheme="buddy"] .fk-top > .flex-1 { flex-basis: 11rem; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top > .flex-1 { flex-basis: 11rem; }
   /* The home page: Cloudy next to the greeting. */
-  [data-scheme="buddy"] .fk-top-him { min-height: 216px; padding-right: 136px; align-content: flex-start; }
-  [data-scheme="buddy"] .fk-top-art { display: block; position: absolute; right: 0; top: 4px; width: 128px; pointer-events: none; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him { min-height: 216px; padding-right: 136px; align-content: flex-start; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-art { display: block; position: absolute; right: 0; top: 4px; width: 128px; pointer-events: none; }
   /* While he is there, the Cloudy who flies about shows only when he has something to say. */
-  [data-scheme="buddy"] body:has([data-buddy-hello]) :is(.fk-cloudy:not([data-talk]), .fk-trail) { visibility: hidden; }
-  [data-scheme="buddy"] body:has(.fk-cloudy[data-talk]) .fk-top-art { visibility: hidden; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) body:has([data-buddy-hello]) :is(.fk-cloudy:not([data-talk]), .fk-trail) { visibility: hidden; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) body:has(.fk-cloudy[data-talk]) .fk-top-art { visibility: hidden; }
   /* The buttons are under his drawing, so they may use some of its room (a long word in Russian). */
-  [data-scheme="buddy"] .fk-top-him .fk-top-actions { margin-right: -64px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him .fk-top-actions { margin-right: -64px; }
 }
 @media screen and (min-width: 1024px) {
-  [data-scheme="buddy"] .fk-top { padding-top: 12px; }
-  [data-scheme="buddy"] .fk-top h1 { font-size: 2.125rem; line-height: 2.5rem; letter-spacing: -0.02em; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top { padding-top: 12px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top h1 { font-size: 2.125rem; line-height: 2.5rem; letter-spacing: -0.02em; }
   /* The text stays left of the place where Cloudy rides his cloud (CloudyRoam.tsx), so he is not misty there. */
-  [data-scheme="buddy"] .fk-top :is(h1, .fk-top-text p) { max-width: 43vw; }
-  [data-scheme="buddy"] .fk-top-him { min-height: 270px; padding-right: 260px; }
-  [data-scheme="buddy"] .fk-top-him .fk-top-actions { margin-right: 0; }
-  [data-scheme="buddy"] .fk-top-him :is(.fk-top-text, .fk-top-actions) { width: 100%; }
-  [data-scheme="buddy"] .fk-top-art { width: 210px; right: 8px; top: 6px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, .fk-top-text p) { max-width: 43vw; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him { min-height: 270px; padding-right: 260px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him .fk-top-actions { margin-right: 0; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him :is(.fk-top-text, .fk-top-actions) { width: 100%; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-art { width: 210px; right: 8px; top: 6px; }
 }
-[data-scheme="buddy"] .fk-skycloud path { stroke: transparent; }
-[data-scheme="buddy"] .fk-crumb { padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--paperSolid); color: var(--accentText); box-shadow: var(--lift); }
-[data-scheme="buddy"] .fk-top .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: 0 8px 18px -8px rgba(var(--shadow), 0.7); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-skycloud path { stroke: transparent; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-crumb { padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--paperSolid); color: var(--accentText); box-shadow: var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: 0 8px 18px -8px rgba(var(--shadow), 0.7); }
 
 /* The bar on top: the colour the sky starts with; its buttons are white rounds, so they show on any ground. */
-[data-scheme="buddy"] .fk-header { background: var(--bSky1); border-bottom: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-[data-scheme="buddy"] .fk-header .fk-logo-word, [data-scheme="buddy"] .fk-header .fk-logo-word span, [data-scheme="buddy"] .fk-dusk > header .fk-logo-word, [data-scheme="buddy"] .fk-dusk > header .fk-logo-word span { color: var(--onSky); }
-[data-scheme="buddy"] .fk-bar :is(button, label) { background: var(--paperSolid); border-color: transparent; box-shadow: none; }
-[data-scheme="buddy"] .fk-bar > div > button { color: var(--accentText); }
-[data-scheme="buddy"] .fk-bar-links a { color: var(--onSky); }
-[data-scheme="buddy"] .fk-bar-links a:hover { background: color-mix(in srgb, var(--onSky) 18%, transparent); }
-[data-scheme="buddy"] .fk-bar-do .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: none; }
-[data-scheme="buddy"] .fk-bar-do .fk-btn-2 { background: transparent; color: var(--onSky); box-shadow: inset 0 0 0 1.5px var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header { background: var(--bSky1); border-bottom: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header .fk-logo-word, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header .fk-logo-word span, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-dusk > header .fk-logo-word, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-dusk > header .fk-logo-word span { color: var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar :is(button, label) { background: var(--paperSolid); border-color: transparent; box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar > div > button { color: var(--accentText); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-links a { color: var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-links a:hover { background: color-mix(in srgb, var(--onSky) 18%, transparent); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn-2 { background: transparent; color: var(--onSky); box-shadow: inset 0 0 0 1.5px var(--onSky); }
 @media (min-width: 1024px) {
-  [data-scheme="buddy"] .fk-header.fk-header-lg-flat { background: transparent; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header.fk-header-lg-flat { background: transparent; }
   /* The menu: a white panel that floats over the sky; the page beside it. */
-  [data-scheme="buddy"] .fk-side { left: 20px; top: 20px; bottom: 20px; border: 0; border-radius: 36px; background: var(--paper); box-shadow: var(--lift); }
-  [data-scheme="buddy"] .fk-main { padding-left: calc(16rem + 20px); padding-bottom: 32px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-side { left: 20px; top: 20px; bottom: 20px; border: 0; border-radius: 36px; background: var(--paper); box-shadow: var(--lift); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-main { padding-left: calc(16rem + 20px); padding-bottom: 32px; }
 }
-[data-scheme="buddy"] .fk-nav-on { background: linear-gradient(170deg, var(--btnA), var(--btnB)); color: var(--btnText); box-shadow: 0 10px 18px -8px var(--glow); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-nav-on { background: linear-gradient(170deg, var(--btnA), var(--btnB)); color: var(--btnText); box-shadow: 0 10px 18px -8px var(--glow); }
 
 /* Phones and tablets: the menu is a floating pill; the chosen entry a white one inside it. */
-[data-scheme="buddy"] .fk-tabbar { left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; padding: 5px; border: 0; border-radius: 999px; background: var(--skyTop); box-shadow: 0 0 0 1px var(--paperSolid), 0 16px 34px -8px rgba(var(--shadow), 0.4); }
-[data-scheme="buddy"] .fk-tabbar ul { border-radius: 999px; }
-[data-scheme="buddy"] .fk-tabbar a { border-radius: 999px; padding: 9px 0; }
-@media (max-width: 400px) { [data-scheme="buddy"] .fk-tabbar { left: 6px; right: 6px; padding: 4px; } [data-scheme="buddy"] .fk-tabbar a { font-size: 0.65rem; } }
-[data-scheme="buddy"] .fk-tabbar [aria-current] { background: var(--paperSolid); box-shadow: 0 4px 12px -2px rgba(var(--shadow), 0.24); }
-[data-scheme="buddy"] .fk-tabbar a:focus-visible { outline-offset: -3px; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar { left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; padding: 5px; border: 0; border-radius: 999px; background: var(--skyTop); box-shadow: 0 0 0 1px var(--paperSolid), 0 16px 34px -8px rgba(var(--shadow), 0.4); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar ul { border-radius: 999px; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar a { border-radius: 999px; padding: 9px 0; }
+@media (max-width: 400px) { :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar { left: 6px; right: 6px; padding: 4px; } :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar a { font-size: 0.65rem; } }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar [aria-current] { background: var(--paperSolid); box-shadow: 0 4px 12px -2px rgba(var(--shadow), 0.24); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar a:focus-visible { outline-offset: -3px; }
 
 /* Cards, tiles and buttons (Soft; Sharp keeps its outlines). */
-[data-scheme="buddy"][data-style="soft"] .fk-card { border-color: transparent; background: var(--paper); box-shadow: var(--lift); }
-[data-scheme="buddy"][data-style="soft"] .fk-tile { background: var(--paperSolid); box-shadow: var(--lift); }
-[data-scheme="buddy"][data-style="soft"] .fk-today { box-shadow: 0 0 0 2px var(--accent), var(--lift); }
-[data-scheme="buddy"][data-style="soft"] .fk-btn { border: 0; font-weight: 800; background-image: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -10px rgba(var(--shadow), 0.7), inset 0 1px 0 rgba(var(--shine), 0.3); }
-[data-scheme="buddy"][data-style="soft"] :is(.fk-top, .fk-bar-do) .fk-btn { background-image: none; }
-[data-scheme="buddy"][data-style="soft"] .fk-btn:disabled { box-shadow: none; }
-[data-scheme="buddy"][data-style="soft"] .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--edge); }
-[data-scheme="buddy"][data-style="soft"] .fk-bar-do .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--onSky); }
-[data-scheme="buddy"] .fk-chip-today { background: var(--chipBg); color: var(--chipInk); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-card { border-color: transparent; background: var(--paper); box-shadow: var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-tile { background: var(--paperSolid); box-shadow: var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-today { box-shadow: 0 0 0 2px var(--accent), var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn { border: 0; font-weight: 800; background-image: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -10px rgba(var(--shadow), 0.7), inset 0 1px 0 rgba(var(--shine), 0.3); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] :is(.fk-top, .fk-bar-do) .fk-btn { background-image: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn:disabled { box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--edge); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-bar-do .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-chip-today { background: var(--chipBg); color: var(--chipInk); }
+
+/* ---------- Cloud Islands (chosen 23 Dec 2026) ----------
+   Its own colours on Buddy's rules above. On the home page the sky reaches down behind the child's island
+   (features/parent/GoCard.tsx, components/Island.tsx), and the card with today's next task lies over its foot. */
+[data-scheme="islands"][data-style="soft"] { --r-card: 32px; --r-fk: 28px; }
+@media screen {
+  [data-scheme="islands"] .fk-main:has(.fk-isle) .fk-top { padding-bottom: 28px; }
+  [data-scheme="islands"] .fk-main:has(.fk-isle) .fk-top::before { bottom: -440px; background: radial-gradient(260px 260px at calc(50% + 120px) 560px, var(--bGlow), transparent), linear-gradient(180deg, var(--bSky1) 460px, var(--bSky2) 640px, var(--bSky3) 800px, var(--bWarm)); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); }
+}
+.fk-isle { position: relative; margin-bottom: 20px; }
+.fk-isle-art { display: block; width: 100%; max-width: 430px; margin: 0 auto; overflow: visible; }
+.fk-isle-sheet { position: relative; margin-top: -76px; padding: 20px 20px 18px; border-radius: 36px; background: var(--paperSolid); box-shadow: 0 20px 40px -18px rgba(var(--shadow), 0.45); }
+.fk-isle-sheet .fk-pill { width: 100%; }
+.fk-isle-sheet .fk-go-bar i { max-width: none; height: 12px; background: var(--line); }
+.fk-isle-sheet .fk-go-bar i[data-on] { background: var(--sun); }
+.fk-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: fk-grow 1.2s 0.5s cubic-bezier(0.3, 1.2, 0.5, 1) backwards; }
+@keyframes fk-grow { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .fk-grow { animation: none; } }
+@media (min-width: 768px) {
+  .fk-isle:has(.fk-isle-sheet) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
+  .fk-isle-sheet { margin-top: 0; padding: 28px; }
+}
+/* Phones: "Send feedback" is a small round button here, so it covers no text. */
+@media (max-width: 1023px) {
+  [data-scheme="islands"] .fk-feedback { padding: 0; width: 48px; height: 48px; justify-content: center; }
+  [data-scheme="islands"] .fk-feedback span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* A pill with a round end and an arrow. */
 .fk-pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; padding: 6px 26px; border-radius: 999px; font-weight: 800; font-size: 1.1rem; transition: transform 0.15s; }
@@ -684,8 +711,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-hero-do { display: flex; gap: 14px; margin-top: 28px; }
   .fk-hero-do .fk-pill { min-height: 64px; }
   .fk-hero-do .fk-pill:has(i) { gap: 22px; padding: 9px 9px 9px 30px; }
-  [data-scheme="buddy"] .fk-hero .fk-pill[data-kind="main"] { color: var(--accentText); background: var(--paperSolid); }
-  [data-scheme="buddy"] .fk-hero .fk-pill[data-kind="second"] { color: var(--onSky); background: transparent; box-shadow: inset 0 0 0 1.5px var(--onSky); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="main"] { color: var(--accentText); background: var(--paperSolid); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="second"] { color: var(--onSky); background: transparent; box-shadow: inset 0 0 0 1.5px var(--onSky); }
   .fk-hero-note { justify-content: flex-start; margin-top: 18px; }
   .fk-hero-scene { height: 420px; width: 100%; max-width: 560px; }
   .fk-hero-him { width: 310px; margin-left: -155px; bottom: 34px; }

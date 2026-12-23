@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: THEME_COLOR, width: "device-widt
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uz" data-scheme="buddy" data-mode="light" data-style="soft" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
+    <html lang="uz" data-scheme="islands" data-mode="light" data-style="soft" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* The colours of every scheme and mode (B107, lib/theme.ts). With `href` and `precedence` React finds this style by
             name, not by its place: ad blockers (AdGuard) write text into <head>, and then the whole page was drawn again (B179). */}

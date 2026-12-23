@@ -4,6 +4,7 @@
 export const look = {
   en: {
     // B137 (Update 5, 29 Nov 2026). uz text drafted 29 Nov 2026 — native-speaker check (B44).
+    "look.scheme.islands": "Cloud Islands",
     "look.scheme.buddy": "Buddy", // B173
     "look.scheme.sky_soft": "Clear sky — soft",
     "look.scheme.valley_soft": "Green valley — soft",
@@ -47,6 +48,7 @@ export const look = {
   },
   uz: {
     // uz text drafted 29 Nov 2026 — native-speaker check (B44).
+    "look.scheme.islands": "Bulutli orollar", // uz text drafted 23 Dec 2026 — native-speaker check (B44)
     "look.scheme.buddy": "Doʻstona", // uz text drafted 23 Dec 2026 — native-speaker check (B44)
     "look.scheme.sky_soft": "Musaffo osmon — yumshoq",
     "look.scheme.valley_soft": "Yashil vodiy — yumshoq",
@@ -88,6 +90,7 @@ export const look = {
     "cloudy.say.e.other": "{n} ta mashq",
   },
   ru: {
+    "look.scheme.islands": "Облачные острова",
     "look.scheme.buddy": "Дружок",
     "look.scheme.sky_soft": "Ясное небо — мягкая",
     "look.scheme.valley_soft": "Зелёная долина — мягкая",

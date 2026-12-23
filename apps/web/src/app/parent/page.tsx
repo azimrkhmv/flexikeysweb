@@ -14,10 +14,11 @@ import { FirstScreen } from "@/features/parent/FirstScreen";
 import { RegionPrompt } from "@/features/parent/RegionPrompt";
 import { PayReminder } from "@/features/parent/Offer";
 import { Today } from "@/features/parent/Today";
-import { GoCards } from "@/features/parent/GoCard";
+import { GoCards, IslandDays } from "@/features/parent/GoCard";
 import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { LockNote } from "@/features/pro/shared";
 import { MAX_CHILDREN, sel, useDb } from "@/lib/api";
+import { useParentLook } from "@/lib/appearance";
 import { useLang, useT } from "@/lib/i18n";
 
 export default function ParentHome() {
@@ -26,6 +27,7 @@ export default function ParentHome() {
   const db = useDb();
   const me = sel.me(db);
   const moves = useCloudyMoves();
+  const islands = useParentLook().scheme === "islands";
   if (!me) return null;
   const kids = sel.childrenOf(db, me.id);
   const suggestions = kids.flatMap((c) => sel.assignmentsFor(db, c.id).map((a) => ({ a, child: c })));
@@ -33,11 +35,24 @@ export default function ParentHome() {
   // Spec §14 PROPOSAL: the trial ends with a reminder 2 days before.
   const trialEnds = sel.trialEndsSoon(db, sel.familyOf(db, me.id));
 
+  const actions = kids.length > 0 && (
+    <>
+      {kids.length < MAX_CHILDREN && (
+        <LinkButton href="/parent/children/new" variant="soft">
+          <Plus className="size-4" aria-hidden /> {t("parent.home.addChild")}
+        </LinkButton>
+      )}
+      <LinkButton href="/play" size="md">
+        <Play className="size-4" aria-hidden /> {t("parent.home.play")}
+      </LinkButton>
+    </>
+  );
+
   return (
     <>
       <PageHeader
         art={
-          <span className="fk-top-art" data-buddy-hello aria-hidden>
+          islands && kids.length > 0 ? undefined : <span className="fk-top-art" data-buddy-hello aria-hidden>
             <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
               <CloudySoft wave shadow={false} />
             </span>
@@ -45,21 +60,11 @@ export default function ParentHome() {
         }
         title={t("parent.home.title", { name: me.name })}
         subtitle={kids.length > 0 ? t("parent.home.subtitle") : undefined}
-        actions={
-          kids.length > 0 && (
-            <>
-              {kids.length < MAX_CHILDREN && (
-                <LinkButton href="/parent/children/new" variant="soft">
-                  <Plus className="size-4" aria-hidden /> {t("parent.home.addChild")}
-                </LinkButton>
-              )}
-              <LinkButton href="/play" size="md">
-                <Play className="size-4" aria-hidden /> {t("parent.home.play")}
-              </LinkButton>
-            </>
-          )
-        }
+        actions={!islands && actions}
       />
+      {/* Cloud Islands: the child's island comes first, the two buttons after it. */}
+      {islands && <IslandDays kids={kids} />}
+      {islands && actions && <div className="mb-6 flex flex-wrap items-center gap-2">{actions}</div>}
 
       <RegionPrompt />
       <PayReminder />
@@ -77,7 +82,7 @@ export default function ParentHome() {
         <FirstScreen />
       ) : (
         <>
-          <GoCards kids={kids} />
+          {!islands && <GoCards kids={kids} />}
 
           {/* the week at a glance, for the whole family */}
           <div className="fk-stats mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
