@@ -5,7 +5,8 @@ playwright-report
 e2e
 e2e-live
 playwright*.config.ts
-*.test.ts
+**/*.test.ts
+**/*.test.tsx
 .env*
 !.env.example
 Dockerfile
