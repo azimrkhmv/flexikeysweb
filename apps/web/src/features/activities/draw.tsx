@@ -8,6 +8,8 @@ import { markAccept, usePlay } from "@/features/play/context";
 import { pressDecision } from "@/lib/adaptive";
 import { route } from "@/lib/games/maze";
 import { Target, type SelectInfo } from "@/features/play/Target";
+import { CloudySoft } from "@/components/CloudySoft";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
 import { ActionButton, answer, Frame, sizeFor, useActT, useClock } from "./kit";
 import type { EngineProps } from "./registry";
 
@@ -478,7 +480,6 @@ export function MazeRound({
   const way = hasKey ? solve(n, open, at) : (route(n, open, at, keyCell!, door) ?? []);
   // B154 (Update 6): every maze moves the cloud with the up / down / left / right pad (it was only from 6×6; smaller
   // mazes had arrows to tap in the next cells, which the founders found strange). The way's next cell keeps its ring.
-  const pad = true;
 
   const move = useCallback(
     (to: Cell, info: SelectInfo) => {
@@ -515,9 +516,8 @@ export function MazeRound({
   }, [at, n, move, ctx]);
 
   const cell = 100 / n;
+  const hedge = n <= 4 ? 15 : n <= 6 ? 17 : 19;
   const pos = (c: Cell) => ({ left: `${(c % n) * cell}%`, top: `${Math.floor(c / n) * cell}%`, width: `${cell}%`, height: `${cell}%` });
-  const dirLabel = (to: Cell) => t(to === at - n ? "act.go_up" : to === at + n ? "act.go_down" : to === at - 1 ? "act.go_left" : "act.go_right");
-  const arrow = (to: Cell) => (to === at - n ? "⬆️" : to === at + n ? "⬇️" : to === at - 1 ? "⬅️" : "➡️");
   const lines: string[] = [];
   for (let c = 0; c < n * n; c++) {
     const r = Math.floor(c / n);
@@ -525,7 +525,7 @@ export function MazeRound({
     if (k < n - 1 && !open.has(edge(c, c + 1))) lines.push(`M${(k + 1) * 100} ${r * 100}V${(r + 1) * 100}`);
     if (r < n - 1 && !open.has(edge(c, c + n))) lines.push(`M${k * 100} ${(r + 1) * 100}H${(k + 1) * 100}`);
   }
-  // The locked door: a thick orange bar across the open edge until the key is taken.
+  // The locked door: a thick wooden bar across the open edge until the key is taken.
   const doorLine = (() => {
     if (!door || hasKey) return null;
     const [a, b] = door.split("-").map(Number);
@@ -533,17 +533,17 @@ export function MazeRound({
     const k = a % n;
     return b === a + 1 ? `M${(k + 1) * 100} ${r * 100 + 12}V${(r + 1) * 100 - 12}` : `M${k * 100 + 12} ${(r + 1) * 100}H${(k + 1) * 100 - 12}`;
   })();
-  const moves = neighbors(n, at).filter((to) => pass(at, to));
   // The pad: up / left / right / down, each a full-size target; a way with a wall is left out (and out of scanning).
   // On a phone the four sit in one row (← ↑ ↓ →); from `sm` they make a cross beside the maze.
-  const dirs: [string, Cell, boolean, string][] = [
-    ["left", at - 1, at % n > 0, "sm:col-start-1 sm:row-start-2"],
-    ["up", at - n, Math.floor(at / n) > 0, "sm:col-start-2 sm:row-start-1"],
-    ["down", at + n, Math.floor(at / n) < n - 1, "sm:col-start-2 sm:row-start-3"],
-    ["right", at + 1, at % n < n - 1, "sm:col-start-3 sm:row-start-2"],
+  const dirs: [string, Cell, boolean, string, typeof ArrowUp][] = [
+    ["left", at - 1, at % n > 0, "sm:col-start-1 sm:row-start-2", ArrowLeft],
+    ["up", at - n, Math.floor(at / n) > 0, "sm:col-start-2 sm:row-start-1", ArrowUp],
+    ["down", at + n, Math.floor(at / n) < n - 1, "sm:col-start-2 sm:row-start-3", ArrowDown],
+    ["right", at + 1, at % n < n - 1, "sm:col-start-3 sm:row-start-2", ArrowRight],
   ];
   return (
     <Frame
+      alone
       prompt={t(keyCell !== undefined ? "act.skill.maze.key" : "act.maze")}
       speakKey={`maze${index}`}
       done={index + (solved ? 1 : 0)}
@@ -551,42 +551,37 @@ export function MazeRound({
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
     >
       <div className="flex flex-wrap items-center justify-center gap-6 short:gap-4">
-      <div className="relative aspect-square rounded-fk-lg bg-surface-2 shadow-inner" style={{ width: pad ? "min(86vw, 30rem, 44dvh)" : "min(92vw, 30rem, 55dvh)" }}>
+      <div className="fk-garden relative aspect-square" style={{ width: "min(100vw - 60px, 30rem, 46dvh)" }}>
         <svg viewBox={`-6 -6 ${n * 100 + 12} ${n * 100 + 12}`} className="absolute inset-0 size-full" aria-hidden>
-          <rect x="0" y="0" width={n * 100} height={n * 100} fill="none" stroke="var(--edge)" strokeWidth="10" rx="8" />
-          <path d={lines.join("")} stroke="var(--edge)" strokeWidth="10" strokeLinecap="round" />
-          {doorLine && <path d={doorLine} stroke="var(--accent)" strokeWidth="22" strokeLinecap="round" />}
+          {/* Hedges: a dark green line with a lighter one on top. Thin in a big maze, so the way stays wide. */}
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <g stroke="var(--pic-grass3)" strokeWidth={hedge}>
+              <rect x="0" y="0" width={n * 100} height={n * 100} rx="26" />
+              <path d={lines.join("")} />
+            </g>
+            <g stroke="var(--pic-grass2)" strokeWidth={hedge * 0.38} transform={`translate(${-hedge * 0.12} ${-hedge * 0.16})`}>
+              <rect x="0" y="0" width={n * 100} height={n * 100} rx="26" />
+              <path d={lines.join("")} />
+            </g>
+          </g>
+          {doorLine && <path d={doorLine} stroke="var(--pic-bark3)" strokeWidth={hedge * 1.7} strokeLinecap="round" />}
+          {doorLine && <path d={doorLine} stroke="var(--pic-gold2)" strokeWidth={hedge * 0.6} strokeLinecap="round" strokeDasharray="1 40" />}
         </svg>
         <span className="absolute grid place-items-center" style={{ ...pos(goal), fontSize: `min(2.25rem, ${(30 / n) * 0.6}rem)` }} aria-hidden>⭐</span>
         {keyCell !== undefined && !hasKey && (
           <span className="absolute grid place-items-center" style={{ ...pos(keyCell), fontSize: `min(2.25rem, ${(30 / n) * 0.6}rem)` }} aria-hidden>🔑</span>
         )}
-        {!solved &&
-          !pad &&
-          moves.map((to) => (
-              <Target
-                key={to}
-                label={dirLabel(to)}
-                onSelect={(info) => move(to, info)}
-                pulse={ctx.profile.hintLevel >= 1 && way[0] === to}
-                className="absolute grid place-items-center rounded-fk-lg bg-tint/70"
-                style={pos(to)}
-              >
-                <span className="text-2xl text-ink" aria-hidden>
-                  {arrow(to)}
-                </span>
-              </Target>
-            ))}
-        <span className="pointer-events-none absolute grid place-items-center transition-all duration-300" style={{ ...pos(at), fontSize: `min(3rem, ${(30 / n) * 0.7}rem)` }} aria-hidden>
-          ☁️
-        </span>
-        {pad && way[0] !== undefined && ctx.profile.hintLevel >= 1 && (
-          <span className="pointer-events-none absolute rounded-fk border-4 border-dashed border-hill1" style={pos(way[0])} aria-hidden />
+        {way[0] !== undefined && ctx.profile.hintLevel >= 1 && (
+          <span className="pointer-events-none absolute p-[1.4%]" style={pos(way[0])} aria-hidden>
+            <span className="block size-full rounded-[28%] border-[3px] border-dashed border-edge" />
+          </span>
         )}
+        <span className="pointer-events-none absolute grid place-items-center transition-all duration-300" style={pos(at)} aria-hidden>
+          <CloudySoft face={solved ? "glad" : "calm"} width="82%" />
+        </span>
       </div>
-      {pad && (
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-3" role="group" aria-label={t("act.maze")}>
-          {dirs.map(([d, to, inside, place]) => {
+          {dirs.map(([d, to, inside, place, Arrow]) => {
             const ok = !solved && inside && pass(at, to);
             return (
               <Target
@@ -596,14 +591,13 @@ export function MazeRound({
                 scanSkip={!ok}
                 onSelect={(info) => move(to, info)}
                 pulse={ok && ctx.profile.hintLevel >= 1 && way[0] === to}
-                className={`grid size-[76px] place-items-center rounded-fk-lg bg-tint text-3xl shadow-soft disabled:opacity-30 ${place}`}
+                className={`fk-opt grid size-[76px] place-items-center text-ink disabled:opacity-30 ${place}`}
               >
-                <span aria-hidden>{d === "up" ? "⬆️" : d === "down" ? "⬇️" : d === "left" ? "⬅️" : "➡️"}</span>
+                <Arrow className="size-9" strokeWidth={3} aria-hidden />
               </Target>
             );
           })}
         </div>
-      )}
       </div>
     </Frame>
   );

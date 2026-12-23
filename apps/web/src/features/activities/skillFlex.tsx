@@ -14,21 +14,57 @@ import type { PlayerProps } from "./skillKit";
 // Players of the new Flexibility games (games spec 8 Nov 2026, §6.3).
 
 // ---------------------------------------------------------------- switch_sort
-/** One card after another into the boxes. A yellow frame: sort by colour; a frame with stars: sort by shape. */
+/**
+ * One card after another into the boxes. A yellow frame: sort by colour; a frame with stars: sort by shape. While the
+ * rule is said, it also stands beside the card in a picture and a word. At the steps where only the frame tells it, a
+ * short example first says what the two frames mean, and the picture comes back after a mistake.
+ */
 export function SwitchSortPlayer({ rounds, onDone }: PlayerProps<"switch_sort">) {
   const ctx = usePlay();
   const t = useActT();
+  const how = useHowTo("switch_sort");
   const r = rounds[0];
-  const [specs] = useState(() =>
-    r.cards.map(
-      (card, i): ChoiceSpec => ({
-        answer: sortBox(r.boxes, card, r.rules[i])!,
-        options: r.boxes,
-        prompt: t(r.said ? `act.skill.switch.${r.rules[i]}` : "act.skill.switch.frame"),
-        size: fitSize(Math.round(150 * ctx.profile.targetScale), r.boxes.length),
-        stage: <RuleFrame card={card} rule={r.rules[i]} />,
-      }),
-    ),
+  const [missed, setMissed] = useState(-1);
+  if (!how.ready) return null;
+  if (!r.said && how.show) {
+    const of = (rule: SortRule) => r.cards[r.rules.indexOf(rule)];
+    const view = (rule: SortRule) => (
+      <div className="flex items-center gap-7" aria-hidden>
+        <RuleFrame card={of(rule)} rule={rule} />
+        <RuleBadge rule={rule} fresh />
+      </div>
+    );
+    const both = (
+      <div className="flex items-center gap-9" aria-hidden>
+        <RuleFrame card={of("color")} rule="color" />
+        <RuleFrame card={of("shape")} rule="shape" />
+      </div>
+    );
+    return (
+      <HowTo
+        onPlay={how.done}
+        steps={[
+          { say: t("act.howto.switch.1"), view: view("color") },
+          { say: t("act.howto.switch.2"), view: view("shape") },
+          { say: t("act.howto.switch.3"), view: both },
+        ]}
+      />
+    );
+  }
+  const specs = r.cards.map(
+    (card, i): ChoiceSpec => ({
+      answer: sortBox(r.boxes, card, r.rules[i])!,
+      options: r.boxes,
+      prompt: t(r.said ? `act.skill.switch.${r.rules[i]}` : "act.skill.switch.frame"),
+      size: fitSize(Math.round(150 * ctx.profile.targetScale), r.boxes.length),
+      onPick: (_, correct) => !correct && setMissed(i),
+      stage: (
+        <div className="flex items-center gap-7">
+          <RuleFrame card={card} rule={r.rules[i]} />
+          {(r.said || missed === i) && <RuleBadge rule={r.rules[i]} fresh={missed === i || r.rules[i] !== r.rules[i - 1]} />}
+        </div>
+      ),
+    }),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;
 }
@@ -40,12 +76,12 @@ function RuleFrame({ card, rule }: { card: string; rule: SortRule }) {
   const s = `min(${sizeFor(ctx, 130)}px, 17dvh)`;
   return (
     <div
-      className={`relative grid place-items-center rounded-fk-lg bg-surface-2 shadow-inner ${rule === "color" ? "fk-task-ring border-[10px]" : "border-[10px] border-dotted border-hill2"}`}
+      className={`relative grid place-items-center rounded-fk-lg bg-surface ${rule === "color" ? "fk-task-ring border-[10px]" : "border-[10px] border-dotted border-hill2"}`}
       style={{ width: s, height: s, ...(rule === "color" ? { ...ringStyle("frame-colour"), borderColor: SORT_BY_COLOUR_FRAME } : {}) }}
       role="img"
       aria-label={`${itemLabel(card, ctx.learnLang, t)}. ${t(`act.skill.switch.${rule}`)}`}
     >
-      <ItemArt id={card} size={times(s, 0.62)} />
+      <ItemArt id={card} size={times(s, 0.6)} />
       {rule === "shape" &&
         ["-left-4 -top-4", "-right-4 -top-4", "-left-4 -bottom-4", "-right-4 -bottom-4"].map((at) => (
           <span key={at} className={`absolute ${at} text-2xl leading-none`} aria-hidden>
@@ -81,7 +117,7 @@ export function OppositePlayer({ rounds, onDone }: PlayerProps<"opposite">) {
 function InkWord({ word, ink, ring }: { word: string; ink: string; ring: string }) {
   return (
     <p
-      className="rounded-fk-lg bg-surface-2 px-8 py-4 text-center font-extrabold uppercase leading-none shadow-inner"
+      className="fk-show px-8 py-5 text-center font-extrabold uppercase leading-none"
       style={{ color: ink, fontSize: "clamp(2.5rem, 9vw, 4.5rem)", WebkitTextStroke: "1.5px color-mix(in srgb, var(--ink) 35%, transparent)" }}
     >
       <span className="fk-task-ring" style={ringStyle(ring)}>
@@ -105,7 +141,8 @@ export function SecretRulePlayer({ rounds, onDone }: PlayerProps<"secret_rule">)
   const how = useHowTo("secret_rule");
   const r = rounds[0];
   const [misses, setMisses] = useState(0);
-  const size = fitSize(Math.round(130 * ctx.profile.targetScale), 4);
+  // Two by two on a phone, so the small shapes on the cards can be counted.
+  const size = `max(76px, min(${fitSize(Math.round(130 * ctx.profile.targetScale), 2)}, 16dvh))`;
   const fits = (card: string, rule: CardRule) => r.keys.find((k) => parseCard(k)[rule] === parseCard(card)[rule])!;
   if (!how.ready) return null;
   if (how.show) {
@@ -171,7 +208,7 @@ function SecretHowTo({ card, keys, rule, answer, size, onPlay }: { card: string;
       <div className="flex flex-wrap justify-center gap-2">
         {keys.map((k) => (
           <span key={k} className="flex flex-col items-center gap-1.5">
-            <span className={`grid place-items-center rounded-[18px] bg-surface-2 transition ${placed && k === answer ? "border-4 border-primary bg-primary-soft" : "border-[1.5px] border-edge"}`} style={{ width: size, height: size }}>
+            <span className={`grid place-items-center fk-opt transition ${placed && k === answer ? "fk-opt-ok" : ""}`} style={{ width: size, height: size }}>
               <ItemArt id={k} size={times(size, 0.62)} />
             </span>
             <span className="grid place-items-center rounded-xl" style={{ width: size, height: `calc(${size} * 0.55)` }}>

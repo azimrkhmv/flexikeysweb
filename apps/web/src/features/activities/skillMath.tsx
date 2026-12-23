@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Fluff } from "@/components/CloudySoft";
 import { ItemArt, times, type Size } from "@/components/ItemArt";
 import { usePlay } from "@/features/play/context";
 import type { SelectInfo } from "@/features/play/Target";
@@ -49,8 +51,8 @@ function Dots({ dots, cover, size }: { dots: Dot[]; cover: number; size: Size })
           <circle key={k} cx={d.x * 100} cy={d.y * 100} r={[4.5, 6.5, 8.5][d.s]} fill="var(--accent)" stroke="var(--gameEdge)" strokeWidth="1.5" />
         ))}
       </svg>
-      <span className={`absolute inset-0 grid place-items-center rounded-fk-lg bg-surface-2 transition-opacity duration-700 ${hidden ? "opacity-100" : "opacity-0"}`} style={{ fontSize: times(size, 0.4) }}>
-        ☁️
+      <span className={`absolute inset-0 grid place-items-center fk-sky rounded-[18px] transition-opacity duration-700 ${hidden ? "opacity-100" : "opacity-0"}`}>
+        <Fluff kind="puff" style={{ width: "76%" }} />
       </span>
     </span>
   );
@@ -132,14 +134,12 @@ function Note({ v, w }: { v: number; w: Size }) {
 function PriceTag({ r }: { r: BazaarRound }) {
   const t = useActT();
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-fk-lg bg-sun-soft/60 px-4 py-1.5">
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 fk-show px-4 py-2">
       <ItemArt id={r.item} size={56} />
-      <span className="rounded-xl bg-surface px-3 py-1 text-2xl font-extrabold text-ink shadow-soft">🏷️ {t("skill.som", { n: groupDigits(r.price) })}</span>
+      <span className="rounded-xl bg-sun-soft px-3 py-1 text-2xl font-extrabold text-ink">🏷️ {t("skill.som", { n: groupDigits(r.price) })}</span>
       {r.paid && (
         <>
-          <span className="text-2xl" aria-hidden>
-            ⬅️
-          </span>
+          <ArrowLeft className="size-7 text-primary" strokeWidth={3} aria-hidden />
           <Note v={r.paid} w={120} />
         </>
       )}

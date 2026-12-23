@@ -72,7 +72,7 @@ test("B139: Cloudy is the white cloud (no outline), floats with three stars; the
   await page.goto("/parent/plan");
   const roam = page.locator(".fk-cloudy");
   await expect(roam.locator(".fk-puff")).toHaveAttribute("data-form", "cloud");
-  await expect(roam.locator(".fk-puff-white")).toHaveCSS("opacity", "1");
+  await expect(roam.locator(".fk-soft-cloudy")).toBeAttached();
   await expect(roam.locator(".fk-twinkle")).toHaveCount(3);
   await expect(roam.locator(".fk-twinkle").first()).toBeVisible();
   // The bubble: one line with today's real numbers, in the page (it never covers content).
@@ -88,6 +88,19 @@ test("B139: Cloudy is the white cloud (no outline), floats with three stars; the
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".fk-twinkle:visible")).toHaveCount(0);
   await expect(roam.locator(".fk-cloudy-bob")).toHaveCSS("animation-name", "none");
+});
+
+test("the island's Cloudy can be pressed: each press makes him the next animal, and he says so", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await parent(page);
+  const pal = page.locator(".fk-isle-tap:visible").first();
+  await expect(pal).toHaveAttribute("data-form", "cloud");
+  await pal.click();
+  await expect(pal).not.toHaveAttribute("data-form", "cloud");
+  await expect(page.locator(".fk-isle-say:visible").first()).toHaveText(/\S/);
+  const first = await pal.getAttribute("data-form");
+  await pal.press("Enter"); // the keyboard works too
+  await expect(pal).not.toHaveAttribute("data-form", first!);
 });
 
 test("a look saved on an old default moves to Cloud Islands; another saved scheme stays", { tag: "@desktop" }, async ({ page }) => {

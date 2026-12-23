@@ -189,7 +189,7 @@ export const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-export const DERIVED_NAMES = ["tint", "tint2", "accentSoft", "sunSoft", "cloudyWarm"] as const;
+export const DERIVED_NAMES = ["tint", "tint2", "accentSoft", "sunSoft"] as const;
 export type DerivedName = (typeof DERIVED_NAMES)[number];
 export function derived(t: Tokens): Record<DerivedName, string> {
   const dark = lum(t.paperSolid) < 0.2;
@@ -202,26 +202,23 @@ export function derived(t: Tokens): Record<DerivedName, string> {
     accentSoft: mix(t.accent, t.paperSolid, 0.2),
     /** A pale wash of the sun: notes, highlights. */
     sunSoft: mix(t.sunGlow, t.paperSolid, dark ? 0.14 : 0.35),
-    /** The warm light from below on Cloudy (B173). */
-    cloudyWarm: mix(t.sunGlow, t.cloudyBody, 0.6),
   };
 }
 
 /**
- * Cloudy's forms (spec 2.1, the 15 Nov `tones()`): [body, shade]. Cloud = cloudyBody with cloudyShade; bunny =
- * cloudyBody with an accent shade; cat = hill1; fox = accent; tiger = accentText; bear = hill2. The animal colours are
- * mixed into his light body, so his face (`cloudyFace`, dark) stays clear on every form (contrast test).
+ * Cloudy's forms: [body, shade]. The cloud is the scheme's own; the animals have the coats children know them by, the
+ * same in every scheme (23 Dec 2026; mixed from the scheme before, where a fox could be green). All are light, so his
+ * dark face stays clear on every form (contrast test).
  */
 export const CLOUDY_TONE_FORMS = ["cloud", "bunny", "cat", "fox", "tiger", "bear"] as const;
 export function cloudyTones(t: Tokens): Record<string, string> {
-  const into = (c: string, s: number) => mix(c, t.cloudyBody, s);
   const tones: Record<(typeof CLOUDY_TONE_FORMS)[number], [string, string]> = {
     cloud: [t.cloudyBody, t.cloudyShade],
-    bunny: [t.cloudyBody, into(t.accent, 0.35)],
-    cat: [into(t.hill1, 0.45), into(t.hill1, 0.75)],
-    fox: [into(t.accent, 0.5), into(t.accent, 0.85)],
-    tiger: [into(t.accentText, 0.3), into(t.accentText, 0.62)],
-    bear: [into(t.hill2, 0.4), into(t.hill2, 0.72)],
+    bunny: ["#FFF3F5", "#EFC3D0"],
+    cat: ["#D5DBE8", "#98A4BD"],
+    fox: ["#FFB587", "#E27F4E"],
+    tiger: ["#FFD58A", "#EFA548"],
+    bear: ["#DDB493", "#AD7D5E"],
   };
   return Object.fromEntries(Object.entries(tones).flatMap(([f, [b, s]]) => [[`cl-${f}`, b], [`cl-${f}-s`, s]]));
 }

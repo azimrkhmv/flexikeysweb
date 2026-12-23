@@ -83,7 +83,7 @@ const SHAPE_PATHS: Record<string, string> = {
   flag: "M20 6h9v88h-9zM29 9l52 17-52 17z",
   drop: "M50 6C66 30 80 46 80 64a30 30 0 0 1-60 0c0-18 14-34 30-58z",
   corner: "M18 6h22v64h44v22H18z",
-  moon: "M64 8a42 42 0 1 0 0 84 33 33 0 1 1 0-84z",
+  moon: "M66 10a42 42 0 1 0 24 58 37 37 0 0 1-24-58z",
   house: "M50 6 92 44H80v50H58V68H42v26H20V44H8z",
   // Shadow Match (B85): two more shapes whose mirror image is never a turn of them.
   zigzag: "M36 22H92V50H64V78H8V50H36z",

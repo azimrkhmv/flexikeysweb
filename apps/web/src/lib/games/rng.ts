@@ -23,6 +23,13 @@ export const daySeed = (childId: string, date: string, activityId: string) => `$
 
 /** A whole number from lo to hi, both included. */
 export const int = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
+/** Yes or no with chance `p`, but never the same answer a fourth time in a row (`before`: the answers so far), so a
+ *  child who presses one button all the time does not win by it. */
+export function yesNo(rng: Rng, p: number, before: readonly boolean[]) {
+  const last = before.slice(-3);
+  return last.length === 3 && last.every((x) => x === last[0]) ? !last[0] : rng() < p;
+}
+
 export const one = <T>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)];
 export function shuffled<T>(rng: Rng, xs: readonly T[]): T[] {
   const a = [...xs];

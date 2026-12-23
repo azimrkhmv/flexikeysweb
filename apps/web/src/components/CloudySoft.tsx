@@ -1,13 +1,16 @@
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 // Cloudy as a soft round cloud (B173, option F "Buddy"): every puff is a ball with its light at the top left, one big
-// light belly lies over them (so no seam crosses the face), then one shade and one warm light for the whole body.
+// light belly lies over them (so no seam crosses the face), then one shade for the whole body.
 // Every colour is a token of the scheme (lib/theme.ts): --cloudyBody, --cloudyShade, --cloudyLine (his deepest shade),
-// --cloudyWarm (the light from below), --cheek, --cloudyFace. No image files.
+// --cheek, --cloudyFace; as an animal --cl-<form> and --cl-<form>-s. No image files.
+
+export const CLOUDY_FORMS = ["cloud", "bunny", "cat", "fox", "bear", "tiger"] as const;
+export type CloudyForm = (typeof CLOUDY_FORMS)[number];
 
 type Ball = readonly [x: number, y: number, r: number];
 const PUFFS: Ball[] = [[140, 136, 84], [140, 72, 58], [197, 94, 48], [84, 96, 48], [56, 148, 46], [225, 148, 46], [92, 182, 45], [189, 183, 46], [140, 192, 44]];
-const COLOURS = { lit: "rgb(var(--shine))", body: "var(--cloudyBody)", shade: "var(--cloudyShade)", deep: "var(--cloudyLine)", warm: "var(--cloudyWarm)", cheek: "var(--cheek)" };
+const COLOURS = { lit: "rgb(var(--shine))", body: "var(--cloudyBody)", shade: "var(--cloudyShade)", deep: "var(--cloudyLine)", cheek: "var(--cheek)" };
 type Colour = keyof typeof COLOURS;
 const FACE = "var(--cloudyFace)";
 
@@ -22,8 +25,11 @@ const useIds = () => {
 
 export type SoftFace = "calm" | "glad" | "wow" | "wink" | "sleepy" | "thinking" | "curious";
 
-/** `tint`: the colour a child bought in the shop, in place of his shade. */
-export function CloudySoft({ face = "calm", wave, shadow = true, tint, width, height, className = "", style }: { face?: SoftFace; wave?: boolean; shadow?: boolean; tint?: string; width?: number; height?: number; className?: string; style?: CSSProperties }) {
+/**
+ * `tint`: the colour a child bought in the shop, in place of his shade. `form`: the animal he has turned into, drawn
+ * in the same soft way (`Animal` below) with the same face, so he is always the same Cloudy.
+ */
+export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true, tint, width, height, className = "", style }: { face?: SoftFace; form?: CloudyForm; wave?: boolean; shadow?: boolean; tint?: string; width?: number | string; height?: number; className?: string; style?: CSSProperties }) {
   const { id, url } = useIds();
   const glad = face === "glad";
   const arm = (x: number, y: number, turn: number, name?: string) => (
@@ -57,9 +63,6 @@ export function CloudySoft({ face = "calm", wave, shadow = true, tint, width, he
         <radialGradient id={id("shade")} gradientUnits="userSpaceOnUse" cx="112" cy="84" r="176">
           <Stops tint={tint} list={[[0.5, "shade", 0], [0.8, "shade", 0.6], [1, "deep", 0.75]]} />
         </radialGradient>
-        <radialGradient id={id("warm")} gradientUnits="userSpaceOnUse" cx="212" cy="218" r="84">
-          <Stops list={[[0, "warm", 0.85], [1, "warm", 0]]} />
-        </radialGradient>
         <radialGradient id={id("light")} gradientUnits="userSpaceOnUse" cx="112" cy="46" r="60">
           <Stops list={[[0, "lit", 0.95], [1, "lit", 0]]} />
         </radialGradient>
@@ -70,22 +73,31 @@ export function CloudySoft({ face = "calm", wave, shadow = true, tint, width, he
           <Stops list={[[0, "deep", 0.6], [0.6, "deep", 0.28], [1, "deep", 0]]} />
         </radialGradient>
         <clipPath id={id("all")}>{balls(PUFFS)}</clipPath>
+        {form !== "cloud" && <AnimalFills form={form} id={id} />}
       </defs>
       {shadow && <ellipse cx="141" cy="237" rx="104" ry="14" fill={url("floor")} />}
-      <ellipse cx="112" cy="227" rx="20" ry="13" fill={url("puff")} />
-      <ellipse cx="172" cy="227" rx="20" ry="13" fill={url("puff")} />
-      {glad && arm(24, 112, -34)}
-      {(wave || glad) && arm(258, 112, 34, "fk-soft-arm")}
-      {balls(PUFFS, url("puff"))}
-      <g clipPath={url("all")}>
-        <ellipse cx="140" cy="146" rx="112" ry="82" fill={url("belly")} />
-        {["shade", "warm", "light"].map((k) => (
-          <rect key={k} width="282" height="258" fill={url(k)} />
-        ))}
-      </g>
-      {!glad && arm(30, 176, 28)}
-      {!(wave || glad) && arm(252, 176, -28)}
-      <g transform={`translate(141 148) scale(1.2) ${face === "curious" ? "rotate(-6)" : ""} translate(-141 -151)`}>
+      {/* As big as the cloud: an animal's head is narrower, so all but the long-eared bunny are drawn a little larger. */}
+      <g transform={form === "cloud" || form === "bunny" ? undefined : "translate(141 248) scale(1.12) translate(-141 -248)"}>
+      {form !== "cloud" ? (
+        <Animal form={form} url={url} up={glad} />
+      ) : (
+        <>
+          <ellipse className="fk-soft-foot" cx="112" cy="227" rx="20" ry="13" fill={url("puff")} />
+          <ellipse className="fk-soft-foot" cx="172" cy="227" rx="20" ry="13" fill={url("puff")} />
+          {glad && arm(24, 112, -34)}
+          {(wave || glad) && arm(258, 112, 34, "fk-soft-arm")}
+          {balls(PUFFS, url("puff"))}
+          <g clipPath={url("all")}>
+            <ellipse cx="140" cy="146" rx="112" ry="82" fill={url("belly")} />
+            {["shade", "light"].map((k) => (
+              <rect key={k} width="282" height="258" fill={url(k)} />
+            ))}
+          </g>
+          {!glad && arm(30, 176, 28)}
+          {!(wave || glad) && arm(252, 176, -28)}
+        </>
+      )}
+      <g transform={`translate(141 ${form === "cloud" ? 148 : ANIMAL_FACE[form]}) scale(${form === "cloud" ? 1.2 : 1.08}) ${face === "curious" ? "rotate(-6)" : ""} translate(-141 -151)`}>
         <ellipse cx="82" cy="163" rx="20" ry="14" fill={url("cheek")} />
         <ellipse cx="200" cy="163" rx="20" ry="14" fill={url("cheek")} />
         {eye(109, true)}
@@ -105,13 +117,121 @@ export function CloudySoft({ face = "calm", wave, shadow = true, tint, width, he
           <path d="M128 161 Q141 174 154 161" {...line} strokeWidth={6} />
         )}
       </g>
+      </g>
     </svg>
   );
 }
 
+type Animals = Exclude<CloudyForm, "cloud">;
+/** How low the face sits on each animal. */
+const ANIMAL_FACE: Record<Animals, number> = { bunny: 146, cat: 132, fox: 134, bear: 130, tiger: 130 };
+const EAR = "var(--cheek)";
+const MILK = "milk";
+
+/** The animal's own coat (light at the top left, as on the cloud) and the white of his muzzle and belly. */
+function AnimalFills({ form, id }: { form: Animals; id: (k: string) => string }) {
+  const [base, shade] = [`var(--cl-${form})`, `var(--cl-${form}-s)`];
+  const coat = [`color-mix(in srgb, ${COLOURS.lit} 72%, ${base})`, base, shade];
+  return (
+    <>
+      <radialGradient id={id("coat")} cx=".5" cy=".5" r=".66" fx=".34" fy=".2">
+        {[0, 0.5, 1].map((at, i) => (
+          <stop key={at} offset={at} stopColor={coat[i]} />
+        ))}
+      </radialGradient>
+      <radialGradient id={id(MILK)} cx=".5" cy=".5" r=".62" fx=".4" fy=".25">
+        <Stops list={[[0, "lit"], [0.6, "body"], [1, "shade"]]} />
+      </radialGradient>
+    </>
+  );
+}
+
+/**
+ * Cloudy as an animal: a big round head on a small round body, soft all over, no outlines and no points (even the
+ * cat's and the fox's ears end round). The face is drawn over it by `CloudySoft`. `up`: arms in the air.
+ */
+function Animal({ form, url, up }: { form: Animals; url: (k: string) => string; up: boolean }) {
+  const coat = url("coat");
+  const milk = url(MILK);
+  const dark = `var(--cl-${form}-s)`;
+  const both = (one: ReactNode) => (
+    <>
+      <g>{one}</g>
+      <g transform="translate(282 0) scale(-1 1)">{one}</g>
+    </>
+  );
+  const stripe = { fill: "none", stroke: FACE, strokeWidth: 9, strokeLinecap: "round", opacity: 0.72 } as const;
+  const tail = (d: string, width: number) => <path d={d} fill="none" stroke={dark} strokeWidth={width} strokeLinecap="round" />;
+  const y = ANIMAL_FACE[form] - 8; // the middle of the head
+  return (
+    <>
+      {form === "bunny" && <circle cx="208" cy="206" r="21" fill={milk} />}
+      {form === "cat" && tail("M190 222C240 226 252 190 238 160C234 150 240 142 248 142", 19)}
+      {form === "bear" && <circle cx="204" cy="208" r="15" fill={coat} />}
+      {form === "tiger" && (
+        <>
+          {tail("M190 222C242 228 256 194 244 164", 21)}
+          <path d="M221 211l10 13M236 194l17 5M236 176l17-4" {...stripe} strokeWidth={8} />
+        </>
+      )}
+      {form === "fox" && (
+        <>
+          <path d="M184 226C218 246 262 218 258 172C256 148 244 138 238 146C226 164 214 172 200 184C188 196 176 216 184 226Z" fill={coat} />
+          <path d="M258 172C256 148 244 138 238 146C233 154 228 160 222 166C232 178 246 184 258 180Z" fill={milk} />
+        </>
+      )}
+      <ellipse className="fk-soft-foot" cx="112" cy="234" rx="25" ry="15" fill={coat} />
+      <ellipse className="fk-soft-foot" cx="170" cy="234" rx="25" ry="15" fill={coat} />
+      {both(up ? <ellipse cx="66" cy="184" rx="15" ry="25" transform="rotate(-52 66 184)" fill={coat} /> : <ellipse cx="86" cy="202" rx="15" ry="25" transform="rotate(26 86 202)" fill={coat} />)}
+      <ellipse cx="141" cy="200" rx="58" ry="42" fill={coat} />
+      <ellipse cx="141" cy="210" rx="36" ry="30" fill={milk} />
+      {form === "bunny" &&
+        both(
+          <g transform="rotate(-9 104 70)">
+            <ellipse cx="102" cy="40" rx="24" ry="58" fill={coat} />
+            <ellipse cx="103" cy="44" rx="12" ry="42" fill={EAR} opacity="0.8" />
+          </g>,
+        )}
+      {form === "cat" &&
+        both(
+          <>
+            <path d="M48 100C38 66 40 34 50 27C62 19 100 38 122 62Z" fill={coat} />
+            <path d="M60 84C54 62 54 48 60 44C68 40 86 52 98 64Z" fill={EAR} opacity="0.8" />
+          </>,
+        )}
+      {form === "fox" &&
+        both(
+          <>
+            <path d="M44 106C32 62 36 22 48 14C62 6 104 36 124 66Z" fill={coat} />
+            <path d="M58 86C50 58 50 38 57 34C66 30 86 50 98 66Z" fill={milk} />
+          </>,
+        )}
+      {(form === "bear" || form === "tiger") &&
+        both(
+          <>
+            <circle cx="62" cy="62" r="28" fill={coat} />
+            <circle cx="64" cy="65" r="15" fill={form === "bear" ? milk : EAR} opacity="0.85" />
+          </>,
+        )}
+      <ellipse cx="141" cy={y} rx="102" ry="78" fill={coat} />
+      {form === "fox" && both(<path d={`M42 ${y + 14}C54 ${y + 2} 82 ${y + 8} 100 ${y + 24}C116 ${y + 38} 130 ${y + 34} 141.5 ${y + 32}V${y + 78}C96 ${y + 78} 52 ${y + 54} 42 ${y + 14}Z`} fill={milk} />)}
+      {form !== "fox" && <ellipse cx="141" cy={y + 34} rx={form === "cat" || form === "bunny" ? 34 : 42} ry={form === "cat" || form === "bunny" ? 23 : 28} fill={milk} opacity="0.95" />}
+      {form === "tiger" && (
+        <>
+          <path d={`M141 ${y - 72}V${y - 48}M118 ${y - 68}L122 ${y - 50}M164 ${y - 68}L160 ${y - 50}`} {...stripe} />
+          {both(<path d={`M46 ${y - 14}L62 ${y - 10}M44 ${y + 10}L58 ${y + 10}`} {...stripe} />)}
+        </>
+      )}
+      {form === "cat" && both(<path d={`M44 ${y + 24}L20 ${y + 18}M46 ${y + 38}L24 ${y + 42}`} {...stripe} strokeWidth={4} opacity={0.45} />)}
+      <ellipse cx="141" cy={y + 17} rx={form === "bunny" || form === "cat" ? 7.5 : 10} ry={form === "bunny" || form === "cat" ? 5.5 : 7} fill={form === "bunny" || form === "cat" ? "var(--pic-bloom3)" : FACE} />
+    </>
+  );
+}
+
 /** Small fluffy clouds without a face, in Cloudy's colours. */
-const BANKS: Record<"wide" | "low", { box: string; all: Ball[] }> = {
+const BANKS: Record<"wide" | "low" | "puff", { box: string; all: Ball[] }> = {
   wide: { box: "0 0 260 96", all: [[36, 66, 30], [82, 50, 40], [222, 70, 26], [184, 54, 36], [134, 58, 44]] },
+  puff: { box: "0 0 200 126", all: [[38, 84, 34], [162, 82, 35], [74, 52, 42], [126, 48, 46], [100, 84, 40]] },
   low: { box: "0 0 150 80", all: [[112, 56, 24], [30, 52, 28], [74, 44, 36]] },
 };
 export function Fluff({ kind = "wide", className = "", style }: { kind?: keyof typeof BANKS; className?: string; style?: CSSProperties }) {

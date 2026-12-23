@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { ItemArt, itemLabel, times } from "@/components/ItemArt";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
@@ -35,11 +36,11 @@ function PairsHowTo({ onPlay }: { onPlay: () => void }) {
           up={up.includes(k) || matched.includes(k)}
           size={size}
           front={
-            <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface-2"}`}>
+            <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface"}`}>
               <ItemArt id={id} size={times(size, 0.62)} />
             </span>
           }
-          back={<span className="grid size-full place-items-center rounded-fk-lg bg-tint text-2xl shadow-soft">⭐</span>}
+          back={<span className="fk-cardback grid size-full place-items-center rounded-fk-lg text-2xl">⭐</span>}
         />
       ))}
     </div>
@@ -79,8 +80,10 @@ function PairsBoard({ r, next, last }: { r: CardPairsRound; next: () => void; la
   const [pulse, setPulse] = useState<number[]>([]);
   const solved = matched.length === n;
   const partner = (k: number) => r.cards.findIndex((c, j) => j !== k && lookOf(c) === lookOf(r.cards[k]));
-  const grid = bestGrid(n, boxW, boxH, 128);
-  const size = Math.max(60, grid.size);
+  // On a very small phone a card stays 60 px: as many across as fit, and the page scrolls a little.
+  const fit = bestGrid(n, boxW, boxH, 128);
+  const size = Math.max(60, fit.size);
+  const cols = fit.size < 60 ? Math.max(2, Math.min(fit.cols, Math.floor((boxW + 8) / 68))) : fit.cols;
 
   const tap = (k: number, info: SelectInfo) => {
     if (solved || up.length >= 2 || up.includes(k) || matched.includes(k)) return;
@@ -133,11 +136,11 @@ function PairsBoard({ r, next, last }: { r: CardPairsRound; next: () => void; la
   return (
     <Frame prompt={t("act.skill.pairs")} speakKey="pairs" done={matched.length / 2} total={n / 2} action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}>
       {/* The board takes the room the frame has left (its content is placed over it, so it never pushes the frame). */}
-      <div ref={attach} className="relative min-h-0 w-full max-w-4xl flex-1">
+      <div ref={attach} className="relative w-full max-w-4xl flex-1" style={{ minHeight: fit.size < 60 && boxW ? Math.ceil(n / cols) * 68 : 0 }}>
         <div
           className="absolute inset-0 grid place-content-center"
           style={{
-            gridTemplateColumns: `repeat(${grid.cols}, ${size}px)`,
+            gridTemplateColumns: `repeat(${cols}, ${size}px)`,
             gap: 8,
           }}
         >
@@ -164,16 +167,14 @@ function PairsBoard({ r, next, last }: { r: CardPairsRound; next: () => void; la
                   up={faceUp}
                   size={size}
                   front={
-                    <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface-2"}`}>
-                      <ItemArt id={id} size={Math.round(size * 0.62)} />
+                    <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface"}`}>
+                      <ItemArt id={id} size={Math.round(size * 0.7)} />
                     </span>
                   }
                   back={
                     <span
-                      className="grid size-full place-items-center rounded-fk-lg bg-tint text-2xl shadow-soft"
-                      style={{
-                        backgroundImage: "radial-gradient(circle at 30% 30%, rgba(var(--shine), .55) 0 12%, transparent 13%)",
-                      }}
+                      className="fk-cardback grid size-full place-items-center rounded-fk-lg leading-none"
+                      style={{ fontSize: Math.round(size * 0.36) }}
                       aria-hidden
                     >
                       ⭐
@@ -258,7 +259,7 @@ function ShopRound({ r, index, total, next, last }: { r: ShoppingRound; index: n
         action={<ActionButton label={t("act.ready")} onSelect={ready} />}
       >
         {show ? (
-          <div className="flex max-w-3xl flex-wrap justify-center gap-3 rounded-fk-lg bg-sun-soft/60 p-4">
+          <div className="flex max-w-3xl flex-wrap justify-center gap-3 fk-show p-4">
             {r.list.map((id) => (
               <span key={id} className="grid place-items-center rounded-2xl bg-surface shadow-soft" style={{ width: fitSize(110, 4), height: fitSize(110, 4) }}>
                 <ItemArt id={id} size={times(fitSize(110, 4), 0.66)} />
@@ -314,7 +315,7 @@ function ShopRound({ r, index, total, next, last }: { r: ShoppingRound; index: n
             disabled={replayed || solved}
             className="rounded-full bg-tint px-6 text-lg font-extrabold text-ink shadow-soft disabled:opacity-40"
           >
-            🔁 {t("act.skill.shop.again")}
+            <RotateCcw className="mr-2 inline size-6" aria-hidden />{t("act.skill.shop.again")}
           </Target>
         )}
       </div>
@@ -475,7 +476,7 @@ export function PairsRecallPlayer({ rounds, onDone }: PlayerProps<"pairs_recall"
     size: denseSize(ctx, a.options.length, 120),
     stage: (
       <span
-        className="grid place-items-center rounded-fk-lg bg-sun-soft/70 leading-none shadow-inner"
+        className="grid place-items-center fk-show leading-none"
         style={{
           width: "min(140px, 16dvh)",
           height: "min(140px, 16dvh)",

@@ -2,7 +2,9 @@
 
 import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { RotateCcw } from "lucide-react";
 import { CloudShape, Cloudy, type CloudyForm } from "@/components/Cloudy";
+import { Fluff } from "@/components/CloudySoft";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { afterMoves, cloudPlaces, cloudRows, GROW_FORMS, type FindCloudyRound, type GrowCloudyRound } from "@/lib/games/cloudy";
@@ -111,9 +113,9 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
   const H = sh || 390;
   const tall = H > W;
   const places = cloudPlaces(r.clouds, tall);
-  const cw = Math.max(60, Math.min(170, (W * 0.8) / Math.max(...cloudRows(r.clouds, tall))));
-  const ch = cw * 0.6;
-  const cs = cw * 0.66; // Cloudy
+  const cw = Math.max(60, Math.min(190, H * 0.5, (W * 0.86) / Math.max(...cloudRows(r.clouds, tall))));
+  const ch = Math.max(60, cw * 0.64);
+  const cs = cw * 0.7; // Cloudy
   const px = (cloud: number) => {
     const [x, y] = places[shown.at[cloud]];
     return [(x / 100) * W, (y / 100) * H] as const;
@@ -126,6 +128,7 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
   const prompt = solved ? t(`act.skill.cloudy.${animal}`) : t(picking ? "act.skill.cloudy.pick" : "act.skill.cloudy.watch");
   return (
     <Frame
+      alone
       prompt={prompt}
       speakKey={`cloudy${index}${solved ? "s" : picking ? "p" : "w"}${run}`}
       done={index + (solved ? 1 : 0)}
@@ -136,8 +139,8 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
         ) : (
           r.peek === "once" &&
           picking && (
-            <Target label={t("act.skill.cloudy.again")} onSelect={again} className="rounded-full bg-tint px-8 text-lg font-extrabold text-ink shadow-soft">
-              🔁 {t("act.skill.cloudy.again")}
+            <Target label={t("act.skill.cloudy.again")} onSelect={again} className="fk-do2 flex items-center gap-2 px-7 text-lg">
+              <RotateCcw className="size-6" aria-hidden /> {t("act.skill.cloudy.again")}
             </Target>
           )
         )
@@ -145,9 +148,10 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
     >
       <div
         ref={attach}
-        className="relative aspect-[3/4] w-[min(100%,calc(54dvh*3/4))] overflow-hidden rounded-fk-lg border-[1.5px] border-edge sm:aspect-[4/3] sm:w-[min(100%,46rem,calc(56dvh*4/3))]"
-        style={{ background: "linear-gradient(180deg, var(--sky1), var(--sky2))" }}
+        className="fk-sky fk-sky-deep relative aspect-[3/4] w-[min(100%,calc(54dvh*3/4))] overflow-hidden rounded-fk-lg sm:aspect-[4/3] sm:w-[min(100%,46rem,calc(56dvh*4/3))]"
       >
+        {/* Drawn once the sky is measured, so nothing glides in from a guessed place. */}
+        {sw > 0 && (<>
         {/* Cloudy, behind his cloud: half out, peeking, or out for the jump; found, he is an animal and moves. */}
         <span
           className="absolute left-0 top-0"
@@ -189,7 +193,7 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
                 scanSkip={!picking || solved || rest}
                 pulse={picking && !solved && hint.show && c === right}
                 className={`grid place-items-center rounded-full bg-transparent disabled:opacity-100 ${rest ? "opacity-25 disabled:opacity-25" : ""}`}
-                style={{ width: cw, height: ch, minWidth: 60, minHeight: 40, boxShadow: marked ? "0 0 0 5px var(--sun)" : undefined }}
+                style={{ width: cw, height: ch, minWidth: 60, minHeight: 60, boxShadow: marked ? "0 0 0 5px var(--sun)" : undefined }}
               >
                 <span
                   key={wobble.cloud === c ? wobble.n : 0}
@@ -200,12 +204,17 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
                     opacity: solved && c === right ? 0 : 1,
                   }}
                 >
-                  <CloudShape />
+                  {/* A soft cloud; Sharp style and vision mode take the one with the clear outline (globals.css). */}
+                  <Fluff kind="puff" className="fk-hide-soft" />
+                  <span className="fk-hide-line">
+                    <CloudShape game />
+                  </span>
                 </span>
               </Target>
             </span>
           );
         })}
+        </>)}
       </div>
     </Frame>
   );
@@ -333,6 +342,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
 
   return (
     <Frame
+      alone
       prompt={prompt}
       speakKey={`grow${index}${grown ? "g" : picking ? "p" : "w"}`}
       done={index + (grown ? 1 : 0)}
@@ -341,8 +351,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
     >
       <div
         ref={attach}
-        className={`relative aspect-[3/4] w-[min(100%,calc(54dvh*3/4))] overflow-hidden rounded-fk-lg border-[1.5px] border-edge sm:aspect-[4/3] sm:w-[min(100%,46rem,calc(56dvh*4/3))] ${ending && !reduce ? "fk-shake" : ""}`}
-        style={{ background: "linear-gradient(180deg, var(--sky1), var(--sky2))" }}
+        className={`fk-sky relative aspect-[3/4] w-[min(100%,calc(54dvh*3/4))] overflow-hidden rounded-fk-lg sm:aspect-[4/3] sm:w-[min(100%,46rem,calc(56dvh*4/3))] ${ending && !reduce ? "fk-shake" : ""}`}
       >
         {/* The end: an evening sky with stars (not with reduced motion), and a rainbow. */}
         {ending && !reduce && (
@@ -371,6 +380,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
             </span>
           ))}
         </div>
+        {sw > 0 && (<>
         {/* Cloudy at the bottom, a little bigger each stage. */}
         <span className="absolute left-0 top-0" style={{ zIndex: 1, transform: `translate(${mx - cs / 2}px, ${my - cs / 2}px)`, transition: reduce ? "none" : "transform 600ms ease-out" }}>
           <span key={gulp} className={`block ${gulp && !reduce ? "fk-gulp" : ""} ${ending && !reduce ? "fk-leap" : ""}`}>
@@ -430,6 +440,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
             </span>
           );
         })}
+        </>)}
       </div>
     </Frame>
   );

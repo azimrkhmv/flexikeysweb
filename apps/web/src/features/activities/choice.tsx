@@ -80,7 +80,7 @@ function ChoiceRound({ spec, index, total, last, onNext }: { spec: ChoiceSpec; i
       faded={!solved && hint.fade && id !== spec.answer}
       state={solved && id === spec.answer ? "solved" : tried.includes(id) ? "tried" : undefined}
     >
-      {spec.art ? spec.art(id, size) : <ItemArt id={id} size={times(size, 0.62)} />}
+      {spec.art ? spec.art(id, size) : <ItemArt id={id} size={times(size, 0.7)} />}
     </OptionCard>
   );
 
@@ -97,7 +97,7 @@ function ChoiceRound({ spec, index, total, last, onNext }: { spec: ChoiceSpec; i
       {spec.layout ? (
         spec.layout(card)
       ) : (
-        <div className="flex flex-wrap justify-center" style={{ gap: spec.size ? DENSE_GAP : 12 + ctx.profile.spacing }}>
+        <div className={`flex flex-wrap justify-center ${spec.options.length === 4 ? "max-sm:grid max-sm:grid-cols-[auto_auto]" : ""}`} style={{ gap: spec.size ? DENSE_GAP : 12 + ctx.profile.spacing }}>
           {spec.options.map((id) => (
             <div key={id} className="flex flex-col items-center gap-2">
               {card(id)}
@@ -114,8 +114,8 @@ export function PromptCard({ id, size }: { id: string; size?: Size }) {
   const ctx = usePlay();
   const s = size ?? sizeFor(ctx, 150);
   return (
-    <div className="grid place-items-center rounded-fk-lg bg-surface-2 shadow-inner" style={{ width: s, height: s }}>
-      <ItemArt id={id} size={times(s, 0.66)} />
+    <div className="fk-show grid place-items-center" style={{ width: s, height: s }}>
+      <ItemArt id={id} size={times(s, 0.74)} />
     </div>
   );
 }
@@ -163,7 +163,7 @@ export function Count({ activity, onDone }: EngineProps<"count">) {
           options: optionsFor(ans, pool, ctx.profile.optionCount).sort((a, b) => Number(a.slice(2)) - Number(b.slice(2))),
           prompt: t("act.count"),
           stage: (
-            <div className="flex max-w-xl flex-wrap justify-center gap-3 rounded-fk-lg bg-sun-soft/60 p-5">
+            <div className="flex max-w-xl flex-wrap justify-center gap-3 fk-show p-5">
               {Array.from({ length: n }, (_, k) => (
                 <ItemArt key={k} id={item} size={sizeFor(ctx, 64)} />
               ))}

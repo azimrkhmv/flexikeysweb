@@ -11,7 +11,7 @@ const BASIC: GlyphShape[] = ["circle", "square", "triangle", "star", "heart", "r
 export interface OddOneOutSettings {
   options: number;
   /** items: very different pictures · similar: a picture of the same group · shapes: same colour, another shape ·
-   *  colors: same shape, another colour · turn: the odd one turned · fine: a small turn (15–30°) or a shade. */
+   *  colors: same shape, another colour · turn: the odd one turned · fine: a small turn (20–30°) or a shade. */
   mode: "items" | "similar" | "shapes" | "colors" | "turn" | "fine";
 }
 export interface OddOneOutRound {
@@ -42,7 +42,7 @@ export const oddOneOut: Generator<OddOneOutSettings, OddOneOutRound> = {
       const shade = int(rng, 0, 2) as 0 | 1 | 2;
       same = glyphId(glyph({ shape, color, rot, shade }));
       if (mode === "turn") odd = glyphId(glyph({ shape, color, shade, rot: rot + one(rng, [60, 90, 120, 180, 240, 270, 300]) }));
-      else if (rng() < 0.5) odd = glyphId(glyph({ shape, color, shade, rot: rot + one(rng, [-30, -15, 15, 30]) }));
+      else if (rng() < 0.5) odd = glyphId(glyph({ shape, color, shade, rot: rot + one(rng, [-30, -20, 20, 30]) }));
       else odd = glyphId(glyph({ shape, color, rot, shade: one(rng, ([0, 1, 2] as const).filter((s) => s !== shade)) }));
     }
     const at = int(rng, 0, n - 1);

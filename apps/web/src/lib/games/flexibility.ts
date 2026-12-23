@@ -1,6 +1,6 @@
 import { VOCAB } from "@/content/vocab";
 import { glyph, glyphId, GLYPH_COLORS, parseGlyph, type GlyphColor, type GlyphShape } from "./glyph";
-import { copyId, lookOf, PICTURES } from "./pools";
+import { categoryOf, copyId, lookOf, PICTURES } from "./pools";
 import { int, one, sample, shuffled } from "./rng";
 import type { Generator } from "./index";
 
@@ -60,10 +60,12 @@ export const switchSort: Generator<SwitchSortSettings, SwitchSortRound> = {
 /** Picture pairs that are opposites (and no picture is in two pairs). */
 export const OPPOSITE_PICTURES: [string, string][] = [
   ["sun", "moon"],
-  ["mother", "father"],
-  ["sister", "brother"],
-  ["grandma", "grandpa"],
+  ["happy", "sad"],
+  ["hot", "cold"],
+  ["big", "small"],
 ];
+/** Wrong options beside a picture. No weather or sky: rain could be the opposite of sun, and snow of hot. */
+const NOT_OPPOSITE = PICTURES.filter((x) => categoryOf(x) !== "nature");
 /** The colours of the colour-word steps (vocab colour items). */
 const INK = ["red", "blue", "green", "yellow", "purple", "orange", "pink"] as const;
 export const colorItem = (c: string) => `c_${c}`;
@@ -126,7 +128,7 @@ export const opposite: Generator<OppositeSettings, OppositeRound> = {
       const bad = (x: string) => [prompt, answer].map(lookOf).includes(lookOf(x)) || [...wrong].some((w) => lookOf(w) === lookOf(x)) || lookOf(oppositeOf(prompt) ?? "") === lookOf(x);
       for (let k = 0; k < 200 && wrong.size < n - 1; k++) {
         const anyGlyph = () => glyphPrompt(rng, one(rng, ["arrow", "size", "shade"] as const));
-        const x = usePicture ? one(rng, PICTURES) : mode === "close" ? nearMiss(rng, prompt) : mode === "glyphs" || rng() < 0.5 ? anyGlyph() : one(rng, PICTURES);
+        const x = usePicture ? one(rng, NOT_OPPOSITE) : mode === "close" ? nearMiss(rng, prompt) : mode === "glyphs" || rng() < 0.5 ? anyGlyph() : one(rng, PICTURES);
         // A wrong option is never the opposite of the picture (an arrow the other way in another colour would be).
         if (!bad(x) && !(x.startsWith("g:") && prompt.startsWith("g:") && isOppositeKind(prompt, x))) wrong.add(x);
       }

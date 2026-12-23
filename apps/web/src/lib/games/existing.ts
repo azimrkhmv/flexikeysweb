@@ -22,7 +22,7 @@ const BASIC: GlyphShape[] = ["circle", "square", "triangle", "star", "heart", "r
 export interface FindSameSettings {
   options: number;
   /** items: pictures · shapes: same colour, other shapes · colors: same shape, other colours (and shades from 8) ·
-   *  turn: same shape, turned by 30° steps · fine: same shape, a small turn (15°) or shade away. */
+   *  turn: same shape, turned by 30° steps · fine: same shape, a small turn (20°) or shade away. */
   mode: "items" | "shapes" | "colors" | "turn" | "fine";
 }
 export interface FindSameRound {
@@ -58,7 +58,7 @@ export const findSame: Generator<FindSameSettings, FindSameRound> = {
       } else {
         const shade = int(rng, 0, 2) as 0 | 1 | 2;
         target = glyphId(glyph({ shape, color, rot, shade }));
-        const near = [-45, -30, -15, 0, 15, 30, 45].flatMap((d) => ([0, 1, 2] as const).map((sh) => glyphId(glyph({ shape, color, rot: rot + d, shade: sh }))));
+        const near = [-60, -40, -20, 0, 20, 40, 60].flatMap((d) => ([0, 1, 2] as const).map((sh) => glyphId(glyph({ shape, color, rot: rot + d, shade: sh }))));
         others = sample(rng, near, n - 1, [target]);
       }
     }

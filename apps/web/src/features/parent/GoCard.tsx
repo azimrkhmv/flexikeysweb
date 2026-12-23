@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CloudySoft, Fluff } from "@/components/CloudySoft";
-import { Island } from "@/components/Island";
+import { IslandCloudy } from "@/components/IslandCloudy";
 import { sel, useDb, type DB } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { useLang, useT } from "@/lib/i18n";
@@ -116,7 +116,7 @@ function IslandDay({ child }: { child: Child }) {
   const game = day?.d.games[next - (day?.d.exercises.length ?? 0)];
   return (
     <section className="fk-isle" aria-labelledby={`go-${child.id}`} data-go={child.id} data-buddy-hello>
-      <Island days={active.size} today={day?.done ?? 0} face={on === "paused" ? "sleepy" : allDone ? "glad" : "calm"} />
+      <IslandCloudy days={active.size} today={day?.done ?? 0} face={on === "paused" ? "sleepy" : allDone ? "glad" : "calm"} />
       {!day ? (
         <h2 id={`go-${child.id}`} className="sr-only">
           {child.name}

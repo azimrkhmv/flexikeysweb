@@ -88,8 +88,8 @@ function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; 
                 pulse={hint.show && k === oddRow}
                 disabled={rest}
                 scanSkip={rest}
-                className={`flex w-full items-center justify-around rounded-2xl border-4 border-transparent bg-surface-2 px-2 shadow-soft hover:bg-tint ${rest ? "opacity-25" : ""}`}
-                style={{ height: rowH }}
+                className={`flex w-full items-center justify-around rounded-2xl bg-surface px-2 shadow-soft hover:bg-sun-soft ${rest ? "opacity-25" : ""}`}
+                style={{ height: rowH, minHeight: 60 }}
               >
                 {items.map((id) => (
                   <ItemArt key={id} id={id} size={pic} />
@@ -159,6 +159,7 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
       return;
     }
     clock.reset();
+    hint.reset(); // the next fish starts without the hints of this one
     setFound((x) => [...x, f]);
   };
 
@@ -171,11 +172,7 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
     >
       <div
-        className="relative aspect-[4/3] overflow-hidden rounded-fk-lg border border-line shadow-inner [container-type:size]"
-        style={{
-          width: "min(100%, 34rem, calc(46dvh * 4 / 3))",
-          background: "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 70%, var(--hillFar) 100%)",
-        }}
+        className="fk-sea relative aspect-square w-[min(100%,46dvh)] overflow-hidden rounded-fk-lg [container-type:size] sm:aspect-[4/3] sm:w-[min(100%,38rem,calc(50dvh*4/3))]"
       >
         {r.paths.map((path, f) => {
           const at = Math.min(stage, moves);
@@ -208,19 +205,16 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
                   height: `min(84px, ${78 / cols}cqw, ${78 / rows}cqh)`,
                   minWidth: 60,
                   minHeight: 60,
-                  background: glowing ? "color-mix(in srgb, var(--sunGlow) 85%, transparent)" : "transparent",
+                  background: glowing ? "radial-gradient(circle, var(--pic-gold1) 40%, var(--pic-gold2))" : "transparent",
                   boxShadow: glowing ? "0 0 22px 8px color-mix(in srgb, var(--sunGlow) 60%, transparent)" : undefined,
                 }}
               >
                 <span
-                  className="leading-none"
-                  style={{
-                    fontSize: `min(48px, ${44 / cols}cqw, ${44 / rows}cqh)`,
-                    transform: facingRight ? "scaleX(-1)" : undefined,
-                  }}
+                  className="block"
+                  style={{ width: `max(52px, min(78px, ${70 / cols}cqw, ${74 / rows}cqh))`, transform: facingRight ? "scaleX(-1)" : undefined }}
                   aria-hidden
                 >
-                  🐟
+                  <SoftFish />
                 </span>
               </Target>
             </motion.div>
@@ -228,6 +222,24 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
         })}
       </div>
     </Frame>
+  );
+}
+
+/** A round orange fish that swims to the left (all fish look the same: only the child's eyes can follow them). */
+function SoftFish() {
+  return (
+    <svg viewBox="0 0 100 66" width="100%" style={{ display: "block", overflow: "visible" }}>
+      <g stroke="var(--pic-roof3)" strokeWidth="3" strokeLinejoin="round">
+        <path d="M70 33C82 14 92 10 97 14C93 26 93 40 97 52C92 56 82 52 70 33Z" fill="var(--pic-roof2)" />
+        <path d="M36 12C44 0 60 0 64 12L58 20H40Z" fill="var(--pic-roof2)" />
+        <path d="M4 34C10 12 34 6 52 10C68 14 78 26 80 34C76 44 66 54 52 57C32 61 10 54 4 34Z" fill="var(--pic-gold2)" />
+      </g>
+      <path d="M12 28C20 16 36 12 50 15" fill="none" stroke="var(--pic-gold1)" strokeWidth="6" strokeLinecap="round" />
+      <path d="M48 36C56 34 62 38 63 44C56 48 50 45 48 36Z" fill="var(--pic-roof2)" />
+      <circle cx="22" cy="31" r="6" fill="var(--cloudyFace)" />
+      <circle cx="20" cy="29" r="2.2" fill="rgb(var(--shine))" />
+      <path d="M12 42Q18 47 24 43" fill="none" stroke="var(--cloudyFace)" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }
 

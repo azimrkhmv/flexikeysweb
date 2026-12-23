@@ -40,7 +40,7 @@ export function afterMoves(r: FindCloudyRound, upTo = r.moves.length) {
 
 /** The rows of n clouds: up to 4 a row in a wide sky, up to 3 in a tall one (a phone, so each cloud stays big). */
 export function cloudRows(n: number, tall = false): number[] {
-  if (tall) return n <= 3 ? [n] : n === 4 ? [2, 2] : n === 5 ? [3, 2] : n === 6 ? [2, 2, 2] : n === 7 ? [2, 3, 2] : [3, 2, 3];
+  if (tall) return n < 3 ? [n] : n === 3 ? [1, 2] : n === 4 ? [2, 2] : n === 5 ? [2, 1, 2] : n === 6 ? [2, 2, 2] : n === 7 ? [2, 3, 2] : [3, 2, 3];
   return n <= 3 ? [n] : n === 4 ? [2, 2] : n === 5 ? [3, 2] : n === 6 ? [3, 3] : n === 7 ? [4, 3] : [4, 4];
 }
 
@@ -50,7 +50,7 @@ export function cloudPlaces(n: number, tall = false): [number, number][] {
   return rows.flatMap((k, row) =>
     Array.from({ length: k }, (_, i): [number, number] => [
       6 + ((i + 0.5) / k) * 88 + (row % 2 ? 2 : -2),
-      rows.length === 1 ? 52 : 14 + ((row + 0.5) / rows.length) * 76 + (i % 2 ? 3 : -2),
+      rows.length === 1 ? 52 : 14 + ((row + 0.5) / rows.length) * 76 + (k === 1 ? 0 : i % 2 ? 1.5 : -1.5),
     ]),
   );
 }
@@ -63,6 +63,12 @@ export const findCloudy: Generator<FindCloudySettings, FindCloudyRound> = {
     const hide = int(rng, 0, n - 1);
     const moves: FindCloudyRound["moves"] = [];
     let cloudy = hide;
+    // Two clouds that have just swapped do not swap straight back: that would look like nothing happened.
+    let before: number[] = [];
+    const other = (from: number[], a: number) => {
+      const fresh = from.filter((c) => !(before.includes(a) && before.includes(c)));
+      return one(rng, fresh.length ? fresh : from);
+    };
     // A third of the swaps (at least one) move Cloudy's own cloud, so the child has to follow it.
     const own = new Set(sample(rng, all(swaps), Math.max(swaps ? 1 : 0, Math.round(swaps / 3))));
     const jumpAt = jump ? int(rng, 1, Math.max(1, swaps - 1)) : -1;
@@ -72,8 +78,9 @@ export const findCloudy: Generator<FindCloudySettings, FindCloudyRound> = {
         moves.push({ jump: cloudy });
       }
       const a = own.has(k) ? cloudy : one(rng, all(n).filter((c) => c !== cloudy));
-      const b = one(rng, all(n).filter((c) => c !== a && (own.has(k) || c !== cloudy)));
+      const b = other(all(n).filter((c) => c !== a && (own.has(k) || c !== cloudy)), a);
       moves.push({ swap: [a, b] });
+      before = [a, b];
     }
     return { clouds: n, peek, every, hide, moves };
   },

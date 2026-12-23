@@ -1,6 +1,6 @@
 import { glyph, glyphId, GLYPH_COLORS, looks, parseGlyph, TURNABLE, type GlyphColor, type GlyphShape } from "./glyph";
 import { CATEGORIES, categoryOf, type Category } from "./pools";
-import { int, one, sample, shuffled } from "./rng";
+import { int, one, sample, shuffled, yesNo } from "./rng";
 import type { Generator } from "./index";
 
 // Round generators of the Speed games (games spec 8 Nov 2026, §7.3): quick_snap, tap_star, fast_sort. One round is a
@@ -44,7 +44,11 @@ export const quickSnap: Generator<QuickSnapSettings, QuickSnapRound> = {
     const pool = snapPool(s, rng);
     const seq = [one(rng, pool)];
     // About half the cards are the same as the one before.
-    while (seq.length < s.cards) seq.push(rng() < 0.5 ? seq[seq.length - 1] : one(rng, pool.filter((x) => x !== seq[seq.length - 1])));
+    const said: boolean[] = [];
+    while (seq.length < s.cards) {
+      said.push(yesNo(rng, 0.5, said));
+      seq.push(said[said.length - 1] ? seq[seq.length - 1] : one(rng, pool.filter((x) => x !== seq[seq.length - 1])));
+    }
     return { seq };
   },
   key: (r) => r.seq.join(","),

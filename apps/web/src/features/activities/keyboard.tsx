@@ -246,7 +246,7 @@ export function TypeRound({
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
     >
       {mode === "build" && picture && (
-        <span className="grid size-32 place-items-center rounded-fk-lg bg-sun-soft/60 shadow-soft short:size-24" aria-hidden>
+        <span className="grid size-32 place-items-center fk-show short:size-24" aria-hidden>
           <ItemArt id={picture} size={times("8rem", 0.66)} />
         </span>
       )}

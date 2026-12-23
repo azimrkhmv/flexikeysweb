@@ -160,7 +160,7 @@ export function SequenceRound({
         })}
       </div>
       <WatchAgain onSelect={s.replay} disabled={watching || solved} />
-      <div className="flex flex-wrap justify-center rounded-fk-lg bg-surface-2 p-4 short:p-2" style={{ gap: given ? DENSE_GAP : 12 + ctx.profile.spacing }}>
+      <div className="flex flex-wrap justify-center rounded-fk-lg bg-surface-2 p-4 max-sm:bg-transparent max-sm:p-0 short:p-2" style={{ gap: given ? DENSE_GAP : 12 + ctx.profile.spacing }}>
         {options.map((id) => (
           <OptionCard key={id} label={VOCAB[id]?.word[ctx.learnLang] ?? id} size={size} disabled={watching || solved} onSelect={(info) => s.tap(id, info)} pulse={s.hintId === id} faded={!!s.fadeExcept && s.fadeExcept !== id}>
             <ItemArt id={id} size={times(size, 0.62)} />
@@ -180,8 +180,8 @@ const STAR_POINTS = Array.from({ length: 10 }, (_, k) => {
 
 /**
  * B151 (Update 6): the stars of the light-path games are drawn as stars, not dots. The thick round-joined outline in
- * the same colour rounds every tip, so the star stays soft and warm, never sharp. Lit: bigger, the accent colour and
- * a glow; resting: a small white star with the game's edge.
+ * the same colour rounds every tip, so the star stays soft and warm, never sharp. Lit: bigger, gold and with
+ * a warm glow; resting: a small white star with the game's edge.
  */
 export function SoftStar({ on, size }: { on: boolean; size: number | string }) {
   return (
@@ -189,13 +189,13 @@ export function SoftStar({ on, size }: { on: boolean; size: number | string }) {
       viewBox="0 0 24 24"
       aria-hidden
       className={`block transition-all duration-300 ${on ? "fk-glow" : ""}`}
-      style={{ width: size, height: size, overflow: "visible", filter: on ? "drop-shadow(0 0 10px color-mix(in srgb, var(--sunGlow) 80%, transparent))" : undefined }}
+      style={{ width: size, height: size, overflow: "visible" }}
     >
       <polygon
         points={STAR_POINTS}
         strokeLinejoin="round"
         strokeWidth={on ? 3.2 : 2.6}
-        style={{ fill: on ? "var(--accent)" : "var(--gameCloud)", stroke: on ? "var(--accent)" : "var(--gameEdge)" }}
+        style={{ fill: on ? "var(--pic-gold2)" : "var(--gameCloud)", stroke: on ? "var(--pic-gold2)" : "var(--gameEdge)" }}
       />
     </svg>
   );

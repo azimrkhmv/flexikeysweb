@@ -75,7 +75,7 @@ export function DoWhatISayPlayer({ rounds, onDone }: PlayerProps<"do_what_i_say"
           speak: r.read ? [[question, "learn"]] : [[x.text[lang], "learn"], [question, "learn"]],
           size,
           stage: (
-            <div className="max-w-2xl rounded-fk-lg bg-sun-soft/50 px-5 py-3 shadow-inner" aria-label={t("act.skill.say.read")}>
+            <div className="max-w-2xl fk-show px-5 py-3" aria-label={t("act.skill.say.read")}>
               <p className="text-xl font-bold leading-relaxed text-ink sm:text-2xl short:text-lg short:leading-snug" lang={lang}>
                 {x.text[lang]}
               </p>

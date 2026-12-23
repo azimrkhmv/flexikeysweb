@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Area } from "@/lib/skill";
-import { CloudySoft, type SoftFace } from "./CloudySoft";
+import { CloudySoft, type CloudyForm, type SoftFace } from "./CloudySoft";
 
 // The islands (Cloud Islands, chosen 23 Dec 2026): small worlds in the sky. Soft round things only, light at the top
 // left, no outlines and no sharp corners. Colours: the picture tokens (lib/theme.ts). No image files. Nothing moves by
@@ -183,8 +183,11 @@ const TODAY: Thing[] = [
   [-18, 46, 0.65, (f) => flower(f, "gold")],
 ];
 
-/** `days`: earlier days with something done; `today`: tasks finished today. `him`: false leaves Cloudy's place free. */
-export function Island({ days, today, face = "calm", him = true }: { days: number; today: number; face?: SoftFace; him?: boolean }) {
+/**
+ * `days`: earlier days with something done; `today`: tasks finished today. `him`: false leaves Cloudy's place free.
+ * `form` and `turn` (how many times he has changed): from `IslandCloudy`, where he can be pressed.
+ */
+export function Island({ days, today, face = "calm", form, turn = 0, him = true }: { days: number; today: number; face?: SoftFace; form?: CloudyForm; turn?: number; him?: boolean }) {
   const [f, defs] = useFills();
   const shown = Math.min(today, TODAY.length);
   return (
@@ -201,7 +204,9 @@ export function Island({ days, today, face = "calm", him = true }: { days: numbe
           {DAYS.filter(([after]) => days >= after).map(([after, ...rest]) => put(f, rest, `day${after}`))}
           {him && (
             <g transform="translate(-73 -108)">
-              <CloudySoft face={face} wave={face === "calm"} width={146} height={134} />
+              <g key={turn} className={`fk-isle-him ${turn ? "fk-puff-in" : ""}`}>
+                <CloudySoft face={face} form={form} wave={face === "calm"} width={146} height={134} />
+              </g>
             </g>
           )}
           {TODAY.slice(0, shown).map((x, i) => put(f, x, `today${i}`, i === shown - 1))}

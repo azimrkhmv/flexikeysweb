@@ -3,6 +3,7 @@
 import { useChildLook, useParentLook } from "@/lib/appearance";
 import type { Child, MascotMood } from "@/lib/types";
 import { Island } from "./Island";
+import { IslandCloudy } from "./IslandCloudy";
 import { Mascot } from "./Mascot";
 
 /** True where a parent's page shows islands (the Cloud Islands colours are chosen). */
@@ -17,8 +18,8 @@ export function useChildIslands(child: Child) {
 /** Beside a parent page's title: a small island. Cloudy rests on it, so he does not also fly over the page. */
 export function useTitleIsle(him = true) {
   return useIslands() ? (
-    <span className="fk-top-art fk-top-isle" data-buddy-hello aria-hidden>
-      <Island days={4} today={2} him={him} />
+    <span className="fk-top-art fk-top-isle" data-buddy-hello>
+      {him ? <IslandCloudy days={4} today={2} /> : <Island days={4} today={2} him={false} />}
     </span>
   ) : undefined;
 }

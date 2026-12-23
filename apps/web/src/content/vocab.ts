@@ -106,6 +106,17 @@ const LIST: VocabItem[] = [
   v("soap", "🧼", "soap", "sovun", "мыло"),
 ];
 
+/** Pictures for the Opposite Day game: they say what something is like, so no other game asks for them. */
+const OPPOSITES: VocabItem[] = [
+  v("happy", "😊", "happy", "xursand", "весёлый"),
+  v("sad", "🙁", "sad", "xafa", "грустный"),
+  v("hot", "🥵", "hot", "issiq", "жарко"),
+  v("cold", "🥶", "cold", "sovuq", "холодно"),
+  v("big", "🐘", "big", "katta", "большой"),
+  v("small", "🐭", "small", "kichik", "маленький"),
+];
+export const OPPOSITE_IDS = OPPOSITES.map((x) => x.id);
+
 const COLORS: VocabItem[] = [
   { id: "c_red", color: W.c_red, word: { en: "red", uz: "qizil", ru: "красный" } },
   { id: "c_blue", color: W.c_blue, word: { en: "blue", uz: "koʻk", ru: "синий" } },
@@ -134,7 +145,7 @@ const NUM_WORDS: [string, string, string][] = [
 const NUMBERS: VocabItem[] = NUM_WORDS.map(([en, uz, ru], i) => ({ id: `n_${i + 1}`, glyph: String(i + 1), word: { en, uz, ru } }));
 
 export const VOCAB: Record<string, VocabItem> = Object.fromEntries(
-  [...LIST, ...COLORS, ...SHAPES, ...NUMBERS].map((x) => [x.id, x]),
+  [...LIST, ...OPPOSITES, ...COLORS, ...SHAPES, ...NUMBERS].map((x) => [x.id, x]),
 );
 
 export const vocab = (id: string): VocabItem => {

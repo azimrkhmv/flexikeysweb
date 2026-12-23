@@ -15,7 +15,7 @@ Russian
 English
 100% · 0 missing
 
-169 spoken items per language: words, level names and AAC cards. This checks the text; audio files are checked once the audio pipeline is connected.
+175 spoken items per language: words, level names and AAC cards. This checks the text; audio files are checked once the audio pipeline is connected.
 
 Levels
 #	LEVEL	ACTIVITIES

@@ -496,7 +496,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       const Engine = a ? (ENGINES[a.kind] as ComponentType<EngineProps>) : null;
       const { levelId: lvl, activityId: act } = view;
       body = (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col rounded-fk-lg border-4 border-surface bg-surface/90 p-4 shadow-soft sm:p-6 short:border-0 short:bg-transparent short:p-0 short:shadow-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           {a && Engine ? <Engine key={a.id} activity={a} onDone={() => finishActivity(lvl, act)} /> : null}
         </div>
       );
@@ -543,7 +543,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       const { gameId, tier, run } = view;
       const seed = daySeed(child.id, localDate(), run ? `${gameId}#${run}` : gameId);
       body = (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col rounded-fk-lg border-4 border-surface bg-surface/90 p-4 shadow-soft sm:p-6 short:border-0 short:bg-transparent short:p-0 short:shadow-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           {g && step ? <SkillPlay key={`${gameId}-${tier}-${run}`} game={g} step={step} seed={seed} onDone={() => finishSkill(gameId, tier, run)} /> : null}
         </div>
       );
@@ -582,7 +582,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       break;
     case "warmup":
       body = (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col rounded-fk-lg border-4 border-surface bg-surface/90 p-4 shadow-soft sm:p-6 short:border-0 short:bg-transparent short:p-0 short:shadow-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           <WarmUp
             onDone={() => {
               sfx("chime");
