@@ -273,3 +273,15 @@ def test_two_presses_on_a_new_round_at_once_start_one(client: TestClient) -> Non
 
     second = during(client, first_press, lambda: next_round(client, owner, child))
     assert title(second) == (409, "round_open")
+
+
+@pytest.mark.parametrize("number", [0, -1, 2, 2**31, 10**30])
+def test_a_round_number_that_does_not_exist_is_404(number: int, client: TestClient) -> None:
+    """B225: a huge number gave a 500."""
+    owner = parent(client)
+    url = f"{API}/children/{add_child(client, owner)}/intake/{number}"
+    answers: dict[str, Any] = {"answers": {}}
+    assert client.get(url, headers=owner).status_code == 404
+    assert client.put(url, headers=owner, json=answers).status_code == 404
+    assert client.post(f"{url}/finish", headers=owner).status_code == 404
+    assert client.get(f"{url}/voice", headers=owner).status_code == 404

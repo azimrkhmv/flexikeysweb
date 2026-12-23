@@ -1,8 +1,12 @@
 """B195: a database error in the log says what broke and where, never the values of the row."""
 
+import asyncio
+import gc
 import logging
+import smtplib
 import subprocess
 import sys
+import traceback
 from collections.abc import Iterator
 
 import pytest
@@ -14,6 +18,7 @@ from app.core.db import SessionLocal
 from app.main import app
 from app.modules.accounts.models import Role, User
 from app.modules.assistant.ai import get_ai
+from app.modules.auth.mail import MailError, SmtpMail
 from tests.test_children import API, add_child, parent
 
 EMAIL, PHONE = "log-test@example.com", "+998900001950"
@@ -56,6 +61,36 @@ async def test_a_database_error_is_logged_without_its_values(
     assert len(caplog.records) == 5 and no_values(text), text
     assert "uq_users_email" in text and "sqlstate=23505" in text and "IntegrityError" in text
     assert "break_a_rule" in text  # the line of code
+
+
+def test_a_forgotten_task_is_logged_without_the_values(caplog: pytest.LogCaptureFixture) -> None:
+    """B223: asyncio writes the task, with the words of its error, into the message itself."""
+
+    async def forgotten() -> None:
+        raise IntegrityError(f"insert {EMAIL}", {"phone": PHONE}, ValueError(EMAIL))
+
+    async def main() -> None:
+        task = asyncio.create_task(forgotten())
+        await asyncio.wait([task])
+        del task
+        gc.collect()
+
+    asyncio.run(main())  # a loop of its own: the one of the anyio tests does not log
+    text = text_of(caplog)
+    assert "Task exception was never retrieved" in text and "IntegrityError" in text and no_values(text), text
+
+
+@pytest.mark.anyio
+async def test_a_failed_email_does_not_name_the_person(monkeypatch: pytest.MonkeyPatch) -> None:
+    """B223: the callers write the MailError into the log."""
+
+    def refuse(_self: SmtpMail, _message: object) -> None:
+        raise smtplib.SMTPRecipientsRefused({EMAIL: (550, f"no such user {EMAIL}".encode())})
+
+    monkeypatch.setattr(SmtpMail, "_send", refuse)
+    with pytest.raises(MailError) as e:
+        await SmtpMail("host", 465, "user", "password", "FlexiKeys <no-reply@example.com>").send(EMAIL, "s", "t")
+    assert str(e.value) == "SMTPRecipientsRefused" and no_values("".join(traceback.format_exception(e.value)))
 
 
 def test_other_errors_keep_their_words(caplog: pytest.LogCaptureFixture) -> None:
