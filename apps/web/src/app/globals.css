@@ -568,7 +568,9 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 }
 @media screen and (min-width: 1024px) {
   [data-scheme="buddy"] .fk-top { padding-top: 12px; }
-  [data-scheme="buddy"] .fk-top h1 { font-size: 2.5rem; line-height: 2.9rem; letter-spacing: -0.02em; }
+  [data-scheme="buddy"] .fk-top h1 { font-size: 2.125rem; line-height: 2.5rem; letter-spacing: -0.02em; }
+  /* The text stays left of the place where Cloudy rides his cloud (CloudyRoam.tsx), so he is not misty there. */
+  [data-scheme="buddy"] .fk-top :is(h1, .fk-top-text p) { max-width: 43vw; }
   [data-scheme="buddy"] .fk-top-him { min-height: 270px; padding-right: 260px; }
   [data-scheme="buddy"] .fk-top-him .fk-top-actions { margin-right: 0; }
   [data-scheme="buddy"] .fk-top-him :is(.fk-top-text, .fk-top-actions) { width: 100%; }
