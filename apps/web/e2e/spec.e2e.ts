@@ -139,7 +139,8 @@ test("physio approves a queued video; the decision is recorded", async ({ page }
 test("Today is the first screen after sign-in: exercises with video and tool, and games", async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
-  const today = page.getByRole("region", { name: "Today" });
+  await expect(page.getByRole("region", { name: "Today · Ali" }).getByRole("link", { name: "Start the day" })).toBeVisible(); // B173
+  const today = page.getByRole("region", { name: "Today", exact: true });
   await expect(today).toBeVisible();
   const ali = today.getByRole("article").filter({ hasText: "Ali" });
   await expect(ali.getByText("Exercises", { exact: true })).toBeVisible();

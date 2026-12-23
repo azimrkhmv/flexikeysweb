@@ -295,7 +295,9 @@ function install() {
       for (const [el, [w, h, dash]] of before.bars) {
         const b = now.bars.get(el);
         if (!b) continue;
-        const shorter = (a: number, z: number, c: number, y: number) => a - z > 1 && Math.abs(c - y) < 1;
+        // Cloudy, drops and leaves sway by 2 degrees all the time (.fk-float): a tilt alone changes a side by up to 5% of the other.
+        const sway = el.closest(".fk-float") ? 0.05 * Math.max(w, h) : 0;
+        const shorter = (a: number, z: number, c: number, y: number) => a - z > 1 + sway && Math.abs(c - y) < 1 + sway;
         if (shorter(w, b[0], h, b[1]) || shorter(h, b[1], w, b[0]) || dash !== b[2]) found.push(`a timer: a bar changes by itself: ${el.outerHTML.slice(0, 160)}`);
       }
       return found;

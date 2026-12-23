@@ -32,7 +32,7 @@ export default function DayPage() {
   const plan = child ? sel.roadmap(db, child.id) : null;
   const day = plan ? sel.planDates(db, child!.id).indexOf(date) : -1;
   const back = (
-    <Link href={`/parent/plan#plan-${childId}`} className="mb-4 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">
+    <Link href={`/parent/plan#plan-${childId}`} className="fk-crumb mb-4 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">
       <ArrowLeft className="size-4" aria-hidden /> {t("day.back")}
     </Link>
   );
@@ -98,7 +98,7 @@ function Day({ child, plan, day, date }: { child: Child; plan: Roadmap; day: num
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="fk-top flex flex-wrap items-center gap-4">
         <Avatar emoji={child.avatar} size={56} tone="lavender" />
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold text-ink sm:text-3xl">

@@ -2,16 +2,20 @@
 
 // Client-side registration of the marketing strings (a server-side import never reaches the browser).
 import "@/messages/public";
+import Link from "next/link";
 import {
-  CalendarDays, Check, ChevronRight, CirclePlay, CircleX, ClipboardList, Download, EyeOff, Hand, Hospital, House, MapPin, Pointer,
+  ArrowRight, CalendarDays, Check, ChevronRight, CirclePlay, CircleX, ClipboardList, Download, EyeOff, Hand, Hospital, House, MapPin, Pointer,
   ShieldCheck, Sparkles, Sprout, Stethoscope, Target, Timer, Video, type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { LandingShine } from "@/components/effects/LandingShine";
+import { CloudySoft, Fluff } from "@/components/CloudySoft";
 import { Mascot } from "@/components/Mascot";
+import { Pic } from "@/components/Pics";
 import { Chip, LinkButton, TONES, type Tone } from "@/components/ui";
 import { OfferLine } from "@/features/marketing/OfferLine";
 import { SectionTitle } from "@/features/marketing/chrome";
+import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { useT } from "@/lib/i18n";
 import { useFixedLook } from "@/lib/appearance";
 import type { MascotMood } from "@/lib/types";
@@ -26,7 +30,7 @@ const Archetypes = dynamic(() => import("@/features/marketing/archetypes").then(
 });
 
 export function HomePage() {
-  useFixedLook(); // B116, B137: always Clear sky — soft, light
+  useFixedLook(); // B116, B137: always the default look, light
   return (
     <>
       <Hero />
@@ -44,65 +48,57 @@ export function HomePage() {
   );
 }
 
+/** B173 (Buddy): the evening sky with Cloudy, three pictures and what he says; the words and the buttons under or beside. */
 function Hero() {
   const t = useT();
+  const moves = useCloudyMoves();
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-12 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_1fr]">
-      <div>
-        <Chip tone="teal" className="text-sm">{t("mkt.hero.eyebrow")}</Chip>
-        <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">{t("mkt.hero.title")}</h1>
-        <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">{t("mkt.hero.lead")}</p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          {/* B119: the landing page's one Magic UI effect (Cloudy is the other moving thing). */}
-          <span className="relative inline-flex rounded-full">
-            <LinkButton href="/signup" size="lg" className="w-full">
-              {t("nav.signup")}
-            </LinkButton>
-            <LandingShine />
-          </span>
-          <LinkButton href="/demo" variant="soft" size="lg">
-            <CirclePlay className="size-5" aria-hidden /> {t("mkt.hero.demo")}
-          </LinkButton>
-        </div>
-        <OfferLine className="mt-4" />
-        <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-muted">
-          {["mkt.hero.note1", "mkt.hero.note2", "mkt.hero.note3"].map((k) => (
-            <li key={k} className="flex items-center gap-1.5">
-              <Check className="size-4 text-primary" aria-hidden /> {t(k)}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="relative mx-auto w-full max-w-[520px]">
-        <div
-          className="relative aspect-[5/4] overflow-hidden rounded-fk-lg border border-line shadow-lift"
-          style={{ background: "linear-gradient(160deg, var(--sky1) 0%, var(--sky2) 100%)" }}
-        >
-          <div className="absolute -right-10 -top-10 size-44 rounded-full fk-sunspot" />
-          <svg className="absolute inset-x-0 bottom-0 h-1/3 w-full" viewBox="0 0 500 140" preserveAspectRatio="none" aria-hidden>
-            <path d="M0 90 Q120 40 250 80 T500 70 V140 H0Z" fill="var(--hill1)" />
-            <path d="M0 112 Q150 82 300 110 T500 100 V140 H0Z" fill="var(--hill2)" />
-          </svg>
-          <span aria-hidden className="absolute bottom-6 left-6 text-3xl">🌿</span>
-          <span aria-hidden className="absolute bottom-10 right-8 text-2xl">🌷</span>
-          <span aria-hidden className="absolute bottom-4 right-24 text-xl">🌼</span>
-          <div aria-hidden className="absolute inset-0 grid place-items-center pt-8">
-            <div className="scale-[0.72] sm:scale-100">
-              <Mascot mood="wave" size={250} />
-            </div>
+    <section className="fk-hero">
+      <div className="fk-hero-in">
+        <div className="fk-hero-scene">
+          <div className="fk-hero-deal" aria-hidden>
+            {(["hand", "star", "pad"] as const).map((p) => (
+              <span key={p}>
+                <Pic id={p} />
+              </span>
+            ))}
           </div>
-          <p className="absolute left-4 top-5 max-w-[60%] rounded-2xl rounded-bl-sm bg-surface px-4 py-3 text-sm font-bold text-ink shadow-soft sm:left-6 sm:top-6">
-            {t("mkt.hero.bubble")}
-          </p>
+          <div className="fk-hero-him" aria-hidden>
+            <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
+              <CloudySoft wave />
+            </span>
+          </div>
+          <Fluff className="fk-hero-bank" />
+          <Fluff kind="low" className="fk-hero-bank2" />
+          <p className="fk-hero-says">{t("mkt.hero.bubble")}</p>
         </div>
-        <div className="absolute -bottom-5 left-3 flex items-center gap-2 rounded-2xl bg-surface px-3 py-2.5 text-sm font-bold text-ink shadow-lift sm:left-6">
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-tint">⌨️</span>
-          {t("mkt.hero.chip")}
-        </div>
-        <div className="absolute -right-2 top-[42%] hidden items-center gap-2 rounded-2xl bg-surface px-3 py-2.5 text-sm font-bold text-ink shadow-lift sm:flex">
-          <span aria-hidden className="grid size-8 place-items-center rounded-full bg-sun-soft">⭐</span>
-          {t("mkt.hero.stars")}
+        <div className="fk-hero-copy">
+          <p className="fk-hero-about">{t("mkt.hero.eyebrow")}</p>
+          <h1>{t("mkt.hero.title")}</h1>
+          <p className="fk-hero-lead">{t("mkt.hero.lead")}</p>
+          <div className="fk-hero-do">
+            {/* B119: the landing page's one Magic UI effect (Cloudy is the other moving thing). */}
+            <span className="relative inline-flex rounded-full">
+              <Link href="/signup" className="fk-pill" data-kind="main">
+                <span>{t("nav.signup")}</span>
+                <i aria-hidden>
+                  <ArrowRight className="size-5" strokeWidth={2.6} />
+                </i>
+              </Link>
+              <LandingShine />
+            </span>
+            <Link href="/demo" className="fk-pill" data-kind="second">
+              <CirclePlay className="size-5" aria-hidden /> {t("mkt.hero.demo")}
+            </Link>
+          </div>
+          <OfferLine className="fk-hero-note mt-4" />
+          <ul className="fk-hero-note">
+            {["mkt.hero.note1", "mkt.hero.note2", "mkt.hero.note3"].map((k) => (
+              <li key={k}>
+                <Check className="size-4" aria-hidden /> {t(k)}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

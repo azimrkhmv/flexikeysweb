@@ -48,7 +48,7 @@ type View =
   | { v: "skillDone"; gameId: string; tier: number; run: number }
   | { v: "celebrate"; levelId: string; activityId: string; coins: number; stars: number; levelDone: boolean };
 
-const DEFAULT_BG = "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 100%)";
+const DEFAULT_BG = "var(--dawn)"; // globals.css: the scheme's sky
 const FLUSH_EVERY = 10;
 const FLUSH_MS = 5000;
 

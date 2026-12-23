@@ -51,13 +51,13 @@ export default function ChildPage() {
 
   return (
     <>
-      <Link href="/parent" className="mb-4 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">
+      <Link href="/parent" className="fk-crumb mb-4 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> {t("parent.nav.overview")}
       </Link>
-      <div className="mb-6 flex flex-wrap items-center gap-4">
+      <div className="fk-top mb-6 flex flex-wrap items-center gap-4">
         <Avatar emoji={child.avatar} size={72} tone="lavender" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">{child.name}</h1>
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">{child.name}</h1>
           <p className="text-muted">
             {t("common.years", { n: age(child.birthYear) })} · {t("parent.home.learns", { lang: t(`lang.${child.learningLang}`) })}
           </p>

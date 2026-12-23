@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { CloudySoft, type SoftFace } from "./CloudySoft";
 
 /**
  * Cloudy (B101, spec 5.1): one shared drawing for the page mascot, the tour and both Cloudy games. Everything is
@@ -131,61 +132,10 @@ function Face({ at }: { at: [number, number] }) {
   );
 }
 
-/**
- * B139 (Update 5 spec 4.1): Cloudy's cloud form, a white, softly shaded cloud with no outline (viewBox 200 × 140).
- * Each puff is filled with one radial gradient (white → the scheme's `--cloudyShade` at the edge), a light spot on top,
- * pink cheeks and his face in `currentColor` (`--cloudyFace`: the scheme's ink, dark on his white body in every mode).
- * The gradient id comes from `useId`, so several Cloudys on one page never share it. The sidebar logo uses it too.
- */
+/** Cloudy's cloud form: the soft round cloud (B173; a flat white cloud before, B139). The sidebar logo uses it too. */
+const SOFT_FACE: Record<CloudyFace, SoftFace> = { happy: "calm", wow: "wow", wink: "wink", laugh: "glad" };
 export function WhiteCloud({ face = "happy", width, className = "" }: { face?: CloudyFace; width?: number; className?: string }) {
-  const id = `fk-wc-${useId().replace(/[^\w-]/g, "")}`;
-  const line = { fill: "none", stroke: "currentColor", strokeWidth: 3.5, strokeLinecap: "round" } as const;
-  return (
-    <svg viewBox="0 0 200 140" width={width} height={width ? (width * 140) / 200 : undefined} className={`fk-white-cloud ${className}`} aria-hidden>
-      <defs>
-        <radialGradient id={id} cx=".38" cy=".3" r=".8">
-          <stop offset="0" style={{ stopColor: SHINE }} />
-          <stop offset=".55" style={{ stopColor: `color-mix(in srgb, ${SHINE} 92%, var(--cloudyShade))` }} />
-          <stop offset="1" style={{ stopColor: "var(--cloudyShade)" }} />
-        </radialGradient>
-      </defs>
-      <g fill={`url(#${id})`}>
-        <circle cx="34" cy="106" r="18" />
-        <circle cx="170" cy="104" r="20" />
-        <circle cx="56" cy="88" r="32" />
-        <circle cx="148" cy="84" r="30" />
-        <circle cx="98" cy="62" r="44" />
-        <rect x="30" y="84" width="156" height="40" rx="20" />
-      </g>
-      <ellipse cx="84" cy="40" rx="20" ry="11" fill={SHINE} opacity=".95" />
-      {face === "happy" && <path d="M78 84q7-8 14 0M108 84q7-8 14 0M92 97q8 9 16 0" {...line} />}
-      {face === "wow" && (
-        <>
-          <circle cx="85" cy="82" r="6" fill="currentColor" />
-          <circle cx="115" cy="82" r="6" fill="currentColor" />
-          <circle cx="83" cy="80" r="2" fill={SHINE} />
-          <circle cx="113" cy="80" r="2" fill={SHINE} />
-          <ellipse cx="100" cy="99" rx="4" ry="5" fill="currentColor" />
-        </>
-      )}
-      {face === "wink" && (
-        <>
-          <path d="M78 84q7-8 14 0M93 96q7 8 14 0" {...line} />
-          <circle cx="115" cy="82" r="6" fill="currentColor" />
-          <circle cx="113" cy="80" r="2" fill={SHINE} />
-        </>
-      )}
-      {face === "laugh" && (
-        <>
-          <path d="M78 84q7-8 14 0M108 84q7-8 14 0" {...line} />
-          <path d="M90 94h20q-10 16-20 0z" fill="currentColor" />
-          <path d="M96 101q4-3 8 0q-4 3-8 0z" fill={BLUSH} />
-        </>
-      )}
-      <ellipse cx="72" cy="97" rx="8" ry="4.5" fill={BLUSH} opacity=".6" />
-      <ellipse cx="128" cy="97" rx="8" ry="4.5" fill={BLUSH} opacity=".6" />
-    </svg>
-  );
+  return <CloudySoft face={SOFT_FACE[face]} shadow={false} width={width} height={width ? Math.round((width * 258) / 282) : undefined} className={`fk-white-cloud ${className}`} />;
 }
 
 const STAR = "M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z";

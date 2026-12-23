@@ -21,7 +21,7 @@ function covers(range: string, letter: string): boolean {
 }
 
 /** The file of each font and its range, as they stand in fonts.ts. */
-function ranges(font: "nunito" | "fredoka"): string[] {
+function ranges(font: "nunito" | "fredoka" | "snpro"): string[] {
   const text = readFileSync(join(__dirname, "fonts.ts"), "utf8");
   return text
     .split("localFont(")
@@ -42,5 +42,8 @@ describe("the fonts of the site", () => {
     expect(ranges("fredoka")).toHaveLength(2);
     const missing = [..."oʻgʻOʻGʻёЁўқғҳЎҚҒҲ№"].filter((letter) => !ranges("nunito").some((r) => covers(r, letter)));
     expect(missing).toEqual([]);
+    // SN Pro, the font of the Buddy look (B173); its okina file has the ʻ that the font itself does not have.
+    expect(ranges("snpro")).toHaveLength(5);
+    expect([..."oʻgʻOʻGʻёЁўқғҳЎҚҒҲ№"].filter((letter) => !ranges("snpro").some((r) => covers(r, letter)))).toEqual([]);
   });
 });

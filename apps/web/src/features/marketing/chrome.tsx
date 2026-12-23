@@ -56,14 +56,14 @@ export function Header() {
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
         <Logo href={lp("/")} />
-        <nav aria-label={t("nav.menu")} className="ml-4 hidden items-center gap-1 lg:flex">
+        <nav aria-label={t("nav.menu")} className="fk-bar-links ml-4 hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => (
             <Link key={l.href} href={lp(l.href)} className="rounded-full px-3 py-2 text-sm font-bold text-muted hover:bg-surface">
               {t(l.key)}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
+        <div className="fk-bar-do ml-auto hidden items-center gap-2 lg:flex">
           <LangSwitch compact />
           {account}
         </div>

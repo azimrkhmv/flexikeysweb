@@ -2,4 +2,3 @@
 # One path per line (relative to apps/web/src), then " — " and the reason. Keep it short: every colour of the look is a
 # token in lib/theme.ts, and every colour that is part of a task is in content/taskColors.ts.
 content/pictureColors.ts — pictures of real things drawn in code (the rainbow, the toothbrush), Google's logo, Telegram's blue for the "Log in with Telegram" button only (B168), and the QR code (dark on white so every camera reads it): spec 5
-app/dev/directions/tokens.ts — B173 D1 draft directions for Bekzod, deleted after STOP 1

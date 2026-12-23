@@ -44,7 +44,7 @@ const TOUR: [href: string, ring: string, form: CloudyForm][] = [
 ];
 const rnd = (n: number) => Math.floor(Math.random() * n);
 
-type Bubble = { text: string; buttons?: { label: string; run: () => void; quiet?: boolean }[] } | null;
+type Bubble = { text: string; buttons?: { label: string; run: () => void; quiet?: boolean }[]; offer?: boolean } | null;
 declare global {
   interface Window {
     fkCloudyMs?: number;
@@ -124,20 +124,24 @@ export function CloudyRoam() {
     live.current.tap = tap;
   });
 
-  // The tour is offered once, on a parent's first visit; Account's "Show me around" starts it again.
+  // The tour is offered once, on a parent's first visit; Account's "Show me around" starts it again. Never on the page
+  // of one day: on a small phone the offer covered its "Play" button until it was answered (B217); it waits for the next page.
+  const noOffer = absent || still || /^\/parent\/plan\/[^/]+\/[^/]+/.test(path);
+  const shown = !!bubble && !(bubble.offer && noOffer); // an offer still open waits too
   useEffect(() => {
-    if (absent || still || !tourNotOffered()) return;
+    if (noOffer || !tourNotOffered()) return;
     const id = window.setTimeout(() => {
       markTourOffered();
-      say(t("cloudy.tour.offer"), [
+      const buttons = [
         { label: t("cloudy.tour.yes"), run: () => step(0) },
         { label: t("cloudy.tour.no"), run: () => endTour(t("cloudy.tour.stopped")), quiet: true },
-      ]);
+      ];
+      setBubble({ text: t("cloudy.tour.offer"), buttons, offer: true });
     }, 900);
     return () => clearTimeout(id);
-    // once, on the first page this device opens
+    // once, on the first page this device opens (that is not a day)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [noOffer]);
   const lastAsked = useRef(asked);
   useEffect(() => {
     if (asked === lastAsked.current) return;
@@ -463,7 +467,7 @@ export function CloudyRoam() {
       {/* Decoration: hidden from screen readers. Cloudy first, so a cloud at the same layer is drawn over him. */}
       <div aria-hidden className="print:hidden">
         {/* B139: he floats and three stars twinkle round him; "Cloudy moves: Off" (data-still) stops both. */}
-        <div ref={pet} className="fk-cloudy" data-still={on ? undefined : ""}>
+        <div ref={pet} className="fk-cloudy" data-still={on ? undefined : ""} data-talk={shown ? "" : undefined}>
           <span className="fk-cloudy-bob">
             <Cloudy size={SIZE} form={form} face={face} walk={walk} />
             <Twinkles />
@@ -493,8 +497,8 @@ export function CloudyRoam() {
         )}
       </div>
       {/* What Cloudy says: the tour text is a polite live region. */}
-      <div role="status" aria-live="polite" className="fk-bubble print:hidden" hidden={!bubble}>
-        {bubble && (
+      <div role="status" aria-live="polite" className="fk-bubble print:hidden" hidden={!shown}>
+        {shown && bubble && (
           <>
             <small>Cloudy</small>
             <p>{bubble.text}</p>

@@ -32,6 +32,7 @@ for (const kind of KINDS) {
     await page.goto(`/demo?access=dwell&kind=${kind}`);
     const target = page.locator("[data-fk-target]:not([disabled])").first();
     await expect(target).toBeVisible();
+    await page.waitForLoadState("networkidle"); // /demo draws its game once more right after it loads (B229)
     const box = (await target.boundingBox())!;
     // A short touch, then away at once: resting on a button also chooses (hover dwell, for eye-gaze and head mice).
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); // far shorter than the 600 ms hold
