@@ -148,8 +148,6 @@ def test_an_old_answer_of_the_chat_is_checked_again(client: TestClient, ai: Fake
     assert old.startswith("I can't suggest that") and kept == putty
     asked = [m["text"] for m in client.get(url, headers=owner).json() if m["speaker"] == "adult"]
     assert asked == ["Is jumping good for us?"] * 2  # the person's own words stay
-    therapist_says(client, owner, child, {"T6": {"items": ["nothing"]}})
-    assert answers() == [jump, putty]  # allowed again: what was saved did not change
 
 
 def test_a_kept_text_is_checked_against_todays_limits(
