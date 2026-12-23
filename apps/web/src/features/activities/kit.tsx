@@ -173,7 +173,8 @@ export function WatchAgain({ onSelect, disabled }: { onSelect: () => void; disab
 
 /**
  * The round's Next / Done button, bottom right. B150 (Update 6): the Enter key presses it, wherever the focus is
- * (except a text field), as long as switch scanning is off (scanning owns Enter). `pulse` asks for it with a soft
+ * (except a text field, and a button beside the cards that has the keyboard's focus, like Pause or My Voice: Enter
+ * presses that one, B228), as long as switch scanning is off (scanning owns Enter). `pulse` asks for it with a soft
  * glow that only fades in and out: no dashed outline and no change of size.
  */
 export function ActionButton({ label, onSelect, pulse }: { label: string; onSelect: () => void; pulse?: boolean }) {
@@ -186,6 +187,7 @@ export function ActionButton({ label, onSelect, pulse }: { label: string; onSele
       if (e.key !== "Enter" || e.repeat || e.defaultPrevented) return;
       const a = document.activeElement;
       if (a instanceof HTMLElement && a.closest("input,select,textarea,[contenteditable],dialog")) return;
+      if (a instanceof HTMLElement && a.matches("button:focus-visible, a:focus-visible") && !a.closest("[data-cards]")) return;
       const b = wrap.current?.querySelector("button");
       if (!b || b.disabled || !b.isConnected) return;
       // Before the focused button's own Enter (a card tapped a moment ago would be pressed again otherwise).
@@ -261,9 +263,11 @@ export function Frame({
         <h2 className="col-span-3 mt-3 text-center text-2xl font-extrabold text-ink sm:text-3xl short:col-span-1 short:col-start-2 short:mt-1 short:text-2xl">{prompt}</h2>
       </div>
       {/* Enter (B81): the round's cards and options slide in one after another. */}
-      <Enter className="flex flex-1 flex-col items-center justify-center gap-6 py-4 short:gap-3 short:py-2">
-        {children}
-      </Enter>
+      <div data-cards className="contents">
+        <Enter className="flex flex-1 flex-col items-center justify-center gap-6 py-4 short:gap-3 short:py-2">
+          {children}
+        </Enter>
+      </div>
       <div className="flex min-h-[84px] items-center justify-end short:pointer-events-none short:absolute short:bottom-3 short:right-3 short:min-h-0 short:[&>*]:pointer-events-auto">{action}</div>
       {stars.at > 0 && <RoundDone key={stars.at} />}
     </section>
