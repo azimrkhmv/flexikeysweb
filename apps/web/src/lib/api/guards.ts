@@ -29,6 +29,8 @@ export function familyForNewChild(db: DB, userId: string): string {
   if (!familyId) {
     familyId = id();
     db.familyMembers.push({ familyId, userId, role: "owner" });
+    // B216: the first 14 days of Pro are free, from the end of sign-up.
+    db.familyPlans.push({ familyId, trialStartedAt: db.users.find((u) => u.id === userId)?.signedUpAt ?? iso() });
   }
   if (db.children.filter((c) => c.familyId === familyId).length >= MAX_CHILDREN) throw new ApiError("too_many_children");
   return familyId;

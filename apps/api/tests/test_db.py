@@ -6,13 +6,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
-from app.db import IdTimeMixin
+from app.core.db import IdTimeMixin
+from tests.conftest import TEST_DB
 
 pytestmark = pytest.mark.anyio
 
 
 async def test_test_database_is_at_the_newest_change(session: AsyncSession) -> None:
-    assert (await session.execute(text("select current_database()"))).scalar() == "flexikeys_test"
+    assert (await session.execute(text("select current_database()"))).scalar() == TEST_DB
     head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
     assert (await session.execute(text("select version_num from alembic_version"))).scalar() == head
 

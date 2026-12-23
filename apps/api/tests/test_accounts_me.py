@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
 from app.main import app
 from app.modules.accounts.models import Lang, Role
 from app.modules.auth import tokens
@@ -27,6 +27,7 @@ BEFORE_CONSENT = {
     ("GET", "/auth/telegram/start"),
     ("GET", "/auth/telegram/callback"),
     ("POST", "/auth/telegram/finish"),
+    ("GET", "/app/config"),  # B180: the phone app asks before anybody signs in
     ("POST", "/client-log"),  # B169: "this page is slow", also from the sign-in page
     ("POST", "/auth/refresh"),
     ("POST", "/auth/logout"),

@@ -3,17 +3,18 @@ limit; emergency words get 103 first; the AI knows the child's plan; an answer n
 avoid."""
 
 from collections.abc import Iterator
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.accounts.models import Lang
 from app.modules.assistant.ai import FakeAi, get_ai
-from app.modules.assistant.safety import answer_lang, is_emergency, name_pattern
-from app.settings import settings
-from tests.test_billing_plan import on_pro
+from app.modules.assistant.safety import answer_lang, date_pattern, is_emergency, name_pattern
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_save import health_consent, save
 from tests.test_plan_create import approved_putty  # noqa: F401
@@ -34,6 +35,24 @@ def ai() -> Iterator[FakeAi]:
 def client(ai: FakeAi) -> Iterator[TestClient]:
     with TestClient(app) as c:
         yield c
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["2019-05-01", "2019/5/1", "01.05.2019", "1.5.2019", "1.5.19", "01/05/2019", "5/1/2019", "1-5-2019", "01 05 2019",
+     "1 May 2019", "1st of May 2019", "May 1, 2019", "may 1st 2019", "1-may 2019", "2019-yil 1-may", "2019 yil 1 mayda",
+     "1 мая 2019", "2019 йил 1 май", "1 май 2019"],
+)  # fmt: skip
+def test_a_birth_date_is_found_in_every_usual_form(written: str) -> None:
+    """B188"""
+    assert date_pattern(date(2019, 5, 1)).sub("[date]", f"({written}), tired") == "([date]), tired"
+
+
+@pytest.mark.parametrize(
+    "other", ["11.5.2019", "1.5.20190", "1.15.2019", "1 May", "2019", "21 May 2019", "1 march 2019"]
+)
+def test_other_dates_stay(other: str) -> None:
+    assert date_pattern(date(2019, 5, 1)).sub("[date]", other) == other
 
 
 def test_the_ai_never_gets_the_name_or_birth_date(client: TestClient, ai: FakeAi) -> None:
@@ -65,6 +84,32 @@ def test_the_name_in_every_form() -> None:
     assert hidden("Ali", "alive, align, Alisher") == "alive, align, Alisher"  # other words stay
 
 
+def test_each_word_of_a_longer_name_is_hidden() -> None:
+    """B200"""
+
+    def hidden(name: str, text: str) -> str:
+        return name_pattern(name).sub("*", text)
+
+    assert hidden("Ali Vali", "Ali, Valining, Алига, Ali Vali, Vali Ali, ALI-VALI") == "*, *, *, *, *, *"
+    assert hidden("Анна-Мария", "Анне, Марию, Anna, Анна Мария") == "*, *, *, *"
+    assert hidden("Alijon", "Ali, Alining, Alijonga, Али") == "*, *, *, *"
+    assert hidden("Ali V.", "Ali V. has 5 V. balls, Ali") == "* has 5 V. balls, *"  # one letter alone stays
+    assert hidden("Ali Vali", "alive, valid, Alisher") == "alive, valid, Alisher"
+
+
+def test_the_ai_never_gets_the_first_name_of_a_longer_name(client: TestClient, ai: FakeAi) -> None:
+    """B200"""
+    owner = parent(client)
+    child = add_child(client, owner)
+    r = client.patch(f"{API}/children/{child}", headers=owner, json={"name": "Umida Karimova"})
+    assert r.status_code == 200, r.text
+    url = f"{API}/children/{child}/assistant/messages"
+    client.post(url, headers=owner, json={"text": "What can Umida do today?", "lang": "en"})
+    client.post(url, headers=owner, json={"text": "Умида устала", "lang": "ru"})
+    sent = str(ai.sent).lower()
+    assert len(ai.sent) == 2 and "umida" not in sent and "умида" not in sent and "karimova" not in sent
+
+
 # B93: the answer follows the language of the question, not the screen.
 def test_the_language_of_the_question() -> None:
     uz, ru, en = Lang.uz, Lang.ru, Lang.en
@@ -92,6 +137,7 @@ def test_a_russian_question_on_the_uzbek_screen_is_answered_in_russian(client: T
 def test_free_has_a_daily_limit_and_pro_none(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "free_ai_messages_per_day", 2)
     owner = parent(client)
+    on_free(client, owner)
     url = f"{API}/children/{add_child(client, owner)}/assistant/messages"
 
     def ask() -> Response:

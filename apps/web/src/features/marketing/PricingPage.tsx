@@ -7,13 +7,14 @@ import { LinkButton } from "@/components/ui";
 import { KIT } from "@/content/kits";
 import { fmtUzs, OFFER } from "@/content/offer";
 import { OfferLine } from "@/features/marketing/OfferLine";
-import { PLAN_ROWS, PRO_PRICE_SOM } from "@/content/plans";
+import { PLAN_ROWS } from "@/content/plans";
 import { useT } from "@/lib/i18n";
 import { fmtSum } from "@/lib/format";
 import { useSessionRole } from "@/lib/session";
 
 // B43 (spec §14): Free and Pro per family, the same table as the parent's billing page, and the Home Kit (§9).
-// Placeholder prices until G3.
+// Pro has one price, the offer's (TASKS.md Q18). Inside the Android app the prices of Pro are left out (`fk-web-only`,
+// B214); the Home Kit is a real box, which Google Play lets us sell ourselves.
 
 const Cell = ({ v }: { v: string }) => {
   const t = useT();
@@ -38,12 +39,12 @@ export function PricingPage() {
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:pt-16">
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-4xl font-extrabold text-ink sm:text-5xl">{t("mkt.pricing.title")}</h1>
-        <p className="mt-4 text-lg text-muted">{t("mkt.pricing.lead")}</p>
+        <p className="fk-web-only mt-4 text-lg text-muted">{t("mkt.pricing.lead")}</p>
       </div>
 
       {/* B133 (founders' test, 29 Nov 2026): the offer of the landing page (B114): free first, then the 3-month price.
           The page had kept only the monthly Pro price, so the two pages disagreed. */}
-      <section className={`${card} mt-12 border-primary ring-2 ring-primary`} aria-labelledby="plan-offer">
+      <section className={`fk-web-only ${card} mt-12 border-primary ring-2 ring-primary`} aria-labelledby="plan-offer">
         <h2 id="plan-offer" className="flex items-center gap-2 text-xl font-extrabold text-ink">
           <Heart className="size-5 text-primary" aria-hidden /> {t("offer.title")}
         </h2>
@@ -52,7 +53,7 @@ export function PricingPage() {
         <LinkButton href={parent ? "/parent/billing" : "/signup"} className="mt-6 self-start">{t("mkt.pricing.free.cta")}</LinkButton>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="fk-web-only mt-6 grid gap-6 lg:grid-cols-2">
         <section className={`${card} border-line`} aria-labelledby="plan-free">
           <h2 id="plan-free" className="text-xl font-extrabold text-ink">{t("plans.col.free")}</h2>
           <p className="mt-1 text-sm text-muted">{t("mkt.pricing.free.d")}</p>
@@ -64,7 +65,7 @@ export function PricingPage() {
             <Sparkles className="size-5 text-primary" aria-hidden /> {t("mkt.pricing.pro.name")}
           </h2>
           <p className="mt-1 text-sm text-muted">{t("mkt.pricing.pro.d")}</p>
-          {price(fmtSum(PRO_PRICE_SOM * 100), t("mkt.pricing.perMonth"))}
+          {price(fmtUzs(OFFER.priceUzs), t("mkt.pricing.perPeriod", { months: OFFER.periodMonths }))}
           <p className="mt-2 text-sm font-bold text-primary">{t("mkt.pricing.pro.trial")}</p>
           <LinkButton href={parent ? "/parent/billing" : "/signup"} className="mt-8 self-start">{t("mkt.pricing.pro.cta")}</LinkButton>
         </section>
@@ -90,7 +91,7 @@ export function PricingPage() {
             ))}
           </tbody>
         </table>
-        <p className="mt-3 text-xs text-muted">{t("plans.price.placeholder")} {t("mkt.pricing.pay")}</p>
+        <p className="fk-web-only mt-3 text-xs text-muted">{t("mkt.pricing.pay")}</p>
       </section>
 
       <section className={`${card} mt-6 border-line sm:flex-row sm:items-start sm:gap-6`} aria-labelledby="kit">

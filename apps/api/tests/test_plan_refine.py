@@ -14,16 +14,21 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app import worker
-from app.db import SessionLocal
-from app.db import engine as database
-from app.errors import AppError
+from app.core.db import SessionLocal
+from app.core.db import engine as database
+from app.core.errors import AppError
+from app.core.settings import settings
+from app.modules.accounts.models import User
 from app.modules.assistant.ai import Ai, AiReply, FakeAi, OpenRouterAi
 from app.modules.assistant.models import AiUsage
+from app.modules.intake import service as intake
+from app.modules.intake.repository import lock_round
+from app.modules.intake.schemas import AnswersIn
 from app.modules.plans import engine, refine
 from app.modules.plans.models import Plan, PlanItem
 from app.modules.therapists.form import rebuild_plan
 from app.modules.today.models import PausedDay, TaskDone
-from app.settings import settings
+from tests.at_once import during
 from tests.test_assistant_chat import ai, client  # noqa: F401
 from tests.test_assistant_research import library  # noqa: F401
 from tests.test_children import API, add_child, parent
@@ -34,6 +39,7 @@ from tests.test_intake_rounds import finish
 from tests.test_intake_save import health_consent, save
 from tests.test_plan_ai import ANSWERS, ai_plan, choose  # noqa: F401
 from tests.test_plan_create import approved_putty  # noqa: F401
+from tests.test_therapist_form import PHYSIO, form, share
 from tests.test_videos_register import run
 
 REPLIES = ['{"entries": ["KB-HAND-01"]}', choose(("putty_squeeze", "KB-HAND-01"), games=(("trace", "KB-HAND-01"),))]
@@ -53,6 +59,19 @@ def refine_now(client: TestClient, child: str, with_ai: Ai) -> str:
     """The worker's job for the child's newest plan."""
     plan = plan_of(client, child)
     return client.portal.call(refine.refine, uuid.UUID(child), plan.id, with_ai)  # type: ignore[union-attr]
+
+
+def jobs(client: TestClient) -> list[tuple[str, tuple[Any, ...]]]:
+    """What waits for the worker."""
+
+    async def queued() -> list[tuple[str, tuple[Any, ...]]]:
+        pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+        try:
+            return [(j.function, j.args) for j in await pool.queued_jobs()]
+        finally:
+            await pool.aclose()
+
+    return client.portal.call(queued)  # type: ignore[union-attr]
 
 
 def plans(client: TestClient, child: str) -> int:
@@ -79,15 +98,7 @@ def test_the_request_does_not_ask_the_ai_and_leaves_a_job(
     _, child = family(client)
     plan = plan_of(client, child)
     assert ai.sent == [] and plan.engine_version == engine.ENGINE_VERSION
-
-    async def jobs() -> list[tuple[str, tuple[Any, ...]]]:
-        pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
-        try:
-            return [(j.function, j.args) for j in await pool.queued_jobs()]
-        finally:
-            await pool.aclose()
-
-    assert client.portal.call(jobs) == [("refine_plan", (child, str(plan.id)))]  # type: ignore[union-attr]
+    assert jobs(client) == [("refine_plan", (child, str(plan.id)))]
 
 
 def test_with_the_ai_off_there_is_no_job(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -221,3 +232,77 @@ def test_the_family_moves_on_while_the_ai_thinks(
     assert plan_of(client, child).engine_version == engine.ENGINE_VERSION
     used = select(func.count()).select_from(AiUsage)
     assert run(client, lambda db: db.scalar(used)) > 0  # the AI's cost counts all the same
+
+
+# ---------------------------------------------------------------- B220: an answer saved while a plan is being made
+
+
+def quick_family(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> tuple[dict[str, str], str, Callable[[Any], Awaitable[None]]]:
+    """The owner, a child with a quick plan that has exercises, and the parent's next answer, not committed yet: the
+    child lost a skill (C12), so the rules allow no exercise until a therapist has looked (product rule 2)."""
+    monkeypatch.setattr(settings, "intake_questionnaire", NEW)
+    owner = parent(client)
+    child = add_child(client, owner)
+    health_consent(client, owner, child)
+    assert save(client, owner, child, quick_answers(SEED)).status_code == 200
+    assert quick(client, owner, child).status_code == 200
+    assert plan_of(client, child).exercises_allowed is True
+    me = uuid.UUID(client.get(f"{API}/me", headers=owner).json()["id"])
+
+    async def lost_a_skill(db: Any) -> None:
+        r = await lock_round(db, uuid.UUID(child), 1)
+        assert r is not None
+        await intake._store(db, r.id, {"C12": "yes"}, {"C12": True}, me)
+
+    return owner, child, lost_a_skill
+
+
+def the_answer_counts(client: TestClient, owner: dict[str, str], child: str) -> None:
+    """The parent presses the last button again: no exercise is left."""
+    assert quick(client, owner, child).status_code == 200
+    plan = client.get(f"{API}/children/{child}/plan", headers=owner).json()
+    assert plan["exercisesAllowed"] is False and not any(d["exercises"] for d in plan["days"])
+
+
+def test_an_answer_being_saved_while_the_worker_saves_its_plan_counts(
+    ai_plan: None, client: TestClient, ai: FakeAi, approved_putty: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, child, lost_a_skill = quick_family(client, monkeypatch)
+    ai.replies = list(REPLIES)
+    during(client, lost_a_skill, lambda: refine_now(client, child, ai))
+    the_answer_counts(client, owner, child)
+
+
+def test_an_answer_that_waited_for_the_workers_plan_counts(
+    ai_plan: None, client: TestClient, ai: FakeAi, approved_putty: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The request began before the worker's plan and saved after it: the answer is newer than the plan."""
+    owner, child, _ = quick_family(client, monkeypatch)
+    me = uuid.UUID(client.get(f"{API}/me", headers=owner).json()["id"])
+    plan_id = plan_of(client, child).id
+    ai.replies = list(REPLIES)
+
+    async def saved_after_the_worker() -> str:
+        async with SessionLocal() as db:
+            user = await db.get(User, me)  # the transaction of the request begins
+            assert user is not None
+            happened = await refine.refine(uuid.UUID(child), plan_id, ai)
+            await intake.save_answers(db, user, uuid.UUID(child), 1, AnswersIn(answers={"C12": "yes"}))
+            return happened
+
+    assert client.portal.call(saved_after_the_worker).startswith("saved plan")  # type: ignore[union-attr]
+    the_answer_counts(client, owner, child)
+
+
+def test_an_answer_being_saved_while_a_therapist_saves_the_form_counts(
+    client: TestClient, approved_putty: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, child, lost_a_skill = quick_family(client, monkeypatch)
+    therapist = share(client, owner, child)
+    client.put(f"{API}/therapist/profile", headers=therapist, json=PHYSIO)
+    goals = {"T7": {"goals": ["hands"], "own": []}}
+    saved = during(client, lost_a_skill, lambda: form(client, therapist, child, goals))
+    assert saved.json()["planRebuilt"] is True
+    the_answer_counts(client, owner, child)

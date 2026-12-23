@@ -7,7 +7,7 @@
 export const launch = {
   en: {
     "privacy.title": "Privacy policy",
-    "privacy.updated": "Version of 22 November 2026",
+    "privacy.updated": "Version of 21 December 2026",
     "privacy.draft": "Draft 22 Nov 2026 — needs lawyer/mentor check",
     "privacy.draft.q": "Open question Q20 in TASKS.md",
     "privacy.intro":
@@ -31,7 +31,7 @@ export const launch = {
     "privacy.answers.what":
       "Your answers about your child's movement, hands, speech, daily life and health (diagnosis, seizures, surgery, pain and similar), and documents from the doctor you choose to upload. Health answers are kept only with your health consent and are encrypted. The questions come back every 3 months; earlier answers are kept so the plan can follow the changes.",
     "privacy.answers.who": "Your family and a therapist you share the child with.",
-    "privacy.answers.kept": "Until you delete the profile.",
+    "privacy.answers.kept": "Until you delete the profile. Taking the health consent back deletes the health answers at once, and the documents added to them the following night.",
     "privacy.plan.t": "The plan and each day",
     "privacy.plan.what":
       "Your child's plan of exercises and games, which tasks were done on which day and how it went (if you say), days you paused, and the answer to the one daily question.",
@@ -46,7 +46,7 @@ export const launch = {
     "privacy.files.what":
       "Short videos you film of your child moving or doing an exercise (only with the video consent), the photos and your own recorded voice on My Voice cards (the voice only with the voice consent). AI never looks at these videos.",
     "privacy.files.who": "Your family. Videos: also a therapist you share the child with.",
-    "privacy.files.kept": "Until you delete them or the profile; the files leave our storage the following night. Taking the voice consent back deletes the recordings.",
+    "privacy.files.kept": "Until you delete them or the profile; the files leave our storage the following night. Taking the voice consent back deletes the recordings. When a helper or a therapist deletes their account, the voice they recorded is deleted too; the videos stay with your child.",
     "privacy.share.t": "Sharing with a therapist",
     "privacy.share.what":
       "Only with your consent: the therapist's phone number or invite link, and the therapist's own answers and notes about your child. You can stop a share at any time; it ends at once.",
@@ -80,10 +80,10 @@ export const launch = {
     "net.online": "Back online — saved",
     "exercise.checked": "Checked by a specialist",
     "offer.title": "Our offer",
-    "offer.line": "The first {days} days are free, then {price} so'm for {months} months.",
-    "offer.freeEnds": "Your free month ends on {date}.",
-    "offer.freeEnded": "Your free month ended on {date}.",
-    "offer.reminder": "Your free month is over. If FlexiKeys helps your family, you can keep it for {price} so'm for {months} months. Nothing is locked: your child keeps playing.",
+    "offer.line": "Pro is free for the first {days} days. After that it is {price} so'm for {months} months.",
+    "offer.freeEnds": "Your free Pro days end on {date}.",
+    "offer.freeEnded": "Your free Pro days ended on {date}.",
+    "offer.reminder": "Your free Pro days are over, and your family is on Free now. If FlexiKeys helps your family, Pro is {price} so'm for {months} months. Your child keeps playing.",
     "offer.howToPay": "Write to us to pay",
     "help.button": "Help",
     "help.newTab": "opens in a new tab",
@@ -104,7 +104,7 @@ export const launch = {
     "pay.saved": "Saved. The family is paid until that day.",
     "pay.list": "Payments",
     "pay.none": "No payments yet.",
-    "pay.freeEnds": "Free month ends",
+    "pay.freeEnds": "Free Pro days end",
     "pilot.revenue": "Revenue received",
     "pilot.revenue.hint": "Every payment the team recorded by hand.",
     "pilot.paying": "Paying families",
@@ -148,7 +148,7 @@ export const launch = {
   },
   uz: {
     "privacy.title": "Maxfiylik siyosati",
-    "privacy.updated": "2026-yil 22-noyabr versiyasi",
+    "privacy.updated": "2026-yil 21-dekabr versiyasi",
     "privacy.draft": "Qoralama, 22-noyabr 2026 — huquqshunos/mentor tekshiruvi kerak",
     "privacy.draft.q": "TASKS.md dagi ochiq savol Q20",
     "privacy.intro":
@@ -172,7 +172,7 @@ export const launch = {
     "privacy.answers.what":
       "Farzandingizning harakati, qoʻllari, nutqi, kundalik hayoti va sogʻligʻi (tashxis, tutqanoqlar, operatsiya, ogʻriq va shu kabilar) haqidagi javoblaringiz hamda oʻzingiz yuklagan shifokor hujjatlari. Sogʻliq javoblari faqat sogʻliq roziligingiz bilan va shifrlangan holda saqlanadi. Savollar har 3 oyda qaytadi; reja oʻzgarishlarni kuzatishi uchun oldingi javoblar ham saqlanadi.",
     "privacy.answers.who": "Oilangiz va bolani ulashgan terapevtingiz.",
-    "privacy.answers.kept": "Profilni oʻchirguningizcha.",
+    "privacy.answers.kept": "Profilni oʻchirguningizcha. Sogʻliq roziligini qaytarib olsangiz, sogʻliq javoblari darhol, ularga qoʻshilgan hujjatlar esa ertasi kecha oʻchiriladi.",
     "privacy.plan.t": "Reja va har bir kun",
     "privacy.plan.what":
       "Farzandingizning mashqlar va oʻyinlar rejasi, qaysi kuni qaysi vazifa bajarilgani va qanday oʻtgani (agar aytsangiz), toʻxtatilgan kunlar va kunlik bitta savolga javob.",
@@ -187,7 +187,7 @@ export const launch = {
     "privacy.files.what":
       "Farzandingiz harakatlanayotgani yoki mashq qilayotgani haqida siz olgan qisqa videolar (faqat video roziligi bilan), Mening ovozim kartalaridagi rasmlar va oʻzingiz yozgan ovozingiz (ovoz faqat ovoz roziligi bilan). Bu videolarni sunʼiy intellekt hech qachon koʻrmaydi.",
     "privacy.files.who": "Oilangiz. Videolarni bolani ulashgan terapevtingiz ham koʻradi.",
-    "privacy.files.kept": "Ularni yoki profilni oʻchirguningizcha; fayllar ertasi kecha xotiramizdan oʻchadi. Ovoz roziligini qaytarib olsangiz, yozuvlar oʻchiriladi.",
+    "privacy.files.kept": "Ularni yoki profilni oʻchirguningizcha; fayllar ertasi kecha xotiramizdan oʻchadi. Ovoz roziligini qaytarib olsangiz, yozuvlar oʻchiriladi. Yordamchi yoki terapevt hisobini oʻchirsa, u yozgan ovoz ham oʻchiriladi; videolar farzandingiz profilida qoladi.",
     "privacy.share.t": "Terapevt bilan ulashish",
     "privacy.share.what":
       "Faqat roziligingiz bilan: terapevtning telefon raqami yoki taklif havolasi, terapevtning farzandingiz haqidagi oʻz javoblari va eslatmalari. Ulashishni istalgan vaqtda toʻxtatishingiz mumkin; u darhol tugaydi.",
@@ -221,10 +221,10 @@ export const launch = {
     "net.online": "Internet qaytdi — saqlandi",
     "exercise.checked": "Mutaxassis tomonidan tekshirilgan",
     "offer.title": "Taklifimiz",
-    "offer.line": "Dastlabki {days} kun bepul, keyin {months} oy uchun {price} soʻm.",
-    "offer.freeEnds": "Bepul oyingiz {date} kuni tugaydi.",
-    "offer.freeEnded": "Bepul oyingiz {date} kuni tugadi.",
-    "offer.reminder": "Bepul oyingiz tugadi. Agar FlexiKeys oilangizga yordam berayotgan boʻlsa, {months} oy uchun {price} soʻm evaziga davom ettirishingiz mumkin. Hech narsa yopilmaydi: farzandingiz oʻynashda davom etadi.",
+    "offer.line": "Pro dastlabki {days} kun bepul. Keyin {months} oy uchun {price} soʻm.",
+    "offer.freeEnds": "Proning bepul kunlari {date} kuni tugaydi.",
+    "offer.freeEnded": "Proning bepul kunlari {date} kuni tugadi.",
+    "offer.reminder": "Proning bepul kunlari tugadi, endi oilangiz Free tarifida. Agar FlexiKeys oilangizga yordam berayotgan boʻlsa, Pro {months} oy uchun {price} soʻm turadi. Farzandingiz oʻynashda davom etadi.",
     "offer.howToPay": "Toʻlash uchun bizga yozing",
     "help.button": "Yordam",
     "help.newTab": "yangi oynada ochiladi",
@@ -245,7 +245,7 @@ export const launch = {
     "pay.saved": "Saqlandi. Oila shu kungacha toʻlangan.",
     "pay.list": "Toʻlovlar",
     "pay.none": "Hali toʻlov yoʻq.",
-    "pay.freeEnds": "Bepul oy tugashi",
+    "pay.freeEnds": "Bepul Pro tugashi",
     "pilot.revenue": "Olingan tushum",
     "pilot.revenue.hint": "Jamoa qoʻlda yozgan barcha toʻlovlar.",
     "pilot.paying": "Toʻlayotgan oilalar",
@@ -289,7 +289,7 @@ export const launch = {
   },
   ru: {
     "privacy.title": "Политика конфиденциальности",
-    "privacy.updated": "Редакция от 22 ноября 2026 года",
+    "privacy.updated": "Редакция от 21 декабря 2026 года",
     "privacy.draft": "Черновик 22.11.2026 — нужна проверка юриста/ментора",
     "privacy.draft.q": "Открытый вопрос Q20 в TASKS.md",
     "privacy.intro":
@@ -313,7 +313,7 @@ export const launch = {
     "privacy.answers.what":
       "Ваши ответы о движениях, руках, речи, повседневной жизни и здоровье ребёнка (диагноз, судороги, операции, боль и т. п.) и документы от врача, которые вы решили загрузить. Ответы о здоровье хранятся только с вашим согласием на данные о здоровье и в зашифрованном виде. Вопросы возвращаются каждые 3 месяца; прошлые ответы сохраняются, чтобы план следовал за изменениями.",
     "privacy.answers.who": "Ваша семья и терапевт, с которым вы поделились ребёнком.",
-    "privacy.answers.kept": "Пока вы не удалите профиль.",
+    "privacy.answers.kept": "Пока вы не удалите профиль. Если отозвать согласие на данные о здоровье, ответы о здоровье удаляются сразу, а документы к ним — следующей ночью.",
     "privacy.plan.t": "План и каждый день",
     "privacy.plan.what":
       "План упражнений и игр ребёнка, какие задания выполнены в какой день и как прошло (если вы отметили), дни паузы и ответ на один вопрос дня.",
@@ -328,7 +328,7 @@ export const launch = {
     "privacy.files.what":
       "Короткие видео, где ребёнок двигается или делает упражнение (только с согласием на видео), фото и ваш записанный голос на карточках «Мой голос» (голос — только с согласием на запись голоса). ИИ никогда не смотрит эти видео.",
     "privacy.files.who": "Ваша семья. Видео — также терапевт, с которым вы поделились ребёнком.",
-    "privacy.files.kept": "Пока вы не удалите их или профиль; файлы исчезают из хранилища следующей ночью. Если отозвать согласие на голос, записи удаляются.",
+    "privacy.files.kept": "Пока вы не удалите их или профиль; файлы исчезают из хранилища следующей ночью. Если отозвать согласие на голос, записи удаляются. Если помощник или терапевт удаляет свой аккаунт, записанный им голос тоже удаляется; видео остаются в профиле ребёнка.",
     "privacy.share.t": "Доступ терапевта",
     "privacy.share.what":
       "Только с вашего согласия: номер телефона терапевта или ссылка-приглашение и собственные ответы и заметки терапевта о ребёнке. Доступ можно закрыть в любой момент, он прекращается сразу.",
@@ -362,10 +362,10 @@ export const launch = {
     "net.online": "Интернет снова есть — сохранено",
     "exercise.checked": "Проверено специалистом",
     "offer.title": "Наше предложение",
-    "offer.line": "Первые {days} дней бесплатно, затем {price} сум за {months} месяца.",
-    "offer.freeEnds": "Бесплатный месяц закончится {date}.",
-    "offer.freeEnded": "Бесплатный месяц закончился {date}.",
-    "offer.reminder": "Бесплатный месяц закончился. Если FlexiKeys помогает вашей семье, можно продолжить за {price} сум на {months} месяца. Ничего не закрывается: ребёнок продолжает играть.",
+    "offer.line": "Первые {days} дней Pro бесплатно. Дальше {price} сум за {months} месяца.",
+    "offer.freeEnds": "Бесплатные дни Pro закончатся {date}.",
+    "offer.freeEnded": "Бесплатные дни Pro закончились {date}.",
+    "offer.reminder": "Бесплатные дни Pro закончились, теперь ваша семья на тарифе Free. Если FlexiKeys помогает вашей семье, Pro стоит {price} сум за {months} месяца. Ребёнок продолжает играть.",
     "offer.howToPay": "Напишите нам, чтобы оплатить",
     "help.button": "Помощь",
     "help.newTab": "откроется в новой вкладке",
@@ -386,7 +386,7 @@ export const launch = {
     "pay.saved": "Сохранено. Семья оплачена до этого дня.",
     "pay.list": "Оплаты",
     "pay.none": "Оплат пока нет.",
-    "pay.freeEnds": "Конец бесплатного месяца",
+    "pay.freeEnds": "Конец бесплатного Pro",
     "pilot.revenue": "Получено денег",
     "pilot.revenue.hint": "Все оплаты, записанные командой вручную.",
     "pilot.paying": "Платящие семьи",

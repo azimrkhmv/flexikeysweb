@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.modules.intake import router as intake_router
-from app.modules.videos.router import load_exercises
+from app.modules.intake import service as intake_service
+from app.modules.videos.service import load_exercises
 from tests.test_billing_plan import on_pro
 from tests.test_children import API, add_child, add_helper, parent
 from tests.test_intake_rounds import complete, finish
@@ -145,7 +145,7 @@ def test_the_plan_is_built_from_the_answers_in_use(client: TestClient, monkeypat
     async def fake_plan(db: Any, child: Any, round_id: Any, answers: dict[str, Any], *_: Any, **__: Any) -> None:
         seen.update(answers)
 
-    monkeypatch.setattr(intake_router, "create_plan", fake_plan)
+    monkeypatch.setattr(intake_service, "create_plan", fake_plan)
     assert finish(client, owner, child).status_code == 200
     assert seen["P14"] == ["prone"]
 

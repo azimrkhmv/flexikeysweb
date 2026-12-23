@@ -12,7 +12,7 @@ from enum import StrEnum
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, SmallInteger, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 from app.modules.accounts.models import enum_column
 
 

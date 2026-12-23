@@ -15,11 +15,11 @@ from typing import Annotated
 from fastapi import Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
+from app.core.db import get_session
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.modules.accounts.models import Role, User, UserStatus
 from app.modules.auth import tokens
-from app.settings import settings
 
 ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE = "fk_access", "fk_refresh", "fk_csrf"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -75,7 +75,7 @@ def check_csrf(request: Request) -> None:
     if request.method in SAFE_METHODS:
         return
     cookie, header = request.cookies.get(CSRF_COOKIE, ""), request.headers.get("x-csrf-token", "")
-    if not cookie or not hmac.compare_digest(cookie, header):
+    if not cookie or not hmac.compare_digest(cookie.encode(), header.encode()):
         raise AppError(403, "csrf_failed")
 
 

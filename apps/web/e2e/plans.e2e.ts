@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { loginAs, setup } from "./helpers";
 
-// B21 (spec §14): Free and Pro per family. The demo family's 7-day trial ends in 2 days (a reminder shows); on Free
+// B21 (spec §14): Free and Pro per family. The demo family's 14 free days end in 2 days (a reminder shows); on Free
 // the plan's first week only and no therapist sharing; only the owner sees the trial and pay buttons.
 
 test.beforeEach(async ({ page }) => {
@@ -10,15 +10,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the trial ends with a reminder, and the owner pays (simulated)", async ({ page }) => {
-  await expect(page.getByText(/Your Pro trial ends on/)).toBeVisible();
+  await expect(page.getByText(/Your free Pro days end on/)).toBeVisible();
   await page.goto("/parent/billing");
   await expect(page.getByText(/Your family is trying Pro until/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try Pro free for 7 days" })).toHaveCount(0); // once per family
-  await page.getByRole("button", { name: "Pay for 1 month" }).click();
+  await expect(page.getByRole("button", { name: "Try Pro free for 14 days" })).toHaveCount(0); // once per family
+  await page.getByRole("button", { name: "Pay for 3 months" }).click();
   await expect(page.getByText("Thank you. Your family has Pro.")).toBeVisible(); // a toast since B118
   await expect(page.getByText("Your family has Pro", { exact: true })).toBeVisible();
   await page.goto("/parent");
-  await expect(page.getByText(/Your Pro trial ends on/)).toHaveCount(0); // paid: no reminder
+  await expect(page.getByText(/Your free Pro days end on/)).toHaveCount(0); // paid: no reminder
 });
 
 test("on Free: the first week of the plan, no therapist sharing; the trial opens them", async ({ page }) => {
@@ -36,7 +36,7 @@ test("on Free: the first week of the plan, no therapist sharing; the trial opens
 
   await page.getByRole("link", { name: "See Pro" }).click();
   await expect(page.getByText("Your family is on Free", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Try Pro free for 7 days" }).click();
+  await page.getByRole("button", { name: "Try Pro free for 14 days" }).click();
   await expect(page.getByText(/Your family is trying Pro until/)).toBeVisible();
   await page.goto("/parent/child/ch_ali");
   await page.getByRole("tab", { name: "Sharing" }).click();

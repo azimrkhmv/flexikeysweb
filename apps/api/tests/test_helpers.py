@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.modules.accounts.models import Role
 from tests.test_admin_changes import make
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, parent
 from tests.test_intake_save import save
 from tests.test_therapists import new_phone, sign_in
@@ -88,6 +89,30 @@ def test_a_helper_does_daily_use_only(client: TestClient) -> None:
         got = client.request(method, API + path, headers=helper, json=body)
         assert title(got) == (403, "owner_only"), (method, path)
     assert client.get(f"{API}/children/{child}", headers=owner).json()["name"] == "Ali"
+
+
+def test_a_helper_sees_the_plan_of_the_family_they_help(client: TestClient) -> None:
+    """A helper owns a family too, since their first sign-in: its plan counts only once it has a child."""
+
+    def plan(who: dict[str, str]) -> str:
+        return str(client.get(f"{API}/family/plan", headers=who).json()["plan"])
+
+    owner = parent(client)
+    helper, _ = joined(client, owner)
+    on_free(client, helper)  # the helper's own 14 days are over
+    assert plan(helper) == "pro"  # helped family on Pro, also before it has a child
+    add_child(client, owner)
+    assert plan(helper) == "pro"
+    on_free(client, owner)
+    on_pro(client, helper)  # the own, empty family is on Pro and says nothing
+    assert plan(helper) == "free"  # helped family on Free
+
+    add_child(client, helper)  # now a parent as well, younger entry than the child they help
+    assert plan(helper) == "pro"
+    assert plan(owner) == "free"
+    on_free(client, helper)
+    on_pro(client, owner)
+    assert plan(helper) == "free"
 
 
 def test_who_can_be_invited(client: TestClient) -> None:

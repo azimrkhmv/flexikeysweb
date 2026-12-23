@@ -5,11 +5,9 @@ from typing import Any
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
-from app.errors import request_id
+from app.core.db import Base, IdTimeMixin
 
 
 class AuditEntry(IdTimeMixin, Base):
@@ -21,13 +19,3 @@ class AuditEntry(IdTimeMixin, Base):
     target_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     request_id: Mapped[str | None] = mapped_column(String(64))  # find the matching log lines
-
-
-def record(db: AsyncSession, actor_id: uuid.UUID | None, action: str, target_id: uuid.UUID | None, **data: Any) -> None:
-    """Add an entry in the same transaction as the change, so there is never a change without its entry."""
-    rid = request_id.get()
-    db.add(
-        AuditEntry(
-            actor_id=actor_id, action=action, target_id=target_id, data=data, request_id=None if rid == "-" else rid
-        )
-    )

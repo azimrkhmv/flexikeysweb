@@ -11,6 +11,7 @@ from sqlalchemy import update
 
 from app.main import app
 from app.modules.play.models import GamePlayed, GameSession
+from tests.test_billing_plan import on_free
 from tests.test_children import API, add_child, parent
 from tests.test_play_tries import a_try, send
 from tests.test_videos_register import run, title
@@ -86,6 +87,7 @@ def test_tiers_open_by_success_and_seed_is_free(client: TestClient) -> None:
     """B83 (games spec §3.2-3.3): Seed of every area is open from the start; Sprout opens after 20 clean tries with
     85% success on Seed's last step, and is played with Pro only. An opened tier never closes."""
     owner = parent(client)
+    on_free(client, owner)
     child = add_child(client, owner)
 
     def tops() -> dict[str, int]:
@@ -110,6 +112,7 @@ def test_speed_only_for_steady_touch_and_right_only_in_time(client: TestClient) 
     latest 30 tries have under 10% access events; it hides again when that changes. A right answer that came after
     its step's window counts as not right, and only for the speed area."""
     owner = parent(client)
+    on_free(client, owner)
     child = add_child(client, owner)
 
     def speed() -> set[tuple[str, int]]:

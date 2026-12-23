@@ -18,8 +18,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from app.errors import AppError
-from app.modules.auth.router import normalize_phone
+from app.core.errors import AppError
+from app.modules.auth.service import normalize_phone
 
 NO_NOT_SURE = {"P1", "P2"}  # apps/web/src/content/intake.ts NO_NOT_SURE
 TEXT_MAX, LONGTEXT_MAX, MEDIA_MAX = 200, 1000, 3  # Fields.tsx maxLength=200, P39_MAX, P40_MAX_CLIPS
@@ -66,7 +66,7 @@ def _load() -> dict[str, Question]:
 
 QUESTIONS: dict[str, Question] = _load()
 # Extras of P39 "in your own words" that are not questions of their own (A2.9): the parent's voice note (a file in
-# storage, see intake/router.py voice_link) and the keyword hints they kept with one tap.
+# storage, see intake/service.py voice_link) and the keyword hints they kept with one tap.
 VOICE_NOTE = re.compile(r"children/[0-9a-f-]{36}/p39/[0-9a-f-]{36}")
 for _extra, _kind in (("P39_voice", "voice_note"), ("P39_hints", "hints")):
     QUESTIONS[_extra] = Question(

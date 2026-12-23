@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seed } from "./seed";
 import { childRows, familyForNewChild, purgeChild } from "./guards";
 import { sel } from "./selectors";
+import { isHealthQuestion } from "@/content/questionnaire";
 
 describe("sel.assignmentsFor", () => {
   it("drops a therapist's recommendations once the parent revokes the link", () => {
@@ -49,6 +50,19 @@ describe("families (B2)", () => {
     expect(() => familyForNewChild(db, "u_parent")).toThrow("too_many_children");
     expect(familyForNewChild(db, "u_therapist")).not.toBe("fam_1"); // no family yet: one is made
   });
+
+  it("the plan is the own family's if it has a child, else the helped family's, else the own one's", () => {
+    const db = seed();
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_2");
+    db.familyMembers.push({ familyId: "fam_1", userId: "u_parent2", role: "helper" });
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_2"); // helps, and has a child of their own
+    db.children = db.children.filter((c) => c.familyId !== "fam_2");
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_1"); // a helper whose own family is empty
+    expect(sel.ownFamily(db, "u_parent2")).toBe("fam_2"); // so never the owner of the plan they see
+    db.familyMembers = db.familyMembers.filter((m) => m.role === "owner");
+    expect(sel.familyOf(db, "u_parent2")).toBe("fam_2"); // a new parent, no child yet
+    expect(sel.familyOf(db, "u_therapist")).toBeNull();
+  });
 });
 
 describe("parts not loaded yet (B169)", () => {
@@ -72,6 +86,41 @@ describe("parts not loaded yet (B169)", () => {
     expect(sel.isPro(free, child)).toBe(false);
     expect(sel.isPro({ ...free, pending: { family: ["family-plan"] } }, child)).toBe(true);
     expect(sel.isPro({ ...free, failed: { family: ["family-plan"] } }, child)).toBe(true);
+  });
+});
+
+describe("sel.healthAgain (B186)", () => {
+  // The health consent was taken back and given again: its answers are gone, the round is open, the plan has games only.
+  const again = () => {
+    const db = seed();
+    const round = sel.intakeRound(db, "ch_ali")!;
+    round.completedAt = undefined;
+    db.intakeAnswers = db.intakeAnswers.filter((a) => !(a.childId === "ch_ali" && isHealthQuestion(a.questionId)));
+    if (!sel.hasConsent(db, "ch_ali", "health")) db.consents.push({ id: "h", childId: "ch_ali", scope: "health", version: "v", grantedBy: "u_parent", grantedAt: "2026-12-01T00:00:00Z" });
+    const plan = sel.roadmap(db, "ch_ali")!;
+    plan.exercisesAllowed = false;
+    return { db, round, plan };
+  };
+
+  it("asks for the health questions, and the games plan stays with its round", () => {
+    const { db, round } = again();
+    expect(sel.healthAgain(db, "ch_ali")).toBe(true);
+    expect(sel.planRound(db, "ch_ali")?.round).toBe(round.round);
+    // Answered but the round is not finished yet: still games only, and not because of a doctor.
+    db.intakeAnswers.push({ childId: "ch_ali", round: round.round, questionId: "P9", value: "no" } as (typeof db.intakeAnswers)[number]);
+    expect(sel.healthAgain(db, "ch_ali")).toBe(true);
+  });
+
+  it("does not ask without the consent, after the round is finished, or when the plan has exercises", () => {
+    const off = again();
+    off.db.consents.filter((c) => c.childId === "ch_ali" && c.scope === "health").forEach((c) => (c.withdrawnAt = "2026-12-02T00:00:00Z"));
+    expect(sel.healthAgain(off.db, "ch_ali")).toBe(false);
+    const done = again();
+    done.round.completedAt = "2026-12-02T00:00:00Z";
+    expect(sel.healthAgain(done.db, "ch_ali")).toBe(false);
+    const full = again();
+    full.plan.exercisesAllowed = true;
+    expect(sel.healthAgain(full.db, "ch_ali")).toBe(false);
   });
 });
 

@@ -1,189 +1,60 @@
-"""Places for Find help. A10.1: an admin adds and edits them; every change goes into the audit log.
-A10.2: parents search them (free state centres first, then by distance) and report wrong information."""
+"""The addresses of Find help: the places, a clinic's free times, and the bookings. The rules are in service.py,
+clinic.py and bookings.py."""
 
-import math
 import uuid
-from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
-from pydantic import Field
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
-from app.modules.accounts.access import Admin
+from app.core.db import get_session
+from app.modules.accounts.access import Admin, require_role
 from app.modules.accounts.models import Role, User
-from app.modules.accounts.router import _check_place
-from app.modules.audit import models as audit
-from app.modules.auth.router import normalize_phone
 from app.modules.auth.session import CurrentUser
-from app.modules.places.models import Need, Place, PlaceKind, PlaceReport, ReportReason
-from app.schemas import ApiModel
+from app.modules.places import bookings, clinic, service
+from app.modules.places.models import Need
+from app.modules.places.schemas import (
+    BookingIn,
+    BookingOut,
+    ClinicBooking,
+    Decision,
+    FreeSlot,
+    MyPlace,
+    PlaceChange,
+    PlaceIn,
+    PlaceOut,
+    PlaceView,
+    ReportIn,
+    SlotIn,
+    SlotOut,
+)
 
 admin_router = APIRouter(prefix="/admin/places", tags=["places"])
 router = APIRouter(prefix="/places", tags=["places"])
-PRICE_FRESH = timedelta(days=183)  # spec §11: a price older than 6 months shows "price not recently checked"
-
-PlaceLang = Literal["uz", "ru", "en", "kaa"]  # kaa: Karakalpak
-
-
-class PlaceIn(ApiModel):
-    name: str = Field(min_length=1, max_length=120)
-    kind: PlaceKind
-    region: str
-    district: str
-    address: str | None = Field(default=None, max_length=200)
-    map_url: str | None = Field(default=None, max_length=500, pattern=r"^https://")
-    lat: Decimal | None = Field(default=None, ge=-90, le=90)
-    lng: Decimal | None = Field(default=None, ge=-180, le=180)
-    phone: str | None = None
-    telegram: str | None = Field(default=None, max_length=64)
-    languages: list[PlaceLang] = Field(min_length=1)
-    needs: list[Need] = Field(min_length=1)
-    age_min: int = Field(ge=0, le=30)
-    age_max: int = Field(ge=0, le=30)
-    works_with_cp: bool
-    price_min: int | None = Field(default=None, ge=0)
-    price_max: int | None = Field(default=None, ge=0)
-    checked_at: date
-    active: bool = True
-    clinic_id: uuid.UUID | None = None  # the clinic account that publishes free times (role clinic)
-
-
-class PlaceChange(ApiModel):
-    """Only what is sent changes."""
-
-    name: str | None = Field(default=None, min_length=1, max_length=120)
-    kind: PlaceKind | None = None
-    region: str | None = None
-    district: str | None = None
-    address: str | None = Field(default=None, max_length=200)
-    map_url: str | None = Field(default=None, max_length=500, pattern=r"^https://")
-    lat: Decimal | None = Field(default=None, ge=-90, le=90)
-    lng: Decimal | None = Field(default=None, ge=-180, le=180)
-    phone: str | None = None
-    telegram: str | None = Field(default=None, max_length=64)
-    languages: list[PlaceLang] | None = Field(default=None, min_length=1)
-    needs: list[Need] | None = Field(default=None, min_length=1)
-    age_min: int | None = Field(default=None, ge=0, le=30)
-    age_max: int | None = Field(default=None, ge=0, le=30)
-    works_with_cp: bool | None = None
-    price_min: int | None = Field(default=None, ge=0)
-    price_max: int | None = Field(default=None, ge=0)
-    checked_at: date | None = None
-    active: bool | None = None
-    clinic_id: uuid.UUID | None = None
-
-
-REQUIRED = [name for name, f in PlaceIn.model_fields.items() if f.is_required() or f.default is True]
-
-
-async def _check_clinic(db: AsyncSession, p: Place) -> None:
-    if p.clinic_id is not None and (await db.get(User, p.clinic_id) or User()).role != Role.clinic:
-        raise AppError(422, "not_a_clinic")
-
-
-class PlaceOut(PlaceIn):
-    id: uuid.UUID
-    flagged_at: datetime | None  # a parent reported wrong information since the last check
-
-
-def _out(p: Place) -> PlaceOut:
-    return PlaceOut.model_validate(p, from_attributes=True)
-
-
-def _check(p: Place) -> None:
-    """The rules every saved place keeps: a real district, ages and prices in order, a mobile or landline number."""
-    _check_place(p.region, p.district)
-    if p.age_min > p.age_max:
-        raise AppError(422, "invalid_ages")
-    if p.price_min is not None and p.price_max is not None and p.price_min > p.price_max:
-        raise AppError(422, "invalid_prices")
-    if p.phone is not None:
-        phone = normalize_phone(p.phone)
-        if not phone:
-            raise AppError(422, "invalid_phone")
-        p.phone = phone
+clinic_router = APIRouter(prefix="/clinic", tags=["clinic"])
+bookings_router = APIRouter(tags=["booking"])
+Clinic = Annotated[User, Depends(require_role(Role.clinic))]
 
 
 @admin_router.get("")
 async def list_places(_: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> list[PlaceOut]:
     """Every place, hidden ones too: flagged ones first, then by region, district and name."""
-    rows = await db.scalars(
-        select(Place).order_by(Place.flagged_at.is_(None), Place.region, Place.district, Place.name)
-    )
-    return [_out(p) for p in rows]
+    return await service.list_places(db)
 
 
 @admin_router.post("", status_code=201)
 async def add_place(body: PlaceIn, admin: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> PlaceOut:
-    place = Place(**body.model_dump())
-    _check(place)
-    await _check_clinic(db, place)
-    db.add(place)
-    await db.flush()
-    audit.record(db, admin.id, "place.created", place.id, name=place.name)
-    await db.commit()
-    return _out(place)
+    return await service.add_place(db, admin, body)
 
 
 @admin_router.patch("/{place_id}")
 async def change_place(
     place_id: uuid.UUID, body: PlaceChange, admin: Admin, db: Annotated[AsyncSession, Depends(get_session)]
 ) -> PlaceOut:
-    place = await db.get(Place, place_id)
-    if place is None:
-        raise AppError(404, "not_found")
-    changes = body.model_dump(exclude_unset=True)
-    if emptied := [f for f in REQUIRED if f in changes and changes[f] is None]:
-        raise AppError(422, "invalid_place", fields=emptied)  # these can change, never be emptied
-    for field, value in changes.items():
-        setattr(place, field, value)
-    if "checked_at" in changes:
-        place.flagged_at = None  # our team checked it again
-    _check(place)
-    await _check_clinic(db, place)
-    audit.record(db, admin.id, "place.changed", place.id, fields=sorted(changes))
-    await db.commit()
-    return _out(place)
+    return await service.change_place(db, admin, place_id, body)
 
 
 # ---------------------------------------------------------------- parents
-
-
-class PlaceView(ApiModel):
-    id: uuid.UUID
-    name: str
-    kind: PlaceKind
-    region: str
-    district: str
-    address: str | None
-    map_url: str | None
-    phone: str | None
-    telegram: str | None
-    languages: list[str]
-    needs: list[str]
-    age_min: int
-    age_max: int
-    works_with_cp: bool
-    price_min: int | None
-    price_max: int | None
-    checked_at: date
-    lat: float | None
-    lng: float | None
-    price_not_recently_checked: bool  # checked more than 6 months ago
-    distance_km: float | None  # when the parent's position and the place's are known
-    reported: bool  # this person already reported wrong information about it
-
-
-def _km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
-    """Distance on the Earth's surface (haversine)."""
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2
-    return 6371 * 2 * math.asin(math.sqrt(a))
 
 
 @router.get("")
@@ -198,41 +69,7 @@ async def search(
 ) -> list[PlaceView]:
     """Places that help with this need (all places without one): free state centres first, then by distance from
     the parent's position, or without it the parent's district, then region, first. Hidden places never show."""
-    stmt = select(Place).where(Place.active)
-    if need is not None:
-        stmt = stmt.where(Place.needs.contains([need.value]))
-    today = datetime.now(UTC).date()
-    region, district = region or user.region, district or user.district
-    mine = set(await db.scalars(select(PlaceReport.place_id).where(PlaceReport.user_id == user.id)))
-    views = []
-    for p in await db.scalars(stmt):
-        km = _km(lat, lng, float(p.lat), float(p.lng)) if None not in (lat, lng, p.lat, p.lng) else None  # type: ignore[arg-type]
-        views.append(
-            PlaceView.model_validate(
-                {
-                    **p.__dict__,
-                    "price_not_recently_checked": today - p.checked_at > PRICE_FRESH,
-                    "distance_km": km,
-                    "reported": p.id in mine,
-                }
-            )
-        )
-    # ponytail: sorted in Python over every active place (about 40 at launch); a SQL distance order when thousands.
-    views.sort(
-        key=lambda v: (
-            v.kind != PlaceKind.state_centre,
-            v.distance_km if v.distance_km is not None else math.inf,
-            v.district != district,
-            v.region != region,
-            v.name,
-        )
-    )
-    return views
-
-
-class ReportIn(ApiModel):
-    reason: ReportReason
-    note: str | None = Field(default=None, max_length=500)
+    return await service.search(db, user, need, lat, lng, region, district)
 
 
 @router.post("/{place_id}/reports", status_code=204)
@@ -241,12 +78,96 @@ async def report(
 ) -> None:
     """A wrong price or a closed place: the place is flagged for our team. A second report by the same person
     changes nothing."""
-    place = await db.get(Place, place_id)
-    if place is None or not place.active:
-        raise AppError(404, "not_found")
-    if await db.scalar(select(PlaceReport.id).where(PlaceReport.place_id == place_id, PlaceReport.user_id == user.id)):
-        return
-    db.add(PlaceReport(place_id=place_id, user_id=user.id, reason=body.reason, note=body.note))
-    place.flagged_at = place.flagged_at or datetime.now(UTC)
-    audit.record(db, user.id, "place.reported", place_id, reason=body.reason.value)
-    await db.commit()
+    await service.report(db, user, place_id, body)
+
+
+# ---------------------------------------------------------------- a clinic's places and free times
+
+
+@clinic_router.get("/places")
+async def my_places(user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]) -> list[MyPlace]:
+    return await clinic.my_places(db, user)
+
+
+@clinic_router.get("/places/{place_id}/slots")
+async def slots(place_id: uuid.UUID, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]) -> list[SlotOut]:
+    """This place's free times from now on, earliest first."""
+    return await clinic.slots(db, user, place_id)
+
+
+@clinic_router.post("/places/{place_id}/slots", status_code=201)
+async def add_slot(
+    place_id: uuid.UUID, body: SlotIn, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
+) -> SlotOut:
+    """422 slot_in_past, slot_too_far (more than 3 months ahead); 409 slot_overlaps when the same specialist (or
+    the place, when no specialist is named) already has a time then."""
+    return await clinic.add_slot(db, user, place_id, body)
+
+
+@clinic_router.delete("/places/{place_id}/slots/{slot_id}", status_code=204)
+async def delete_slot(
+    place_id: uuid.UUID, slot_id: uuid.UUID, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
+) -> Response:
+    await clinic.delete_slot(db, user, place_id, slot_id)
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------- bookings: the family
+
+
+@bookings_router.get("/places/{place_id}/slots")
+async def free_slots(
+    place_id: uuid.UUID, _: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
+) -> list[FreeSlot]:
+    """The free times still to come, earliest first. A taken time is not listed."""
+    return await bookings.free_slots(db, place_id)
+
+
+@bookings_router.post("/children/{child_id}/bookings", status_code=201)
+async def book(
+    child_id: uuid.UUID, body: BookingIn, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
+) -> BookingOut:
+    """409 slot_taken when someone booked it first; 422 slot_gone (past or removed), mode_not_offered."""
+    return await bookings.book(db, user, child_id, body)
+
+
+@bookings_router.get("/children/{child_id}/bookings")
+async def family_bookings(
+    child_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
+) -> list[BookingOut]:
+    """This child's bookings, cancelled ones too, by time."""
+    return await bookings.family_bookings(db, user, child_id)
+
+
+@bookings_router.post("/children/{child_id}/bookings/{booking_id}/cancel")
+async def family_cancel(
+    child_id: uuid.UUID, booking_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
+) -> BookingOut:
+    """The time is free again for others."""
+    return await bookings.family_cancel(db, user, child_id, booking_id)
+
+
+# ---------------------------------------------------------------- bookings: the clinic
+
+
+@bookings_router.get("/clinic/places/{place_id}/bookings")
+async def clinic_bookings(
+    place_id: uuid.UUID, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
+) -> list[ClinicBooking]:
+    """Bookings of this place from now on, earliest first; cancelled ones too."""
+    return await bookings.clinic_bookings(db, user, place_id)
+
+
+@bookings_router.post("/clinic/bookings/{booking_id}/confirm")
+async def confirm(
+    booking_id: uuid.UUID, body: Decision, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
+) -> ClinicBooking:
+    """Confirm, and for an online session give the link (422 online_link_needed without one)."""
+    return await bookings.confirm(db, user, booking_id, body)
+
+
+@bookings_router.post("/clinic/bookings/{booking_id}/cancel")
+async def clinic_cancel(
+    booking_id: uuid.UUID, user: Clinic, db: Annotated[AsyncSession, Depends(get_session)]
+) -> ClinicBooking:
+    return await bookings.clinic_cancel(db, user, booking_id)

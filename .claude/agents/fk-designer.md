@@ -1,7 +1,7 @@
 ---
 name: fk-designer
 description: FlexiKeys designer. Use for the B173 design direction, design system and page design specs. Writes Markdown specs in docs/redesign/ only.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: max
 tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch
 ---

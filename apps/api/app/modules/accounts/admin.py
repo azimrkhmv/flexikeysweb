@@ -4,31 +4,18 @@ Only parents sign themselves up; staff get an account from an admin first, so th
 finds that account instead of making them a parent by accident."""
 
 import uuid
-from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Response
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_session
-from app.errors import AppError
-from app.modules.accounts.access import Admin
+from app.core.errors import AppError
+from app.modules.accounts import repository
 from app.modules.accounts.models import Lang, Role, User, UserStatus
-from app.modules.audit import models as audit
+from app.modules.accounts.schemas import NewStaff, UserChange
+from app.modules.audit import service as audit
 from app.modules.auth import tokens
-from app.modules.auth.router import UserOut, normalize_email, normalize_phone
-from app.modules.privacy.router import erase_user
-from app.schemas import ApiModel
-
-router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-class NewStaff(ApiModel):
-    email: str | None = None  # B124: how staff sign in
-    phone: str | None = None  # before B124; still accepted
-    role: Literal[Role.physio, Role.clinic, Role.admin]
-    name: str | None = None
-    lang: Lang = Lang.uz
+from app.modules.auth.schemas import UserOut
+from app.modules.auth.service import normalize_email, normalize_phone
+from app.modules.privacy.service import erase_user
 
 
 async def create_staff(
@@ -45,14 +32,14 @@ async def create_staff(
         email = normalize_email(who)
         if not email:
             raise AppError(422, "invalid_email")
-        if await db.scalar(select(User.id).where(User.email == email)):
+        if await repository.email_used(db, email):
             raise AppError(409, "email_taken")  # an existing person changes role with PATCH /admin/users/{id}
         user = User(email=email, role=role, name=name, lang=lang)
     else:
         phone = normalize_phone(who)
         if not phone:
             raise AppError(422, "invalid_phone")
-        if await db.scalar(select(User.id).where(User.phone == phone)):
+        if await repository.phone_used(db, phone):
             raise AppError(409, "phone_taken")
         user = User(phone=phone, role=role, name=name, lang=lang)
     db.add(user)
@@ -63,10 +50,8 @@ async def create_staff(
     return user
 
 
-@router.post("/users", status_code=201)
-async def add_staff(body: NewStaff, admin: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> UserOut:
-    """Create a physiotherapist, clinic or admin account by email (B124) or phone. 422 invalid_email /
-    invalid_phone, 409 email_taken / phone_taken."""
+async def add_staff(db: AsyncSession, admin: User, body: NewStaff) -> UserOut:
+    """An email that was sent wins over a phone: staff sign in by email since B124."""
     who = body.email if body.email is not None else body.phone
     if who is None:
         raise AppError(422, "invalid_email")
@@ -74,16 +59,8 @@ async def add_staff(body: NewStaff, admin: Admin, db: Annotated[AsyncSession, De
     return UserOut.model_validate(user, from_attributes=True)
 
 
-class UserChange(ApiModel):
-    role: Role | None = None
-    status: UserStatus | None = None
-
-
-@router.patch("/users/{user_id}")
-async def change_user(
-    user_id: uuid.UUID, body: UserChange, admin: Admin, db: Annotated[AsyncSession, Depends(get_session)]
-) -> UserOut:
-    """Change a person's role, or disable / enable their account. Every change goes into the audit log."""
+async def change_user(db: AsyncSession, admin: User, user_id: uuid.UUID, body: UserChange) -> UserOut:
+    """Only a real change is written to the audit log, and the sign-outs are in the same transaction as the status."""
     user = await db.get(User, user_id)
     if user is None:
         raise AppError(404, "not_found")
@@ -101,15 +78,11 @@ async def change_user(
     return UserOut.model_validate(user, from_attributes=True)
 
 
-@router.delete("/users/{user_id}", status_code=204)
-async def delete_user(user_id: uuid.UUID, admin: Admin, db: Annotated[AsyncSession, Depends(get_session)]) -> Response:
-    """Delete a person's account for good (B161): a parent with the family they own, its children and everything about
-    them (files follow overnight); a staff account with its sign-ins and links. Recorded in the audit log.
-    404 not_found, 409 cannot_change_self (an admin cannot delete their own account here)."""
+async def delete_user(db: AsyncSession, admin: User, user_id: uuid.UUID) -> None:
+    """The same delete as a parent's own (privacy/service.py); it writes the audit entry and commits by itself."""
     user = await db.get(User, user_id)
     if user is None:
         raise AppError(404, "not_found")
     if user.id == admin.id:
         raise AppError(409, "cannot_change_self")
     await erase_user(db, user, actor_id=admin.id)
-    return Response(status_code=204)

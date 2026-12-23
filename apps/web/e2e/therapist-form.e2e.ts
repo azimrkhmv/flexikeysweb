@@ -80,11 +80,12 @@ test("the parent sees the therapist's updates and message", { tag: "@desktop" },
 
 // B25: an exercise the therapist excludes never comes back into the plan.
 test("an excluded exercise leaves the plan", { tag: "@desktop" }, async ({ page }) => {
+  test.setTimeout(120_000); // opens every day page of the plan
   await setup(page);
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");
   const exercises = page.locator("[data-plan=exercise]"); // B128: a plan day card is one link, its parts marked
-  const title = (await exercises.first().innerText()).split("\n")[0].trim();
+  const title = (await exercises.first().locator(".font-extrabold").innerText()).trim();
   expect(title).not.toBe("");
 
   await loginAs(page, "Therapist");
@@ -104,9 +105,19 @@ test("an excluded exercise leaves the plan", { tag: "@desktop" }, async ({ page 
 
   await loginAs(page, "Parent");
   await page.goto("/parent/child/ch_ali");
+  // The day cards show only how many (B140), so look at every day page that has exercises.
+  const days: string[] = [];
   for (const week of [1, 2, 3, 4]) {
     await page.getByRole("button", { name: `Week ${week}` }).click();
-    await expect(exercises.filter({ hasText: title })).toHaveCount(0);
+    const cards = page.locator('[data-plan-day]:not([data-exercises="0"])');
+    await expect(cards.first()).toBeVisible();
+    days.push(...(await cards.evaluateAll((all) => all.map((c) => c.getAttribute("data-plan-day")!))));
+  }
+  expect(new Set(days).size).toBeGreaterThan(20);
+  for (const day of days) {
+    await page.goto(`/parent/plan/ch_ali/${day}`);
+    await expect(page.locator("[id^=ex-]").first()).toBeVisible();
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   }
 });
 

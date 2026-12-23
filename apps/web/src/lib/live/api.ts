@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api/schema";
 import { SHOP_BY_ID } from "@/content/shop";
 import { sessionStore } from "@/lib/session";
 import { STEPS, type Answers } from "@/content/intake";
-import { Q_BY_ID } from "@/content/questionnaire";
+import { isHealthQuestion, Q_BY_ID } from "@/content/questionnaire";
 import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, ConsentKind, Consents, DoneOut, GameDoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, RoundSummary, ShareOut } from "@/lib/server/types";
 import type { Profession, TherapistAnswers } from "@/content/therapist";
 import type { Lang } from "@/lib/translate";
@@ -39,8 +39,6 @@ const CONSENT_FIELD: Record<ConsentKind, keyof Consents> = { health: "health", m
 const id = () => crypto.randomUUID();
 /** Answers the server stores: every question, plus the P39 voice note and kept hints (apps/api intake/rules.py). */
 const QUESTION_IDS = new Set([...STEPS.flatMap((s) => s.questions.map((q) => q.id)), "P39_voice", "P39_hints"]);
-/** Section B (P9–P17) is health data (same rule as the mock and the server's intake.json). */
-const HEALTH_QUESTION = /^P(9|1[0-7])(_|$)/;
 
 async function signedIn(): Promise<User> {
   const raw = await http<BUser>("GET", "/me");
@@ -267,12 +265,11 @@ export const liveApi = {
   /** PUT /children/{id}/intake/{round} — saves as the parent goes. Only real questions go to the server; health
    *  questions only with the health consent (the server refuses them otherwise). */
   async saveAnswers(childId: string, round: number, answers: Answers) {
-    const isHealth = (q: string) => HEALTH_QUESTION.test(q) || !!Q_BY_ID[q]?.health;
     // B169: the consents load behind the page now; not here yet must not drop the parent's health answers in silence.
     const health =
-      Object.keys(answers).some(isHealth) &&
+      Object.keys(answers).some(isHealthQuestion) &&
       (await queryClient.ensureQueryData({ queryKey: ["consents", childId], queryFn: () => http<Consents>("GET", `/children/${childId}/consents`) })).health;
-    const keep = Object.entries(answers).filter(([q, v]) => v !== undefined && (QUESTION_IDS.has(q) || q in Q_BY_ID) && (health || !isHealth(q)));
+    const keep = Object.entries(answers).filter(([q, v]) => v !== undefined && (QUESTION_IDS.has(q) || q in Q_BY_ID) && (health || !isHealthQuestion(q)));
     if (keep.length) {
       const body = Object.fromEntries(keep.map(([q, v]) => [q, typeof v === "string" ? v.slice(0, 1000) : v]));
       await http("PUT", `/children/${childId}/intake/${round}`, { answers: body });
@@ -579,7 +576,7 @@ export const liveApi = {
   },
 
   // ------------------------------------------------------------ Free and Pro (apps/api billing/router.py)
-  /** POST /family/trial — the owner tries Pro for 7 days, once per family. */
+  /** POST /family/trial — the owner tries Pro for 14 days, once per family (a new family gets them by itself). */
   async startTrial() {
     const plan = await http<PlanStatus>("POST", "/family/trial", {});
     await queryClient.invalidateQueries({ queryKey: ["family-plan"] });

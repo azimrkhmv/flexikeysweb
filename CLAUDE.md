@@ -5,10 +5,12 @@ and games, and does a short task each day.
 
 ## Where things live
 
-- `TASKS.md` — the only plan file. All tasks, owners and order. Read section 1 before starting work.
+- `TASKS.md` — the only plan file: what comes now, all open tasks, owners and order. Read its first page and section 1
+  before starting work. Finished tasks and answered questions: `docs/tasks-done.md`.
 - `docs/product-spec-2026-10-06.pdf` — the founders' spec. Wins over `PRD.md` and over `TASKS.md`, except the
   points in `TASKS.md` section 3.
 - `apps/web/` — the website (Next.js 16, React 19, TypeScript). See `apps/web/AGENTS.md`.
+- `apps/app/` — the Android app: a Capacitor shell that opens the website. See `apps/app/README.md`.
 - `apps/api/` — the server (Python 3.12, FastAPI, PostgreSQL, SQLAlchemy 2, Alembic, Redis, MinIO, Docker
   Compose).
   Commands, run in `apps/api/`: `cp .env.example .env` (once), `docker compose up -d` (server, background worker,
@@ -16,7 +18,8 @@ and games, and does a short task each day.
   app.worker.WorkerSettings` (background worker only; new job = a function in `app/worker.py`), `uv run pytest` (needs
   `docker compose up -d db redis minio`; builds a fresh `flexikeys_test` database), `uv run alembic upgrade head`,
   `uv run ruff check .`, `uv run ruff format .`, `uv run mypy app tests migrations`. New feature = new folder in
-  `app/modules/` with a `router.py`, included in `app/main.py`.
+  `app/modules/` with router / schemas / service / repository and a `README.md`, its router included in `app/main.py`, see
+  `docs/architecture.md`.
   Addresses live under `/api/v1` (the website proxies it). A signed-in address takes `user: session.CurrentUser`
   (`app/modules/auth/session.py`: cookie + CSRF for the website, Bearer token for the app).
   Exercise library (after each change to `app/content/exercises.json`): `uv run python -m app.cli load-exercises`.
@@ -26,7 +29,7 @@ and games, and does a short task each day.
   remake the clips after the exercise list changes: `uvx --with pillow python scripts/placeholder-videos.py` in `apps/web/`.
   Anything about a child: `await require_child_access(db, user, child.family_id)` (`app/modules/accounts/access.py`),
   404 for everyone else. Admin only: `_: Admin`. First admin: `uv run python -m app.cli create-admin you@example.com` (it prints the key for the admin's authenticator app; admins sign in with the email code and then the authenticator code). An admin without a key, or with a lost phone: `uv run python -m app.cli reset-second-step you@example.com`. People sign in by email since B124 (`app/modules/auth/mail.py`, `MAIL_PROVIDER`; production uses `zeptomail` (B158)); the phone sign-in stays for older accounts and is off in production while SMS is simulated.
-  Errors: `raise AppError(409, "phone_taken")` (`app/errors.py`) — the website reads the code from `title`.
+  Errors: `raise AppError(409, "phone_taken")` (`app/core/errors.py`) — the website reads the code from `title`.
   Changed an address: `UPDATE_OPENAPI=1 uv run pytest tests/test_openapi.py` rewrites `apps/api/openapi.json`;
   `npm run typecheck` in `apps/web/` rebuilds the website's types from it (`src/lib/server/`).
 - `apps/web/src/content/backend/` — `intake.json`, `exercises.json`, `daily.json`, `games.json`, `roadmap_cases.json`, `skill_cases.json`: data the server must
@@ -34,13 +37,14 @@ and games, and does a short task each day.
 
 ## How to work
 
-Solo phase: Azim does every open task alone, until he hands the project to Bekzod (`TASKS.md` section 4).
+Bekzod does the code since 25 Oct 2026. Azim keeps the tasks that need a key, a purchase, a person or a founders' answer
+(`TASKS.md` section 4).
 
-1. Take the first unticked task in the earliest milestone of `TASKS.md` section 5 (server list first, then
-   website list). Check its **Needs** line is all ticked.
+1. Take the first open task of "Now" at the top of `TASKS.md`, then of "Next"; after that the first one in the earliest
+   milestone of section 5 (server list first, then website list). Check its **Needs** line is all ticked.
 2. Work on `main`. Pull first.
 3. Do **only** that task. Other work you find becomes a new task in `TASKS.md`, not code.
-4. Tick the task's box in `TASKS.md` in the same commit.
+4. Tick the task's box and move the whole task to `docs/tasks-done.md`, under the same heading, in the same commit.
 5. Check the **Done when** line and run the tests. Fix anything red before pushing.
 6. Commit and push to `main`. The message names the task, for example `feat: A0.1 project skeleton`.
 7. Stuck: add `  - BLOCKED: <why>` under the task and push.
@@ -51,7 +55,7 @@ Solo phase: Azim does every open task alone, until he hands the project to Bekzo
 - Write the shape of each new server address (input and output) in its commit message.
 - Keys and passwords never go into git or chat. This repository is public.
 - Commit messages start with `feat:`, `fix:`, `docs:`, `chore:` or `test:`.
-- Work in a `/loop`: one task at a time, a short plain-language report after each. Skip tasks waiting for Azim.
+- Work in a `/loop`: one task at a time, a short plain-language report after each. Skip tasks waiting for a person.
 
 ## UI libraries (website)
 

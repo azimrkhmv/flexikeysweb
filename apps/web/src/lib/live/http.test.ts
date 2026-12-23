@@ -66,10 +66,9 @@ describe("time limits", () => {
       ["POST", "/children/c1/assistant/messages"],
       ["GET", "/children/c1/weekly-summary"],
       ["GET", "/children/c1/plan-explanation?lang=uz"],
-      ["PUT", "/therapist/children/c1/form"],
     ])
       expect(limitFor(method, path), path).toBe(LONG_LIMIT_MS);
-    for (const [method, path] of [["GET", "/children/c1/assistant/messages"], ["GET", "/therapist/children/c1/form"], ["POST", "/children/c1/intake/1/finish"], ["GET", "/me"]])
+    for (const [method, path] of [["GET", "/children/c1/assistant/messages"], ["GET", "/therapist/children/c1/form"], ["PUT", "/therapist/children/c1/form"], ["POST", "/children/c1/intake/1/finish"], ["GET", "/me"]])
       expect(limitFor(method, path), path).toBe(LIMIT_MS);
 
     fetchMock.mockImplementation(silent);

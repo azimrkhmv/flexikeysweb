@@ -190,7 +190,7 @@ With `SMS_PROVIDER=eskiz` the phone sign-in comes back, with the code by SMS thr
 2. Eskiz only delivers texts it has approved. In the cabinet, send these texts for moderation (templates), `XXXXXX`
    being the code and `{url}` the link:
    - `FlexiKeys: XXXXXX` (the sign-in code; the server sends exactly this)
-   - the three therapist invites in `apps/api/app/modules/therapists/router.py` (`INVITE_SMS`, uz / ru / en)
+   - the three therapist invites in `apps/api/app/modules/therapists/service.py` (`INVITE_SMS`, uz / ru / en)
    Until a template is approved, Eskiz only sends its own test text, and real codes do not arrive.
 3. Optional: ask Eskiz for the sender name `FlexiKeys` (needs company documents). Until then `ESKIZ_FROM=4546`.
 4. In `.env.prod`: `SMS_PROVIDER=eskiz`, `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, then `./deploy.sh`.

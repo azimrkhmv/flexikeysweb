@@ -14,8 +14,8 @@ from typing import cast
 
 from redis.asyncio import Redis
 
-from app.errors import AppError
-from app.settings import settings
+from app.core.errors import AppError
+from app.core.settings import settings
 
 CODE_TTL = 5 * 60
 RESEND_AFTER = 60
@@ -37,7 +37,7 @@ async def count(redis: Redis, key: str, limit: int) -> bool:
 
 async def new_code(redis: Redis, who: str, ip: str, limits: bool = True) -> str:
     """Make and store a fresh 6-digit code, or raise 429 when a limit is hit. `limits=False` only for the load test's
-    reserved numbers (auth/router.py `_loadtest`)."""
+    reserved numbers (auth/service.py `_loadtest`)."""
     if limits:
         await _check_limits(redis, who, ip)
     code = f"{secrets.randbelow(900_000) + 100_000}"
@@ -64,15 +64,17 @@ class Check(StrEnum):
 
 
 async def check_code(redis: Redis, who: str, code: str) -> Check:
-    """Used by sign-in (A1.3). A right code is used up; a wrong one counts as a try."""
+    """Used by sign-in (A1.3). A right code is used up. Every guess is counted before it is compared, so guesses sent at
+    the same moment get no extra tries (B190)."""
     key = f"otp:{who}"
     stored = cast(dict[str, str], await redis.hgetall(key))  # decode_responses=True gives str
-    if not stored:
+    if "hash" not in stored:  # no code, or only the count of a guess that came too late
         return Check.code_expired
-    if int(stored["tries"]) >= MAX_TRIES:
+    tries = await redis.hincrby(key, "tries", 1)
+    await redis.expire(key, CODE_TTL, nx=True)  # the code was used up meanwhile: do not keep its count for good
+    if tries > MAX_TRIES:
         return Check.too_many_tries
     if hmac.compare_digest(stored["hash"], _hash(who, code.strip())):
         await redis.delete(key)
         return Check.ok
-    tries = await redis.hincrby(key, "tries", 1)
     return Check.too_many_tries if tries >= MAX_TRIES else Check.invalid_code

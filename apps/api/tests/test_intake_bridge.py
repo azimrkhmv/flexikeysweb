@@ -11,11 +11,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.core.settings import settings
 from app.main import app
 from app.modules.intake.bridge import p_view
 from app.modules.plans.models import Plan
 from app.modules.plans.safety import P14_TAGS, plan_facts
-from app.settings import settings
 from tests.test_children import API, add_child, parent
 from tests.test_intake_questionnaire import CP_WALKING, NEW, complete
 from tests.test_intake_rounds import finish

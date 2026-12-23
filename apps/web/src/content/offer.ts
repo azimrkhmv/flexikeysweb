@@ -1,30 +1,22 @@
 // The offer (B114, Update 4 spec 5.1). Change the numbers here only: the landing page, Account → Plan, the reminder
-// and the admin pages all read them. The server does not need them (it only keeps the sign-up time and the payments).
-// TASKS.md Q18: final price and free period; Q19: what happens when the free month ends unpaid (only a reminder).
+// and the admin pages all read them. The free days are the first days of Pro (B216, Bekzod, 22 Dec 2026): the server
+// starts them when sign-up is finished and says when they end (`trialEndsAt`). After them the family is on Free, with
+// a reminder (TASKS.md Q19).
+import { TRIAL_DAYS } from "./plans";
 
 export const OFFER = {
-  /** Free days from the moment sign-up finished. */
-  freeDays: 30,
-  /** The price after the free period, in so'm (UZS), for `periodMonths` months. */
+  /** Free days of Pro from the moment sign-up finished. */
+  freeDays: TRIAL_DAYS,
+  /** Pro's one price, in so'm (UZS), for `periodMonths` months (Bekzod, 22 Dec 2026, TASKS.md Q18). */
   priceUzs: 299_000,
   periodMonths: 3,
 } as const;
 
-const DAY = 86_400_000;
-
-/** When this family's free period ends (null before sign-up finished). */
-export function freeEndsAt(signedUpAt: string | undefined): string | null {
-  if (!signedUpAt) return null;
-  const t = Date.parse(signedUpAt);
-  return Number.isNaN(t) ? null : new Date(t + OFFER.freeDays * DAY).toISOString();
-}
-
-/** The parent's gentle reminder shows when the free period is over and the family is not paid. Never on child screens,
- * and nothing is ever locked because of it. */
-export function needsPayReminder(signedUpAt: string | undefined, paidUntil: string | undefined, now = Date.now()): boolean {
-  const end = freeEndsAt(signedUpAt);
-  if (!end || Date.parse(end) > now) return false;
-  return !(paidUntil && Date.parse(paidUntil) > now);
+/** The parent's gentle reminder shows when the family had Pro (free days, paid time or both) and all of it is over.
+ *  Never on child screens. */
+export function needsPayReminder(freeEndsAt: string | undefined, paidUntil: string | undefined, now = Date.now()): boolean {
+  const ends = [freeEndsAt, paidUntil].flatMap((d) => (d ? [Date.parse(d)] : []));
+  return ends.length > 0 && ends.every((end) => end <= now);
 }
 
 /** "299 000" (a narrow space between thousands, as the rest of the app writes sums). */

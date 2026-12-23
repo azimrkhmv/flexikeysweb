@@ -2,14 +2,20 @@
 
 import uuid
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from app.main import app
+from app.modules.plans import repository as plans
 from app.modules.plans.engine import level_after
-from app.modules.plans.models import FixedLevel
+from app.modules.plans.models import FixedLevel, ItemKind, PlanItem
+from app.modules.therapists.form import rebuild_plan
+from tests.at_once import during
+from tests.test_billing_plan import on_free
 from tests.test_children import API, add_helper, parent
 from tests.test_plan_create import approved_putty  # noqa: F401 (fixture)
 from tests.test_plan_read import family_with_plan, move_start
@@ -107,3 +113,57 @@ def test_not_a_day_still_to_come_nor_another_family(client: TestClient, family: 
     assert title(done(client, stranger, child, days[0])) == (404, "not_found")
     mine = done(client, owner, child, days[0]).json()["id"]
     assert title(rate(client, stranger, child, mine, "easy")) == (404, "not_found")
+
+
+# ---------------------------------------------------------------- B194
+
+
+def test_a_day_that_no_plan_has_is_not_found(client: TestClient, family: Any) -> None:
+    owner, child, _ = family
+    for day in (-1, 28, 32768, 2**31):  # the column holds up to 32767
+        assert title(done(client, owner, child, day)) == (404, "not_found"), day
+    on_free(client, owner)
+    assert title(done(client, owner, child, 2**31)) == (403, "pro_only")
+
+
+@pytest.mark.parametrize("what", ["exercise", "game", "pause", "an exercise that is gone"])
+def test_a_tap_while_the_worker_saves_a_new_plan_counts_in_the_new_one(
+    client: TestClient, family: Any, what: str
+) -> None:
+    owner, child, days = family
+    child_id = uuid.UUID(child)
+
+    async def worker_saves(db: Any) -> None:
+        """What plans/refine.py does; the new plan has the same dates as the old one."""
+        old = await plans.newest_plan(db, child_id)
+        assert old is not None
+        await plans.lock_child(db, child_id)
+        await plans.lock_plan(db, old.id)
+        await rebuild_plan(db, child_id)
+        new = await plans.newest_plan(db, child_id)
+        assert new is not None and new.id != old.id
+        new.start_date -= timedelta(days=days[2])
+        if what == "an exercise that is gone":
+            gone = delete(PlanItem).where(PlanItem.plan_id == new.id, PlanItem.kind == ItemKind.exercise)
+            await db.execute(gone)
+
+    def tap() -> Any:
+        if what == "pause":
+            return client.post(f"{API}/children/{child}/pause", headers=owner)
+        if what == "game":
+            return client.post(f"{API}/children/{child}/done-games", headers=owner, json={"day": 0, "index": 0})
+        return done(client, owner, child, days[0])
+
+    answer = during(client, worker_saves, tap)
+    plan = client.get(f"{API}/children/{child}/plan", headers=owner).json()
+    if what == "pause":
+        assert answer.status_code == 204 and len(plan["paused"]) == 1
+    elif what == "game":
+        assert answer.status_code == 201
+        assert plan["days"][0]["games"][0]["done"]["id"] == answer.json()["id"]
+    elif what == "exercise":
+        assert answer.status_code == 201
+        marks = [e["done"] for e in plan["days"][days[0]]["exercises"] if e["exerciseId"] == "putty_squeeze"]
+        assert [m and m["id"] for m in marks] == [answer.json()["id"]]
+    else:
+        assert title(answer) == (404, "not_found")

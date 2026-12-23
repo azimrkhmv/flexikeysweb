@@ -15,7 +15,7 @@ test.describe("public site i18n + SEO", { tag: "@desktop" }, () => {
   test("pages are server-rendered in the URL's language with hreflang alternates", async ({ request }) => {
     const html = await (await request.get("/ru/pricing")).text();
     expect(html).toContain("Free и Pro"); // in the HTML itself, before any JavaScript
-    expect(html).toMatch(/<div lang="ru">/);
+    expect(html).toMatch(/<div lang="ru"[ >]/);
     expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"]+\/ru\/pricing"/);
     for (const l of ["uz", "en", "x-default"]) expect(html).toMatch(new RegExp(`<link rel="alternate" hrefLang="${l}" href="https://[^"]+/(uz|en)/pricing"`));
     expect(html).toMatch(/<title>Free и Pro · FlexiKeys<\/title>/);

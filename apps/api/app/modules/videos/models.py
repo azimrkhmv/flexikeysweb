@@ -20,9 +20,9 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin, TimeMixin
+from app.core.db import Base, IdTimeMixin, TimeMixin
+from app.core.settings import settings
 from app.modules.accounts.models import enum_column
-from app.settings import settings
 
 
 class Exercise(TimeMixin, Base):
@@ -99,5 +99,5 @@ PLACEHOLDERS = "placeholders/"  # storage keys of the placeholder videos (C7): t
 def servable() -> ColumnElement[bool]:
     """A video a family may get: approved by a physiotherapist (product rule 3), and in production never a
     placeholder (C7)."""
-    approved = Video.status == VideoStatus.approved
+    approved = Video.status == VideoStatus.approved  # product rule 3
     return and_(approved, Video.storage_key.not_like(f"{PLACEHOLDERS}%")) if settings.env == "prod" else approved

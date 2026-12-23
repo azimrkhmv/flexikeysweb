@@ -6,14 +6,15 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.settings import Settings
+from app.core.settings import Settings
+from tests.conftest import TEST_BUCKET, TEST_REDIS_URL
 
 
 def test_settings_come_from_the_environment() -> None:
     s = Settings()
     assert s.env == "test"
-    assert s.redis_url == "redis://localhost:6380/1"
-    assert s.s3_bucket == "flexikeys-test"
+    assert s.redis_url == TEST_REDIS_URL
+    assert s.s3_bucket == TEST_BUCKET
 
 
 def test_simulated_sms_is_fine_outside_production() -> None:

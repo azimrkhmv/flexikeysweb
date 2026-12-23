@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Banknote } from "lucide-react";
 import { Button, Card, Chip, Empty, Field, Input, PageHeader } from "@/components/ui";
 import { Modal } from "@/components/overlays";
-import { fmtUzs, freeEndsAt, OFFER } from "@/content/offer";
+import { fmtUzs, OFFER } from "@/content/offer";
 import { FormError } from "@/features/auth/parts";
 import { useBilling, type FamilyBilling } from "@/features/pro/billingData";
 import { SectionTitle, Table, td, th } from "@/features/pro/shared";
@@ -131,7 +131,7 @@ export default function AdminBilling() {
                     <td className={td}>
                       <Chip tone={f.plan.plan === "pro" ? "leaf" : "gray"}>{t(f.plan.trial ? "admin.plan.trial" : `plans.col.${f.plan.plan}`)}</Chip>
                     </td>
-                    <td className={`${td} whitespace-nowrap`}>{fmtDate(freeEndsAt(f.signedUpAt ?? undefined) ?? undefined, lang, "dayMonth")}</td>
+                    <td className={`${td} whitespace-nowrap`}>{fmtDate(f.plan.trialEndsAt ?? undefined, lang, "dayMonth")}</td>
                     <td className={`${td} whitespace-nowrap`}>{fmtDate(f.plan.trial ? (f.plan.trialEndsAt ?? undefined) : f.plan.plan === "pro" ? (f.plan.paidUntil ?? undefined) : undefined, lang, "dayMonth")}</td>
                     <td className={td}>
                       <Button variant="outline" size="sm" onClick={() => setOpen(f.familyId)} aria-label={`${t("pay.record")}: ${f.ownerName || f.ownerEmail || f.ownerPhone}`}>

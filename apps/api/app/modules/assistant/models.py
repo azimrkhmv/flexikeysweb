@@ -1,6 +1,6 @@
 """The AI assistant (spec §12): chats about one child, their messages, and what every AI call cost.
 
-A message's text can hold health details, so it is stored encrypted like the health answers (app/crypto.py).
+A message's text can hold health details, so it is stored encrypted like the health answers (app/core/crypto.py).
 """
 
 import uuid
@@ -11,7 +11,7 @@ from sqlalchemy import Boolean, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 from app.modules.accounts.models import enum_column
 
 

@@ -4,8 +4,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app import errors, logs
-from app.errors import AppError
+from app.core import errors, logs
+from app.core.errors import AppError
 
 
 def make_app() -> FastAPI:

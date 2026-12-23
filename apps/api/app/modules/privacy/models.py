@@ -4,7 +4,7 @@ files go with the next nightly run of the worker (app/worker.py purge_files)."""
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 
 
 class StorageCleanup(IdTimeMixin, Base):

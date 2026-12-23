@@ -8,6 +8,7 @@ import { ApiError, CONSENT_VERSION, DAY, id, iso, MAX_HELPERS, type DB } from ".
 import { normalizeEmail } from "./auth";
 import { sel } from "./selectors";
 import { accessFromCheck, type AccessSettings } from "../playcheck";
+import { isHealthQuestion } from "@/content/questionnaire";
 import type { Child, ChildSupport, ConsentScope, Note } from "../types";
 
 /** The family this person owns; 403 owner_only for anyone else (a helper too). */
@@ -135,17 +136,21 @@ export const childrenApi = {
     if (scope === "core" && !granted) throw new ApiError("core_consent_required_use_delete");
     write((db) => {
       const cur = db.consents.find((c) => c.childId === childId && c.scope === scope && !c.withdrawnAt);
+      const again = granted && !cur && db.consents.some((c) => c.childId === childId && c.scope === scope);
       if (granted && !cur) db.consents.push({ id: id(), childId, scope, version: CONSENT_VERSION, grantedBy: user.id, grantedAt: iso() });
       if (!granted && cur) cur.withdrawnAt = iso();
       // Health answers are deleted with the consent; without them exercises can't be kept safe (spec §4).
       if (!granted && scope === "health") {
-        db.intakeAnswers = db.intakeAnswers.filter((a) => !(a.childId === childId && /^P(9|1[0-7])(_|$)/.test(a.questionId)));
+        db.intakeAnswers = db.intakeAnswers.filter((a) => !(a.childId === childId && isHealthQuestion(a.questionId)));
         db.roadmaps.forEach((r) => {
           if (r.childId !== childId) return;
           r.exercisesAllowed = false;
           r.days.forEach((d) => (d.exercises = []));
         });
       }
+      // B186: given again, the last round opens again for its health questions, as on the server.
+      const last = sel.intakeRound(db, childId);
+      if (again && scope === "health" && last && !Object.keys(sel.intakeAnswers(db, childId, last.round)).some(isHealthQuestion)) last.completedAt = undefined;
       if (!granted && scope === "therapist_sharing")
         db.careLinks.forEach((l) => {
           if (l.childId === childId && l.kind === "therapist" && l.status !== "revoked") Object.assign(l, { status: "revoked", revokedAt: iso() });

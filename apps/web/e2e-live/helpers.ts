@@ -23,7 +23,10 @@ export async function birthDate(page: Page, iso: string) {
 
 /** Email and code; a new email then gets the district and consent step. */
 export async function signIn(page: Page, phone: string) {
-  await page.addInitScript(() => localStorage.setItem("fk_lang", JSON.stringify("en")));
+  await page.addInitScript(() => {
+    localStorage.setItem("fk_lang", JSON.stringify("en"));
+    localStorage.setItem("fk-tour", "1"); // Cloudy's tour is answered: its window covers "Add card" (B178)
+  });
   await page.goto("/login");
   const english = page.getByRole("button", { name: "English" });
   if (await english.isVisible()) await english.click();
@@ -66,15 +69,10 @@ export async function childWithPlan(page: Page, name: string, answers: QuickAnsw
 export const fromServer = (page: Page, path: string) =>
   page.evaluate((p) => fetch(`/api/v1${p}`, { headers: { "X-Auth-Transport": "cookie" } }).then((r) => r.json()), path);
 
-/** The signed-in owner's family on Pro (its 7-day trial): for what Free does not include (A7.2). */
-export async function startTrial(page: Page) {
-  const status = await page.evaluate(() =>
-    fetch("/api/v1/family/trial", {
-      method: "POST",
-      headers: { "X-Auth-Transport": "cookie", "X-CSRF-Token": document.cookie.split("; ").find((c) => c.startsWith("fk_csrf="))?.slice(8) ?? "" },
-    }).then((r) => r.status),
-  );
-  expect(status).toBe(200);
+/** The signed-in owner's family is on Pro (the free first 14 days, B216): for what Free does not include (A7.2). */
+export async function onFreePro(page: Page) {
+  const plan = await fromServer(page, "/family/plan");
+  expect([plan.plan, plan.trial]).toEqual(["pro", true]);
 }
 
 // ---------------------------------------------------------------- straight to the server (test setup)

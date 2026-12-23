@@ -11,14 +11,19 @@ from typing import Any, ClassVar
 from arq import cron
 from arq.connections import RedisSettings
 
-from app.db import SessionLocal
+from app.core import logs
+from app.core.db import SessionLocal
+from app.core.settings import settings
+from app.core.time import TASHKENT
 from app.modules.assistant.ai import make_ai
 from app.modules.auth.sms import get_sms
+from app.modules.kits import service as kits
 from app.modules.places import reminders
 from app.modules.plans import refine
 from app.modules.play import tries
-from app.modules.privacy.router import purge_files
-from app.settings import settings
+from app.modules.privacy.service import purge_files
+
+logs.hide_values()  # arq writes a failed job's error into the log (B195); logs.setup() would write its lines twice
 
 HEARTBEAT_KEY = "worker:heartbeat"
 
@@ -33,7 +38,7 @@ async def heartbeat(ctx: dict[str, Any]) -> str:
 async def clean_old_tries(ctx: dict[str, Any]) -> str:
     """Every night: tries older than 90 days are deleted, whole months at once (A6.2)."""
     async with SessionLocal() as db:
-        dropped = await tries.clean(db, datetime.now(tries.TASHKENT).date())
+        dropped = await tries.clean(db, datetime.now(TASHKENT).date())
     return f"dropped {len(dropped)} months"
 
 
@@ -50,8 +55,15 @@ async def purge_deleted_files(ctx: dict[str, Any]) -> str:
         return f"removed {await purge_files(db)} files"
 
 
+async def clear_old_kit_orders(ctx: dict[str, Any]) -> str:
+    """Every night: finished Home Kit orders of deleted families lose the phone, address and allergy answer (B187)."""
+    async with SessionLocal() as db:
+        return f"cleared {await kits.forget_deleted_families(db)} orders"
+
+
 async def refine_plan(ctx: dict[str, Any], child_id: str, plan_id: str) -> str:
-    """After a finished questionnaire (B169): the AI's choice for the new plan, 30 s at most for each AI call."""
+    """After a finished questionnaire (B169) or a therapist's form (B176): the AI's choice for the new plan, 30 s at
+    most for each AI call."""
     return await refine.refine(uuid.UUID(child_id), uuid.UUID(plan_id), make_ai(timeout=30))
 
 
@@ -63,4 +75,5 @@ class WorkerSettings:
         cron(clean_old_tries, hour=22, minute=0, second=0),  # 03:00 in Tashkent
         cron(remind_visits, minute=set(range(0, 60, 5)), second=30),
         cron(purge_deleted_files, hour=22, minute=30, second=0),  # 03:30 in Tashkent
+        cron(clear_old_kit_orders, hour=22, minute=45, second=0),  # 03:45 in Tashkent
     ]

@@ -48,6 +48,9 @@ def test_website_write_without_the_csrf_token_is_refused(client: TestClient) -> 
     assert (r.status_code, r.json()["title"]) == (403, "csrf_failed")
     r = client.post(f"{AUTH}/logout-all", headers=WEB | {"X-CSRF-Token": "guess"})
     assert (r.status_code, r.json()["title"]) == (403, "csrf_failed")
+    odd = [*((k.encode(), v.encode()) for k, v in WEB.items()), (b"X-CSRF-Token", b"gu\xe9ss")]
+    r = client.post(f"{AUTH}/logout-all", headers=odd)  # B190: this was a 500
+    assert (r.status_code, r.json()["title"]) == (403, "csrf_failed")
 
 
 def test_website_refresh_swaps_the_cookies(client: TestClient) -> None:

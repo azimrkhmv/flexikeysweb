@@ -121,7 +121,8 @@ export function Footer() {
           <LangSwitch />
         </div>
       </div>
-      <p className="border-t border-line px-4 py-6 text-center text-xs text-muted">{t("mkt.footer.rights", { year: new Date().getFullYear() })}</p>
+      {/* The page is built ahead of time: in a new year the browser's year differs, and React must not redraw the page. */}
+      <p suppressHydrationWarning className="border-t border-line px-4 py-6 text-center text-xs text-muted">{t("mkt.footer.rights", { year: new Date().getFullYear() })}</p>
     </footer>
   );
 }

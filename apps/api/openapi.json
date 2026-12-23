@@ -86,6 +86,28 @@
     }
    }
   },
+  "/api/v1/app/config": {
+   "get": {
+    "tags": [
+     "app"
+    ],
+    "summary": "App Config",
+    "description": "For the phone app when it starts, without signing in: the oldest version that still works, the newest one, and\nwhat is on (B180).",
+    "operationId": "app_config_api_v1_app_config_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AppConfig"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/phone/start": {
    "post": {
     "tags": [
@@ -1038,7 +1060,7 @@
      "plan"
     ],
     "summary": "Start Trial",
-    "description": "The owner chooses to try Pro: 7 days, once per family (409 trial_used; 403 owner_only for a helper).",
+    "description": "The owner chooses to try Pro: 14 days, once per family (409 trial_used; 403 owner_only for a helper). New\nfamilies get these days by themselves when they finish signing up.",
     "operationId": "start_trial_api_v1_family_trial_post",
     "responses": {
      "200": {
@@ -6655,6 +6677,32 @@
      "answers"
     ],
     "title": "AnswersIn"
+   },
+   "AppConfig": {
+    "properties": {
+     "minAppVersion": {
+      "type": "string",
+      "title": "Minappversion"
+     },
+     "latestAppVersion": {
+      "type": "string",
+      "title": "Latestappversion"
+     },
+     "features": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Features"
+     }
+    },
+    "type": "object",
+    "required": [
+     "minAppVersion",
+     "latestAppVersion",
+     "features"
+    ],
+    "title": "AppConfig"
    },
    "ApprovedVideo": {
     "properties": {

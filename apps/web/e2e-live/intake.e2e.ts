@@ -22,5 +22,5 @@ test("a parent answers half the questions, stops, continues later and gets a pla
   await quickStart(page, { ...PLAIN, A1: "Aziz" }, "en");
   await expect(page.getByRole("heading", { name: "Aziz's plan is ready" })).toBeVisible();
   const plan = await fromServer(page, `/children/${childId}/plan`);
-  expect([plan.days.length, plan.freeDays]).toEqual([7, 7]); // a new family is on Free: the first week (A7.2)
+  expect([plan.days.length, plan.freeDays]).toEqual([28, null]); // a new family has Pro free for 14 days (B216): all 4 weeks
 });

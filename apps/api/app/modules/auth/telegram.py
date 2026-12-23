@@ -4,11 +4,11 @@
 `TELEGRAM_PROVIDER` is one of:
 - `off`: no Telegram button (the default);
 - `fake`: tests and a computer without a bot. The "code" is the identity as JSON, and the "Telegram" page is ours
-  (`fake_page`). Production refuses it (app/settings.py);
+  (`fake_page`). Production refuses it (app/core/settings.py);
 - `oidc`: production. The code is swapped for an id token at oauth.telegram.org, whose signature is checked with
   Telegram's published keys.
 
-The addresses are in router.py (`/auth/telegram/*`); `telegram_account` there finds or makes the account.
+The addresses are in router.py (`/auth/telegram/*`); `telegram_account` in telegram_login.py finds or makes the account.
 
 Mini App (later): `POST /auth/telegram/webapp {init_data}`. Check `initData` with the bot token:
 `secret = HMAC_SHA256(key="WebAppData", msg=TELEGRAM_BOT_TOKEN)`, `hash == hex(HMAC_SHA256(secret, data_check_string))`
@@ -32,8 +32,8 @@ from typing import Any, Protocol
 
 import jwt
 
-from app.errors import AppError
-from app.settings import settings
+from app.core.errors import AppError
+from app.core.settings import settings
 
 log = logging.getLogger("app.auth.telegram")
 

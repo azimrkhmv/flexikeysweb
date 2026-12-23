@@ -1,5 +1,8 @@
 """A2.7: finishing a round, and the 3-month repeat that starts with last time's answers."""
 
+import asyncio
+import contextlib
+import threading
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -11,13 +14,17 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, update
 
-from app.db import SessionLocal
+from app.core.db import SessionLocal
 from app.main import app
-from app.modules.intake.models import IntakeRound
+from app.modules.children.repository import lock_child
+from app.modules.intake.models import IntakeAnswer, IntakeRound
+from app.modules.intake.repository import lock_round
 from app.modules.intake.rules import QUESTIONS, Question, is_shown
 from app.modules.plans.models import Plan
+from tests.at_once import during
 from tests.test_children import add_child, parent
 from tests.test_intake_save import health_consent, save, saved
+from tests.test_videos_register import title
 
 API = "/api/v1"
 
@@ -203,3 +210,66 @@ def test_one_open_round_at_a_time(client: TestClient) -> None:
     save(client, owner, child, {"P1": "Ali"})
     r = next_round(client, owner, child)
     assert (r.status_code, r.json()["title"], r.json()["number"]) == (409, "round_open", 1)
+
+
+def test_an_answer_sent_while_the_round_is_being_finished_is_refused(client: TestClient) -> None:
+    """Two phones: the plan is made from the answers at the finish, so a later answer must not look saved (B199)."""
+    owner = parent(client)
+    child = add_child(client, owner)
+    assert save(client, owner, child, {"P18": 2}).status_code == 200
+    locked, go_on = threading.Event(), threading.Event()
+
+    async def finishing() -> None:
+        async with SessionLocal() as db:
+            r = await lock_round(db, uuid.UUID(child), 1)
+            assert r is not None
+            r.completed_at = datetime.now(UTC)
+            await db.flush()
+            locked.set()
+            await asyncio.to_thread(go_on.wait, 10)
+            await db.commit()
+
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(client.portal.call, finishing)  # type: ignore[union-attr]
+        assert locked.wait(10)
+        second = pool.submit(save, client, owner, child, {"P18": 0})
+        with contextlib.suppress(TimeoutError):  # it waits for the finish; without the lock it would be saved here
+            second.result(timeout=1)
+        go_on.set()
+        first.result(timeout=10)
+        assert title(second.result(timeout=10)) == (409, "round_finished")
+    assert saved(client, owner, child) == {"P18": 2}
+
+
+# ---------------------------------------------------------------- B194
+
+
+def test_two_first_answers_at_once_are_both_saved(client: TestClient) -> None:
+    owner = parent(client)
+    child = add_child(client, owner)
+
+    async def first_answer(db: Any) -> None:
+        await lock_child(db, uuid.UUID(child))
+        r = IntakeRound(child_id=uuid.UUID(child), number=1, questionnaire="p41")
+        db.add(r)
+        await db.flush()
+        db.add(IntakeAnswer(round_id=r.id, question_id="P1", value="Ali"))
+
+    second = during(client, first_answer, lambda: save(client, owner, child, {"P18": 2}))
+    assert second.status_code == 200, second.text
+    assert saved(client, owner, child) == {"P1": "Ali", "P18": 2}
+
+
+def test_two_presses_on_a_new_round_at_once_start_one(client: TestClient) -> None:
+    owner = parent(client)
+    child = add_child(client, owner)
+    save(client, owner, child, complete(with_health=False))
+    finish(client, owner, child)
+    three_months_pass(client, child)
+
+    async def first_press(db: Any) -> None:
+        await lock_child(db, uuid.UUID(child))
+        db.add(IntakeRound(child_id=uuid.UUID(child), number=2, questionnaire="p41"))
+
+    second = during(client, first_press, lambda: next_round(client, owner, child))
+    assert title(second) == (409, "round_open")

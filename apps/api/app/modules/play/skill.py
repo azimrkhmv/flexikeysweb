@@ -10,7 +10,8 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
+
+from app.core.time import TASHKENT
 
 # The skill areas (games spec 8 Nov 2026, §2.1). `literacy` and `numeracy` keep their stored names; people see
 # "Language" and "Math". `access` stays in the model but is a setting, never shown as a skill.
@@ -159,6 +160,7 @@ def speed_open(access: Mapping[str, Any] | None, recent: Sequence[bool]) -> bool
     an access event. No access settings yet (no play check) = no Speed. Closed again later: Speed hides, θ is kept."""
     if not access or access["input_mode"] != "touch" or access["repeat_lock"] or not access["release_ok"]:
         return False
+    # product rule 5: access events hide Speed, they never lower a level
     return len(recent) >= SPEED_TRIES and sum(1 for r in recent if r) < SPEED_ACCESS_SHARE * len(recent)
 
 
@@ -183,7 +185,6 @@ HISTORY_WEEKS = 8  # weeks in the history line
 BEFORE_WEEKS = 4  # how far back "4 weeks ago" is
 CAN_DO_DAYS = 14  # "can do now" (§8.2): the hardest step with at least 3 right clean tries in the last 14 days
 CAN_DO_RIGHT = 3
-TASHKENT = ZoneInfo("Asia/Tashkent")
 
 
 def skill_level(theta: float) -> int:

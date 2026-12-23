@@ -7,11 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 
-from app.errors import AppError
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.main import app
 from app.modules.videos.models import PLACEHOLDERS, Exercise, Video
-from app.modules.videos.router import PLACEHOLDER_FILES, load_placeholders
-from app.settings import settings
+from app.modules.videos.service import PLACEHOLDER_FILES, load_placeholders
 from tests.test_children import API, parent
 from tests.test_storage import bucket  # noqa: F401 (makes the test bucket)
 from tests.test_videos_register import run, title

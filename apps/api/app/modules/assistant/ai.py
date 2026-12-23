@@ -11,15 +11,20 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Protocol
 
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import AppError
-from app.modules.assistant.models import AiUsage
-from app.settings import settings
+from app.core.errors import AppError
+from app.core.settings import settings
+from app.modules.accounts.models import Lang
+from app.modules.assistant import repository
 
 log = logging.getLogger("app.ai")
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
+LANG_NAME = {  # the language of an answer, as the AI is told it
+    Lang.uz: "Uzbek (Latin script)",
+    Lang.ru: "Russian",
+    Lang.en: "English",
+}
 
 
 @dataclass
@@ -79,8 +84,7 @@ class OpenRouterAi:
 async def over_budget(db: AsyncSession) -> bool:
     """A9.6: this month's AI spending (UTC month) reached AI_MONTHLY_LIMIT_USD."""
     month = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    spent = await db.scalar(select(func.coalesce(func.sum(AiUsage.cost_usd), 0)).where(AiUsage.created_at >= month))
-    return Decimal(spent or 0) >= Decimal(str(settings.ai_monthly_limit_usd))
+    return await repository.spent_since(db, month) >= Decimal(str(settings.ai_monthly_limit_usd))
 
 
 def make_ai(timeout: int = 60) -> Ai:

@@ -81,7 +81,7 @@ export function stopSpeech() {
 type Sfx = "tap" | "success" | "soft" | "chime" | "pop";
 
 // Gentle sine tones. "soft" is the neutral miss sound — never a buzzer.
-const TONES: Record<Sfx, [number, number][]> = {
+export const TONES: Record<Sfx, [number, number][]> = {
   tap: [[660, 0.06]],
   pop: [[880, 0.05], [1175, 0.07]],
   soft: [[392, 0.18]],

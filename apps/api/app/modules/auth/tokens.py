@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import AppError
+from app.core.errors import AppError
+from app.core.settings import settings
 from app.modules.accounts.models import User
+from app.modules.auth import repository
 from app.modules.auth.models import RefreshToken
-from app.settings import settings
 
 ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=30)
@@ -73,30 +73,18 @@ async def issue(db: AsyncSession, user: User, mfa: bool = False) -> TokenPair:
 
 async def revoke_all(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Sign out everywhere: no refresh token works, and access tokens made before now stop working."""
-    await db.execute(update(User).where(User.id == user_id).values(signed_out_at=datetime.now(UTC)))
-    await db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
-    )
+    await repository.stop_all_tokens(db, user_id, datetime.now(UTC))
 
 
 async def revoke_chain(db: AsyncSession, refresh_token: str) -> None:
     """Sign out on this device only: the token's whole chain stops working. Unknown tokens are ignored."""
-    chain = select(RefreshToken.chain_id).where(RefreshToken.token_hash == _hash(refresh_token)).scalar_subquery()
-    await db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.chain_id == chain, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
-    )
+    await repository.stop_chain(db, _hash(refresh_token), datetime.now(UTC))
 
 
 async def rotate(db: AsyncSession, refresh_token: str) -> TokenPair:
     """Swap a refresh token for a new pair. Reusing an old one signs the user out everywhere."""
     now = datetime.now(UTC)
-    row = (
-        await db.execute(select(RefreshToken).where(RefreshToken.token_hash == _hash(refresh_token)).with_for_update())
-    ).scalar_one_or_none()
+    row = await repository.lock_refresh_token(db, _hash(refresh_token))
     if row is None or row.revoked_at is not None or row.expires_at <= now:
         raise AppError(401, "invalid_token")
     if row.used_at is not None:

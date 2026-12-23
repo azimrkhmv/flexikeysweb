@@ -4,13 +4,13 @@ Every family's plan now. Payments are simulated until after the pilot.
 
 Families
 
-Offer: 30 free days from the end of sign-up, then 299 000 so'm for 3 months. Mark a family paid when the team takes a payment.
+Offer: 14 free days from the end of sign-up, then 299 000 so'm for 3 months. Mark a family paid when the team takes a payment.
 
-USER	PLAN	FREE MONTH ENDS	PRO UNTIL	PAYMENTS
+USER	PLAN	FREE PRO DAYS END	PRO UNTIL	PAYMENTS
 
 Dilnoza
 parent@demo.flexikeys.org
-	Pro (trial)	—	Oct 1
+	Pro (trial)	Oct 1	Oct 1
 Record payment
 
 Aziza

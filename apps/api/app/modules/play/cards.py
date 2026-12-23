@@ -3,63 +3,25 @@ voice. On the server, so the cards are the same on every device of the family. T
 A recorded voice needs the voice_recording consent (G8); taking it back deletes the recordings (play.models)."""
 
 import uuid
-from datetime import datetime
-from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
-from pydantic import Field
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import storage
-from app.db import get_session
-from app.errors import AppError
-from app.modules.auth.session import CurrentUser
-from app.modules.children.consents import ConsentKind, require_consent
-from app.modules.children.router import get_visible_child
+from app.core import storage
+from app.core.errors import AppError
+from app.modules.accounts.models import User
+from app.modules.children.consents import require_consent
+from app.modules.children.models import ConsentKind
+from app.modules.children.service import get_visible_child
+from app.modules.play import repository
 from app.modules.play.models import VoiceCard
-from app.schemas import ApiModel
+from app.modules.play.schemas import CardChange, CardIn, CardOut, CardUpload, UploadKind
 
-router = APIRouter(prefix="/children", tags=["my voice"])
 MAX_CARDS = 200
 
 
-class UploadKind(ApiModel):
-    kind: Literal["photo", "audio"]
-
-
-class CardUpload(ApiModel):
-    storage_key: str  # give it as photoKey or audioKey once the file is uploaded
-    upload_url: str  # PUT the file here within 10 minutes
-
-
-class CardIn(ApiModel):
-    category: str = Field(min_length=1, max_length=24)
-    label: str = Field(min_length=1, max_length=60)
-    emoji: str = Field(min_length=1, max_length=16)
-    photo_key: str | None = None
-    audio_key: str | None = None
-
-
-class CardChange(ApiModel):
-    category: str | None = Field(default=None, min_length=1, max_length=24)
-    label: str | None = Field(default=None, min_length=1, max_length=60)
-    emoji: str | None = Field(default=None, min_length=1, max_length=16)
-    photo_key: str | None = None
-    audio_key: str | None = None
-
-
-class CardOut(ApiModel):
-    id: uuid.UUID
-    category: str
-    label: str
-    emoji: str
-    photo_url: str | None  # links work for 7 days, so the cards keep working on a weak connection
-    audio_url: str | None
-    created_at: datetime
-
-
 def _out(c: VoiceCard) -> CardOut:
+    """The files are private, so the answer has links that work for a while."""
+
     def url(key: str | None) -> str | None:
         return storage.download_url(key, storage.OFFLINE_TTL) if key else None
 
@@ -77,13 +39,19 @@ def _out(c: VoiceCard) -> CardOut:
 def _check_file(child_id: uuid.UUID, key: str | None) -> None:
     """Only this child's own uploaded files."""
     if key is not None and not (key.startswith(f"children/{child_id}/voice/") and storage.exists(key)):
-        raise AppError(422, "unknown_file")
+        raise AppError(422, "unknown_file")  # product rule 6
 
 
-@router.post("/{child_id}/voice-cards/upload-link")
-async def upload_link(
-    child_id: uuid.UUID, body: UploadKind, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> CardUpload:
+async def _card(db: AsyncSession, child_id: uuid.UUID, card_id: uuid.UUID) -> VoiceCard:
+    """A card of another child answers as if it did not exist."""
+    card = await db.get(VoiceCard, card_id)
+    if card is None or card.child_id != child_id:  # product rule 6
+        raise AppError(404, "not_found")
+    return card
+
+
+async def upload_link(db: AsyncSession, user: User, child_id: uuid.UUID, body: UploadKind) -> CardUpload:
+    """The consent comes before the recording, so that no voice is stored without it."""
     await get_visible_child(db, user, child_id)
     if body.kind == "audio":
         await require_consent(db, child_id, ConsentKind.voice_recording)
@@ -91,23 +59,16 @@ async def upload_link(
     return CardUpload(storage_key=key, upload_url=storage.upload_url(key))
 
 
-@router.get("/{child_id}/voice-cards")
-async def list_cards(
-    child_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> list[CardOut]:
+async def list_cards(db: AsyncSession, user: User, child_id: uuid.UUID) -> list[CardOut]:
+    """Every card of the child, so that a new device shows the same ones."""
     await get_visible_child(db, user, child_id)
-    cards = await db.scalars(select(VoiceCard).where(VoiceCard.child_id == child_id).order_by(VoiceCard.created_at))
-    return [_out(c) for c in cards]
+    return [_out(c) for c in await repository.cards_of(db, child_id)]
 
 
-@router.post("/{child_id}/voice-cards", status_code=201)
-async def add_card(
-    child_id: uuid.UUID, body: CardIn, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> CardOut:
-    """A new card. 409 too_many_cards beyond 200."""
+async def add_card(db: AsyncSession, user: User, child_id: uuid.UUID, body: CardIn) -> CardOut:
+    """The files are already uploaded; the card only names them."""
     await get_visible_child(db, user, child_id)
-    count = select(func.count()).select_from(VoiceCard).where(VoiceCard.child_id == child_id)
-    if (await db.scalar(count) or 0) >= MAX_CARDS:
+    if await repository.card_count(db, child_id) >= MAX_CARDS:
         raise AppError(409, "too_many_cards")
     if body.audio_key:
         await require_consent(db, child_id, ConsentKind.voice_recording)
@@ -120,44 +81,30 @@ async def add_card(
     return _out(card)
 
 
-async def _card(db: AsyncSession, child_id: uuid.UUID, card_id: uuid.UUID) -> VoiceCard:
-    card = await db.get(VoiceCard, card_id)
-    if card is None or card.child_id != child_id:
-        raise AppError(404, "not_found")
-    return card
-
-
-@router.patch("/{child_id}/voice-cards/{card_id}")
 async def change_card(
-    child_id: uuid.UUID,
-    card_id: uuid.UUID,
-    body: CardChange,
-    user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_session)],
+    db: AsyncSession, user: User, child_id: uuid.UUID, card_id: uuid.UUID, body: CardChange
 ) -> CardOut:
-    """Change what was sent; a new photo or recording replaces the old file."""
+    """A field that was not sent stays; a photo or recording sent as null is taken off the card."""
     await get_visible_child(db, user, child_id)
     card = await _card(db, child_id, card_id)
     change = body.model_dump(exclude_unset=True)
     if change.get("audio_key"):
         await require_consent(db, child_id, ConsentKind.voice_recording)
-    for field in ("photo_key", "audio_key"):
-        if field in change:
-            _check_file(child_id, change[field])
-            if getattr(card, field) and getattr(card, field) != change[field]:
-                storage.remove(getattr(card, field))
+    files = [f for f in ("photo_key", "audio_key") if f in change]
+    for field in files:
+        _check_file(child_id, change[field])
+    old = [key for f in files if (key := getattr(card, f)) and key != change[f]]
     for k, v in change.items():
         setattr(card, k, v)
     await db.commit()
     await db.refresh(card)
+    for key in old:  # only now: a change that failed must leave the card its files (B207)
+        storage.remove(key)
     return _out(card)
 
 
-@router.delete("/{child_id}/voice-cards/{card_id}", status_code=204)
-async def delete_card(
-    child_id: uuid.UUID, card_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
-) -> None:
-    """The card and its files are gone."""
+async def delete_card(db: AsyncSession, user: User, child_id: uuid.UUID, card_id: uuid.UUID) -> None:
+    """The files go first, so that none stays in storage without a card."""
     await get_visible_child(db, user, child_id)
     card = await _card(db, child_id, card_id)
     for key in (card.photo_key, card.audio_key):

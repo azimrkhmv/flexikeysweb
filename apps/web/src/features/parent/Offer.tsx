@@ -4,40 +4,43 @@ import Link from "next/link";
 import { useState } from "react";
 import { Gift, LifeBuoy } from "lucide-react";
 import { Card } from "@/components/ui";
-import { freeEndsAt, needsPayReminder } from "@/content/offer";
+import { needsPayReminder } from "@/content/offer";
 import { OfferLine, offerVars } from "@/features/marketing/OfferLine";
 import { sel, useDb } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { SUPPORT_URL } from "@/lib/site";
 
-// B114 (Update 4 spec 5.1): the offer, and a gentle reminder for the parent when the free month is over and the family
-// is not marked paid. Parent pages only; nothing is ever locked because of it (TASKS.md Q19).
-
+// B114 (Update 4 spec 5.1): the offer, and a gentle reminder for the parent when the free days of Pro are over and the family
+// is not marked paid. Parent pages only; the family is on Free then (B216, TASKS.md Q19). Not inside the Android
+// app (`fk-web-only`, B214): Google Play allows no price and no way to pay there but its own.
 
 function usePayState() {
   const db = useDb();
   const me = sel.me(db);
-  const plan = sel.familyPlan(db, me ? sel.familyOf(db, me.id) : null);
+  const familyId = me ? sel.familyOf(db, me.id) : null;
+  const plan = sel.familyPlan(db, familyId);
   const [now] = useState(Date.now);
-  const ends = freeEndsAt(me?.signedUpAt);
-  return { me, ends, now, remind: !!me && me.role === "parent" && !sel.familyPlanUnknown(db) && needsPayReminder(me.signedUpAt, plan.paidUntil ?? undefined, now) };
+  const ends = plan.trialEndsAt ?? null;
+  const owner = !!me && !!familyId && sel.ownFamily(db, me.id) === familyId; // a helper cannot pay, so no reminder
+  return { me, ends, now, remind: owner && me.role === "parent" && !sel.familyPlanUnknown(db) && needsPayReminder(plan.trialEndsAt, plan.paidUntil ?? undefined, now) };
 }
 
-/** Account → Plan: the offer and when this family's free month ends. */
+/** Account → Plan: the offer and when this family's free days of Pro end. */
 export function OfferCard() {
   const t = useT();
   const [lang] = useLang();
   const { ends, now, remind } = usePayState();
   return (
-    <Card className="mb-6 space-y-2">
+    <Card className="fk-web-only mb-6 space-y-2">
       <div className="flex items-center gap-2">
         <Gift className="size-5 text-primary" aria-hidden />
         <h2 className="text-lg font-extrabold text-ink">{t("offer.title")}</h2>
       </div>
       <OfferLine />
       {ends && <p className="text-sm text-ink">{t(Date.parse(ends) > now ? "offer.freeEnds" : "offer.freeEnded", { date: fmtDate(ends, lang) })}</p>}
-      {remind && <PayReminderText />}
+      {/* Without the link: the page has it once, in place of the pay button. */}
+      {remind && <p className="text-sm text-ink">{t("offer.reminder", offerVars())}</p>}
     </Card>
   );
 }
@@ -56,13 +59,13 @@ function PayReminderText() {
   );
 }
 
-/** Overview: the same reminder, only when the free month is over and the family is not paid. */
+/** Overview: the same reminder, only when the free days are over and the family is not paid. */
 export function PayReminder() {
   const t = useT();
   const { remind } = usePayState();
   if (!remind) return null;
   return (
-    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hill2 bg-tint-2/60 p-4">
+    <div role="status" className="fk-web-only mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hill2 bg-tint-2/60 p-4">
       <PayReminderText />
       <Link href="/parent/billing" className="text-sm font-extrabold text-ink underline">
         {t("plans.lock.see")}

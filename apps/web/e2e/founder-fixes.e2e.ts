@@ -11,8 +11,9 @@ test("B133: the pricing page shows the 299 000 / 3 months offer above Free and P
   const offer = page.locator("main").getByText(/299[\s  ]000/).first();
   await expect(offer).toBeVisible();
   await expect(page.getByRole("heading", { name: "Our offer" })).toBeVisible();
-  await expect(page.getByText(/The first 30 days are free, then 299.000 so.m for 3 months/).first()).toBeVisible();
-  await expect(page.getByText(/49[\s  ]000/).first()).toBeVisible(); // Pro is still there
+  await expect(page.getByText(/Pro is free for the first 14 days. After that it is 299.000 so.m for 3 months/).first()).toBeVisible();
+  await expect(page.locator("main").getByText("for 3 months", { exact: true })).toBeVisible(); // the Pro card: the same price (Q18)
+  await expect(page.getByText(/49\s?000/)).toHaveCount(0); // no monthly price any more
 });
 
 test("B134: the sign-up step's Terms and Privacy links load no page data that answers 404", { tag: "@desktop" }, async ({ page }) => {

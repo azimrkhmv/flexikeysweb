@@ -9,7 +9,7 @@ from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numer
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, IdTimeMixin
+from app.core.db import Base, IdTimeMixin
 from app.modules.accounts.models import enum_column
 
 
@@ -95,6 +95,8 @@ class Slot(IdTimeMixin, Base):
     specialist: Mapped[str | None] = mapped_column(String(80))  # who sees the child, when the clinic says
     in_person: Mapped[bool]
     online: Mapped[bool]
+    # The clinic took it back; the row stays for its cancelled bookings (B192).
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class BookingMode(StrEnum):
@@ -106,6 +108,9 @@ class BookingStatus(StrEnum):
     booked = "booked"  # waiting for the clinic
     confirmed = "confirmed"
     cancelled = "cancelled"
+
+
+OPEN = (BookingStatus.booked, BookingStatus.confirmed)  # the time is taken
 
 
 class Booking(IdTimeMixin, Base):

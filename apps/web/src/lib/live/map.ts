@@ -52,7 +52,7 @@ export function userFrom(u: BUser): User {
     phone: u.phone ?? undefined,
     district: u.region ? { region: u.region, district: u.district ?? "" } : undefined, // B113: a region alone is kept
     consentVersion: u.consentVersion ?? undefined,
-    signedUpAt: u.signedUpAt ?? undefined, // B114: the free month runs from here
+    signedUpAt: u.signedUpAt ?? undefined, // B114: the free days of Pro start here
     needsSecondStep: u.needsSecondStep || undefined,
     telegramLinked: u.telegramLinked || undefined, // B168
     telegramUsername: u.telegramUsername ?? undefined,
@@ -80,7 +80,7 @@ export function familyChildFrom(c: ChildOut, check?: AccessSettings): Child {
 /** The web's consent scopes the server knows; "core" is the basic consent every family gave at sign-up. */
 export const CONSENT_KIND: Partial<Record<ConsentScope, ConsentKind>> = { health: "health", movement_videos: "movement_videos", therapist_sharing: "therapist_share", voice_recording: "voice_recording" };
 
-/** The family's plan (GET /family/plan) as the mock's row: the trial's start is 7 days before it ends. */
+/** The family's plan (GET /family/plan) as the mock's row: the trial's start is TRIAL_DAYS before it ends. */
 export const familyPlanFrom = (familyId: string, p: PlanStatus): DB["familyPlans"][number] => ({
   familyId,
   trialStartedAt: p.trialEndsAt ? new Date(Date.parse(p.trialEndsAt) - TRIAL_DAYS * 86_400_000).toISOString() : undefined,

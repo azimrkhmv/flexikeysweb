@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.crypto import decrypt_json, encrypt_json
+from app.core.crypto import decrypt_json, encrypt_json
 from app.main import app
 from app.modules.assistant.models import AiPurpose, AiUsage, Chat, ChatMessage, Speaker
 from app.modules.children.models import Child

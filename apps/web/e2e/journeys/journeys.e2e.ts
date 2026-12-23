@@ -1,9 +1,8 @@
 import type { Page } from "@playwright/test";
 import { fmtUzs, OFFER } from "../../src/content/offer";
-import { PRO_PRICE_SOM } from "../../src/content/plans";
 import { inLang, Q_BY_ID } from "../../src/content/questionnaire";
 import { SKILL_GAMES } from "../../src/content/skillGames";
-import { fmtPlanDay, fmtSum } from "../../src/lib/format";
+import { fmtPlanDay } from "../../src/lib/format";
 import type { Lang } from "../../src/lib/translate";
 import { childPress, expect, look, T, test, visit } from "./guard";
 import { answer, PLAIN, quickStart, SEIZURES } from "./quick";
@@ -101,13 +100,13 @@ for (const lang of ["uz", "ru", "en"] as const)
     await start(page, lang);
     await visit(page, `/${lang}`);
     await expect(page.getByText(T("offer.line", { days: OFFER.freeDays, price: fmtUzs(OFFER.priceUzs), months: OFFER.periodMonths }, lang)).first()).toBeVisible();
-    // Prices: 299 000 so'm for 3 months (the offer) and the monthly plan.
+    // Prices: 299 000 so'm for 3 months, the only price of Pro (TASKS.md Q18); no monthly price.
     await visit(page, `/${lang}/pricing`);
     const main = page.locator("main");
-    await expect(main.getByText(fmtUzs(OFFER.priceUzs), { exact: true })).toBeVisible();
+    await expect(main.getByText(fmtUzs(OFFER.priceUzs), { exact: true })).toHaveCount(2); // the offer and the Pro card
     await expect(main.getByText(T("offer.line", { days: OFFER.freeDays, price: fmtUzs(OFFER.priceUzs), months: OFFER.periodMonths }, lang))).toBeVisible();
-    await expect(main.getByText(fmtSum(PRO_PRICE_SOM * 100), { exact: true })).toBeVisible();
-    await expect(main.getByText(T("mkt.pricing.perMonth", {}, lang)).first()).toBeVisible();
+    await expect(main.getByText(T("mkt.pricing.perPeriod", { months: OFFER.periodMonths }, lang), { exact: true })).toBeVisible();
+    await expect(main.getByText(/49\s?000/)).toHaveCount(0);
 
     // Sign up from the landing page's button.
     await visit(page, `/${lang}`);
@@ -255,9 +254,26 @@ test("6. Mashqlar: the cards for each kind of child; only approved ones, and the
   // listed (B146).
   await expect(cards.first()).toContainText(T("exercises.inPlan"));
   await expect(cards.filter({ hasText: T("exercises.waiting") })).toHaveCount(0);
+  // B146: play asks for full screen and does not wait for the answer, so the video can be there before the full screen
+  // is. Keep the answer: "in", or "refused" where the browser does not allow it.
+  await page.evaluate(() => {
+    const ask = Element.prototype.requestFullscreen as typeof Element.prototype.requestFullscreen | undefined;
+    document.body.dataset.fullscreen = ask ? "" : "refused";
+    if (!ask) return;
+    Element.prototype.requestFullscreen = function (options) {
+      const asked = ask.call(this, options);
+      asked.then(
+        () => (document.body.dataset.fullscreen = "in"),
+        () => (document.body.dataset.fullscreen = "refused"),
+      );
+      return asked;
+    };
+  });
   await cards.first().getByRole("button", { name: /./ }).first().click();
   await expect(cards.first().locator("video")).toHaveAttribute("src", /placeholder-videos/);
-  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined)); // B146: play went full screen
+  await expect(page.locator("body")).toHaveAttribute("data-fullscreen", /^(in|refused)$/);
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true); // the page is free again
   // Madina (no plan yet): the same library.
   await page.getByRole("radio", { name: "Madina" }).click();
   await expect(cards).toHaveCount(all);
@@ -399,6 +415,7 @@ test("11. weak internet: offline in the questions and in a game, nothing lost, s
     const db = JSON.parse(localStorage.getItem("fk_db_v1")!);
     db.roadmaps.find((r: { childId: string }) => r.childId === "ch_ali").days[3].games = [{ kind: "find_same", minutes: 5 }];
     localStorage.setItem("fk_db_v1", JSON.stringify(db));
+    localStorage.setItem("fk-tour", "1"); // Cloudy's tour is answered: on a slow computer its bubble covers Play (B217)
   });
   const tries = () => page.evaluate(() => (JSON.parse(localStorage.getItem("fk_db_v1")!).tries as { childId: string }[]).filter((t) => t.childId === "ch_ali").length);
   const before = await tries();

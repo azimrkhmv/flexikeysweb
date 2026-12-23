@@ -2,7 +2,7 @@ Users
 
 Every admin action is recorded in the audit log.
 
-Search by name or phone
+Search by name or email
 All roles
 Parent
 Therapist
@@ -15,12 +15,14 @@ Sardor Aliev
 pending@demo.flexikeys.org
 	Therapist	Waiting for verification	Aug 20
 Verify
+Delete
 
 
 «Soʻz» logopediya markazi
 clinic@demo.flexikeys.org
 	Clinic	Active	Aug 20
 Disable
+Delete
 
 
 Aziza
@@ -28,6 +30,7 @@ parent2@demo.flexikeys.org
 	Parent	Active	Aug 20
 Disable
 Give 30 days free
+Delete
 
 
 Dilnoza
@@ -35,6 +38,7 @@ parent@demo.flexikeys.org
 	Parent	Active	Aug 20
 Disable
 Give 30 days free
+Delete
 
 
 FlexiKeys Admin
@@ -45,15 +49,18 @@ Harakat terapiyasi klinikasi
 clinic2@demo.flexikeys.org
 	Clinic	Active	Aug 20
 Disable
+Delete
 
 
 Kamola Rashidova
 therapist@demo.flexikeys.org
 	Therapist	Active	Aug 20
 Disable
+Delete
 
 
 Rustam Yusupov
 physio@demo.flexikeys.org
 	Video reviewer	Active	Aug 20
 Disable
+Delete

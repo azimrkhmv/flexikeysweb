@@ -6,8 +6,8 @@ from collections.abc import Iterator
 import httpx2
 import pytest
 
-from app import storage
-from app.settings import settings
+from app.core import storage
+from app.core.settings import settings
 
 
 @pytest.fixture(scope="module", autouse=True)

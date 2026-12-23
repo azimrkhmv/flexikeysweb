@@ -56,6 +56,27 @@ def test_a_card_made_on_one_device_is_on_the_other(client: TestClient) -> None:
     assert httpx2.get(card["photoUrl"]).status_code == 404  # the file is gone too
 
 
+def test_a_change_that_fails_keeps_the_old_files(client: TestClient) -> None:
+    """B207: a new photo with an unknown recording, or an empty label: 422, and the card stays as it was."""
+    owner = parent(client)
+    child = add_child(client, owner)
+    set_consent(client, owner, child, "voice_recording", True)
+    old, new = (upload(client, owner, child, "photo", data) for data in (b"\x89PNG old", b"\x89PNG new"))
+    body = {"category": "people", "label": "Mosh", "emoji": "🐈", "photoKey": old}
+    card = client.post(f"{API}/children/{child}/voice-cards", headers=owner, json=body).json()
+    url = f"{API}/children/{child}/voice-cards/{card['id']}"
+    unknown = {"photoKey": new, "audioKey": f"children/{child}/voice/never-uploaded"}
+    assert title(client.patch(url, headers=owner, json=unknown)) == (422, "unknown_file")
+    for field in ("category", "label", "emoji"):
+        assert title(client.patch(url, headers=owner, json={"photoKey": new, field: None})) == (422, "validation_error")
+    assert httpx2.get(cards(client, owner, child)[0]["photoUrl"]).content == b"\x89PNG old"
+
+    changed = client.patch(url, headers=owner, json={"photoKey": new}).json()
+    assert httpx2.get(changed["photoUrl"]).content == b"\x89PNG new"
+    assert httpx2.get(card["photoUrl"]).status_code == 404  # now the old file is gone
+    assert client.patch(url, headers=owner, json={"photoKey": None}).json()["photoUrl"] is None
+
+
 def test_only_own_files_and_only_the_family(client: TestClient) -> None:
     owner = parent(client)
     child = add_child(client, owner)

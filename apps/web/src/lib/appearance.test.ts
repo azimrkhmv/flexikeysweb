@@ -136,6 +136,11 @@ describe("the landing page (B116), sign-up and log-in (B137)", () => {
     expect(await paint("/parent")).toEqual({ scheme: "night", mode: "dark", style: "sharp" });
     expect(await paint("/en/privacy")).toEqual({ scheme: "night", mode: "dark", style: "sharp" });
   });
+  it("the script marks the page inside the Android app, so that prices are hidden there (B214)", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Chrome/143 Mobile Safari/537.36 FlexiKeysApp/1.0.0" });
+    expect((await paint("/parent")).app).toBe("1");
+    vi.unstubAllGlobals();
+  });
   it("the script moves a look saved on Warm Hills before B137 too, and keeps one saved after", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft" }));
     expect((await paint("/parent")).scheme).toBe("sky_soft");

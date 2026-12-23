@@ -2,16 +2,19 @@
 
 import { notify } from "@/components/Toasts";
 import { Check, Minus, Sparkles } from "lucide-react";
-import { Button, Card, Chip, PageHeader, useAction } from "@/components/ui";
-import { PLAN_ROWS, PRO_PRICE_SOM } from "@/content/plans";
-import { fmtDate, fmtSum } from "@/lib/format";
+import { Button, buttonClass, Card, Chip, PageHeader, useAction } from "@/components/ui";
+import { PLAN_ROWS } from "@/content/plans";
+import { fmtUzs, OFFER } from "@/content/offer";
+import { fmtDate } from "@/lib/format";
 import { api, sel, useDb } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
+import { SUPPORT_URL } from "@/lib/site";
 import { OfferCard } from "@/features/parent/Offer";
 import { Needs } from "@/components/Waiting";
 
-// B21 (spec §14): Free and Pro belong to the family. The owner tries Pro for 7 days once, or pays (simulated until
-// after the pilot); a helper sees the plan but never the buttons. Prices in so'm only; placeholders until G3.
+// B21 (spec §14): Free and Pro belong to the family. Pro is free for the first 14 days (B216); the owner pays (simulated until
+// after the pilot); a helper sees the plan but never the buttons. One price in so'm (OFFER, TASKS.md Q18). Inside
+// the Android app no price and no pay button (`fk-web-only`, B214).
 
 const Cell = ({ v }: { v: string }) => {
   const t = useT();
@@ -45,6 +48,7 @@ function Billing() {
   const owner = !!familyId && sel.ownFamily(db, me.id) === familyId;
   const plan = sel.familyPlan(db, familyId);
   const error = trial.error ?? pay.error;
+  const canTry = plan.plan === "free" && !plan.trialUsed; // signed up before B216 and never tried Pro
   const buy = async (months: number) => {
     if ((await pay.run(months)) !== undefined) notify.ok(t("plans.paid"));
   };
@@ -75,11 +79,11 @@ function Billing() {
               <th scope="col" className="py-3 pr-3" />
               <th scope="col" className="w-36 py-3 text-center">
                 <span className="block text-lg font-extrabold">{t("plans.col.free")}</span>
-                <span className="block text-sm font-semibold text-muted">{t("plans.price.free")}</span>
+                <span className="fk-web-only block text-sm font-semibold text-muted">{t("plans.price.free")}</span>
               </th>
               <th scope="col" className="w-36 py-3 text-center">
                 <span className="block text-lg font-extrabold text-primary">{t("plans.col.pro")}</span>
-                <span className="block text-sm font-semibold text-muted">{t("plans.price.pro", { amount: fmtSum(PRO_PRICE_SOM * 100) })}</span>
+                <span className="fk-web-only block text-sm font-semibold text-muted">{t("plans.price.pro", { amount: fmtUzs(OFFER.priceUzs), months: OFFER.periodMonths })}</span>
               </th>
             </tr>
           </thead>
@@ -99,28 +103,31 @@ function Billing() {
             ))}
           </tbody>
         </table>
-        <p className="mt-3 text-xs text-muted">{t("plans.price.placeholder")}</p>
       </Card>
 
-      <Card className="space-y-4">
+      <Card className={`space-y-4 ${owner && !canTry ? "fk-web-only" : ""}`}>
         {!owner ? (
           <p className="text-muted">{t("plans.ownerOnly")}</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-3">
-              {plan.plan === "free" && !plan.trialUsed && (
+              {canTry && (
                 <Button pending={trial.pending} onClick={() => trial.run()}>
                   <Sparkles className="size-4" aria-hidden /> {t("plans.trial")}
                 </Button>
               )}
-              <Button variant={plan.plan === "free" && !plan.trialUsed ? "outline" : "primary"} pending={pay.pending} onClick={() => buy(1)}>
-                {t("plans.pay")}
-              </Button>
-              <Button variant="outline" pending={pay.pending} onClick={() => buy(12)}>
-                {t("plans.pay12")}
-              </Button>
+              {/* The real server refuses the simulated payment, so where we can be written to, that is the way to pay. */}
+              {SUPPORT_URL ? (
+                <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className={buttonClass(canTry ? "outline" : "primary", "md", "fk-web-only")}>
+                  {t("offer.howToPay")}
+                </a>
+              ) : (
+                <Button className="fk-web-only" variant={canTry ? "outline" : "primary"} pending={pay.pending} onClick={() => buy(OFFER.periodMonths)}>
+                  {t("plans.pay", { months: OFFER.periodMonths })}
+                </Button>
+              )}
             </div>
-            <p className="text-xs text-muted">{t("plans.payNote")}</p>
+            {!SUPPORT_URL && <p className="fk-web-only text-xs text-muted">{t("plans.payNote")}</p>}
           </>
         )}
         {error && (

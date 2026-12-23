@@ -1,17 +1,28 @@
 """A8.1: the owner shares a child with a therapist by phone or by link; the therapist accepts; stopping cuts access."""
 
+import asyncio
+import contextlib
+import threading
 import uuid
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import SessionLocal
 from app.main import app
+from app.modules.accounts.models import User
+from app.modules.therapists.models import CareLink, ShareStatus, stop_all
 from tests.test_admin_changes import audit_for
-from tests.test_billing_plan import on_pro
+from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
-from tests.test_videos_register import title
+from tests.test_videos_register import run, title
 
 _phones = iter(range(1, 10_000))
 
@@ -110,6 +121,7 @@ def test_a_link_works_once_and_makes_a_new_number_a_therapist(client: TestClient
 
 def test_only_the_owner_shares_and_only_with_the_consent(client: TestClient) -> None:
     owner = parent(client)
+    on_free(client, owner)
     child = add_child(client, owner)
     helper = add_helper(client, owner)
     url = f"{API}/children/{child}/therapists"
@@ -169,3 +181,121 @@ def test_an_existing_therapist_sees_only_their_own_invites(client: TestClient) -
     }
     # Parents never reach the therapist lists.
     assert title(client.get(f"{API}/therapist/children", headers=owner)) == (403, "forbidden")
+
+
+# B205: an invite that ran out is not open any more.
+def ran_out(client: TestClient, *links: str) -> None:
+    """The 7 days of these invites (or accepted shares) ended a day ago."""
+
+    async def eight_days_later(db: AsyncSession) -> None:
+        ids = [uuid.UUID(link) for link in links]
+        past = datetime.now(UTC) - timedelta(days=1)
+        await db.execute(update(CareLink).where(CareLink.id.in_(ids)).values(expires_at=past))
+        await db.commit()
+
+    run(client, eight_days_later)
+
+
+def test_an_invite_that_ran_out_does_not_stop_a_new_one(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    url = f"{API}/children/{child}/therapists"
+    email = f"t{uuid.uuid4().hex[:8]}@example.com"
+    first = client.post(url, headers=owner, json={"email": email})
+    assert first.status_code == 201, first.text
+    assert title(client.post(url, headers=owner, json={"email": email})) == (409, "already_invited")
+    ran_out(client, first.json()["id"])
+    assert client.get(url, headers=owner).json() == []
+    again = client.post(url, headers=owner, json={"email": email})
+    assert again.status_code == 201, again.text
+    assert [s["id"] for s in client.get(url, headers=owner).json()] == [again.json()["id"]]
+
+
+def test_five_invites_that_ran_out_do_not_stop_the_sixth(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    links = [invite_link(client, owner, child)["id"] for _ in range(5)]
+    assert title(client.post(f"{API}/children/{child}/therapists", headers=owner, json={})) == (409, "too_many_shares")
+    ran_out(client, *links)
+    assert client.post(f"{API}/children/{child}/therapists", headers=owner, json={}).status_code == 201
+
+
+def test_an_accepted_share_stays_open_after_the_seven_days(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    url, phone = f"{API}/children/{child}/therapists", new_phone()
+    link = client.post(url, headers=owner, json={"phone": phone}).json()["id"]
+    therapist, _ = sign_in(client, phone)
+    client.post(f"{API}/therapist/invites/{link}/accept", headers=therapist)
+    ran_out(client, link)
+    assert [(s["id"], s["status"]) for s in client.get(url, headers=owner).json()] == [(link, "active")]
+    assert title(client.post(url, headers=owner, json={"phone": phone})) == (409, "already_invited")
+
+
+# B204: two things at the same moment. One is done but not committed yet when the therapist accepts.
+def accept_during(
+    client: TestClient, work: Callable[[AsyncSession], Awaitable[None]], therapist: dict[str, str], code: str
+) -> Response:
+    done, go_on = threading.Event(), threading.Event()
+
+    async def first() -> None:
+        async with SessionLocal() as db:
+            await work(db)
+            await db.flush()
+            done.set()
+            await asyncio.to_thread(go_on.wait, 10)
+            await db.commit()
+
+    def accept() -> Response:
+        return client.post(f"{API}/therapist/invites/accept", headers=therapist, json={"code": code})
+
+    with ThreadPoolExecutor(2) as pool:
+        running = pool.submit(client.portal.call, first)  # type: ignore[union-attr]
+        assert done.wait(10)
+        accepted = pool.submit(accept)
+        with contextlib.suppress(TimeoutError):  # it waits for the first one
+            accepted.result(timeout=1)
+        go_on.set()
+        running.result(timeout=10)
+        return accepted.result(timeout=10)
+
+
+def invite_link(client: TestClient, owner: dict[str, str], child: str) -> dict[str, Any]:
+    sent: dict[str, Any] = client.post(f"{API}/children/{child}/therapists", headers=owner, json={}).json()
+    return sent
+
+
+async def take(db: AsyncSession, link_id: str, therapist_id: str) -> None:
+    """What accepting does."""
+    await db.execute(select(User.id).where(User.id == uuid.UUID(therapist_id)).with_for_update(key_share=True))
+    link = await db.get(CareLink, uuid.UUID(link_id))
+    assert link is not None
+    link.therapist_id, link.status, link.accepted_at = uuid.UUID(therapist_id), ShareStatus.active, datetime.now(UTC)
+
+
+def test_a_share_stopped_while_the_therapist_accepts_stays_stopped(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    link = invite_link(client, owner, child)
+    therapist, _ = sign_in(client, new_phone(), invite_code=link["code"])
+    r = accept_during(client, lambda db: stop_all(db, uuid.UUID(child)), therapist, link["code"])
+    assert title(r) == (404, "invite_not_found")
+    assert title(client.get(f"{API}/therapist/children/{child}", headers=therapist)) == (404, "not_found")
+    assert client.get(f"{API}/children/{child}/therapists", headers=owner).json() == []
+
+
+def test_two_therapists_with_one_code_at_the_same_moment(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    link = invite_link(client, owner, child)
+    first, first_user = sign_in(client, new_phone(), invite_code=link["code"])
+    second, _ = sign_in(client, new_phone(), invite_code=link["code"])
+    r = accept_during(client, lambda db: take(db, link["id"], first_user["id"]), second, link["code"])
+    assert title(r) == (404, "invite_not_found")
+    assert client.get(f"{API}/therapist/children/{child}", headers=first).status_code == 200
+    assert title(client.get(f"{API}/therapist/children/{child}", headers=second)) == (404, "not_found")
+
+
+def test_one_therapist_accepting_two_invites_gets_one_share(client: TestClient) -> None:
+    owner, child = shared_child(client)
+    link, other = invite_link(client, owner, child), invite_link(client, owner, child)
+    therapist, user = sign_in(client, new_phone(), invite_code=link["code"])
+    r = accept_during(client, lambda db: take(db, link["id"], user["id"]), therapist, other["code"])
+    assert title(r) == (409, "already_shared")
+    client.delete(f"{API}/children/{child}/therapists/{link['id']}", headers=owner)
+    assert title(client.get(f"{API}/therapist/children/{child}", headers=therapist)) == (404, "not_found")

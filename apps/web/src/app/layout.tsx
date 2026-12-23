@@ -1,15 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Nunito } from "next/font/google";
+import { AppUpdate } from "@/components/AppUpdate";
 import { LiveProvider } from "@/lib/live/client";
 import { RefCatcher } from "@/lib/ref";
 import { APPEARANCE_SCRIPT } from "@/lib/appearanceScript";
 import { SITE_URL } from "@/lib/site";
 import { THEME_COLOR, THEME_CSS } from "@/lib/theme";
+import { fontVariables } from "./fonts";
 import "./globals.css";
-
-const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin", "cyrillic"], display: "swap" });
-// Headings (B99). Fredoka has no Cyrillic letters, so Russian headings fall back to Nunito.
-const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -22,7 +19,7 @@ export const viewport: Viewport = { themeColor: THEME_COLOR, width: "device-widt
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uz" data-scheme="sky_soft" data-mode="light" data-style="soft" className={`${nunito.variable} ${fredoka.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="uz" data-scheme="sky_soft" data-mode="light" data-style="soft" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* The colours of every scheme and mode (B107, lib/theme.ts). With `href` and `precedence` React finds this style by
             name, not by its place: ad blockers (AdGuard) write text into <head>, and then the whole page was drawn again (B179). */}
@@ -33,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
         {/* Live mode: one data cache for every page (a no-op in demo mode). */}
         <LiveProvider>{children}</LiveProvider>
+        {/* Only inside the Android app: "a newer version is ready" (B213). */}
+        <AppUpdate />
         {/* A centre link's ?ref= code, kept for sign-up (B113). */}
         <RefCatcher />
       </body>

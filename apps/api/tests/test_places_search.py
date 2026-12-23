@@ -1,18 +1,23 @@
 """A10.2: parents search places, free state centres first, then by distance; a report flags the place."""
 
+import uuid
 from collections.abc import Iterator
 from datetime import date
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
 from app.main import app
 from app.modules.accounts.models import Role
+from app.modules.audit.models import AuditEntry
+from app.modules.places.models import PlaceReport, ReportReason
+from tests.at_once import during
 from tests.test_admin_changes import make
 from tests.test_children import API, parent
 from tests.test_places_admin import PLACE
-from tests.test_videos_register import title
+from tests.test_videos_register import run, title
 
 
 @pytest.fixture
@@ -70,3 +75,38 @@ def test_a_report_flags_the_place_until_it_is_checked_again(client: TestClient) 
     checked = client.patch(f"{API}/admin/places/{place}", headers=admin, json={"checkedAt": date.today().isoformat()})
     assert checked.json()["flaggedAt"] is None
     assert title(client.post(f"{API}/places/{place}/reports", headers=owner, json={"reason": "nope"}))[0] == 422
+
+
+# ---------------------------------------------------------------- B194: a clear refusal instead of a 500
+
+
+@pytest.mark.parametrize(
+    ("lat", "lng"),
+    [("inf", "69.2"), ("nan", "69.2"), ("1e308", "69.2"), ("-90.1", "69.2"), ("41.3", "-inf"), ("41.3", "180.1")],
+)
+def test_a_position_that_is_not_on_the_earth_is_refused(client: TestClient, lat: str, lng: str) -> None:
+    _, admin, _ = make(client, Role.admin)
+    add(client, admin, name="With a position", lat="41.30", lng="69.21")
+    owner = parent(client)
+    got = client.get(f"{API}/places", headers=owner, params={"lat": lat, "lng": lng})
+    assert title(got) == (422, "validation_error")
+    edge = client.get(f"{API}/places", headers=owner, params={"lat": 90, "lng": -180})
+    assert edge.status_code == 200
+
+
+def test_two_reports_of_one_place_at_once_are_one(client: TestClient) -> None:
+    _, admin, _ = make(client, Role.admin)
+    place = uuid.UUID(add(client, admin, name="Reported twice"))
+    owner = parent(client)
+    me = uuid.UUID(client.get(f"{API}/me", headers=owner).json()["id"])
+
+    async def first(db: Any) -> None:
+        db.add(PlaceReport(place_id=place, user_id=me, reason=ReportReason.closed))
+
+    url = f"{API}/places/{place}/reports"
+    second = during(client, first, lambda: client.post(url, headers=owner, json={"reason": "closed"}))
+    assert second.status_code == 204, second.text
+    reports = select(func.count()).where(PlaceReport.place_id == place)
+    assert run(client, lambda db: db.scalar(reports)) == 1
+    logged = select(func.count()).where(AuditEntry.target_id == place, AuditEntry.action == "place.reported")
+    assert run(client, lambda db: db.scalar(logged)) == 0  # the second one is not in the audit log
