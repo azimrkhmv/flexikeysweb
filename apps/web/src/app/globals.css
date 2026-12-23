@@ -629,7 +629,7 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-isle-sheet { position: relative; margin-top: -76px; padding: 20px 20px 18px; border-radius: 36px; background: var(--paperSolid); box-shadow: 0 20px 40px -18px rgba(var(--shadow), 0.45); }
 .fk-isle-sheet .fk-pill { width: 100%; }
 .fk-isle-sheet .fk-go-bar i { max-width: none; height: 12px; background: var(--line); }
-.fk-isle-sheet .fk-go-bar i[data-on] { background: var(--sun); }
+.fk-isle-sheet .fk-go-bar i[data-on] { background: var(--pic-roof2); }
 .fk-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: fk-grow 1.2s 0.5s cubic-bezier(0.3, 1.2, 0.5, 1) backwards; }
 @keyframes fk-grow { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { .fk-grow { animation: none; } }
@@ -637,6 +637,29 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-isle:has(.fk-isle-sheet) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
   .fk-isle-sheet { margin-top: 0; padding: 28px; }
 }
+/* Beside a page title: a small island with Cloudy. */
+@media screen {
+  [data-scheme="islands"] .fk-top:has(.fk-top-isle) { min-height: 196px; }
+  [data-scheme="islands"] .fk-top-isle { width: 150px; right: -10px; }
+}
+@media screen and (min-width: 768px) { [data-scheme="islands"] .fk-top:has(.fk-top-isle) { min-height: 226px; } [data-scheme="islands"] .fk-top-isle { width: 200px; right: 8px; } }
+/* A skill area: its island stands on the edge of a white sheet with the games. */
+.fk-area { position: relative; margin-top: 104px; padding: 58px 14px 12px; border-radius: 36px; background: var(--paperSolid); box-shadow: var(--lift); }
+.fk-area-isle { position: absolute; left: 50%; top: -92px; width: 176px; margin-left: -88px; }
+.fk-area-name { margin-bottom: 8px; text-align: center; font-size: 1.375rem; font-weight: 800; color: var(--ink); }
+.fk-area-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
+.fk-area-row > .fk-btn, .fk-area-row > a { margin: 0; align-self: center; flex: none; }
+.fk-area-pic { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 20px; font-size: 1.75rem; line-height: 1; }
+.fk-level-isle { width: 168px; margin: 0 auto -6px; }
+/* The child's islands: two in a row, the second one lower, as if they float. */
+.fk-isles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding-bottom: 44px; }
+.fk-isles > :nth-child(even) { transform: translateY(36px); }
+@media (min-width: 640px) { .fk-isles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fk-isles > :nth-child(even) { transform: none; } .fk-isles > :nth-child(3n + 2) { transform: translateY(36px); } }
+.fk-isle-name { max-width: 100%; margin-top: -14px; padding: 4px 10px; font-size: 0.875rem; letter-spacing: -0.01em; border-radius: 999px; background: var(--paperSolid); color: var(--ink); font-weight: 800; text-align: center; overflow-wrap: anywhere; box-shadow: var(--lift); }
+/* The child's map: a level's picture stands on its island; the island of a sleeping level is pale. */
+.fk-map-isle { position: absolute; left: 50%; top: 52%; width: 146%; margin-left: -73%; pointer-events: none; }
+.fk-map-asleep { opacity: 0.45; }
+.fk-map-pic { position: relative; transform: translateY(-14%); }
 /* Phones: "Send feedback" is a small round button here, so it covers no text. */
 @media (max-width: 1023px) {
   [data-scheme="islands"] .fk-feedback { padding: 0; width: 48px; height: 48px; justify-content: center; }

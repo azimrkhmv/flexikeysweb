@@ -3,6 +3,8 @@
 import "@/messages/child";
 import Link from "next/link";
 import { LangSwitch, Logo } from "@/components/brand";
+import { BareIsle } from "@/components/Island";
+import { useIslands } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
 import { Avatar, buttonClass, LinkButton, useAction } from "@/components/ui";
 import { PageSpinner } from "@/components/Waiting";
@@ -20,6 +22,7 @@ function PlayPage() {
   const mounted = useMounted();
   const db = useDb();
   const t = useT();
+  const islands = useIslands();
   const start = useAction(api.startChildMode);
   const [blocked, setBlocked] = useState<string | null>(null);
   const params = useSearchParams();
@@ -57,15 +60,22 @@ function PlayPage() {
           <>
             <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.who")}</h1>
             <p className="text-lg text-muted">{kids.length ? t("play.who.sub") : t("play.who.none")}</p>
-            <div className="flex flex-wrap justify-center gap-5">
+            <div className="flex flex-wrap justify-center gap-3 sm:gap-5">
               {kids.map((c) => (
                 <Target
                   key={c.id}
                   label={c.name}
                   onSelect={async () => setBlocked((await start.run(c.id)) === undefined ? c.id : null)}
-                  className="flex min-w-40 flex-col items-center gap-2 rounded-fk-lg border-4 border-surface bg-surface p-5 shadow-soft"
+                  className={`flex flex-col items-center gap-2 rounded-fk-lg border-4 border-surface bg-surface shadow-soft ${islands ? "p-3 sm:p-5" : "min-w-40 p-5"}`}
                 >
-                  <Avatar emoji={c.avatar} size={96} />
+                  {islands ? (
+                    <span className="grid w-[7.4rem] justify-items-center sm:w-40" aria-hidden>
+                      <span className="relative z-10 text-7xl leading-none">{c.avatar}</span>
+                      <BareIsle className="-mt-5 w-full" />
+                    </span>
+                  ) : (
+                    <Avatar emoji={c.avatar} size={96} />
+                  )}
                   <span className="text-xl font-extrabold text-ink">{c.name}</span>
                 </Target>
               ))}

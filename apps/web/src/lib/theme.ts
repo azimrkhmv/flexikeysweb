@@ -92,12 +92,12 @@ export const BUDDY_SKY: Record<Mode, Record<string, string>> = {
 };
 /**
  * Cloud Islands (chosen 23 Dec 2026): a pale turquoise sky that melts into warm peach, white cards, deep teal buttons,
- * coral for what is done. Dark is the same sky at dusk with warm lantern light. Text on its light sky is dark.
+ * honey for the sun (never coral: `sun` lights the child's cards too, and rule 7 allows no red there). Dark is the same sky at dusk with warm lantern light. Text on its light sky is dark.
  */
 const ISLANDS: Record<Mode, BaseTokens & Partial<Tokens>> = {
-  light: {sky1:"#F2FAF9",sky2:"#E2F4F2",paper:"rgba(255,255,255,.96)",paperSolid:"#FFFFFF",ink:"#123F4A",muted:"#456069",accent:"#4FA9B4",accentText:"#0F5C6B",btnA:"#157080",btnB:"#0F5C6B",btnText:"#FFFFFF",line:"#D3EAEA",edge:"#3E8E9A",sun:"#F0866C",sunGlow:"#FFC9A5",hillFar:"#E0F3F1",hill1:"#C4E7E6",hill2:"#A5D8DA",tree1:"#8FD08C",tree2:"#4F9F78",trunk:"#8B5A45",cloud:"#FFFFFF",cloudyBody:"#F6FAFD",cloudyShade:"#CFDFEC",cloudyLine:"#A3BCD0",cheek:"#FF9FAE",gameCloud:"#FFFFFF",gameEdge:"#3A7F8B",shadow:"15,70,84",
+  light: {sky1:"#F2FAF9",sky2:"#E2F4F2",paper:"rgba(255,255,255,.96)",paperSolid:"#FFFFFF",ink:"#123F4A",muted:"#456069",accent:"#4FA9B4",accentText:"#0F5C6B",btnA:"#157080",btnB:"#0F5C6B",btnText:"#FFFFFF",line:"#D3EAEA",edge:"#3E8E9A",sun:"#F7BE62",sunGlow:"#FFE0A3",hillFar:"#E0F3F1",hill1:"#C4E7E6",hill2:"#A5D8DA",tree1:"#8FD08C",tree2:"#4F9F78",trunk:"#8B5A45",cloud:"#FFFFFF",cloudyBody:"#F6FAFD",cloudyShade:"#CFDFEC",cloudyLine:"#A3BCD0",cheek:"#FF9FAE",gameCloud:"#FFFFFF",gameEdge:"#3A7F8B",shadow:"15,70,84",
     skyTop:"#DDF2F2",skyBottom:"#F2FAF9",activeA:"#DDF3F3",activeB:"#CBEBEC",chipBg:"#D8F0F0",chipInk:"#0F5C6B",glow:"rgba(15,70,84,.18)",tile1:"#D5F0F2",tile2:"#FFE6D6",tile3:"#DFF3D8",tile4:"#FFE6EC"},
-  dark: {sky1:"#12323C",sky2:"#173E4A",paper:"rgba(27,74,87,.96)",paperSolid:"#1B4A57",ink:"#F1FAF7",muted:"#C2DCDF",accent:"#7CC5CC",accentText:"#B4E8EA",btnA:"#FFD9B5",btnB:"#FFC795",btnText:"#12323B",line:"#2F6675",edge:"#7CC5CC",sun:"#FFB27F",sunGlow:"#FFD3AC",hillFar:"#1D4C59",hill1:"#235664",hill2:"#2B6270",tree1:"#5F9E86",tree2:"#3F7F6C",trunk:"#5C4238",cloud:"#2B6270",cloudyBody:"#F6FAFD",cloudyShade:"#CFDFEC",cloudyLine:"#A3BCD0",cheek:"#FF9FAE",gameCloud:"#6FA6B0",gameEdge:"#CFE6E8",shadow:"3,18,24",
+  dark: {sky1:"#12323C",sky2:"#173E4A",paper:"rgba(27,74,87,.96)",paperSolid:"#1B4A57",ink:"#F1FAF7",muted:"#C2DCDF",accent:"#7CC5CC",accentText:"#B4E8EA",btnA:"#FFD9B5",btnB:"#FFC795",btnText:"#12323B",line:"#2F6675",edge:"#7CC5CC",sun:"#FFC870",sunGlow:"#FFE0AE",hillFar:"#1D4C59",hill1:"#235664",hill2:"#2B6270",tree1:"#5F9E86",tree2:"#3F7F6C",trunk:"#5C4238",cloud:"#2B6270",cloudyBody:"#F6FAFD",cloudyShade:"#CFDFEC",cloudyLine:"#A3BCD0",cheek:"#FF9FAE",gameCloud:"#6FA6B0",gameEdge:"#CFE6E8",shadow:"3,18,24",
     skyTop:"#1F5361",skyBottom:"#12323C",activeA:"#2B6270",activeB:"#255968",chipBg:"#255968",chipInk:"#E3F6F6",glow:"rgba(3,18,24,.4)",tile1:"#255968",tile2:"#5A4A48",tile3:"#2F5F54",tile4:"#5A4654"},
 };
 const ISLANDS_FACE = "#24304F";

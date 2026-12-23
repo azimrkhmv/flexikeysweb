@@ -4,15 +4,17 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { useMoreNav } from "@/features/parent/nav";
+import { useTitleIsle } from "@/components/islandsLook";
 import { useT } from "@/lib/i18n";
 
 /** "More" (B100): the pages that are not one of the four main entries. On a phone this is how they are reached. */
 export default function More() {
+  const isle = useTitleIsle();
   const t = useT();
   const items = useMoreNav();
   return (
     <>
-      <PageHeader title={t("more.title")} subtitle={t("more.subtitle")} />
+      <PageHeader art={isle} title={t("more.title")} subtitle={t("more.subtitle")} />
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {items.map(({ href, label, icon: Icon }) => (
           <li key={href}>

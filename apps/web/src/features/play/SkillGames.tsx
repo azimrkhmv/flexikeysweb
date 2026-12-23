@@ -1,10 +1,12 @@
 "use client";
 
 import { Cloudy } from "@/components/Cloudy";
+import { AreaIsle } from "@/components/Island";
+import { useChildIslands } from "@/components/islandsLook";
 import { CLOUDY_KINDS, SKILL_GAMES, type SkillGame } from "@/content/skillGames";
 import { sel, useDb } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { FREE_TIER, needsMet, SHOWN_AREAS, withSpeed, type Area } from "@/lib/skill";
+import { branchesOf, FREE_TIER, needsMet, SHOWN_AREAS, withSpeed, type Area } from "@/lib/skill";
 import type { Child } from "@/lib/types";
 import { Target } from "./Target";
 import { KIND_EMOJI, MapTabs, type MapTab } from "./WorldMap";
@@ -31,6 +33,8 @@ export function SkillGames({ child, onPlay, onTab }: { child: Child; onPlay: (ga
   const t = useT(child.uiLang);
   const tops = sel.tiers(db, child.id);
   const pro = sel.isPro(db, child.id);
+  const islands = useChildIslands(child);
+  const best = new Map(sel.skillProgress(db, child.id).map((p) => [p.area, branchesOf(p.best)]));
   // Speed only for a child it is open for (games spec §7.1): closed, it is not here at all.
   const games = withSpeed(SKILL_GAMES, sel.speedOpen(db, child.id));
   const areas = SHOWN_AREAS.filter((a) => games.some((g) => g.area === a));
@@ -40,9 +44,10 @@ export function SkillGames({ child, onPlay, onTab }: { child: Child; onPlay: (ga
       <MapTabs child={child} tab="skills" onTab={onTab} />
       <div className="flex flex-col gap-4">
         {areas.map((area) => (
-          <section key={area} className="rounded-fk-lg border-4 border-surface bg-surface/90 p-2 shadow-soft sm:p-4">
-            <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-ink">
-              <span aria-hidden>{AREA_ICON[area]}</span> {t(`skill.area.${area}`)}
+          <section key={area} className={islands ? "fk-area" : "rounded-fk-lg border-4 border-surface bg-surface/90 p-2 shadow-soft sm:p-4"}>
+            {islands && <AreaIsle area={area} n={best.get(area) ?? null} className="fk-area-isle" />}
+            <h2 className={islands ? "fk-area-name" : "mb-3 flex items-center gap-2 text-xl font-extrabold text-ink"}>
+              {!islands && <span aria-hidden>{AREA_ICON[area]}</span>} {t(`skill.area.${area}`)}
             </h2>
             <div className="flex flex-col gap-3">
               {games.filter((g) => g.area === area).map((g) => {

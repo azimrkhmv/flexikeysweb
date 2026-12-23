@@ -1,13 +1,32 @@
 import { useId, type ReactNode } from "react";
+import type { Area } from "@/lib/skill";
 import { CloudySoft, type SoftFace } from "./CloudySoft";
 
-// The child's island (Cloud Islands, chosen 23 Dec 2026): a small world in the sky with Cloudy on it. Soft round things
-// only, light at the top left, no outlines and no sharp corners. Colours: the picture tokens (lib/theme.ts). No image
-// files. Nothing moves by itself; the newest thing grows once when the page opens (`.fk-grow` in globals.css).
+// The islands (Cloud Islands, chosen 23 Dec 2026): small worlds in the sky. Soft round things only, light at the top
+// left, no outlines and no sharp corners. Colours: the picture tokens (lib/theme.ts). No image files. Nothing moves by
+// itself; only what is new grows once when the page opens (`.fk-grow` in globals.css).
+// `Island`: the child's own, with Cloudy. `AreaIsle`: one skill area, fuller with its best level. `BareIsle`: land only.
 
 const BALLS = ["grass", "pine", "bloom", "roof", "gold", "soil", "bark", "milk"] as const;
 type Ball = (typeof BALLS)[number];
 type Fill = (b: Ball) => string;
+
+/** This drawing's own gradients: several islands on one page never share an id. */
+function useFills(): [Fill, ReactNode] {
+  const id = `i${useId().replace(/[^\w-]/g, "")}`;
+  return [
+    (b) => `url(#${id}-${b})`,
+    <defs key="defs">
+      {BALLS.map((b) => (
+        <radialGradient key={b} id={`${id}-${b}`} cx=".5" cy=".5" r=".64" fx=".33" fy=".22">
+          {[0, 0.5, 1].map((at, i) => (
+            <stop key={at} offset={at} stopColor={`var(--pic-${b}${i + 1})`} />
+          ))}
+        </radialGradient>
+      ))}
+    </defs>,
+  ];
+}
 
 const circle = (x: number, y: number, r: number, fill: string) => <circle cx={x} cy={y} r={r} fill={fill} />;
 
@@ -56,8 +75,93 @@ const flower = (f: Fill, petals: Ball) => (
     {circle(0, -36, 7, f(petals === "gold" ? "roof" : "gold"))}
   </>
 );
+const sprout = (f: Fill) => (
+  <>
+    <ellipse cy="-3" rx="26" ry="11" fill={f("soil")} />
+    <path d="M0 -8Q-2 -24 1 -36" stroke="var(--pic-pine3)" strokeWidth="6" fill="none" strokeLinecap="round" />
+    <ellipse cx="-13" cy="-40" rx="15" ry="9" transform="rotate(24 -13 -40)" fill={f("grass")} />
+    <ellipse cx="15" cy="-42" rx="15" ry="9" transform="rotate(-24 15 -42)" fill={f("grass")} />
+  </>
+);
+
+/** What stands in the middle of each skill area's island. */
+const LANDMARK: Record<Exclude<Area, "access">, (f: Fill) => ReactNode> = {
+  // a sunflower
+  attention: (f) => (
+    <>
+      <path d="M0 0Q5 -26 0 -56" stroke="var(--pic-pine3)" strokeWidth="9" fill="none" strokeLinecap="round" />
+      <ellipse cx="17" cy="-22" rx="17" ry="9" transform="rotate(-24 17 -22)" fill={f("grass")} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <ellipse key={i} cy="-27" rx="11" ry="16" fill={f("gold")} transform={`translate(0 -80) rotate(${i * 40})`} />
+      ))}
+      {circle(0, -80, 21, f("bark"))}
+    </>
+  ),
+  memory: house,
+  // a rainbow
+  flexibility: (f) => (
+    <>
+      {(["bloom", "gold", "pine"] as const).map((b, i) => (
+        <path key={b} d={`M${-46 + i * 14} -4V-44A${46 - i * 14} ${46 - i * 14} 0 0 1 ${46 - i * 14} -44V-4`} stroke={`var(--pic-${b}2)`} strokeWidth="15" fill="none" strokeLinecap="round" />
+      ))}
+      {[-46, 46].map((x) => (
+        <circle key={x} cx={x} cy="-2" r="13" fill={f("milk")} />
+      ))}
+      {[-28, 28].map((x) => (
+        <circle key={x} cx={x} r="13" fill={f("milk")} />
+      ))}
+    </>
+  ),
+  // a warm lamp
+  reasoning: (f) => (
+    <>
+      <rect x="-5" y="-50" width="10" height="52" rx="5" fill={f("bark")} />
+      <circle cy="-78" r="42" fill="var(--pic-gold1)" opacity=".45" />
+      {circle(0, -78, 29, f("gold"))}
+      <rect x="-14" y="-56" width="28" height="13" rx="6.5" fill={f("bark")} />
+    </>
+  ),
+  // an open book
+  literacy: (f) => (
+    <>
+      <path d="M0 -8Q-30 -24 -58 -12Q-64 -10 -64 -18V-60Q-64 -68 -56 -70Q-26 -78 0 -60Q26 -78 56 -70Q64 -68 64 -60V-18Q64 -10 58 -12Q30 -24 0 -8Z" fill={f("roof")} />
+      <path d="M0 -16Q-26 -30 -54 -22V-66Q-26 -74 0 -58Q26 -74 54 -66V-22Q26 -30 0 -16Z" fill={f("milk")} />
+      <path d="M0 -54V-22M-42 -56Q-26 -58 -14 -50M-42 -42Q-26 -44 -14 -36M42 -56Q26 -58 14 -50M42 -42Q26 -44 14 -36" stroke="var(--pic-milk3)" strokeWidth="4" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  // three toy blocks
+  numeracy: (f) => (
+    <>
+      <rect x="-42" y="-38" width="40" height="40" rx="13" fill={f("pine")} />
+      <rect x="2" y="-38" width="40" height="40" rx="13" fill={f("roof")} />
+      <rect x="-20" y="-78" width="40" height="40" rx="13" fill={f("gold")} />
+    </>
+  ),
+  // a balloon
+  speed: (f) => (
+    <>
+      <path d="M0 -48Q7 -24 0 0" stroke="var(--pic-milk3)" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <ellipse cy="-80" rx="30" ry="34" fill={f("bloom")} />
+      <ellipse cx="-11" cy="-93" rx="7" ry="11" transform="rotate(24 -11 -93)" fill="rgba(var(--shine), .5)" />
+    </>
+  ),
+};
 
 type Thing = [x: number, y: number, scale: number, draw: (f: Fill) => ReactNode];
+const put = (f: Fill, [x, y, s, draw]: Thing, key: string, fresh = false) => (
+  <g key={key} data-thing={key} transform={`translate(${x} ${y}) scale(${s})`}>
+    <g className={fresh ? "fk-grow" : undefined}>{draw(f)}</g>
+  </g>
+);
+const land = (f: Fill, x: number, y: number, s: number, things?: ReactNode) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M-148 4C-146 70 -92 82 -70 112C-50 140 -28 152 0 152C30 152 50 138 72 110C94 82 146 70 148 4Z" fill={f("soil")} />
+    <path d="M-150 0C-150 44 -126 46 -116 34C-104 62 -76 62 -66 38C-54 72 -20 70 -10 44C4 66 34 66 44 38C56 62 86 60 94 34C108 54 150 44 150 0Z" fill={f("grass")} />
+    <ellipse rx="150" ry="42" fill={f("grass")} />
+    <ellipse cx="-16" cy="-8" rx="112" ry="25" fill="rgba(var(--shine), .2)" />
+    {things}
+  </g>
+);
 /** Stay for good: one more after so many days with something done. The first tree is there from the start. */
 const DAYS: [after: number, ...Thing][] = [
   [8, -24, -28, 0.75, pine],
@@ -79,50 +183,85 @@ const TODAY: Thing[] = [
   [-18, 46, 0.65, (f) => flower(f, "gold")],
 ];
 
-/** `days`: earlier days with something done; `today`: tasks finished today. */
-export function Island({ days, today, face = "calm" }: { days: number; today: number; face?: SoftFace }) {
-  const id = `i${useId().replace(/[^\w-]/g, "")}`;
-  const f: Fill = (b) => `url(#${id}-${b})`;
+/** `days`: earlier days with something done; `today`: tasks finished today. `him`: false leaves Cloudy's place free. */
+export function Island({ days, today, face = "calm", him = true }: { days: number; today: number; face?: SoftFace; him?: boolean }) {
+  const [f, defs] = useFills();
   const shown = Math.min(today, TODAY.length);
-  const thing = ([x, y, s, draw]: Thing, key: string, fresh = false) => (
-    <g key={key} data-thing={key} transform={`translate(${x} ${y}) scale(${s})`}>
-      <g className={fresh ? "fk-grow" : undefined}>{draw(f)}</g>
-    </g>
-  );
-  const land = (x: number, y: number, s: number, things: ReactNode) => (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-148 4C-146 70 -92 82 -70 112C-50 140 -28 152 0 152C30 152 50 138 72 110C94 82 146 70 148 4Z" fill={f("soil")} />
-      <path d="M-150 0C-150 44 -126 46 -116 34C-104 62 -76 62 -66 38C-54 72 -20 70 -10 44C4 66 34 66 44 38C56 62 86 60 94 34C108 54 150 44 150 0Z" fill={f("grass")} />
-      <ellipse rx="150" ry="42" fill={f("grass")} />
-      <ellipse cx="-16" cy="-8" rx="112" ry="25" fill="rgba(var(--shine), .2)" />
-      {things}
-    </g>
-  );
   return (
     <svg viewBox="0 0 390 330" className="fk-isle-art" aria-hidden>
-      <defs>
-        {BALLS.map((b) => (
-          <radialGradient key={b} id={`${id}-${b}`} cx=".5" cy=".5" r=".64" fx=".33" fy=".22">
-            {[0, 0.5, 1].map((at, i) => (
-              <stop key={at} offset={at} stopColor={`var(--pic-${b}${i + 1})`} />
-            ))}
-          </radialGradient>
-        ))}
-      </defs>
-      {land(48, 74, 0.27, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
-      {land(346, 48, 0.23, <g transform="translate(0 -6) scale(1.4)">{tree(f, "bloom")}</g>)}
+      {defs}
+      {land(f, 48, 74, 0.27, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
+      {land(f, 346, 48, 0.23, <g transform="translate(0 -6) scale(1.4)">{tree(f, "bloom")}</g>)}
       {land(
+        f,
         195,
         172,
         1.1,
         <>
-          {DAYS.filter(([after]) => days >= after).map(([after, ...rest]) => thing(rest, `day${after}`))}
-          <g transform="translate(-73 -108)">
-            <CloudySoft face={face} wave={face === "calm"} width={146} height={134} />
-          </g>
-          {TODAY.slice(0, shown).map((x, i) => thing(x, `today${i}`, i === shown - 1))}
+          {DAYS.filter(([after]) => days >= after).map(([after, ...rest]) => put(f, rest, `day${after}`))}
+          {him && (
+            <g transform="translate(-73 -108)">
+              <CloudySoft face={face} wave={face === "calm"} width={146} height={134} />
+            </g>
+          )}
+          {TODAY.slice(0, shown).map((x, i) => put(f, x, `today${i}`, i === shown - 1))}
         </>,
       )}
+    </svg>
+  );
+}
+
+/** Round an area's landmark, in the order they come; the first four stand behind it. */
+const AROUND: Thing[] = [
+  [-92, -10, 0.9, (f) => tree(f, "grass")],
+  [94, -8, 0.8, pine],
+  [-52, -24, 0.7, pine],
+  [58, -22, 0.75, (f) => tree(f, "bloom")],
+  [-112, 18, 0.8, (f) => flower(f, "bloom")],
+  [112, 18, 0.8, (f) => flower(f, "gold")],
+  [-68, 32, 0.7, mushroom],
+  [70, 32, 0.8, (f) => flower(f, "bloom")],
+  [-28, 40, 0.75, (f) => flower(f, "gold")],
+  [28, 40, 0.6, mushroom],
+];
+const BEHIND = 4;
+
+/**
+ * One skill area as an island. `n`: 0 to 10, its best level ever ÷ 10 (`branchesOf`), so it never gets emptier; null,
+ * no level yet: a sprout. Things from `from` on are new and grow in.
+ */
+export function AreaIsle({ area, n, from = Infinity, className }: { area: Area; n: number | null; from?: number; className?: string }) {
+  const [f, defs] = useFills();
+  const around = AROUND.slice(0, n ?? 0).map((x, i) => put(f, x, `${i}`, i >= from));
+  return (
+    <svg viewBox="-160 -118 320 276" className={className} aria-hidden>
+      {defs}
+      {land(
+        f,
+        0,
+        0,
+        1,
+        n === null ? (
+          put(f, [0, 10, 1.3, sprout], "sprout")
+        ) : (
+          <>
+            {around.slice(0, BEHIND)}
+            {area !== "access" && put(f, [0, 8, 1, LANDMARK[area]], "landmark")}
+            {around.slice(BEHIND)}
+          </>
+        ),
+      )}
+    </svg>
+  );
+}
+
+/** Land only, for what stands on it: a level's picture on the child's map, a child's avatar. */
+export function BareIsle({ className }: { className?: string }) {
+  const [f, defs] = useFills();
+  return (
+    <svg viewBox="-154 -46 308 202" className={className} aria-hidden>
+      {defs}
+      {land(f, 0, 0, 1)}
     </svg>
   );
 }

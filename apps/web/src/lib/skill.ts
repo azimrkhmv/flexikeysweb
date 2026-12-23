@@ -13,6 +13,8 @@ import type { GameKind } from "./types";
  */
 export const AREAS = ["access", "attention", "memory", "flexibility", "reasoning", "literacy", "numeracy", "speed"] as const;
 export type Area = (typeof AREAS)[number];
+/** What grows on an area's tree or island: the highest level it ever reached ÷ 10, rounded down, so it never shrinks. No level yet: null. */
+export const branchesOf = (best: number | null) => (best === null ? null : Math.min(10, Math.floor(best / 10)));
 /** The areas people see, in the order they are shown (access never is; speed only when `speedOpen`). */
 export const SHOWN_AREAS = ["attention", "memory", "flexibility", "reasoning", "literacy", "numeracy", "speed"] as const satisfies readonly Area[];
 

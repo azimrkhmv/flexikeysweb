@@ -18,7 +18,7 @@ import { GoCards, IslandDays } from "@/features/parent/GoCard";
 import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { LockNote } from "@/features/pro/shared";
 import { MAX_CHILDREN, sel, useDb } from "@/lib/api";
-import { useParentLook } from "@/lib/appearance";
+import { useIslands } from "@/components/islandsLook";
 import { useLang, useT } from "@/lib/i18n";
 
 export default function ParentHome() {
@@ -27,7 +27,7 @@ export default function ParentHome() {
   const db = useDb();
   const me = sel.me(db);
   const moves = useCloudyMoves();
-  const islands = useParentLook().scheme === "islands";
+  const islands = useIslands();
   if (!me) return null;
   const kids = sel.childrenOf(db, me.id);
   const suggestions = kids.flatMap((c) => sel.assignmentsFor(db, c.id).map((a) => ({ a, child: c })));

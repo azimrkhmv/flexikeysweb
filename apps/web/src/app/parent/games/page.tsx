@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Gamepad2, Play, Plus } from "lucide-react";
+import { ChevronDown, Gamepad2, Play, Plus } from "lucide-react";
 import { Avatar, Button, Card, Chip, LinkButton, PageHeader, useAction } from "@/components/ui";
 import { Cloudy } from "@/components/Cloudy";
+import { AreaIsle } from "@/components/Island";
 import { Needs } from "@/components/Waiting";
 import { CLOUDY_KINDS, SKILL_GAMES } from "@/content/skillGames";
 import { planGames } from "@/features/parent/games";
@@ -14,6 +15,7 @@ import { KIND_EMOJI } from "@/features/play/WorldMap";
 import { PLANNED_KEY } from "@/features/play/ChildMode";
 import { api, sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
+import { useIslands, useTitleIsle } from "@/components/islandsLook";
 import { useLang, useT } from "@/lib/i18n";
 import { SHOWN_AREAS } from "@/lib/skill";
 import type { Child, GameKind } from "@/lib/types";
@@ -27,6 +29,7 @@ type Tab = "all" | "child";
 const tryHref = (kind: string) => `/demo/games?game=${kind}&from=parent`;
 
 export default function ParentGames() {
+  const isle = useTitleIsle();
   const t = useT();
   const db = useDb();
   const me = sel.me(db);
@@ -41,7 +44,7 @@ export default function ParentGames() {
 
   return (
     <>
-      <PageHeader title={t("parent.games.title")} subtitle={t("parent.games.subtitle")} />
+      <PageHeader art={isle} title={t("parent.games.title")} subtitle={t("parent.games.subtitle")} />
       <div role="group" aria-label={t("parent.games.title")} className="mb-6 flex gap-1 overflow-x-auto rounded-full bg-surface-2 p-1">
         {(["all", "child"] as const).map((k) => (
           <button
@@ -63,12 +66,46 @@ export default function ParentGames() {
 function AllGames({ pro }: { pro: boolean }) {
   const t = useT();
   const [lang] = useLang();
+  const islands = useIslands();
   const areas = SHOWN_AREAS.filter((a) => SKILL_GAMES.some((g) => g.area === a));
   return (
     <div className="space-y-8">
       <p className="text-muted">{t("parent.games.allIntro", { n: SKILL_GAMES.length, areas: areas.length })}</p>
       {!pro && <ProLock text={t("parent.games.seedOnly")} />}
-      {areas.map((area) => (
+      {islands &&
+        areas.map((area) => (
+          <section key={area} aria-labelledby={`area-${area}`} className="fk-area">
+            <AreaIsle area={area} n={6} className="fk-area-isle" />
+            <h2 id={`area-${area}`} className="fk-area-name">
+              {t(`skill.area.${area}`)}
+            </h2>
+            {area === "speed" && <p className="px-2 pb-3 text-sm text-muted">{t("parent.games.speedNote")}</p>}
+            <ul className="grid gap-x-6 md:grid-cols-2">
+              {SKILL_GAMES.filter((g) => g.area === area).map((g, i) => {
+                const name = t(`game.${g.kind}`);
+                return (
+                  <li key={g.id} className="fk-area-row">
+                    <span className="fk-area-pic" style={{ background: `var(--tile${(i % 4) + 1})` }} aria-hidden>
+                      {CLOUDY_KINDS.includes(g.kind) ? <Cloudy size={44} /> : KIND_EMOJI[g.kind]}
+                    </span>
+                    <details className="group min-w-0 flex-1">
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1 rounded-xl font-extrabold text-ink focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0 break-words">{name}</span>
+                        <ChevronDown className="size-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden />
+                      </summary>
+                      <p className="pb-2 text-sm text-muted">
+                        <span className="block">{t("parent.games.first", { can: g.steps[0].can_do?.[lang] ?? "" })}</span>
+                        <span className="mt-1 block">{t("parent.games.last", { can: g.steps[g.steps.length - 1].can_do?.[lang] ?? "" })}</span>
+                      </p>
+                    </details>
+                    <TryLink kind={g.kind} name={name} round />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      {!islands && areas.map((area) => (
         <section key={area} aria-labelledby={`area-${area}`}>
           <h2 id={`area-${area}`} className="mb-1 flex items-center gap-2 text-lg font-extrabold text-ink">
             <span aria-hidden>{AREA_ICON[area]}</span> {t(`skill.area.${area}`)}
@@ -105,11 +142,11 @@ function AllGames({ pro }: { pro: boolean }) {
   );
 }
 
-function TryLink({ kind, name }: { kind: string; name: string }) {
+function TryLink({ kind, name, round }: { kind: string; name: string; round?: boolean }) {
   const t = useT();
   return (
-    <LinkButton href={tryHref(kind)} variant="soft" size="sm" className="mt-auto self-start">
-      <Play className="size-4" aria-hidden /> {t("parent.games.try")}
+    <LinkButton href={tryHref(kind)} variant="soft" size="sm" className={round ? "max-sm:size-12 max-sm:p-0" : "mt-auto self-start"}>
+      <Play className="size-4" aria-hidden /> <span className={round ? "max-sm:sr-only" : ""}>{t("parent.games.try")}</span>
       <span className="sr-only">: {name}</span>
     </LinkButton>
   );
@@ -134,7 +171,7 @@ function ChildGames({ kids }: { kids: Child[] }) {
   return (
     <div className="space-y-4">
       {kids.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t("parent.ai.child")}>
+        <div className="flex gap-2 overflow-x-auto p-1" role="radiogroup" aria-label={t("parent.ai.child")}>
           {kids.map((c) => (
             <button
               key={c.id}

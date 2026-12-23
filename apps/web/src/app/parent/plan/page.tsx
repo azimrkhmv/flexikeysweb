@@ -11,6 +11,7 @@ import { dayMinutes } from "@/features/parent/PlanTiles";
 import { sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { fmtPlanDay } from "@/lib/format";
+import { useTitleIsle } from "@/components/islandsLook";
 import { useLang, useT } from "@/lib/i18n";
 import type { Child } from "@/lib/types";
 
@@ -33,6 +34,7 @@ function TodayLine({ kids }: { kids: Child[] }) {
 }
 
 export default function PlanPage() {
+  const isle = useTitleIsle(false);
   const t = useT();
   const db = useDb();
   const me = sel.me(db);
@@ -42,7 +44,7 @@ export default function PlanPage() {
   return (
     <>
       {/* B140 (Update 5 spec 5): the parents' own words; under them the date in words, the child and the day's time. */}
-      <PageHeader title={t("planpage.today.title")} subtitle={<TodayLine kids={kids} />} />
+      <PageHeader art={isle} title={t("planpage.today.title")} subtitle={<TodayLine kids={kids} />} />
       <CloudyHello kids={kids} />
       {kids.length === 0 ? (
         <Card className="flex flex-col items-start gap-4">

@@ -13,9 +13,11 @@ import { PLANNED_KEY } from "@/features/play/ChildMode";
 import { AacTab, ChangesTab, PrivacyTab, ProgressTab, SettingsTab, SharingTab, OWNER_TABS, TABS, type Tab } from "@/features/parent/ChildTabs";
 import { age } from "@/features/parent/lib";
 import { api, sel, useDb } from "@/lib/api";
+import { useTitleIsle } from "@/components/islandsLook";
 import { useT } from "@/lib/i18n";
 
 export default function ChildPage() {
+  const isle = useTitleIsle();
   const t = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -54,7 +56,8 @@ export default function ChildPage() {
       <Link href="/parent" className="fk-crumb mb-4 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> {t("parent.nav.overview")}
       </Link>
-      <div className="fk-top mb-6 flex flex-wrap items-center gap-4">
+      <div className={`fk-top mb-6 flex flex-wrap items-center gap-4 ${isle ? "fk-top-him" : ""}`}>
+        {isle}
         <Avatar emoji={child.avatar} size={72} tone="lavender" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">{child.name}</h1>
