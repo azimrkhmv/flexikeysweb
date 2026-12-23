@@ -640,7 +640,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Needs: Bekzod, the physiotherapist
 - [ ] **Bekzod** — `B215` Everything Google Play asks for: the signed release build (key kept outside git), the store texts and pictures in uz, ru and en, the health apps form, the data safety form, the target audience form, and "not a medical device, ask your doctor" in the app and in the store text
   - Done when: the app is accepted in the internal test track of Google Play
-  - Needs: B213, B214, Q26, Q27, B230
+  - Needs: B213, B214, Q26, B230
   - Note (23 Dec 2026): the texts in three languages and the answers for the forms are in `docs/google-play.md`. Left: the pictures (after B173 is live), the signed build, the reviewer's way in
 - [ ] **Bekzod** — `B229` `/demo` draws its game a second time right after it loads (React error 418: the words made on the server are not the words in the browser). A very quick first touch can get lost. Old, also on the live site (found 23 Dec 2026)
   - Done when: `/demo` loads in uz, ru and en without the error; the two waits for it in `input.e2e.ts` are gone
@@ -716,7 +716,6 @@ These are not programming. The named developer asks the right person and writes 
 - [ ] **Bekzod** — `Q26` The Google Play account. Google takes health apps only from an **organization** account, not a personal one: it needs a registered company or organization, its D-U-N-S number (free, from Dun & Bradstreet, may take weeks), address, email and phone. Which organization is it? (Google's rule of 12 testers for 14 days is written for personal accounts)
   - Note (22 Dec 2026): no company yet; the team is registering a YATT (individual entrepreneur). Google's pages do not say whether a YATT counts as an organization: ask Google Play support, and ask for the D-U-N-S number in the YATT's name as soon as it is registered (free, up to 30 days)
   - Needed for: B215
-- [ ] **Bekzod** — `Q27` Pro inside the Android app. Google allows paying for digital things in an app only through its own billing, and the app may not lead to another way to pay; our Pro page names Payme, Click and transfer. Recommended: the app shows no prices and no way to pay, and Pro bought on the website works in the app too (`docs/google-play.md`)
 - [ ] **Bekzod** — `Q23` The "Log in with Telegram" button is Telegram blue #2AABEE with white text: contrast 2.6:1, below WCAG AA (3:1 for big bold text). Keep it (people know Telegram's button by it), or use Telegram's darker #0088CC (3.9:1, passes for the big bold label)? One value in `content/pictureColors.ts` `TELEGRAM_BUTTON`.
   - Needed for: nothing (B168 ships with #2AABEE until answered)
 

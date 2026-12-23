@@ -6,10 +6,8 @@ The Uzbek and Russian texts are drafts and need a native speaker. Limits: name 3
 ## Before we send it
 
 1. `Q26`: the organization account.
-2. `Q27`: **Pro inside the Android app.** Google allows paying for digital things in an app only through its own billing, and
-   the app may not lead to another way to pay. Our Pro page names Payme, Click and transfer. Uzbekistan is not named in the
-   programs with looser rules that we found; check the policy again before sending. The simplest way: in the app, hide
-   prices and every way to pay; Pro bought on the website works in the app too. The Home Kit is a real box, so it may stay.
+2. Payments: done (`Q25`, `B214`). Inside the app there is no Pro price and no link to a way to pay; Pro bought on the
+   website works in the app too. Look at it once more in the release build.
 3. `B230`: the privacy policy does not name the email address, which people sign in with. Its text is also still marked as a
    draft for a lawyer (`Q20`). The answers below must say the same as the policy.
 4. The pictures: taken after the new look (`B173`) is live, so the store shows what people get.
