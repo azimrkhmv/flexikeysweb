@@ -210,7 +210,7 @@ export function PhoneFlow({ showDemos }: { showDemos?: boolean }) {
         </form>
       )}
 
-      {showDemos && step === "phone" && (
+      {showDemos && mounted && new URLSearchParams(search).has("demo") && step === "phone" && (
         <section aria-labelledby="demo-title" className="mt-8 rounded-fk bg-surface-2 p-4">
           <h2 id="demo-title" className="font-extrabold text-ink">{t("auth.demo.title")}</h2>
           <p className="mt-1 text-xs text-muted">{t("auth.phone.demoHint")}</p>

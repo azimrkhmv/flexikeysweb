@@ -6,7 +6,7 @@ import { setup } from "./helpers";
 
 const scheme = (page: Page) => page.locator("html").getAttribute("data-scheme");
 const parent = async (page: Page) => {
-  await page.goto("/login");
+  await page.goto("/login?demo");
   await page.getByRole("button", { name: "Log in: Parent" }).click();
   await expect(page).toHaveURL(/\/parent/);
 };
