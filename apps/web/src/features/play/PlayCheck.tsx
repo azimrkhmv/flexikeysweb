@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { Mascot } from "@/components/Mascot";
 import { Button, Checkbox, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
-import { sfx } from "@/lib/audio";
+import { sfx, unlockAudio } from "@/lib/audio";
 import { useT } from "@/lib/i18n";
 import {
   HOLDS,
@@ -160,7 +160,13 @@ export function PlayCheck({ child }: { child: Child }) {
         <Mascot mood="wave" size={160} />
         <h1 className="text-2xl font-extrabold text-ink">{t("check.intro.title", { name: child.name })}</h1>
         <p className="max-w-md text-muted">{t("check.intro.text", { name: child.name })}</p>
-        <Button size="lg" onClick={() => setPhase({ p: "taps", mode: "touch", touches: [] })}>
+        <Button
+          size="lg"
+          onClick={() => {
+            unlockAudio(); // the page can be the first one that is opened: no sound without this (B227)
+            setPhase({ p: "taps", mode: "touch", touches: [] });
+          }}
+        >
           {t("check.start")}
         </Button>
       </Panel>

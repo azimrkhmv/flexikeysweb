@@ -22,7 +22,9 @@ def _norm(text: str) -> str:
 
 
 # Seizure, trouble breathing, a fall with a head injury, sudden strong pain (spec §12), and fainting.
-EMERGENCY: list[str] = json.loads((Path(__file__).parents[2] / "content" / "emergency.json").read_text())["words"]
+EMERGENCY: list[str] = json.loads((Path(__file__).parents[2] / "content" / "emergency.json").read_text("utf-8"))[
+    "words"
+]
 _EMERGENCY = re.compile("|".join(EMERGENCY))
 
 EMERGENCY_ANSWER = {
@@ -253,6 +255,9 @@ def name_pattern(name: str, not_alone: Collection[str] = ()) -> re.Pattern[str]:
     words = name_words(name)
     short = [s for w in words if (s := re.sub("(?:jon|xon|жон|хон)$", "", w)) != w and len(s) > 2]
     short += [_SHORT_STEM[w] for w in words if w in _SHORT_STEM]
+    # B221: "Matvei" is also Matvey (Matveya), "Grigory" also Grigoriy (Григория)
+    short += [f"{w[:-1]}y" for w in words if re.search("[aeiou]i$", w)]
+    short += [f"{w[:-1]}iy" for w in words if len(w) > 3 and re.search("[^aeiou']y$", w)]
     every = [w for w in dict.fromkeys([n, *words, *short]) if w]
     first = [w for w in every if w not in not_alone]
     if not first:
@@ -271,21 +276,27 @@ _PHONE = re.compile(
     r"\+\s?\d(?:[\s().-]{0,2}\d){8,14}|"  # +998 90 123 45 67, +7 (915) 123-45-67
     r"(?:998[\s.-]?)?\(?\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|"  # 90 123 45 67, (90) 123-45-67, 901234567
     r"[78][\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|"  # 8 915 123 45 67
-    r"\d{3}-\d{2}-\d{2}|"  # 123-45-67
+    r"\d{3}([\s.-])\d{2}\1\d{2}|"  # 123-45-67, 123 45 67
     r"\d{9,}"  # any longer number, also of a document
     r")(?!\d)"  # a letter may follow: "+998901234567ga"
 )
 
 
+# B221: a page or a name in Telegram and Instagram. After the emails, so the "@" of an email is gone.
+_PAGE = re.compile(
+    r"(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me|instagram\.com)/[\w+./-]*\w|(?<![\w@])@[a-z][\w.]*\w", re.IGNORECASE
+)
+
+
 def without_contacts(text: str) -> str:
-    """Email addresses and phone numbers are replaced (B201)."""
-    return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text))
+    """Email addresses, phone numbers and names in Telegram or Instagram are replaced (B201, B221)."""
+    return _PHONE.sub("[phone]", _PAGE.sub("[contact]", _EMAIL.sub("[email]", text)))
 
 
 # B93: the language the question is written in. Parents mix Uzbek and Russian and write both in either alphabet, so
 # the answer follows the question, not the screen. ponytail: word lists; a question with none of the words keeps the
 # screen's language. Uzbek in Cyrillic letters is Uzbek: the answer comes in Uzbek Latin, the app's Uzbek.
-_LANGUAGES = json.loads((Path(__file__).parents[2] / "content" / "languages.json").read_text())
+_LANGUAGES = json.loads((Path(__file__).parents[2] / "content" / "languages.json").read_text("utf-8"))
 _WORDS = {key: frozenset(_LANGUAGES[key]) for key in ("uz", "uz_cyrillic", "ru_latin", "en")}
 _WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
 _UZBEK_CYRILLIC = re.compile("[ўқғҳ]")
@@ -311,7 +322,8 @@ def answer_lang(text: str, screen: Lang) -> Lang:
 
 
 # A9.4: what a question was about, for the therapist's summary (spec §12: topics and warnings, never the chat).
-TOPICS: dict[str, list[str]] = json.loads((Path(__file__).parents[2] / "content" / "topics.json").read_text())["topics"]
+_TOPICS = (Path(__file__).parents[2] / "content" / "topics.json").read_text("utf-8")
+TOPICS: dict[str, list[str]] = json.loads(_TOPICS)["topics"]
 
 
 def topics_of(text: str) -> list[str]:

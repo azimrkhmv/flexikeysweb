@@ -1,7 +1,7 @@
-# Progress — updated 22 Dec 2026
+# Progress — updated 23 Dec 2026
 Backend (this file, branch `main`, spec docs/agents/backend-task-file.md). The design's progress (B173) is in this same
 file on branch `redesign`: when `redesign` is merged, keep both.
-Lead model: Opus 5.6      Phase: Phase 3 of the plan of 22 Dec 2026, safety and reliability ("Now" at the top of `TASKS.md`)
+Lead model: Opus 5.6      Phase: Phase 4 of the plan of 22 Dec 2026, the new look ("Now" at the top of `TASKS.md`)
 
 ## Done
 - B181 steps 1-6: task file (its B179 is B181: the number was taken), agent file fk-api-coder, TASKS.md, baseline; test slots
@@ -43,6 +43,9 @@ Lead model: Opus 5.6      Phase: Phase 3 of the plan of 22 Dec 2026, safety and 
   main: B210, B203, B201, B195, B193 and B212, B183, B192, B205, B191, B202, B194, B176, B220. Not deployed. The deploy
   runs migration 0051
 - 23 Dec: B211 done (tests for product rule 7, no breach found). Next: the deploy, with Bekzod's yes
+- 23 Dec: Bekzod said yes to the deploy. a424ef2 is LIVE on flexikeys.org (database 0051). The way back: images
+  `before-d1576f1`, ~/backups/before-d1576f1 and ~/flexikeys-4194b93.bundle on the server
+- 23 Dec: B221 to B225, B227, B228 on main, not deployed. B173 is built on `redesign`, waits for Bekzod's yes on localhost
 
 ## Next
 - B174 wave 4 merged (b8c3817): plans, intake, today. The architect compared 1,182 requests with the old code: no

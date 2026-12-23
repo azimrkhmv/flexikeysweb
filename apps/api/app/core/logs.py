@@ -68,6 +68,8 @@ def hide_values() -> None:
         error = record.exc_info[1] if record.exc_info else None
         if error is not None and _from_database(error):
             record.exc_text = _without_values(error)  # logging.Formatter takes this text when it is there
+            if record.name == "asyncio":  # "Task exception was never retrieved", then the task with the error's words
+                record.msg = str(record.msg).split("\n", 1)[0]
         return record
 
     logging.setLogRecordFactory(factory)

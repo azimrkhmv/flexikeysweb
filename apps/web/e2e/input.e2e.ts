@@ -48,3 +48,20 @@ for (const kind of KINDS) {
     await expect.poll(async () => (await input(page)).accepts.length).toBeGreaterThan(0);
   });
 }
+
+test("Enter presses the button that has the focus; with the focus on the cards or nowhere it presses Next (B150, B228)", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await page.goto("/demo?kind=story"); // the story has its Next button from the start
+  await page.waitForLoadState("networkidle"); // /demo draws its game once more right after it loads (B229)
+  const text = page.locator("main section");
+  const first = await text.innerText();
+  const replay = page.getByRole("button", { name: "Listen again" });
+  await page.keyboard.press("Tab"); // the keyboard is in use: the focus shows
+  await replay.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700); // past the guard against double presses
+  expect(await text.innerText()).toBe(first); // "Listen again", not Next
+  await replay.evaluate((b) => (b as HTMLElement).blur());
+  await page.keyboard.press("Enter");
+  await expect.poll(() => text.innerText()).not.toBe(first);
+});

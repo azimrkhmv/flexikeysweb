@@ -18,7 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import SessionLocal
 from app.main import app
 from app.modules.accounts.models import User
+from app.modules.children.repository import lock_child
 from app.modules.therapists.models import CareLink, ShareStatus, stop_all
+from tests.at_once import during
 from tests.test_admin_changes import audit_for
 from tests.test_billing_plan import on_free, on_pro
 from tests.test_children import API, add_child, add_helper, parent
@@ -216,6 +218,21 @@ def test_five_invites_that_ran_out_do_not_stop_the_sixth(client: TestClient) -> 
     assert title(client.post(f"{API}/children/{child}/therapists", headers=owner, json={})) == (409, "too_many_shares")
     ran_out(client, *links)
     assert client.post(f"{API}/children/{child}/therapists", headers=owner, json={}).status_code == 201
+
+
+def test_two_invites_at_once_do_not_pass_the_limit(client: TestClient) -> None:
+    """B225: the fifth invite is made but not committed yet when the sixth comes."""
+    owner, child = shared_child(client)
+    for _ in range(4):
+        invite_link(client, owner, child)
+
+    async def fifth(db: Any) -> None:
+        await lock_child(db, uuid.UUID(child))
+        db.add(CareLink(child_id=uuid.UUID(child), expires_at=datetime.now(UTC) + timedelta(days=7)))
+
+    url = f"{API}/children/{child}/therapists"
+    sixth = during(client, fifth, lambda: client.post(url, headers=owner, json={}))
+    assert title(sixth) == (409, "too_many_shares")
 
 
 def test_an_accepted_share_stays_open_after_the_seven_days(client: TestClient) -> None:

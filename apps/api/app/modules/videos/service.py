@@ -168,7 +168,7 @@ async def load_exercises(db: AsyncSession) -> int:
     """Add or update every exercise of exercises.json. One that left the file is kept, inactive: old plans use it."""
     rows = [
         {"id": e["id"], **{k: e[k] for k in FIELDS}, "active": True}
-        for e in json.loads(LIBRARY.read_text())["exercises"]
+        for e in json.loads(LIBRARY.read_text("utf-8"))["exercises"]
     ]
     await repository.upsert_exercises(db, rows)
     await repository.hide_exercises_except(db, [r["id"] for r in rows])

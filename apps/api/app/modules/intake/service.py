@@ -40,11 +40,15 @@ from app.modules.plans.service import create_plan
 from app.modules.therapists.form import answers_in_use, therapist_input
 from app.modules.today.service import daily_updates
 
+MAX_NUMBER = 2**31 - 1  # a bigger one does not fit in the column: the database would refuse the question (B225)
+
 
 async def _round(
     db: AsyncSession, child_id: uuid.UUID, number: int, *, create_first: bool = False, lock: bool = False
 ) -> IntakeRound:
     """The child's round, or 404. Only saving answers may start the first one."""
+    if not 1 <= number <= MAX_NUMBER:
+        raise AppError(404, "not_found")
     find = repository.lock_round if lock else repository.round_of
     found = await find(db, child_id, number)
     if found:

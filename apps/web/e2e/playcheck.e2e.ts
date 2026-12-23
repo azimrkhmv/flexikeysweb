@@ -93,3 +93,10 @@ test("a child for whom touching and holding are hard gets switch scanning", asyn
   expect(profile).toMatchObject({ inputMode: "switch", helpedByAdult: true });
   expect(access).toBe("scan"); // every game now scans
 });
+
+test("opened as the first page, the check has its sounds too (B227)", async ({ page }) => {
+  await expect(page.getByTestId("check-area")).toBeVisible();
+  await page.reload(); // now it is the first page: the sound that the demo switched on is gone
+  await page.getByRole("button", { name: "Start" }).click();
+  await tapBall(page); // looks for a sound of every touch
+});

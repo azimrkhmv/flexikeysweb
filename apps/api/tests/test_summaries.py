@@ -128,6 +128,28 @@ def test_a_forbidden_movement_never_reaches_the_parent(
     assert by == "template" and shown != text
 
 
+def test_an_old_answer_of_the_chat_is_checked_again(client: TestClient, ai: FakeAi) -> None:
+    """B224, product rule 2: the therapist forbids jumping after the assistant suggested it."""
+    owner, child = child_with_intake(client)
+    on_pro(client, owner)
+    finish(client, owner, child)
+    therapist_says(client, owner, child, {"T2": 1, "T6": {"items": ["nothing"]}})
+    url = f"{API}/children/{child}/assistant/messages"
+    jump, putty = "Try jumping on a soft mat.", "Squeeze the putty ten times."
+    for ai.answer in (jump, putty):
+        client.post(url, headers=owner, json={"text": "Is jumping good for us?", "lang": "en"})
+
+    def answers() -> list[str]:
+        return [m["text"] for m in client.get(url, headers=owner).json() if m["speaker"] == "assistant"]
+
+    assert answers() == [jump, putty]  # nothing forbids it yet
+    therapist_says(client, owner, child, {"T6": {"items": ["jumping"]}})
+    old, kept = answers()
+    assert old.startswith("I can't suggest that") and kept == putty
+    asked = [m["text"] for m in client.get(url, headers=owner).json() if m["speaker"] == "adult"]
+    assert asked == ["Is jumping good for us?"] * 2  # the person's own words stay
+
+
 def test_a_kept_text_is_checked_against_todays_limits(
     client: TestClient, ai: FakeAi, monkeypatch: pytest.MonkeyPatch
 ) -> None:

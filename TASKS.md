@@ -18,17 +18,17 @@ name of the developer who does it. Finished tasks and answered questions are in 
 
 ## Now
 
-Phase 3 of the plan of 22 Dec 2026: safety and reliability. All its tasks are finished (`docs/tasks-done.md`).
+Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2026 (a424ef2, database 0051).
 
-1. A deploy with Bekzod's yes (database 0051)
+1. `B173` The new look, option F, "Buddy", with `B217`: built and tested on the branch `redesign` (23 Dec 2026). It waits
+   for Bekzod's yes on localhost, then: merge, deploy
+2. A deploy of the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), together with the new look
 
 ## Next
 
-1. `B173` The new look, option F, "Buddy": bring `main` into the branch `redesign`, the baseline, the design system with
-   dark mode, the pages in batches, Bekzod's yes on localhost, merge. `B217` goes with it
-2. Then `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
-3. `B215` Google Play, as soon as `B213` and `Q26` are done
-4. `B224`, `B221`, `B227`, `B228`, `B225`, `B223`, `B222`: small things found in Phase 3
+1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
+2. `B215` Google Play, as soon as `B213` and `Q26` are done
+3. `B229`: a small thing found on 23 Dec
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -635,33 +635,15 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B219` Small things about Free and Pro left from B214 and B216: paying during the free days loses the rest of them (the admin's form suggests today + 3 months); two texts no longer fit ("Try Pro when you're ready", "The free week of the plan is over"); the terms and the privacy page name Payme and Click and contradict each other; a parent who also helps another family sees that child as Free (found 22 Dec 2026)
   - Done when: each is fixed or decided, texts in uz, ru and en
   - Needs: Bekzod (what happens with the rest of the free days); the texts of the terms before B215
-- [ ] **Bekzod** — `B221` Names and contacts that still reach the AI from the chat: a relative saved only as "Юра", "Zina", "Tursun" or "Yana" (also usual words), rare forms of the child's name ("Matveya", "Григория"), short phone numbers ("123 45 67"), "@name" and "t.me/name". And for a child called Лёва the word "левой" (left) is taken for the name (found 22 Dec 2026, review of B201)
-  - Done when: contacts and the rare forms are taken out, usual words stay, with tests; what cannot be solved is in `assistant/README.md`
-  - Needs: —
-- [ ] **Bekzod** — `B222` Five places read our JSON files without naming UTF-8 (`assistant/safety.py` 3 times, `kits/service.py`, `videos/service.py`). No effect on the live server; on Windows without `PYTHONUTF8=1` the Russian emergency words do not work (found 22 Dec 2026)
-  - Done when: each names the encoding; the assistant's tests pass on Windows without the setting
-  - Needs: —
-- [ ] **Bekzod** — `B223` What B195 leaves: an invite email that fails over plain SMTP writes the address into the log (not the live email provider), and "Task exception was never retrieved" would still show a database error's values (no such case in the app today) (found 22 Dec 2026)
-  - Done when: neither leaves personal data in the log, with a test
-  - Needs: —
-- [ ] **Bekzod** — `B224` Product rule 2: an answer of the assistant stays in the old chat when a therapist forbids that movement later (found 22 Dec 2026)
-  - Done when: an old answer that names a movement forbidden now is not shown as advice any more, with a test
-  - Needs: —
-- [ ] **Bekzod** — `B225` Small server errors, second list: `/intake/{number}` with a huge number gives a 500; two therapist invites at the same moment can pass the limit of 5 (found 22 Dec 2026)
-  - Done when: each has the right answer and a test
-  - Needs: —
 - [ ] **Bekzod** — `B226` Speed games: an item that the child leaves alone counts as a wrong answer for the skill level (`skillSpeed.tsx`, planned so in B87). The child sees nothing of it. Product rule 5 says that a missed tap is not a wrong answer. Is an item left alone in a Speed game a missed tap? (found 23 Dec 2026)
   - Done when: Bekzod and the physiotherapist decided; the website, the server and a test do the same
   - Needs: Bekzod, the physiotherapist
-- [ ] **Bekzod** — `B227` The play check is silent when it is opened from the parent's page: `PlayCheck.tsx` never calls `unlockAudio`, although each touch should have a soft sound (found 23 Dec 2026)
-  - Done when: the first touch is heard, with a test that opens the page directly
-  - Needs: —
-- [ ] **Bekzod** — `B228` Child mode with a keyboard: while "Next" is shown, Enter on My Voice presses "Next" (`kit.tsx`); from the code, Pause does the same (found 23 Dec 2026)
-  - Done when: Enter presses the button that has the focus, with a test
-  - Needs: —
 - [ ] **Bekzod** — `B215` Everything Google Play asks for: the signed release build (key kept outside git), the store texts and pictures in uz, ru and en, the health apps form, the data safety form, the target audience form, and "not a medical device, ask your doctor" in the app and in the store text
   - Done when: the app is accepted in the internal test track of Google Play
   - Needs: B213, B214, Q26
+- [ ] **Bekzod** — `B229` `/demo` draws its game a second time right after it loads (React error 418: the words made on the server are not the words in the browser). A very quick first touch can get lost. Old, also on the live site (found 23 Dec 2026)
+  - Done when: `/demo` loads in uz, ru and en without the error; the two waits for it in `input.e2e.ts` are gone
+  - Needs: —
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173

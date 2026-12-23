@@ -25,7 +25,7 @@ from app.modules.auth.sms import SmsError, SmsSender
 from app.modules.billing.service import is_pro, require_pro
 from app.modules.children.consents import has_consent, require_consent
 from app.modules.children.models import Child, ConsentKind
-from app.modules.children.service import get_visible_child, require_owner
+from app.modules.children.service import get_visible_child, lock_child, require_owner
 from app.modules.therapists import repository
 from app.modules.therapists.models import CareLink, ShareStatus, code_hash, link_for_code
 from app.modules.therapists.schemas import Accept, InviteOut, SharedChild, ShareOut, TherapistInvite
@@ -131,6 +131,7 @@ async def invite(
     await require_owner(db, user, child.family_id)
     await require_consent(db, child_id, ConsentKind.therapist_share)
     await require_pro(db, child_id, free_allows=settings.free_therapist_sharing)
+    await lock_child(db, child_id)  # two invites at once: the second one counts the first (B225)
     if len(await repository.open_links(db, child_id)) >= MAX_OPEN:
         raise AppError(409, "too_many_shares", max=MAX_OPEN)
     link = CareLink(child_id=child_id, invited_by=user.id, expires_at=datetime.now(UTC) + INVITE_TTL)

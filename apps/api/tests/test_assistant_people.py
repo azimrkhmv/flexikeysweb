@@ -20,7 +20,7 @@ from tests.test_therapist_form import share
 FAMILY = [("Dilnoza Karimova", "a family member"), ("Kamila", "a sibling")]
 PHONES = [
     "+998 90 123 45 67", "+998901234567", "998 90 123 45 67", "90 123 45 67", "90-123-45-67", "(90) 123-45-67",
-    "901234567", "90 1234567", "+7 (915) 123-45-67", "8 915 123 45 67", "123-45-67",
+    "901234567", "90 1234567", "+7 (915) 123-45-67", "8 915 123 45 67", "123-45-67", "123 45 67",
 ]  # fmt: skip
 
 
@@ -66,6 +66,7 @@ def test_a_phone_number_goes(phone: str) -> None:
         "call 103",
         "22.12.2026, 10:30-11:15",
         "level 45 of 100, 3x10, 2-3 marta",
+        "3 @ 5",
         "Kim bilan oʻynasin?",
         "Можно ли прыгать? Нам 6 лет",
     ],
@@ -83,6 +84,23 @@ def test_russian_endings_in_latin_letters() -> None:
     assert hidden("Zulfiya", "u Zulfii, Zulfiyu, s Zulfiyey") == "u *, *, s *"
     assert hidden("Sergey", "u Sergeya, Sergeyu, s Sergeyem") == "u *, *, s *"
     assert hidden("Laylo", "Layloga, u Laylo; layer") == "*, u *; layer"
+
+
+def test_two_ways_to_write_one_name() -> None:
+    """B221: Матвей and Григорий are saved as Matvei and Grigory too."""
+
+    def hidden(name: str, text: str) -> str:
+        return name_pattern(name).sub("*", text)
+
+    assert hidden("Matvei", "u Matveya, Matveyu, у Матвея, Matvey") == "u *, *, у *, *"
+    assert hidden("Grigory", "u Grigoriya, у Григория, Григорий") == "u *, у *, *"
+    assert hidden("Dmitry", "у Дмитрия, with Dmitry") == "у *, with *"
+
+
+@pytest.mark.parametrize("page", ["@dilnoza_k", "t.me/dilnoza", "https://t.me/+AbC-12x", "instagram.com/dil.noza"])
+def test_a_name_in_telegram_goes(page: str) -> None:
+    """B221"""
+    assert without_contacts(f"yozing {page}, iltimos") == "yozing [contact], iltimos"
 
 
 def test_a_shared_surname_means_the_child() -> None:

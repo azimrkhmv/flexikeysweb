@@ -298,13 +298,20 @@ async def ask(db: AsyncSession, ai: Ai, user: User, child_id: uuid.UUID, body: Q
 
 
 async def my_chat(db: AsyncSession, user: User, child_id: uuid.UUID) -> list[MessageOut]:
-    """Only the person's own chat, also for the family's owner: nobody reads the words of another adult."""
-    await asking_about(db, user, child_id)
+    """Only the person's own chat, also for the family's owner: nobody reads the words of another adult. Product rule 2:
+    an old answer that names what is forbidden today is shown as the fixed safe one (B224). What is saved stays."""
+    child = await asking_about(db, user, child_id)
+    restrictions, forbidden = await child_limits(db, child)
+
+    def shown(m: ChatMessage) -> str:
+        text: str = decrypt_json(m.text_secret)
+        advice = m.speaker == Speaker.assistant and not m.emergency
+        return SAFE_ANSWER[Lang(m.lang)] if advice and touches_limits(text, restrictions, forbidden) else text
+
     return [
-        MessageOut(id=m.id, speaker=m.speaker, text=decrypt_json(m.text_secret), emergency=m.emergency,
-                   created_at=m.created_at)
+        MessageOut(id=m.id, speaker=m.speaker, text=shown(m), emergency=m.emergency, created_at=m.created_at)
         for m in await repository.messages_of(db, child_id, user.id)
-    ]  # fmt: skip
+    ]
 
 
 async def delete_my_chat(db: AsyncSession, user: User, child_id: uuid.UUID) -> None:

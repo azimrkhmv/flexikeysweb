@@ -7,7 +7,7 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
   percentage or a comparison in the AI's answer. research.py: the research library.
 - plans, therapists and the worker take the AI from ai.py.
 - In the chat our instructions tell the AI the child's age in years, the condition, the plan and what to avoid, not the name
-  or the birth date. In a typed text `service.without_people` replaces (B201): phone numbers and emails; the birth date in
+  or the birth date. In a typed text `service.without_people` replaces (B201): phone numbers, emails and names in Telegram or Instagram (B221); the birth date in
   every usual form (B188), but not a day without its year; the names of the child ("the child"), of the family's adults ("a
   family member") and of its other children ("a sibling"), as they are saved and each word of them (B200), in Latin or
   Cyrillic letters, also with an ending. A name that the child's own name explains means the child: a shared surname,
@@ -29,7 +29,8 @@ The AI chat about one child, and two short AI texts: the week in two sentences, 
 - Product rule 2: in the chat the AI is told what to avoid, and an answer that names a forbidden movement (word lists
   in safety.py) or the title of a forbidden exercise is replaced by a fixed safe one. The two short texts get only the
   facts, and the same check: the fixed sentence takes the place of a text that fails, also of one that was kept in Redis
-  before a therapist forbade the movement (B203).
+  before a therapist forbade the movement (B203). An old answer of the chat is checked again each time the chat is read,
+  against what is forbidden that day (B224); the saved words do not change.
 - Product rule 1: the AI is told not to diagnose, give a percentage or compare, and a chat answer that does it is replaced
   by another fixed one (`judgement.judges_child`, B210). A condition the family gave itself (question P9, or typed in this
   chat) may be repeated, and facts about groups of children pass. These are word lists too: a new way to compare can slip

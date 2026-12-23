@@ -1254,6 +1254,29 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: a wrong answer in each game shows no timer, no red, no X and plays no failure sound, with a test
   - Needs: —
   - Note (23 Dec 2026): 612a3f0, d0668bd. `e2e/no-failure.e2e.ts` takes the games from the content and plays each to a real wrong answer (54 boards), or says why it has none; the page is compared before and after, the sounds are recorded. No breach found. Not covered: other colour schemes, dark mode, phone and tablet sizes, hold-to-choose and scanning
+- [x] **Bekzod** — `B221` Names and contacts that still reach the AI from the chat: a relative saved only as "Юра", "Zina", "Tursun" or "Yana" (also usual words), rare forms of the child's name ("Matveya", "Григория"), short phone numbers ("123 45 67"), "@name" and "t.me/name". And for a child called Лёва the word "левой" (left) is taken for the name (found 22 Dec 2026, review of B201)
+  - Done when: contacts and the rare forms are taken out, usual words stay, with tests; what cannot be solved is in `assistant/README.md`
+  - Needs: —
+  - Note (23 Dec 2026): what stays: a relative saved only as a usual word, and "левой" for a child called Лёва (`assistant/README.md`)
+- [x] **Bekzod** — `B222` Five places read our JSON files without naming UTF-8 (`assistant/safety.py` 3 times, `kits/service.py`, `videos/service.py`). No effect on the live server; on Windows without `PYTHONUTF8=1` the Russian emergency words do not work (found 22 Dec 2026)
+  - Done when: each names the encoding; the assistant's tests pass on Windows without the setting
+  - Needs: —
+- [x] **Bekzod** — `B223` What B195 leaves: an invite email that fails over plain SMTP writes the address into the log (not the live email provider), and "Task exception was never retrieved" would still show a database error's values (no such case in the app today) (found 22 Dec 2026)
+  - Done when: neither leaves personal data in the log, with a test
+  - Needs: —
+- [x] **Bekzod** — `B224` Product rule 2: an answer of the assistant stays in the old chat when a therapist forbids that movement later (found 22 Dec 2026)
+  - Done when: an old answer that names a movement forbidden now is not shown as advice any more, with a test
+  - Needs: —
+- [x] **Bekzod** — `B225` Small server errors, second list: `/intake/{number}` with a huge number gives a 500; two therapist invites at the same moment can pass the limit of 5 (found 22 Dec 2026)
+  - Done when: each has the right answer and a test
+  - Needs: —
+  - Note (23 Dec 2026): a number that no round can have is 404, like a round that does not exist
+- [x] **Bekzod** — `B227` The play check is silent when it is opened from the parent's page: `PlayCheck.tsx` never calls `unlockAudio`, although each touch should have a soft sound (found 23 Dec 2026)
+  - Done when: the first touch is heard, with a test that opens the page directly
+  - Needs: —
+- [x] **Bekzod** — `B228` Child mode with a keyboard: while "Next" is shown, Enter on My Voice presses "Next" (`kit.tsx`); from the code, Pause does the same (found 23 Dec 2026)
+  - Done when: Enter presses the button that has the focus, with a test
+  - Needs: —
 
 ### Hosting (31 Oct 2026)
 

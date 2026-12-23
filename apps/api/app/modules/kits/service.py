@@ -162,7 +162,7 @@ async def load_kits(db: AsyncSession) -> int:
     """Add or update every box of kits.json; one that left the file stays, inactive (old orders name it)."""
     rows = [
         {"slug": k["slug"], "name": k["name"], "items": k["items"], "price_som": k["priceSom"], "active": True}
-        for k in json.loads(KITS.read_text())["kits"]
+        for k in json.loads(KITS.read_text("utf-8"))["kits"]
     ]
     await repository.upsert_kits(db, rows)
     await repository.hide_kits_except(db, [r["slug"] for r in rows])

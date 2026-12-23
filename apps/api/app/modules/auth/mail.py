@@ -75,7 +75,9 @@ class SmtpMail:
         try:
             await asyncio.to_thread(self._send, message)
         except (smtplib.SMTPException, OSError) as e:
-            raise MailError(f"{type(e).__name__}: {e}") from e
+            # The caller logs this. Never the server's words: they repeat the address (B223).
+            code = getattr(e, "smtp_code", None) or getattr(e, "errno", None)
+            raise MailError(type(e).__name__ + (f" {code}" if code else "")) from None
         log.info("email sent to %s: %s", _masked(to), subject)
 
 
