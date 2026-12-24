@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Delete, Volume2, X } from "lucide-react";
 import { AAC_CARDS, AAC_CATEGORIES, AAC_QUICK, aacCard, CUSTOM_PREFIX, wordClass, type WordClass } from "@/content/aac";
 import { api, sel, useDb } from "@/lib/api";
-import { hasVoice, speak, stopSpeech, playClip } from "@/lib/audio";
+import { canSay, speak, stopSpeech, playClip } from "@/lib/audio";
 import { useT } from "@/lib/i18n";
 import type { Child } from "@/lib/types";
 import { Target } from "./Target";
@@ -42,10 +42,10 @@ export function Aac({ child }: { child: Child }) {
   ];
   const labels = strip.map((id) => card(id)?.label ?? "").filter(Boolean);
 
-  /** `clips`: when every word has the parent's recording (or the device has no voice for this language), the
+  /** `clips`: when every word has the parent's recording (or the sentence cannot be said here), the
    * sentence is played in the parent's voice instead of going silent. */
   const say = (sentence: string, clips: string[] = []) => {
-    if (clips.length && (clips.length === strip.length || hasVoice(lang) === false)) playClip(...clips);
+    if (clips.length && (clips.length === strip.length || !canSay(sentence, lang))) playClip(...clips);
     else speak(sentence, lang);
     void api.aacLog(strip, sentence, lang).catch(() => {});
     setConfirm(null);

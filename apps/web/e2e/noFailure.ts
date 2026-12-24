@@ -18,7 +18,7 @@ export interface Note {
 }
 export interface Heard {
   notes: Note[];
-  /** Recorded sounds and vibrations: no game has any. */
+  /** Recorded sounds and vibrations: no game has any (the recorded voice is in `said`). */
   clips: string[];
   said: string[];
 }
@@ -57,8 +57,25 @@ function install() {
     return start.call(this, when);
   };
   const playBuffer = AudioBufferSourceNode.prototype.start;
+  // The recorded voice (B171) is the only sound file of a game: known by where its bytes came from. What it says comes
+  // with the event "fk-voice" (lib/audio.ts), and is judged as every other word.
+  const voice = new WeakSet<object>();
+  const bytes = Response.prototype.arrayBuffer;
+  Response.prototype.arrayBuffer = async function () {
+    const b = await bytes.call(this);
+    if (new URL(this.url, location.href).pathname.startsWith("/audio/")) voice.add(b);
+    return b;
+  };
+  const decode = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = async function (b: ArrayBuffer) {
+    const ours = voice.has(b);
+    const out = await decode.call(this, b);
+    if (ours) voice.add(out);
+    return out;
+  };
+  window.addEventListener("fk-voice", (e) => void heard.said.push((e as CustomEvent<string>).detail));
   AudioBufferSourceNode.prototype.start = function (...a: number[]) {
-    heard.clips.push("an audio buffer");
+    if (!this.buffer || !voice.has(this.buffer)) heard.clips.push("an audio buffer");
     return playBuffer.apply(this, a as []);
   };
   const play = HTMLMediaElement.prototype.play;
