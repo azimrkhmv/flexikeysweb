@@ -1,10 +1,12 @@
 "use client";
 
+import { AreaIsle } from "@/components/Island";
+import { useIslands } from "@/components/islandsLook";
 import { Card } from "@/components/ui";
 import { SKILL_GAMES } from "@/content/skillGames";
 import { sel, useDb } from "@/lib/api";
 import { useLang, useT, type Lang } from "@/lib/i18n";
-import type { AreaProgress, StepRef } from "@/lib/skill";
+import { branchesOf, type AreaProgress, type StepRef } from "@/lib/skill";
 import { ProLock } from "./ProLock";
 
 // The progress panel (games spec 8 Nov 2026 §8, B89): a card per skill area with its level 1–100, a plain line of the
@@ -50,6 +52,7 @@ export function SkillCards({ childId, therapist = false }: { childId: string; th
   const t = useT();
   const [lang] = useLang();
   const db = useDb();
+  const islands = useIslands();
   const areas = sel.skillProgress(db, childId, therapist);
   // Tiers above Seed need Pro (B83): the child sees a sleeping cloud; the parent sees why here.
   const showLock = !therapist && !sel.isPro(db, childId);
@@ -70,6 +73,7 @@ export function SkillCards({ childId, therapist = false }: { childId: string; th
           return (
             <li key={a.area}>
               <Card className="flex h-full flex-col gap-2 p-4">
+                {islands && <AreaIsle area={a.area} n={branchesOf(a.best)} className="fk-level-isle" />}
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-bold">{t(`skill.area.${a.area}`)}</h3>
                   {a.level === null ? (

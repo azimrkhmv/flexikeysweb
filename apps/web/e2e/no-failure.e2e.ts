@@ -129,7 +129,7 @@ async function playWrong(page: Page, wrongs = 1, skip = helpers("en")) {
       seen++;
       found.push(...(await afterWrong(page, r.heard)));
     } else if (r) found.push(...failureSounds(r.heard));
-    await page.clock.fastForward(700); // past the guard against double presses, and two cards turn back
+    await page.clock.fastForward(1300); // past the guard against double presses, two cards turn back, and the warm-up goes to its next part (1.2 s)
   }
   if (seen < wrongs) found.push(`only ${seen} of ${wrongs} wrong answers in 80 presses: a game without wrong answers must be in NO_WRONG, with the reason`);
   return { found, seen };

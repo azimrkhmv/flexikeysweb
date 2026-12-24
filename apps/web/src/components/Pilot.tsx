@@ -38,9 +38,9 @@ export function FeedbackBox() {
           setOpen(true);
           setSent(false);
         }}
-        className="fixed bottom-24 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-btn px-4 py-3 text-sm font-bold text-btn-text shadow-soft lg:bottom-6"
+        className="fk-feedback fixed bottom-24 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-btn px-4 py-3 text-sm font-bold text-btn-text shadow-soft lg:bottom-6"
       >
-        <MessageSquarePlus className="size-5" aria-hidden /> {t("feedback.button")}
+        <MessageSquarePlus className="size-5" aria-hidden /> <span>{t("feedback.button")}</span>
       </button>
     );
   return (

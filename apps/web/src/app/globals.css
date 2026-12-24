@@ -51,7 +51,17 @@
 html {
   --font-nunito: var(--nunito-latin), var(--nunito-cyrillic), var(--nunito-cyrillic-ext), var(--nunito-latin-ext), "Nunito Fallback";
   --font-fredoka: var(--fredoka-latin), var(--fredoka-latin-ext), "Fredoka Fallback";
+  /* The sky of the play pages, sign-in and full-page messages; Buddy has its own (below). */
+  --dawn: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 100%);
+  --dusk: var(--dawn);
 }
+/* B173: Buddy is set in SN Pro, text and headings. */
+html:is([data-scheme="buddy"], [data-scheme="islands"]) {
+  --font-nunito: var(--snpro-okina), var(--snpro-latin), var(--snpro-cyrillic), var(--snpro-cyrillic-ext), var(--snpro-latin-ext), "Nunito Fallback";
+  --font-fredoka: var(--font-nunito);
+}
+.fk-dawn { background: var(--dawn); }
+.fk-dusk { background: var(--dusk); }
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -214,8 +224,8 @@ h1, h2, h3 {
   100% { transform: scale(1); }
 }
 @keyframes fk-glow {
-  0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--sun) 60%, transparent)); }
-  50% { filter: drop-shadow(0 0 18px var(--sun)); }
+  0%, 100% { filter: drop-shadow(0 0 4px var(--sunGlow)); }
+  50% { filter: drop-shadow(0 0 16px var(--sunGlow)); }
 }
 @keyframes fk-blink {
   0%, 92%, 100% { transform: scaleY(1); }
@@ -298,39 +308,22 @@ h1, h2, h3 {
 /* The dashed ring of Cloudy's tour. */
 .fk-spot { outline: 3px dashed var(--accentText); outline-offset: 10px; border-radius: 24px; }
 
-/* ---------- Cloudy (B101, spec 5.1; components/Cloudy.tsx). The demo's `.puff`. ---------- */
-/* `color` is his face (always --cloudyFace: his body is light in dark mode too). The outline (B108): Soft, a 2 px
-   line in --cloudyLine; Sharp, a thicker 3 px line in --edge with a deeper lower edge. */
-.fk-puff { display: block; position: relative; width: calc(140px * var(--z)); height: calc(140px * var(--z)); color: var(--cloudyFace); --cl: color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--cloudyLine)); --clw: calc(2px + 1px * var(--sharp)); --cll: calc(3px + 2.5px * var(--sharp)); }
-.fk-puff .pz { position: absolute; left: 0; top: 0; width: 140px; height: 140px; transform: scale(var(--z)); transform-origin: 0 0; display: block; }
-.fk-puff .pb { position: absolute; inset: 0; display: block; filter: drop-shadow(var(--clw) 0 0 var(--cl)) drop-shadow(calc(-1 * var(--clw)) 0 0 var(--cl)) drop-shadow(0 var(--clw) 0 var(--cl)) drop-shadow(0 calc(-1 * var(--clw)) 0 var(--cl)) drop-shadow(0 var(--cll) 0 var(--cl)) drop-shadow(0 10px 6px rgba(var(--shadow), 0.28)); }
-.fk-puff .pb i { position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; border-radius: 50%; background: var(--cloudyBody); transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1.3); }
-.fk-puff svg { position: absolute; left: 0; top: 0; width: 140px; height: 140px; overflow: visible; }
-.fk-puff .ft { fill: var(--foot, var(--cloudyShade)); stroke: var(--cl); stroke-width: 2.6; }
-.fk-puff .ol { stroke: var(--cl); }
-.fk-puff.walk .ft { animation: fk-step 0.36s infinite; }
-.fk-puff.walk .ft.r { animation-delay: -0.18s; }
-@keyframes fk-step { 50% { transform: translateY(-7px); } }
-.fk-puff .fc { opacity: 0; transition: opacity 0.15s; }
-.fk-puff[data-face="happy"] .f-happy, .fk-puff[data-face="wow"] .f-wow, .fk-puff[data-face="wink"] .f-wink, .fk-puff[data-face="laugh"] .f-laugh { opacity: 1; }
-.fk-puff .d { opacity: 0; transition: opacity 0.25s; }
-.fk-puff[data-form="bunny"] .d-bunny, .fk-puff[data-form="cat"] .d-cat, .fk-puff[data-form="fox"] .d-fox, .fk-puff[data-form="bear"] .d-bear { opacity: 1; transition: opacity 0.4s 0.5s; }
-.fk-puff .pb, .fk-puff .fk-puff-feet, .fk-puff .fk-puff-deco { transition: opacity 0.3s; }
-/* A drawn form (the tiger): the puffs, feet and details fade and the drawing pops out of the small ball. */
-.fk-puff.drawn .pb, .fk-puff.drawn .fk-puff-feet, .fk-puff.drawn .fk-puff-deco { opacity: 0; }
-.fk-puff .fk-puff-arts { filter: drop-shadow(0 var(--cll) 0 var(--cl)) drop-shadow(0 10px 6px rgba(var(--shadow), 0.28)); }
-.fk-puff .fk-puff-art { opacity: 0; transform: scale(0.35); transform-origin: 70px 84px; transition: opacity 0.3s, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1.5); }
-.fk-puff[data-form="tiger"] .art-tiger { opacity: 1; transform: none; transition-delay: 0.3s; }
-.fk-puff .fk-puff-face { transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1.3), opacity 0.3s; }
-/* B139 (Update 5 spec 4.1): the cloud form is the white cloud with no outline, in every scheme. The puffs, feet, details
-   and puff face fade out; the white cloud grows in (and shrinks away when he turns into an animal). */
-.fk-puff[data-form="cloud"] :is(.pb, .fk-puff-feet, .fk-puff-deco, .fk-puff-face) { opacity: 0; }
-.fk-puff .fk-puff-white { position: absolute; inset: 0; display: block; opacity: 0; transform: scale(0.35); transform-origin: 70px 90px; transition: opacity 0.3s, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1.5); filter: drop-shadow(0 10px 18px rgba(var(--shadow), 0.14)); }
-.fk-puff .fk-puff-white svg { top: 28px; height: 98px; }
-.fk-puff[data-form="cloud"] .fk-puff-white { opacity: 1; transform: none; transition-delay: 0.15s; }
-.fk-spark { position: absolute; left: 46%; top: 46%; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); border: 1px solid var(--edge); animation: fk-spark 0.9s ease-out forwards; pointer-events: none; z-index: 6; }
-@keyframes fk-spark { to { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fk-spark { display: none; } }
+/* ---------- Cloudy (B101, spec 5.1; components/Cloudy.tsx, CloudySoft.tsx) ---------- */
+/* One soft drawing without outlines; Sharp: a line in --edge round him. A new form springs out of a puff of cloud. */
+.fk-puff { display: block; position: relative; --ol: calc(2px * var(--sharp)); }
+.fk-puff-him { display: grid; place-items: center; width: 100%; height: 100%; filter: drop-shadow(0 8px 10px rgba(var(--shadow), 0.16)); }
+[data-style="sharp"] .fk-puff-him { filter: drop-shadow(var(--ol) 0 0 var(--edge)) drop-shadow(calc(-1 * var(--ol)) 0 0 var(--edge)) drop-shadow(0 var(--ol) 0 var(--edge)) drop-shadow(0 calc(-1 * var(--ol)) 0 var(--edge)); }
+.fk-soft-cloudy { overflow: visible; }
+.fk-puff-in { transform-origin: 50% 88%; animation: fk-puff-in 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes fk-puff-in { 0% { transform: scale(0.45, 0.35); opacity: 0; } 25% { opacity: 1; } }
+.fk-poof { position: absolute; left: 50%; top: 52%; z-index: 6; pointer-events: none; }
+.fk-poof i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgb(var(--shine)), var(--cloudyBody) 50%, var(--cloudyShade)); animation: fk-poof 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+@keyframes fk-poof { 0% { transform: scale(0.7); } 35% { opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0.25); opacity: 0; } }
+.fk-poof b { position: absolute; width: 9px; height: 9px; margin: -4px; border-radius: 50%; background: var(--sun); animation: fk-poof 1s ease-out both; }
+.fk-puff.walk .fk-soft-foot { animation: fk-step 0.36s infinite; }
+.fk-puff.walk .fk-soft-foot + .fk-soft-foot { animation-delay: -0.18s; }
+@keyframes fk-step { 50% { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) { .fk-poof { display: none; } }
 
 /* ---------- Cloudy on the parent pages (B102, spec 5.2; features/parent/CloudyRoam.tsx) ---------- */
 .fk-cloudy { position: fixed; left: 0; top: 0; z-index: 25; will-change: transform; pointer-events: none; transition: opacity 0.4s ease, filter 0.4s ease; }
@@ -519,6 +512,290 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-tile-pic.big { height: 110px; }
 .fk-play-circle { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(var(--shine)); box-shadow: 0 4px 12px var(--glow); padding-left: 3px; }
 .fk-tile-kind { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- Buddy (B173, docs/redesign/D1-directions.md part 4b, option F; 23 Dec 2026) ----------
+   The default look, light and dark (the same rules; lib/theme.ts has both sets). An indigo evening sky behind the top
+   of a page that melts into lavender, white cards over its lower edge, a warm light low on the page, a floating menu.
+   Text on the sky is always --onSky, and the sky ends before the text does, so it never runs into the fade.
+   No blur anywhere: the soft clouds and the sky are gradients. */
+.fk-top-art { display: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) {
+  --dawn: linear-gradient(180deg, var(--bSky3) 0, color-mix(in srgb, var(--bSky3) 45%, var(--sky1)) 110px, var(--sky1) 46%, var(--bRose) 78%, var(--bWarm) 100%);
+  --dusk: radial-gradient(70% 300px at 0 0, color-mix(in srgb, var(--bHaze) 70%, transparent), transparent), linear-gradient(180deg, var(--bSky1) 0, var(--bSky2) 200px, var(--bSky3) 360px, var(--sky1) 520px);
+  --lift: 0 2px 4px rgba(var(--shadow), 0.04), 0 14px 30px -10px rgba(var(--shadow), 0.2);
+}
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] { --r-card: 28px; --r-fk: 24px; }
+
+/* The page: its ground and the warm light low on it. The older scenery is not part of this look. */
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 420px at 100% 100%, var(--bWarm), transparent), radial-gradient(70% 380px at 0% 92%, var(--bRose), transparent), var(--sky1); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-scene > *, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-ground { display: none; }
+
+/* The sky behind the title of a page. It is as wide as the screen; .fk-main cuts what is outside. */
+@media screen {
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-main { overflow-x: clip; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top { position: relative; margin-bottom: 0; padding-bottom: 84px; color: var(--onSky); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top + * { margin-top: -40px; position: relative; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -480px; bottom: -60px; pointer-events: none; background: linear-gradient(0deg, var(--bSky3) 40px, var(--bSky2) 132px, var(--bSky1) 400px); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 132px); mask: linear-gradient(0deg, transparent 0, var(--ink) 132px); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, p) { color: var(--onSky); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, .fk-top-text p) { max-width: 46rem; }
+  /* On a phone a long title keeps its line; the button goes under it. */
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top > .flex-1 { flex-basis: 11rem; }
+  /* The home page: Cloudy next to the greeting. */
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him { min-height: 216px; padding-right: 136px; align-content: flex-start; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-art { display: block; position: absolute; right: 0; top: 4px; width: 128px; pointer-events: none; }
+  /* While he is there, the Cloudy who flies about shows only when he has something to say. */
+  :is([data-scheme="buddy"], [data-scheme="islands"]) body:has([data-buddy-hello]) :is(.fk-cloudy:not([data-talk]), .fk-trail) { visibility: hidden; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) body:has(.fk-cloudy[data-talk]) .fk-top-art { visibility: hidden; }
+  /* The buttons are under his drawing, so they may use some of its room (a long word in Russian). */
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him .fk-top-actions { margin-right: -64px; }
+}
+@media screen and (min-width: 1024px) {
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top { padding-top: 12px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top h1 { font-size: 2.125rem; line-height: 2.5rem; letter-spacing: -0.02em; }
+  /* The text stays left of the place where Cloudy rides his cloud (CloudyRoam.tsx), so he is not misty there. */
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, .fk-top-text p) { max-width: 43vw; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him { min-height: 270px; padding-right: 260px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him .fk-top-actions { margin-right: 0; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him :is(.fk-top-text, .fk-top-actions) { width: 100%; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-art { width: 210px; right: 8px; top: 6px; }
+}
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-skycloud path { stroke: transparent; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-crumb { padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--paperSolid); color: var(--accentText); box-shadow: var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: 0 8px 18px -8px rgba(var(--shadow), 0.7); }
+
+/* The bar on top: the colour the sky starts with; its buttons are white rounds, so they show on any ground. */
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header { background: var(--bSky1); border-bottom: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header .fk-logo-word, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header .fk-logo-word span, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-dusk > header .fk-logo-word, :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-dusk > header .fk-logo-word span { color: var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar :is(button, label) { background: var(--paperSolid); border-color: transparent; box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar > div > button { color: var(--accentText); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-links a { color: var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-links a:hover { background: color-mix(in srgb, var(--onSky) 18%, transparent); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn-2 { background: transparent; color: var(--onSky); box-shadow: inset 0 0 0 1.5px var(--onSky); }
+@media (min-width: 1024px) {
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header.fk-header-lg-flat { background: transparent; }
+  /* The menu: a white panel that floats over the sky; the page beside it. */
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-side { left: 20px; top: 20px; bottom: 20px; border: 0; border-radius: 36px; background: var(--paper); box-shadow: var(--lift); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-main { padding-left: calc(16rem + 20px); padding-bottom: 32px; }
+}
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-nav-on { background: linear-gradient(170deg, var(--btnA), var(--btnB)); color: var(--btnText); box-shadow: 0 10px 18px -8px var(--glow); }
+
+/* Phones and tablets: the menu is a floating pill; the chosen entry a white one inside it. */
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar { left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; padding: 5px; border: 0; border-radius: 999px; background: var(--skyTop); box-shadow: 0 0 0 1px var(--paperSolid), 0 16px 34px -8px rgba(var(--shadow), 0.4); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar ul { border-radius: 999px; }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar a { border-radius: 999px; padding: 9px 0; }
+@media (max-width: 400px) { :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar { left: 6px; right: 6px; padding: 4px; } :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar a { font-size: 0.65rem; } }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar [aria-current] { background: var(--paperSolid); box-shadow: 0 4px 12px -2px rgba(var(--shadow), 0.24); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-tabbar a:focus-visible { outline-offset: -3px; }
+
+/* Cards, tiles and buttons (Soft; Sharp keeps its outlines). */
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-card { border-color: transparent; background: var(--paper); box-shadow: var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-tile { background: var(--paperSolid); box-shadow: var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-today { box-shadow: 0 0 0 2px var(--accent), var(--lift); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn { border: 0; font-weight: 800; background-image: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -10px rgba(var(--shadow), 0.7), inset 0 1px 0 rgba(var(--shine), 0.3); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] :is(.fk-top, .fk-bar-do) .fk-btn { background-image: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn:disabled { box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--edge); }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-bar-do .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-chip-today { background: var(--chipBg); color: var(--chipInk); }
+
+/* ---------- Cloud Islands (chosen 23 Dec 2026) ----------
+   Its own colours on Buddy's rules above. On the home page the sky reaches down behind the child's island
+   (features/parent/GoCard.tsx, components/Island.tsx), and the card with today's next task lies over its foot. */
+[data-scheme="islands"][data-style="soft"] { --r-card: 32px; --r-fk: 28px; }
+@media screen {
+  [data-scheme="islands"] .fk-main:has(.fk-isle) .fk-top { padding-bottom: 28px; }
+  [data-scheme="islands"] .fk-main:has(.fk-isle) .fk-top::before { bottom: -440px; background: radial-gradient(260px 260px at calc(50% + 120px) 560px, var(--bGlow), transparent), linear-gradient(180deg, var(--bSky1) 460px, var(--bSky2) 640px, var(--bSky3) 800px, var(--bWarm)); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); }
+}
+.fk-isle { position: relative; margin-bottom: 20px; }
+.fk-isle-art { display: block; width: 100%; max-width: 430px; margin: 0 auto; overflow: visible; }
+.fk-isle-sheet { position: relative; margin-top: -76px; padding: 20px 20px 18px; border-radius: 36px; background: var(--paperSolid); box-shadow: 0 20px 40px -18px rgba(var(--shadow), 0.45); }
+.fk-isle-sheet .fk-pill { width: 100%; }
+.fk-isle-sheet .fk-go-bar i { max-width: none; height: 12px; background: var(--line); }
+.fk-isle-sheet .fk-go-bar i[data-on] { background: var(--pic-roof2); }
+.fk-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: fk-grow 1.2s 0.5s cubic-bezier(0.3, 1.2, 0.5, 1) backwards; }
+@keyframes fk-grow { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .fk-grow { animation: none; } }
+@media (min-width: 768px) {
+  .fk-isle:has(.fk-isle-sheet) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
+  .fk-isle-sheet { margin-top: 0; padding: 28px; }
+}
+/* Beside a page title: a small island with Cloudy. */
+@media screen {
+  [data-scheme="islands"] .fk-top:has(.fk-top-isle) { min-height: 196px; }
+  [data-scheme="islands"] .fk-top-isle { width: 150px; right: -10px; }
+}
+@media screen and (min-width: 768px) { [data-scheme="islands"] .fk-top:has(.fk-top-isle) { min-height: 226px; } [data-scheme="islands"] .fk-top-isle { width: 200px; right: 8px; } }
+/* The Cloudy on an island can be pressed (components/IslandCloudy.tsx): a button lies over his drawing. Resting, he
+   breathes; a press turns him into something else with a small jump, and he says what he is. */
+.fk-isle-him { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-lively] .fk-isle-him { animation: fk-breathe 4.5s ease-in-out infinite; }
+@keyframes fk-breathe { 50% { transform: translateY(-3px) scale(1.012, 1.025); } }
+[data-lively] .fk-isle-him.fk-puff-in { animation: fk-puff-in 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards, fk-breathe 4.5s ease-in-out 0.7s infinite; }
+.fk-isle-pal { position: relative; display: block; width: 100%; max-width: 430px; margin: 0 auto; }
+/* A little bigger than he is: the ears, the tail and the hands count too. */
+.fk-isle-tap { position: absolute; left: 25%; top: 10%; width: 50%; height: 53%; border-radius: 28%; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fk-top-pal .fk-isle-tap { inset: -4px; width: auto; height: auto; }
+.fk-top-pal .fk-isle-say { left: auto; right: 0; top: 96%; transform: none; }
+.fk-isle-tap:focus-visible { outline: 3px solid var(--accentText); outline-offset: 4px; }
+.fk-isle-say { position: absolute; left: 50%; top: 61%; z-index: 7; transform: translateX(-50%); white-space: nowrap; border-radius: 999px; padding: 8px 16px; background: var(--paperSolid); color: var(--ink); font-weight: 800; box-shadow: var(--lift, 0 8px 22px var(--glow)); }
+.fk-isle-say:not(:empty) { animation: fk-pop-in 0.18s ease-out both; }
+.fk-isle-say:empty { display: none; }
+.fk-top-isle .fk-isle-say { display: none; }
+/* A skill area: its island stands on the edge of a white sheet with the games. */
+.fk-area { position: relative; margin-top: 104px; padding: 58px 14px 12px; border-radius: 36px; background: var(--paperSolid); box-shadow: var(--lift); }
+.fk-area-isle { position: absolute; left: 50%; top: -92px; width: 176px; margin-left: -88px; }
+.fk-area-name { margin-bottom: 8px; text-align: center; font-size: 1.375rem; font-weight: 800; color: var(--ink); }
+.fk-area-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
+.fk-area-row > .fk-btn, .fk-area-row > a { margin: 0; align-self: center; flex: none; }
+.fk-area-pic { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 20px; font-size: 1.75rem; line-height: 1; }
+.fk-level-isle { width: 168px; margin: 0 auto -6px; }
+/* The child's islands: two in a row, the second one lower, as if they float. */
+.fk-isles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding-bottom: 44px; }
+.fk-isles > :nth-child(even) { transform: translateY(36px); }
+@media (min-width: 640px) { .fk-isles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fk-isles > :nth-child(even) { transform: none; } .fk-isles > :nth-child(3n + 2) { transform: translateY(36px); } }
+.fk-isle-name { max-width: 100%; margin-top: -14px; padding: 4px 10px; font-size: 0.875rem; letter-spacing: -0.01em; border-radius: 999px; background: var(--paperSolid); color: var(--ink); font-weight: 800; text-align: center; overflow-wrap: anywhere; box-shadow: var(--lift); }
+/* The child's map: a level's picture stands on its island; the island of a sleeping level is pale. */
+.fk-map-isle { position: absolute; left: 50%; top: 52%; width: 146%; margin-left: -73%; pointer-events: none; }
+.fk-map-asleep { opacity: 0.45; }
+.fk-map-pic { position: relative; transform: translateY(-14%); }
+/* Phones: "Send feedback" is a small round button here, so it covers no text. */
+@media (max-width: 1023px) {
+  [data-scheme="islands"] .fk-feedback { padding: 0; width: 48px; height: 48px; justify-content: center; }
+  [data-scheme="islands"] .fk-feedback span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* A pill with a round end and an arrow. */
+.fk-pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; padding: 6px 26px; border-radius: 999px; font-weight: 800; font-size: 1.1rem; transition: transform 0.15s; }
+.fk-pill:active, .fk-go-btn:active { transform: scale(0.98); }
+.fk-pill:has(i) { width: 100%; justify-content: space-between; padding: 6px 6px 6px 26px; }
+.fk-pill i, .fk-go-btn i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--cloudyFace); background: linear-gradient(150deg, var(--sunGlow), var(--sun)); }
+.fk-pill[data-kind="main"] { color: var(--btnText); background: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 14px 24px -10px rgba(var(--shadow), 0.7); }
+.fk-pill[data-kind="second"] { color: var(--accentText); background: var(--paperSolid); box-shadow: inset 0 0 0 1.5px var(--edge); }
+
+/* Today on the home page (features/parent/GoCard.tsx): Cloudy leans over the edge of the card. */
+.fk-go { position: relative; z-index: 1; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; margin-bottom: 24px; padding: 18px 14px 14px; border-radius: 28px; color: var(--btnText); background: linear-gradient(150deg, var(--btnA), var(--btnB)); box-shadow: 0 20px 34px -16px rgba(var(--shadow), 0.7); }
+.fk-go-lean { position: relative; height: 96px; }
+.fk-go-lean svg:first-child { position: absolute; left: -4px; bottom: 4px; width: 122px; }
+.fk-go-lean svg:last-child { position: absolute; left: -10px; bottom: -20px; width: 134px; }
+.fk-go-bar { display: flex; align-items: center; gap: 5px; margin: 10px 0 12px; }
+.fk-go-bar i { flex: 1; max-width: 72px; height: 11px; border-radius: 99px; background: color-mix(in srgb, var(--btnText) 28%, transparent); }
+.fk-go-bar i[data-on] { background: linear-gradient(90deg, var(--sunGlow), var(--sun)); }
+.fk-go-bar b { margin-left: 6px; font-size: 0.9rem; }
+.fk-go-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.85rem; font-weight: 700; }
+.fk-go-chips span { padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--btnB) 55%, var(--btnA)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--btnText) 22%, transparent); }
+.fk-go-btn { grid-column: 1 / -1; position: relative; z-index: 1; margin-top: 18px; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 6px 6px 6px 26px; border-radius: 999px; font-weight: 800; font-size: 1.1rem; color: var(--accentText); background: var(--paperSolid); transition: transform 0.15s; }
+.fk-go-btn span { flex: 1; text-align: center; }
+.fk-go-btn:focus-visible { outline-color: var(--btnText); }
+@media (min-width: 768px) {
+  .fk-go { grid-template-columns: 190px minmax(0, 1fr) auto; align-items: center; padding: 22px 26px; border-radius: 34px; }
+  .fk-go-lean { height: 130px; }
+  .fk-go-lean svg:first-child { width: 190px; bottom: -6px; }
+  .fk-go-lean svg:last-child { width: 218px; left: -20px; bottom: -24px; }
+  .fk-go-btn { grid-column: auto; margin: 0 0 0 16px; min-width: 250px; }
+}
+
+/* ---------- The landing page's first screen (features/marketing/HomePage.tsx) ---------- */
+.fk-hero { position: relative; }
+.fk-hero::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 440px; background:
+  radial-gradient(46% 30% at 88% 58%, color-mix(in srgb, var(--bGlow, var(--sky2)) 55%, transparent), transparent),
+  radial-gradient(70% 46% at 6% 4%, var(--bHaze, var(--sky1)), transparent),
+  linear-gradient(180deg, var(--bSky1, var(--sky1)), var(--bSky2, var(--sky2)) 44%, var(--bSky3, var(--sky2)) 76%, transparent); -webkit-mask: linear-gradient(var(--ink) 66%, transparent); mask: linear-gradient(var(--ink) 66%, transparent); }
+.fk-hero-in { max-width: 72rem; margin: 0 auto; padding: 0 20px 20px; }
+.fk-hero-scene { position: relative; height: 272px; max-width: 420px; margin: 0 auto; }
+.fk-hero-deal span { position: absolute; display: grid; place-items: center; width: 82px; height: 76px; padding: 15px; border-radius: 22px; background: var(--paper); box-shadow: 0 14px 30px -10px rgba(var(--shadow), 0.3); }
+.fk-hero-deal span:nth-child(1) { left: calc(50% - 160px); top: 48px; transform: rotate(-14deg); }
+.fk-hero-deal span:nth-child(2) { left: calc(50% - 41px); top: 4px; }
+.fk-hero-deal span:nth-child(3) { left: calc(50% + 78px); top: 48px; transform: rotate(14deg); }
+.fk-hero-him { position: absolute; left: 50%; bottom: 18px; width: 200px; margin-left: -100px; }
+.fk-hero-bank { position: absolute; left: calc(50% - 150px); bottom: 0; width: 120px; }
+.fk-hero-bank2 { position: absolute; left: calc(50% + 48px); bottom: 2px; width: 96px; }
+.fk-hero-says { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; padding: 8px 16px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; color: var(--ink); background: var(--paperSolid); box-shadow: 0 14px 30px -10px rgba(var(--shadow), 0.3); }
+.fk-hero-copy { padding-top: 30px; text-align: center; }
+.fk-hero-about { font-size: 0.95rem; font-weight: 700; color: var(--accentText); text-wrap: balance; }
+.fk-hero-copy h1 { margin: 10px 0; font-weight: 800; font-size: clamp(1.75rem, 8vw, 2.1rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.fk-hero-lead { color: var(--muted); text-wrap: pretty; }
+.fk-hero-do { display: grid; gap: 10px; margin-top: 20px; }
+.fk-hero-note { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 14px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.fk-hero-note li { display: flex; align-items: center; gap: 6px; }
+@media (min-width: 640px) and (max-width: 1023px) { .fk-hero-do { grid-template-columns: 1fr 1fr; max-width: 34rem; margin-inline: auto; } .fk-hero-copy { max-width: 40rem; margin: 0 auto; } }
+@media (min-width: 1024px) {
+  .fk-hero::before { height: auto; bottom: 0; border-radius: 0 0 56px 56px; -webkit-mask: none; mask: none; background:
+    radial-gradient(34% 56% at 78% 66%, color-mix(in srgb, var(--bGlow, var(--sky2)) 60%, transparent), transparent),
+    radial-gradient(40% 80% at 0% 0%, color-mix(in srgb, var(--bHaze, var(--sky1)) 70%, transparent), transparent),
+    linear-gradient(150deg, var(--bSky1, var(--sky1)), var(--bSky2, var(--sky2)) 62%, var(--bSky3, var(--sky2)) 130%); }
+  .fk-hero-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 32px; min-height: min(620px, calc(100dvh - 64px)); padding: 32px 16px 64px; }
+  .fk-hero-copy { grid-row: 1; padding: 0; text-align: left; }
+  .fk-hero-copy :is(h1, .fk-hero-about, .fk-hero-lead, .fk-hero-note) { color: var(--onSky, var(--ink)); }
+  .fk-hero-about { font-size: 1.05rem; }
+  .fk-hero-copy h1 { margin: 14px 0 18px; font-size: clamp(2.6rem, 3.9vw, 3.3rem); line-height: 1.12; }
+  .fk-hero-lead { max-width: 34rem; font-size: 1.15rem; line-height: 1.75rem; }
+  .fk-hero-do { display: flex; gap: 14px; margin-top: 28px; }
+  .fk-hero-do .fk-pill { min-height: 64px; }
+  .fk-hero-do .fk-pill:has(i) { gap: 22px; padding: 9px 9px 9px 30px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="main"] { color: var(--accentText); background: var(--paperSolid); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="second"] { color: var(--onSky); background: transparent; box-shadow: inset 0 0 0 1.5px var(--onSky); }
+  .fk-hero-note { justify-content: flex-start; margin-top: 18px; }
+  .fk-hero-scene { height: 420px; width: 100%; max-width: 560px; }
+  .fk-hero-him { width: 310px; margin-left: -155px; bottom: 34px; }
+  .fk-hero-deal span { width: 116px; height: 106px; padding: 20px; border-radius: 30px; }
+  .fk-hero-deal span:nth-child(1) { left: calc(50% - 240px); top: 56px; }
+  .fk-hero-deal span:nth-child(2) { left: calc(50% - 58px); top: -10px; }
+  .fk-hero-deal span:nth-child(3) { left: calc(50% + 124px); top: 56px; }
+  .fk-hero-bank { width: 220px; left: calc(50% - 250px); }
+  .fk-hero-bank2 { width: 170px; left: calc(50% + 84px); }
+  .fk-hero-says { bottom: -14px; padding: 12px 22px; font-size: 1.05rem; }
+}
+
+/* ---------- The games (features/activities/kit.tsx Frame) ----------
+   One card for a whole game. In the islands look it is a piece of sky over a green meadow; the pictures lie on white
+   cards. Cards to choose have a soft lower edge, like a key that can be pressed. Sharp style and vision mode (CVI) keep
+   plain paper and clear outlines, with no meadow. */
+.fk-play { isolation: isolate; }
+.fk-meadow { display: none; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.fk-meadow::before, .fk-meadow::after { content: ""; position: absolute; border-radius: 50%; }
+.fk-meadow::before { left: -30%; width: 110%; height: 190px; bottom: -118px; background: linear-gradient(180deg, var(--pic-grass1), var(--pic-grass2) 46%); }
+.fk-meadow::after { right: -34%; width: 100%; height: 170px; bottom: -112px; background: linear-gradient(180deg, var(--pic-pine1), var(--pic-pine2) 46%); }
+.fk-watcher { display: none; flex: 0 1 88px; min-width: 0; }
+@media (max-width: 639px) and (orientation: portrait) { .fk-watcher { display: block; } }
+[data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-play { border-color: transparent; background: linear-gradient(180deg, var(--bSky2), var(--bSky3) 52%, var(--bRose)); }
+[data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-meadow { display: block; }
+[data-cvi] .fk-watcher { display: none; }
+/* A low phone (an older, small one): the pictures get the room, so less of a game is below the edge of the screen. */
+@media (max-width: 639px) and (max-height: 720px) and (orientation: portrait) {
+  .fk-watcher { display: none; }
+  .fk-play { min-height: 0; padding: 10px 12px; --fk-room: calc(100dvh - 460px); }
+  .fk-play h2 { margin-top: 2px; font-size: 1.3rem; line-height: 1.65rem; }
+  .fk-play > [data-cards] > div { padding-block: 8px; gap: 12px; }
+}
+/* A card to choose. */
+.fk-opt { border-radius: 24px; border: calc(2px - 0.5px * var(--sharp)) solid color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--paperSolid)); background: var(--paperSolid); box-shadow: 0 calc(5px * var(--soft)) 0 color-mix(in srgb, var(--edge) 48%, var(--paperSolid)), 0 calc(12px * var(--soft)) calc(20px * var(--soft)) rgba(var(--shadow), calc(0.16 * var(--soft))); }
+@media (hover: hover) { .fk-opt:not(:disabled):hover { background: var(--sunSoft); } }
+.fk-opt:not(:disabled):active { transform: translateY(3px); }
+.fk-opt-ok { border: 4px solid var(--accentText); background: var(--accentSoft); }
+/* Its size is always given; a board of 16 needs cards under .fk-target's 76 px. */
+.fk-opt.fk-target { min-width: 60px; min-height: 60px; }
+/* The picture a question is about: a flat white card, clearly not a key to press. */
+.fk-show { border-radius: 26px; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 10px 24px rgba(var(--shadow), calc(0.1 * var(--soft))); }
+/* A box or basket things are sorted into. */
+.fk-box { border-radius: 26px; border: 3px dashed var(--edge); background: color-mix(in srgb, var(--paperSolid) 78%, transparent); }
+@media (hover: hover) { .fk-box:not(:disabled):hover { background: var(--paperSolid); } }
+/* The round's main button, and a quiet one beside it. */
+.fk-do, .fk-do2 { border-radius: 999px; font-weight: 800; }
+.fk-do { color: var(--btnText); background: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -8px rgba(var(--shadow), 0.55); }
+.fk-do2 { color: var(--accentText); background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 6px 16px rgba(var(--shadow), calc(0.14 * var(--soft))); }
+/* The back of a memory card. */
+.fk-cardback { border: 3px solid var(--paperSolid); background: radial-gradient(circle at 28% 22%, rgba(var(--shine), 0.55), transparent 42%), linear-gradient(150deg, var(--accent), var(--edge)); box-shadow: 0 6px 14px rgba(var(--shadow), 0.16); }
+/* Pictures inside a game: a sky (deeper behind white clouds), the sea, the garden of the maze. */
+.fk-sky, .fk-sea { box-shadow: inset 0 0 0 calc(3px - 1.5px * var(--sharp)) color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--paperSolid)); }
+.fk-sky { background: linear-gradient(180deg, var(--bSky1, var(--sky2)), var(--bSky3, var(--sky1))); }
+.fk-sky-deep { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, var(--sky2)), color-mix(in srgb, var(--accent) 34%, var(--sky2))); }
+.fk-sea { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 36%, var(--sky1)), color-mix(in srgb, var(--accent) 80%, var(--sky1))); }
+.fk-garden { border-radius: 9%; background: var(--paperSolid); }
+.fk-hide-line { display: none; }
+.fk-hide-soft { filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--edge) 60%, transparent)); }
+:is([data-style="sharp"], [data-cvi]) .fk-hide-line { display: block; }
+:is([data-style="sharp"], [data-cvi]) .fk-hide-soft { display: none; }
 
 /* Calm screen (per child, set by an adult): same as reduced motion, regardless of the device setting. */
 .fk-calm *, .fk-calm *::before, .fk-calm *::after {

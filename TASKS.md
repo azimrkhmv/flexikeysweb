@@ -654,8 +654,9 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B170` Lag: what B173 did not already fix (Part 3)
   - Done when: see Part 3 "Done when (B170)"
   - Needs: B173
-- [ ] **Bekzod** — `B171` Uzbek voice in the games: every fixed line made once with voicelab.uz, served from /audio/uz, device voice as fallback (Part 3)
+- [ ] **Bekzod** — `B171` Uzbek voice in the games: every fixed line recorded once, served from /audio/uz, device voice as fallback (Part 3)
   - Done when: in Uzbek every game's instruction, every picture word and the praise lines are heard on a phone with no Uzbek device voice; missing lines are listed by a test; no API key in git
+  - Built 24 Dec 2026 on branch `islands`: all 802 lines recorded in ElevenLabs (voice "Mirzaev - Uzbek"), played by `src/lib/audio.ts`; `src/lib/voice.test.ts` lists a missing line. Left: a person listens to the lines, and a try on a phone
   - Needs: B174
 
 ---

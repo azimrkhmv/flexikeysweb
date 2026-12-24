@@ -12,6 +12,7 @@ import { PlayMotion } from "@/features/activities/anim";
 import { SCAN_DEFAULT, useScanning } from "@/features/play/Target";
 import { sfx, unlockAudio } from "@/lib/audio";
 import { useLang, useT } from "@/lib/i18n";
+import { useMounted } from "@/lib/store";
 import type { AccessMode, Activity, InteractionEvent, MascotMood } from "@/lib/types";
 
 // "Try a demo" (PRD §9.3 SHOULD): a few real engines, default profile, nothing is stored.
@@ -55,6 +56,9 @@ export default function DemoPage() {
   const [finished, setFinished] = useState(false);
   const [mood, setMood] = useState<{ m: MascotMood; n: number }>({ m: "wave", n: 0 });
   const options = useDemoOptions();
+  // Only in the browser: a game picks its pictures by chance, so one drawn on the server too was thrown away and drawn
+  // again, and a quick first touch got lost (B229).
+  const mounted = useMounted();
   const engineRoot = useRef<HTMLDivElement>(null);
   const g = GAMES[game];
   const ofKind = options.kind ? LEVELS.flatMap((l) => l.activities.map((a) => ({ level: l.id, a }))).find((x) => x.a.kind === options.kind) : undefined;
@@ -154,6 +158,8 @@ export default function DemoPage() {
                   </LinkButton>
                 </div>
               </section>
+            ) : !mounted ? (
+              <div className="min-h-[480px] rounded-fk-lg border border-line bg-surface shadow-soft" />
             ) : (
               <Engine
                 key={`${game}-${run}-${lang}`}

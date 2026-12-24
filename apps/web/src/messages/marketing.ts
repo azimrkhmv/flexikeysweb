@@ -50,7 +50,7 @@ export const marketing = {
     "mkt.how.inv.lead":
       "FlexiKeys notices how a child plays — accuracy, pace, hesitation, where fingers land — and adjusts gently, one small step at a time. The child never sees a “special mode”.",
     "mkt.how.a1": "Keys and pictures grow when taps land off-target",
-    "mkt.how.a2": "Press-and-hold filters out accidental touches",
+    "mkt.how.a2": "A quick second touch by accident is ignored",
     "mkt.how.a3": "More hints when something is tricky, fewer as skills grow",
     "mkt.how.a4": "A gentle break suggestion when tiredness appears",
     "mkt.how.parents": "Parents see every change explained in plain words — and never have to configure anything.",
@@ -230,7 +230,7 @@ export const marketing = {
     "mkt.how.inv.lead":
       "FlexiKeys bola qanday oʻynayotganini — aniqlik, surʼat, ikkilanish, barmoq qayerga tegishini — kuzatadi va bir kichik qadam bilan yumshoq moslashadi. Bola hech qachon “maxsus rejim”ni koʻrmaydi.",
     "mkt.how.a1": "Bosishlar nishondan chetga ketsa, tugma va rasmlar kattalashadi",
-    "mkt.how.a2": "Bosib turish tasodifiy tegishlarni hisobga olmaydi",
+    "mkt.how.a2": "Tasodifiy takroriy tegish hisobga olinmaydi",
     "mkt.how.a3": "Qiyin joyda koʻproq ishora, koʻnikma oʻsgani sari kamroq",
     "mkt.how.a4": "Charchoq sezilganda yumshoq tanaffus taklifi",
     "mkt.how.parents": "Ota-onalar har bir oʻzgarishni oddiy soʻzlar bilan koʻradi — hech narsani sozlash shart emas.",
@@ -409,7 +409,7 @@ export const marketing = {
     "mkt.how.inv.lead":
       "FlexiKeys замечает, как играет ребёнок — точность, темп, паузы, куда попадает палец — и мягко подстраивается маленькими шагами. Ребёнок никогда не видит «особого режима».",
     "mkt.how.a1": "Клавиши и картинки растут, если касания промахиваются",
-    "mkt.how.a2": "Удержание отсекает случайные касания",
+    "mkt.how.a2": "Случайное повторное касание не учитывается",
     "mkt.how.a3": "Больше подсказок, когда трудно, и меньше — по мере роста навыков",
     "mkt.how.a4": "Мягкое предложение отдохнуть, когда появляется усталость",
     "mkt.how.parents": "Родители видят каждое изменение простыми словами — и им ничего не нужно настраивать.",

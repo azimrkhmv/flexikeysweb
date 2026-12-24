@@ -19,10 +19,11 @@ export const viewport: Viewport = { themeColor: THEME_COLOR, width: "device-widt
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uz" data-scheme="sky_soft" data-mode="light" data-style="soft" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
+    <html lang="uz" data-scheme="islands" data-mode="light" data-style="soft" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {/* The colours of every scheme and mode (B107, lib/theme.ts). */}
-        <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
+        {/* The colours of every scheme and mode (B107, lib/theme.ts). With `href` and `precedence` React finds this style by
+            name, not by its place: ad blockers (AdGuard) write text into <head>, and then the whole page was drawn again (B179). */}
+        <style href="fk-theme" precedence="fk-theme" dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
       </head>
       <body className="min-h-full">
         {/* The look saved on this device (scheme, light/dark, style), set before the first paint (B107). */}

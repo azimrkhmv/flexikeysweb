@@ -18,7 +18,7 @@ export interface Note {
 }
 export interface Heard {
   notes: Note[];
-  /** Recorded sounds and vibrations: no game has any. */
+  /** Recorded sounds and vibrations: no game has any (the recorded voice is in `said`). */
   clips: string[];
   said: string[];
 }
@@ -57,8 +57,25 @@ function install() {
     return start.call(this, when);
   };
   const playBuffer = AudioBufferSourceNode.prototype.start;
+  // The recorded voice (B171) is the only sound file of a game: known by where its bytes came from. What it says comes
+  // with the event "fk-voice" (lib/audio.ts), and is judged as every other word.
+  const voice = new WeakSet<object>();
+  const bytes = Response.prototype.arrayBuffer;
+  Response.prototype.arrayBuffer = async function () {
+    const b = await bytes.call(this);
+    if (new URL(this.url, location.href).pathname.startsWith("/audio/")) voice.add(b);
+    return b;
+  };
+  const decode = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = async function (b: ArrayBuffer) {
+    const ours = voice.has(b);
+    const out = await decode.call(this, b);
+    if (ours) voice.add(out);
+    return out;
+  };
+  window.addEventListener("fk-voice", (e) => void heard.said.push((e as CustomEvent<string>).detail));
   AudioBufferSourceNode.prototype.start = function (...a: number[]) {
-    heard.clips.push("an audio buffer");
+    if (!this.buffer || !voice.has(this.buffer)) heard.clips.push("an audio buffer");
     return playBuffer.apply(this, a as []);
   };
   const play = HTMLMediaElement.prototype.play;
@@ -295,7 +312,9 @@ function install() {
       for (const [el, [w, h, dash]] of before.bars) {
         const b = now.bars.get(el);
         if (!b) continue;
-        const shorter = (a: number, z: number, c: number, y: number) => a - z > 1 && Math.abs(c - y) < 1;
+        // Cloudy, drops and leaves sway by 2 degrees all the time (.fk-float): a tilt alone changes a side by up to 5% of the other.
+        const sway = el.closest(".fk-float") ? 0.05 * Math.max(w, h) : 0;
+        const shorter = (a: number, z: number, c: number, y: number) => a - z > 1 + sway && Math.abs(c - y) < 1 + sway;
         if (shorter(w, b[0], h, b[1]) || shorter(h, b[1], w, b[0]) || dash !== b[2]) found.push(`a timer: a bar changes by itself: ${el.outerHTML.slice(0, 160)}`);
       }
       return found;

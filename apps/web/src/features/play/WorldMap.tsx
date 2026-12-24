@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { BareIsle } from "@/components/Island";
+import { useChildIslands } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
 import { LEVELS, LEVEL_BY_ID } from "@/content/levels";
 import { sel, useDb } from "@/lib/api";
@@ -68,20 +70,22 @@ export function WorldMap({ child, onOpen, onTab }: { child: Child; onOpen: (leve
   const db = useDb();
   const t = useT(child.uiLang);
   const { profile } = usePlay();
+  const islands = useChildIslands(child);
   const focusRef = useRef<HTMLDivElement>(null);
   const states = LEVELS.map((_, i) => sel.levelState(db, child.id, i));
   const firstOpen = states.indexOf("open");
   const tasks = sel.assignmentsFor(db, child.id).filter((a) => LEVEL_BY_ID[a.levelId] && states[LEVEL_BY_ID[a.levelId].n - 1] !== "done");
   const taskLevels = [...new Set(tasks.map((a) => a.levelId))];
   const size = Math.round(NODE * profile.targetScale);
+  const step = islands ? Math.max(STEP, size + 74) : STEP; // an island never covers the name above it
 
   useEffect(() => {
     focusRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, []);
 
-  const pts = LEVELS.map((_, i) => [xOf(i), 70 + i * STEP] as const);
-  const d = pts.map(([x, y], i) => (i === 0 ? `M${x} ${y}` : `C${pts[i - 1][0]} ${pts[i - 1][1] + STEP / 2} ${x} ${y - STEP / 2} ${x} ${y}`)).join(" ");
-  const height = 70 + LEVELS.length * STEP;
+  const pts = LEVELS.map((_, i) => [xOf(i), 70 + i * step] as const);
+  const d = pts.map(([x, y], i) => (i === 0 ? `M${x} ${y}` : `C${pts[i - 1][0]} ${pts[i - 1][1] + step / 2} ${x} ${y - step / 2} ${x} ${y}`)).join(" ");
+  const height = 70 + LEVELS.length * step;
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -140,20 +144,21 @@ export function WorldMap({ child, onOpen, onTab }: { child: Child; onOpen: (leve
                 onSelect={() => onOpen(level.id)}
                 scanSkip={asleep}
                 pulse={state === "open" && profile.hintLevel >= 2}
-                className={`grid place-items-center rounded-full border-4 shadow-lift transition ${asleep ? "border-surface/70 bg-surface-2" : "border-surface"}`}
-                style={{ width: size, height: size, background: asleep ? undefined : TONE[level.color] }}
+                className={islands ? "grid place-items-center rounded-full" : `grid place-items-center rounded-full border-4 shadow-lift transition ${asleep ? "border-surface/70 bg-surface-2" : "border-surface"}`}
+                style={{ width: size, height: size, background: asleep || islands ? undefined : TONE[level.color] }}
               >
+                {islands && <BareIsle className={`fk-map-isle ${asleep ? "fk-map-asleep" : ""}`} />}
                 {asleep ? (
-                  <Mascot mood="sleepy" size={size * 0.72} float={false} label="" />
+                  <Mascot mood="sleepy" size={size * 0.72} float={false} label="" className={islands ? "fk-map-pic" : ""} />
                 ) : (
-                  <span className={`leading-none ${state === "open" ? "fk-glow" : ""}`} style={{ fontSize: size * 0.46 }}>
+                  <span className={`leading-none ${islands ? "fk-map-pic" : ""} ${state === "open" ? "fk-glow" : ""}`} style={{ fontSize: size * 0.46 }}>
                     {level.emoji}
                   </span>
                 )}
                 {state === "done" && <span className="absolute -right-1 -top-1 grid size-9 place-items-center rounded-full bg-sun text-lg shadow-soft">⭐</span>}
-                <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 text-xs font-extrabold text-muted shadow-soft">{level.n}</span>
+                {!islands && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 text-xs font-extrabold text-muted shadow-soft">{level.n}</span>}
               </Target>
-              <span className={`mt-3 max-w-36 rounded-full px-3 py-0.5 text-center text-sm font-extrabold ${asleep ? "text-muted" : "bg-surface/90 text-ink"}`}>
+              <span className={`mt-3 max-w-36 rounded-full px-3 py-0.5 text-center text-sm font-extrabold ${asleep && !islands ? "text-muted" : "bg-surface/90 text-ink"} ${islands ? "relative" : ""}`}>
                 {level.title[child.uiLang]}
                 {stars > 0 && <span className="ml-1 text-xs text-ink">⭐{stars}</span>}
               </span>
@@ -170,11 +175,13 @@ export function LevelView({ child, levelId, onPlay }: { child: Child; levelId: s
   const db = useDb();
   const t = useT(child.uiLang);
   const level = LEVEL_BY_ID[levelId];
+  const islands = useChildIslands(child);
   const done = sel.levelProgress(db, child.id, levelId).completed;
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <div className="mb-6 flex items-center justify-center gap-3">
-        <span className="text-5xl">{level.emoji}</span>
+      <div className={`mb-6 flex items-center justify-center ${islands ? "flex-col" : "gap-3"}`}>
+        <span className={`text-5xl ${islands ? "relative z-10" : ""}`}>{level.emoji}</span>
+        {islands && <BareIsle className="-mt-5 w-40" />}
         <h1 className="text-3xl font-extrabold text-ink">{level.title[child.uiLang]}</h1>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">

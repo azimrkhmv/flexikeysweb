@@ -9,9 +9,10 @@ import type { Lang } from "@/lib/i18n";
 import { LAYOUTS } from "@/lib/keys";
 import { GENERATORS, makeRounds, type Generator, type SkillKind } from "./index";
 import { afterMoves, cloudPlaces, cloudRows, GROW_CELLS } from "./cloudy";
+import { OPPOSITE_PICTURES } from "./flexibility";
 import { holds, lineText } from "./math";
-import { lookOf, PIC_WORDS, PICTURES } from "./pools";
-import { daySeed, rngOf } from "./rng";
+import { categoryOf, lookOf, PIC_WORDS, PICTURES } from "./pools";
+import { daySeed, rngOf, yesNo } from "./rng";
 
 // Games spec 8 Nov 2026, §1: every generator, with a fixed seed and 200 rounds, gives rounds with exactly one right
 // answer, and no round comes twice in one session.
@@ -164,16 +165,48 @@ describe("find_cloudy", () => {
         const p = cloudPlaces(n, tall);
         expect(p).toHaveLength(n);
         const cols = Math.max(...cloudRows(n, tall));
-        const [w, h] = tall ? [330, 440] : [640, 480];
-        const cw = (w * 0.8) / cols; // as the player sizes them
+        for (const [w, h] of tall ? [[330, 440], [260, 346]] : [[640, 480], [400, 300]]) {
+        const cw = Math.max(60, Math.min(190, h * 0.5, (w * 0.86) / cols)); // as the player sizes them
         for (let a = 0; a < n; a++)
           for (let b = a + 1; b < n; b++) {
             const dx = Math.abs(p[a][0] - p[b][0]) * (w / 100);
             const dy = Math.abs(p[a][1] - p[b][1]) * (h / 100);
-            expect(dx >= cw * 0.95 || dy >= cw * 0.6, `${n} ${tall} ${a}-${b}`).toBe(true);
+            expect(dx >= cw * 0.95 || dy >= cw * 0.64, `${n} ${tall} ${a}-${b}`).toBe(true);
           }
-        for (const [x] of p) expect(x - ((cw / w) * 100) / 2).toBeGreaterThanOrEqual(0);
+        for (const [x] of p) expect(x - ((cw / w) * 100) / 2).toBeGreaterThanOrEqual(0); }
       }
+  });
+});
+
+// 23 Dec 2026: the rules made fairer with the new look of the games.
+describe("fair rounds", () => {
+  const longest = (xs: boolean[]) => {
+    let best = 0;
+    let run = 0;
+    xs.forEach((x, i) => (best = Math.max(best, (run = i && x === xs[i - 1] ? run + 1 : 1))));
+    return best;
+  };
+  const rounds = <T,>(kind: SkillKind): T[] => {
+    const g = SKILL_GAMES.find((x) => x.kind === kind)!;
+    return g.steps.flatMap((s) => Array.from({ length: 60 }, (_, k) => makeRounds(kind, s.settings as never, daySeed("c1", `day${k}`, g.id), "en")).flat()) as T[];
+  };
+  it("yes or no: never the same answer more than three times in a row", () => {
+    const rng = rngOf("yes");
+    const said: boolean[] = [];
+    for (let k = 0; k < 2000; k++) said.push(yesNo(rng, 0.5, said));
+    expect(longest(said)).toBe(3);
+    for (const r of rounds<{ seq: string[] }>("quick_snap")) expect(longest(r.seq.slice(1).map((x, i) => x === r.seq[i]))).toBeLessThanOrEqual(3);
+  });
+  it("find_cloudy: two clouds that just swapped do not swap straight back", () => {
+    for (const r of rounds<Parameters<typeof afterMoves>[0]>("find_cloudy")) {
+      const pairs = r.moves.filter((m) => "swap" in m).map((m) => [...(m as { swap: number[] }).swap].sort().join());
+      for (let i = 1; i < pairs.length; i++) expect(pairs[i], JSON.stringify(r)).not.toBe(pairs[i - 1]);
+    }
+  });
+  it("opposite: beside a picture, no sky or weather among the wrong options", () => {
+    const pics = OPPOSITE_PICTURES.flat();
+    for (const r of rounds<{ prompt: string; answer: string; options: string[] }>("opposite"))
+      if (pics.includes(r.prompt)) for (const o of r.options) if (o !== r.answer) expect(categoryOf(o), `${r.prompt}: ${o}`).not.toBe("nature");
   });
 });
 

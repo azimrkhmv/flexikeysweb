@@ -290,10 +290,10 @@ Key spacing
 
 More space between keys to avoid touching neighbours.
 
-Hold to confirm
-0 → 150 · Sep 18
+Double-tap filter
+250 → 325 · Sep 18
 
-A short press-and-hold now confirms a choice, so accidental touches don't count.
+Quick double taps are now ignored for a moment.
 
 Key size
 1 → 1.1 · Sep 17
@@ -333,8 +333,8 @@ Access settings
 
 Minimums the app never goes below while it adapts. A therapist linked to this child can change them too.
 
-Minimum press-and-hold time
-Automatic
+Hold a button to choose
+Off: one touch chooses
 0.15 s
 0.3 s
 0.45 s

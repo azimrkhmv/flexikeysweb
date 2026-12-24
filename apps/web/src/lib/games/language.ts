@@ -1,5 +1,5 @@
 import { SAY_COLORS, SAY_SHAPES, SAY_TEXTS } from "@/content/sayTexts";
-import { VOCAB } from "@/content/vocab";
+import { OPPOSITE_IDS, VOCAB } from "@/content/vocab";
 import { DROPS, RHYMES } from "@/content/words";
 import type { Lang } from "@/lib/i18n";
 import { LAYOUTS, tokenize } from "@/lib/keys";
@@ -108,7 +108,7 @@ export const buildable = (id: string, lang: Lang) => {
 export const wordBuilder: Generator<WordBuilderSettings, WordBuilderRound> = {
   rounds: 4,
   make({ min, max, picture, extra }, rng, lang) {
-    const pool = Object.keys(VOCAB).filter((id) => VOCAB[id].emoji && buildable(id, lang) && tokenize(VOCAB[id].word[lang], lang).length >= min && tokenize(VOCAB[id].word[lang], lang).length <= max);
+    const pool = Object.keys(VOCAB).filter((id) => VOCAB[id].emoji && !OPPOSITE_IDS.includes(id) && buildable(id, lang) && tokenize(VOCAB[id].word[lang], lang).length >= min && tokenize(VOCAB[id].word[lang], lang).length <= max);
     const item = one(rng, pool);
     return { lang, item, picture, keys: new Set(tokenize(VOCAB[item].word[lang], lang)).size + extra };
   },

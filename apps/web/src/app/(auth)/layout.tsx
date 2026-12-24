@@ -10,9 +10,9 @@ import { useT } from "@/lib/i18n";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const t = useT();
-  useFixedLook(); // B137: sign-up and log-in are always Clear sky — soft, light
+  useFixedLook(); // B137: sign-up and log-in are always the default look, light
   return (
-    <div className="min-h-dvh" style={{ background: "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 100%)" }}>
+    <div className="fk-dusk min-h-dvh">
       <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
         <Logo />
         <LangSwitch compact />
@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <main id="main" className="mx-auto w-full max-w-md px-4 pb-16 pt-2">
         <div className="relative z-10 -mb-5 flex items-end justify-center gap-1">
           <div aria-hidden>
-            <Mascot mood="calm" size={96} />
+            <Mascot mood="wave" size={132} />
           </div>
           <p className="mb-10 rounded-2xl rounded-bl-sm bg-surface px-3 py-2 text-sm font-bold text-ink shadow-soft">{t("auth.bubble")}</p>
         </div>

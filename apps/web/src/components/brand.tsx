@@ -15,7 +15,7 @@ export function Logo({ href = "/", small, compact }: { href?: string; small?: bo
       {/* B139 (Update 5 spec 4.1): the same white cloud as Cloudy, 46 px wide in the sidebar. */}
       <WhiteCloud width={small ? 46 : 52} className="fk-logo-cloud text-[var(--cloudyFace)]" />
 
-      <span className={`font-[family-name:var(--font-display)] font-semibold tracking-tight text-ink ${small ? "text-lg" : "text-xl"} ${compact ? "max-sm:sr-only" : ""}`}>
+      <span className={`fk-logo-word font-[family-name:var(--font-display)] font-semibold tracking-tight text-ink ${small ? "text-lg" : "text-xl"} ${compact ? "max-sm:sr-only" : ""}`}>
         Flexi<span className="text-primary">Keys</span>
       </span>
     </Link>

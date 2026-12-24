@@ -20,7 +20,7 @@ export const SCAN_DEFAULT = { stepMs: 2000, mode: "auto", speak: false } as cons
 
 /**
  * Every tappable thing in child mode. Supports the 4 input methods from the design:
- * touch/click (with adaptive hold-to-confirm + debounce), hover "waiting" (dwell), switch scanning
+ * touch/click (one touch chooses; a hold only when an adult asked for it; quick repeats are ignored), hover "waiting" (dwell), switch scanning
  * (via `data-fk-target`, driven by useScanning) and keyboard (Enter/Space).
  * No swipes, drags or double taps are ever required.
  */

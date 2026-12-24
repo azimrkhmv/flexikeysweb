@@ -26,7 +26,7 @@ export interface ParentLook extends Look {
 }
 export type ChildLook = Pick<Look, "scheme" | "style">;
 
-import { KEY, LOOK_VERSION, OLD_KEY, PLAY_KEY } from "./appearanceScript";
+import { KEY, LOOK_VERSION, OLD_KEY, onOldDefault, PLAY_KEY } from "./appearanceScript";
 const childKey = (id: string) => `fk-look-child-${id}`;
 export const DEFAULT_LOOK: ParentLook = { scheme: DEFAULT_SCHEME, mode: "light", style: "soft", lastDay: DEFAULT_SCHEME };
 
@@ -60,12 +60,9 @@ function readParentFromStorage(): ParentLook {
       /* none */
     }
   }
-  // B137 (Update 5 spec 2): a look saved before Clear sky — soft became the default, still on the old default (Warm
-  // Hills), moves to it; once saved with the version, a parent's own choice of Warm Hills stays.
-  if (v.v !== LOOK_VERSION) {
-    if (v.scheme === "warm") v.scheme = DEFAULT_SCHEME;
-    if (v.lastDay === "warm") v.lastDay = DEFAULT_SCHEME;
-  }
+  // B137, B173: a look still on an old default moves to the new one.
+  if (onOldDefault(v.scheme, v.v)) v.scheme = DEFAULT_SCHEME;
+  if (onOldDefault(v.lastDay, v.v)) v.lastDay = DEFAULT_SCHEME;
   const scheme = isScheme(v.scheme) ? v.scheme : DEFAULT_LOOK.scheme;
   const lastDay = isScheme(v.lastDay) && v.lastDay !== "night" ? v.lastDay : scheme !== "night" ? scheme : DEFAULT_LOOK.lastDay;
   return { scheme, mode: v.mode === "dark" ? "dark" : "light", style: isStyle(v.style) ? v.style : DEFAULT_LOOK.style, lastDay };
@@ -225,7 +222,7 @@ export function usePlayLook(childId: string | null | undefined) {
 
 export const LANDING_LOOK: Look = { scheme: DEFAULT_SCHEME, mode: "light", style: "soft" };
 
-/** B116 (Update 4 spec 7.2), B137: the landing page, sign-up and log-in are always Clear sky — soft, light; leaving them restores the parent's look.
+/** B116 (Update 4 spec 7.2), B137: the landing page, sign-up and log-in are always the default scheme, light; leaving them restores the parent's look.
  * (APPEARANCE_SCRIPT already paints it before the first paint, so there is no flash.) */
 export function useFixedLook(look: Look = LANDING_LOOK) {
   useEffect(() => {

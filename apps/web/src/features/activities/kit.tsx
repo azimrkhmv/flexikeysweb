@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Volume2 } from "lucide-react";
+import { ArrowRight, RotateCcw, Volume2 } from "lucide-react";
+import { CloudySoft } from "@/components/CloudySoft";
 import { useT } from "@/lib/i18n";
 import { usePlay, type PlayCtx } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
@@ -31,18 +32,24 @@ export function optionsFor(answer: string, pool: readonly string[], optionCount:
 export const sizeFor = (ctx: PlayCtx, base = 132) => Math.max(76, Math.round(base * ctx.profile.targetScale));
 
 /** The gap between the cards of a dense board (skill games). */
-export const DENSE_GAP = 8;
+export const DENSE_GAP = 10;
 /**
  * A card size of `px` that shrinks on a narrow screen so `perRow` cards fit across it (the page and card padding is
  * `reserve`). Skill games' boards use it to fit a phone without scrolling.
  */
-export const fitSize = (px: number, perRow: number, gap = DENSE_GAP, reserve = 72) => `min(${px}px, calc((100vw - ${reserve + (perRow - 1) * gap}px) / ${perRow}))`;
+export const fitSize = (px: number, perRow: number, gap = DENSE_GAP, reserve = 60) => `min(${px}px, calc((100vw - ${reserve + (perRow - 1) * gap}px) / ${perRow}))`;
 /**
  * Option size on the skill games' dense boards: smaller cards as there are more of them, so 16 options still fit a
- * laptop screen without scrolling (never under 64 px there), and four across on a phone.
+ * laptop screen without scrolling (never under 64 px there). On a phone 3 or 4 cards stand two by two and up to 9 in
+ * threes, so each one is as big as the screen allows; only bigger boards go four across. All rows together take at
+ * most 36% of the screen's height, and a card is never under 60 px.
  */
-export const denseSize = (ctx: PlayCtx, n: number, base = 140) =>
-  fitSize(Math.max(n > 9 ? 64 : 76, Math.round((n <= 4 ? base : n <= 6 ? base * 0.82 : n <= 9 ? base * 0.66 : n <= 12 ? base * 0.56 : base * 0.5) * ctx.profile.targetScale)), Math.min(n, 4));
+export const denseSize = (ctx: PlayCtx, n: number, base = 140) => {
+  const across = n <= 4 ? Math.min(n, 2) : n <= 9 ? 3 : 4;
+  const rows = Math.ceil(n / across);
+  const px = Math.max(n > 9 ? 64 : 76, Math.round((n <= 4 ? base : n <= 6 ? base * 0.82 : n <= 9 ? base * 0.66 : n <= 12 ? base * 0.56 : base * 0.5) * ctx.profile.targetScale));
+  return `max(60px, min(${fitSize(px, across)}, ${Math.floor(36 / rows)}dvh, calc(var(--fk-room, 100dvh) / ${rows})))`;
+};
 
 export function useActT() {
   return useT(usePlay().uiLang);
@@ -154,7 +161,7 @@ export function Dots({ total, done }: { total: number; done: number }) {
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
-          className={`rounded-full transition-all ${total > 10 ? (i === done ? "size-3 bg-hill1 ring-2 ring-tint" : `size-2 ${i < done ? "bg-primary" : "bg-line"}`) : i < done ? "size-3 bg-primary" : i === done ? "size-4 bg-hill1 ring-4 ring-tint" : "size-3 bg-line"}`}
+          className={`rounded-full transition-all ${total > 10 ? (i === done ? "size-3 bg-sun ring-2 ring-surface" : `size-2 ${i < done ? "bg-primary" : "bg-edge/40"}`) : i < done ? "size-3 bg-primary" : i === done ? "size-4 bg-sun ring-4 ring-surface" : "size-3 bg-edge/40"}`}
         />
       ))}
     </div>
@@ -165,8 +172,8 @@ export function Dots({ total, done }: { total: number; done: number }) {
 export function WatchAgain({ onSelect, disabled }: { onSelect: () => void; disabled?: boolean }) {
   const t = useActT();
   return (
-    <Target label={t("act.watch_again")} onSelect={onSelect} disabled={disabled} className="rounded-full bg-tint px-8 text-lg font-extrabold text-ink shadow-soft disabled:opacity-40">
-      🔁 {t("act.watch_again")}
+    <Target label={t("act.watch_again")} onSelect={onSelect} disabled={disabled} className="fk-do2 flex items-center justify-center gap-2 px-7 text-lg disabled:opacity-40">
+      <RotateCcw className="size-6" aria-hidden /> {t("act.watch_again")}
     </Target>
   );
 }
@@ -200,16 +207,32 @@ export function ActionButton({ label, onSelect, pulse }: { label: string; onSele
   }, [scanning]);
   return (
     <span ref={wrap} className="contents">
-      <Target label={label} onSelect={onSelect} className={`fk-act rounded-full bg-tint px-10 text-xl font-extrabold text-ink shadow-soft hover:bg-tint-2 ${pulse ? "fk-nudge" : ""}`}>
-        {label}
+      <Target label={label} onSelect={onSelect} className={`fk-act fk-do flex items-center justify-center gap-3 pl-9 pr-6 text-xl ${pulse ? "fk-nudge" : ""}`}>
+        {label} <ArrowRight className="size-6" aria-hidden />
       </Target>
     </span>
   );
 }
 
+/** Cloudy on the meadow under a game, on a phone (on wider screens the play screen has its own). He only watches: he
+ *  is glad for a moment when a round is done, and nothing about him changes after a mistake. */
+function Watcher({ glad }: { glad: boolean }) {
+  const [face, setFace] = useState<"glad" | "calm">(glad ? "glad" : "calm");
+  useEffect(() => {
+    if (!glad) return;
+    const id = setTimeout(() => setFace("calm"), 2600);
+    return () => clearTimeout(id);
+  }, [glad]);
+  return (
+    <span className={`fk-watcher ${glad ? "fk-gulp" : ""}`} aria-hidden>
+      <CloudySoft face={face} width="100%" />
+    </span>
+  );
+}
+
 /**
- * The white rounded card every engine lives in (design archetypes A–E):
- * progress dots + replay on top, prompt, stage, action button bottom-right.
+ * The rounded card every engine lives in (design archetypes A–E): in the islands look a piece of sky over a meadow.
+ * Progress dots + replay on top, prompt, stage, action button bottom-right.
  * Speaks `speak` (defaults to the prompt) whenever `speakKey` changes — pass the round index in it.
  */
 export function Frame({
@@ -220,6 +243,7 @@ export function Frame({
   total,
   children,
   action,
+  alone,
 }: {
   prompt: string;
   speak?: [string, "learn" | "ui"][];
@@ -228,6 +252,8 @@ export function Frame({
   total: number;
   children: ReactNode;
   action?: ReactNode;
+  /** Cloudy already plays in this game: no second one on the meadow. */
+  alone?: boolean;
 }) {
   const ctx = usePlay();
   const t = useActT();
@@ -253,14 +279,15 @@ export function Frame({
   return (
     // On a short, wide screen (`short`, B66) the prompt sits beside the speaker button and the action button floats
     // over the bottom corner instead of keeping an empty row, so the whole game fits without scrolling.
-    <section className="relative flex h-full min-h-[480px] w-full flex-col fk-card p-4 sm:p-6 short:min-h-0 short:p-3">
+    <section className="fk-play relative flex h-full min-h-[480px] w-full flex-1 flex-col fk-card p-4 sm:p-6 short:min-h-0 short:p-3">
+      <span className="fk-meadow" aria-hidden />
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4">
         <span className="w-[76px] short:row-span-2" />
         <div className="flex min-w-0 justify-center"><Dots total={total} done={done} /></div>
-        <Target label={t("act.replay")} onSelect={sayAll} className="grid place-items-center rounded-full bg-tint text-ink transition hover:bg-tint-2 short:row-span-2">
+        <Target label={t("act.replay")} onSelect={sayAll} className="fk-do2 grid place-items-center short:row-span-2">
           <Volume2 className="size-8" aria-hidden />
         </Target>
-        <h2 className="col-span-3 mt-3 text-center text-2xl font-extrabold text-ink sm:text-3xl short:col-span-1 short:col-start-2 short:mt-1 short:text-2xl">{prompt}</h2>
+        <h2 className="col-span-3 mt-2 text-balance text-center text-2xl font-extrabold text-ink sm:text-3xl short:col-span-1 short:col-start-2 short:mt-1 short:text-2xl">{prompt}</h2>
       </div>
       {/* Enter (B81): the round's cards and options slide in one after another. */}
       <div data-cards className="contents">
@@ -268,7 +295,11 @@ export function Frame({
           {children}
         </Enter>
       </div>
-      <div className="flex min-h-[84px] items-center justify-end short:pointer-events-none short:absolute short:bottom-3 short:right-3 short:min-h-0 short:[&>*]:pointer-events-auto">{action}</div>
+      <div className="flex min-h-[84px] items-center gap-2 short:pointer-events-none short:absolute short:bottom-3 short:right-3 short:min-h-0 short:[&>*]:pointer-events-auto">
+        {!alone && <Watcher key={stars.at} glad={stars.at > 0} />}
+        <span className="flex-1" />
+        {action}
+      </div>
       {stars.at > 0 && <RoundDone key={stars.at} />}
     </section>
   );
@@ -377,9 +408,7 @@ export function OptionCard({
       disabled={disabled || faded}
       scanSkip={faded}
       selected={state === "solved"}
-      className={`grid place-items-center rounded-[18px] bg-surface-2 transition ${
-        state === "solved" ? "border-4 border-primary bg-primary-soft" : faded ? "border-4 border-transparent opacity-25" : state === "tried" ? "border-[1.5px] border-edge opacity-70" : "border-[1.5px] border-edge hover:bg-sun"
-      }`}
+      className={`fk-opt grid place-items-center transition ${state === "solved" ? "fk-opt-ok" : faded ? "opacity-25" : state === "tried" ? "opacity-70" : ""}`}
       style={{ width: size, height: height ?? size }}
     >
       <Correct on={state === "solved"}>{children}</Correct>

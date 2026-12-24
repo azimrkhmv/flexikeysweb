@@ -39,10 +39,10 @@ export default function TherapistChild() {
 
   return (
     <>
-      <Link href="/therapist" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
+      <Link href="/therapist" className="fk-crumb mb-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
         <ArrowLeft className="size-4" aria-hidden /> {t("therapist.nav.children")}
       </Link>
-      <div className="mb-2 flex items-center gap-4 [&>div:last-child]:mb-0">
+      <div className="mb-2 flex items-start gap-4 [&>div:last-child]:mb-0">
         <Avatar emoji={child.avatar} size={64} />
         <PageHeader title={child.name} subtitle={t("common.years", { n: year - child.birthYear })} />
       </div>

@@ -114,14 +114,16 @@ export function Avatar({ emoji, size = 44, className = "", tone = "sky" }: { emo
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+/** `.fk-top`: in the Buddy look (B173) the sky is behind the page's title, its text white; `art` shows only there. */
+export function PageHeader({ title, subtitle, actions, art }: { title: string; subtitle?: ReactNode; actions?: ReactNode; art?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className={`fk-top mb-6 flex flex-wrap items-end justify-between gap-4 ${art ? "fk-top-him" : ""}`}>
+      {art}
+      <div className="fk-top-text">
         <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="fk-top-actions flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }

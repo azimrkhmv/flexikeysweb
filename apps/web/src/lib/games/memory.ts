@@ -1,5 +1,5 @@
 import { CATEGORIES, copyId, lookOf, PICTURES } from "./pools";
-import { one, sample, shuffled } from "./rng";
+import { one, sample, shuffled, yesNo } from "./rng";
 import type { Generator } from "./index";
 
 // Round generators of the new Memory games (games spec 8 Nov 2026, §6.2): card_pairs, shopping_list, n_back,
@@ -86,7 +86,11 @@ export function nBackQuestions(r: NBackRound) {
 /** About 40% "yes": a stream that keeps a match from n before, else a picture (or cell) unlike it. */
 function stream<T>(rng: () => number, pool: readonly T[], length: number, n: number): T[] {
   const s: T[] = [];
-  for (let i = 0; i < length; i++) s.push(i >= n && rng() < 0.4 ? s[i - n] : one(rng, pool.filter((x) => i < n || x !== s[i - n])));
+  const said: boolean[] = [];
+  for (let i = 0; i < length; i++) {
+    if (i >= n) said.push(yesNo(rng, 0.4, said));
+    s.push(i >= n && said[said.length - 1] ? s[i - n] : one(rng, pool.filter((x) => i < n || x !== s[i - n])));
+  }
   return s;
 }
 export const nBack: Generator<NBackSettings, NBackRound> = {

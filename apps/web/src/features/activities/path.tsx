@@ -2,6 +2,7 @@
 
 import { useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { usePlay } from "@/features/play/context";
+import { CloudySoft } from "@/components/CloudySoft";
 import { Target } from "@/features/play/Target";
 import { ActionButton, answer, Frame, sizeFor, useActT, useClock } from "./kit";
 import type { EngineProps } from "./registry";
@@ -133,11 +134,11 @@ function PathRound({ shape, mirror, stones, index, last, next }: { shape: Shape;
             );
           })}
           <span
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[85%] text-5xl transition-all duration-500"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[85%] transition-all duration-500"
             style={{ left: `${(cx / W) * 100}%`, top: `${(cy / H) * 100}%` }}
             aria-hidden
           >
-            ☁️
+            <CloudySoft face={solved ? "glad" : "calm"} width={76} />
           </span>
         </div>
       </div>

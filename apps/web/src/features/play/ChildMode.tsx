@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Component, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { ArrowLeft, Maximize, Pause } from "lucide-react";
+import { CloudyOnIsle } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
 import { LEVELS, LEVEL_BY_ID } from "@/content/levels";
 import { SHOP_BY_ID } from "@/content/shop";
@@ -48,7 +49,7 @@ type View =
   | { v: "skillDone"; gameId: string; tier: number; run: number }
   | { v: "celebrate"; levelId: string; activityId: string; coins: number; stars: number; levelDone: boolean };
 
-const DEFAULT_BG = "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 100%)";
+const DEFAULT_BG = "var(--dawn)"; // globals.css: the scheme's sky
 const FLUSH_EVERY = 10;
 const FLUSH_MS = 5000;
 
@@ -476,7 +477,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
     case "bye":
       body = (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-          <Mascot mood={view.v === "bye" ? "sleepy" : starting ? "happy" : "wave"} size={230} hat={hat} tint={tint} />
+          <CloudyOnIsle child={child} mood={view.v === "bye" ? "sleepy" : starting ? "happy" : "wave"} hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{view.v === "bye" ? t("play.bye") : t("play.hello", { name: child.name })}</h1>
           <Target label={view.v === "bye" ? t("play.again") : t("play.start")} onSelect={begin} disabled={starting} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
             ▶ {view.v === "bye" ? t("play.again") : t("play.start")}
@@ -495,7 +496,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       const Engine = a ? (ENGINES[a.kind] as ComponentType<EngineProps>) : null;
       const { levelId: lvl, activityId: act } = view;
       body = (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col rounded-fk-lg border-4 border-surface bg-surface/90 p-4 shadow-soft sm:p-6 short:border-0 short:bg-transparent short:p-0 short:shadow-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           {a && Engine ? <Engine key={a.id} activity={a} onDone={() => finishActivity(lvl, act)} /> : null}
         </div>
       );
@@ -505,7 +506,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       const { levelId: lvl, activityId: act } = view;
       body = (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <Mascot mood="celebrate" size={230} hat={hat} tint={tint} />
+          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t(view.levelDone ? "play.levelDone" : "play.celebrate")}</h1>
           <div className="flex gap-3 text-2xl font-extrabold text-ink">
             {view.stars > 0 && <span className="fk-pop rounded-full bg-sun-soft px-5 py-2">⭐ +{view.stars}</span>}
@@ -542,7 +543,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       const { gameId, tier, run } = view;
       const seed = daySeed(child.id, localDate(), run ? `${gameId}#${run}` : gameId);
       body = (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col rounded-fk-lg border-4 border-surface bg-surface/90 p-4 shadow-soft sm:p-6 short:border-0 short:bg-transparent short:p-0 short:shadow-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           {g && step ? <SkillPlay key={`${gameId}-${tier}-${run}`} game={g} step={step} seed={seed} onDone={() => finishSkill(gameId, tier, run)} /> : null}
         </div>
       );
@@ -553,7 +554,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       const { tier, run } = view;
       body = (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <Mascot mood="celebrate" size={230} hat={hat} tint={tint} />
+          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
           <div className="flex flex-wrap justify-center gap-4">
             {backToDay && plannedGame?.id === view.gameId ? (
@@ -581,7 +582,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       break;
     case "warmup":
       body = (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col rounded-fk-lg border-4 border-surface bg-surface/90 p-4 shadow-soft sm:p-6 short:border-0 short:bg-transparent short:p-0 short:shadow-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
           <WarmUp
             onDone={() => {
               sfx("chime");
@@ -621,8 +622,8 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
               <ArrowLeft className="size-8" aria-hidden />
             </Target>
           )}
-          {/* In a game the phone header has five buttons: the name gives way so Pause (the way out) stays on screen. */}
-          <span className={`ml-1 flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["activity", "skill", "celebrate", "skillDone", "warmup"].includes(view.v) ? "max-sm:hidden" : ""}`}>
+          {/* In a game and on the skill games the phone header is full of buttons: the name gives way so Pause (the way out) stays on screen. */}
+          <span className={`ml-1 flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["activity", "skill", "celebrate", "skillDone", "warmup", "skills"].includes(view.v) ? "max-sm:hidden" : ""}`}>
             <span aria-hidden>{child.avatar}</span> {child.name}
           </span>
           <div className="ml-auto flex items-center gap-2">

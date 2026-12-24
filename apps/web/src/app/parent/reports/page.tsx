@@ -1,14 +1,15 @@
 "use client";
 
+import "@/messages/skills";
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { Printer, Sparkles } from "lucide-react";
-import { Avatar, Button, Card, Chip, Empty, PageHeader } from "@/components/ui";
+import { Printer } from "lucide-react";
+import { Avatar, Button, Card, Empty, PageHeader } from "@/components/ui";
 import { LEVEL_BY_ID } from "@/content/levels";
 import { sinceIso } from "@/features/parent/lib";
 import { fmtDate } from "@/lib/format";
 import { sel, useDb, type DB } from "@/lib/api";
-import { useLang, useT, type Lang } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 import type { Child } from "@/lib/types";
 
 // Weekly report built from the child's own data (PRD §9.14). "PDF" = the browser's print-to-PDF.
@@ -54,13 +55,18 @@ function WeeklyReport({ db, child, onPrint }: { db: DB; child: Child; onPrint: (
   const sessions = sel.sessions(db, child.id).filter((s) => s.startedAt >= from);
   const minutes = sessions.reduce((a, s) => a + (s.minutes ?? 0), 0);
   const activities = sessions.reduce((a, s) => a + s.activities, 0);
-  // Rule 1: the topics are listed in level order, with no score, bar or ranking; only the summary words use the order.
+  // Rule 1: the topics are listed in level order, with no score, bar or ranking.
   const played = sel.mastery(db, child.id).filter((m) => m.attempts > 0);
-  const mastery = [...played].sort((a, b) => b.pKnown - a.pKnown);
   const changes = sel.changes(db, child.id).filter((c) => c.at >= from);
   const aac = sel.aacStats(db, child.id);
-  // AI summary only with the child's AI consent and while the admin flag is on.
-  const ai = sel.hasConsent(db, child.id, "ai_processing") && sel.flag(db, "ai_weekly_reports");
+  // The summary (B98) is made here from the plan and the skill areas, not by an AI: tasks done this week, and the areas
+  // where the child is further than a week ago (only what went forward, and no number of a level).
+  const plan = sel.roadmap(db, child.id);
+  const done = sel.tasksDone(db, child.id).filter((x) => x.at >= from).length;
+  const moved = sel.skillProgress(db, child.id).filter((a) => {
+    const [before, now] = a.weeks.slice(-2).map((w) => w.level);
+    return typeof before === "number" && typeof now === "number" && now > before;
+  });
 
   return (
     <Card as="article" className="space-y-5 print:border-0 print:shadow-none">
@@ -118,29 +124,20 @@ function WeeklyReport({ db, child, onPrint }: { db: DB; child: Child; onPrint: (
         </section>
       </div>
 
-      {ai && (
+      {plan && (
         <section className="rounded-2xl bg-tint-2/60 p-4">
-          <h3 className="mb-2 flex items-center gap-2 font-extrabold">
-            <Sparkles className="size-4" aria-hidden /> {t("parent.reports.ai")}
-            <Chip tone="lavender">AI</Chip>
-          </h3>
-          <p className="whitespace-pre-line text-sm text-muted">{summary(t, lang, minutes, mastery.map((m) => m.skill))}</p>
-          <p className="mt-2 text-xs text-muted">{t("ai.disclaimer")}</p>
+          <h3 className="mb-2 font-extrabold">{t("parent.reports.ai")}</h3>
+          <p className="text-sm text-muted">
+            {[
+              done ? t("parent.reports.tasksDone", { n: done }) : t("parent.reports.noTasks"),
+              ...(moved.length ? [t("parent.reports.moved", { areas: moved.map((a) => t(`skill.area.${a.area}`)).join(", ") })] : []),
+              t("parent.reports.tip"),
+            ].join(" ")}
+          </p>
         </section>
       )}
     </Card>
   );
-}
-
-// ponytail: rule-based summary from the same ai.parent.* templates the assistant uses; the real one is the ARQ weekly job.
-function summary(t: (k: string, v?: Record<string, string | number>) => string, lang: Lang, minutes: number, skills: string[]) {
-  const title = (id?: string) => (id ? LEVEL_BY_ID[id]?.title[lang] : "—") ?? "—";
-  return [
-    t("ai.parent.intro", { minutes }),
-    t("ai.parent.strong", { skill: title(skills[0]) }),
-    t("ai.parent.practice", { skill: title(skills[skills.length - 1]) }),
-    t("ai.parent.tip"),
-  ].join(" ");
 }
 
 // Live mode: not connected to the server yet (PRD Phase 5/6).

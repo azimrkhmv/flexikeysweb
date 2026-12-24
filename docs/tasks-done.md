@@ -1190,6 +1190,9 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Note (20 Dec 2026): the cause is in `.github/workflows/e2e-live.yml`: it starts the server with `INTAKE_QUESTIONNAIRE=p41`, but the tests answer the new questionnaire (B130). With the line's value gone, 19 of 20 pass on a computer. Two more things to change in the tests: answer the tour first (localStorage `fk-tour` = 1; Cloudy's window covers "Add card"), and `plan.e2e.ts` looks for "Games", the page now says "1 game"
   - Note (21 Dec 2026): both tests' changes are done; all 20 pass on a computer. Left: the workflow line (needs a push with the workflow right)
   - Note (22 Dec 2026): the workflow line is fixed (1ed251f); all 20 pass on GitHub
+- [x] **Bekzod** — `B179` Firefox: hydration error on every page, also live (React error #418). Cause: AdGuard on the computer writes comments and line breaks into `<head>`; React then could not find the theme `<style>` by its place and drew the whole page again. The style now has a name (`href`, `precedence`) (17 Dec 2026)
+  - Done when: 0 browser errors in Firefox on /uz, /login, /parent and /dev/directions, 4 times each; colours unchanged
+  - Needs: —
 - [x] **Bekzod** — `B176` The therapist's form rebuilds the plan with the AI inside the request (`therapists/form.py`): move the AI part to the background, as B169 did for finishing the questionnaire (15 Dec 2026)
   - Done when: saving the form answers in under 2 s with AI_PLAN on; the AI's plan replaces the rules' plan later through `plans/refine.py`; saving twice makes no second plan
   - Needs: B169

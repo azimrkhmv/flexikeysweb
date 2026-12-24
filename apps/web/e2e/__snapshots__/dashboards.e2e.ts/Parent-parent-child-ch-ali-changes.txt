@@ -19,7 +19,7 @@ FlexiKeys adjusts itself quietly from how your child plays. You can watch every 
 Touch
 Keys are 20% larger than standard
 Space between keys: 12 px
-Hold to confirm: 0.15 s
+A simple tap confirms a choice
 Hints: gentle highlight
 Choices on screen: 3
 Pictures are 10% larger
@@ -66,12 +66,12 @@ More space between keys to avoid touching neighbours.
 8 → 12
 
 Sep 18, 2026
-Hold to confirm
+Double-tap filter
 Touch
 
-A short press-and-hold now confirms a choice, so accidental touches don't count.
+Quick double taps are now ignored for a moment.
 
-0 → 150
+250 → 325
 
 Sep 17, 2026
 Key size

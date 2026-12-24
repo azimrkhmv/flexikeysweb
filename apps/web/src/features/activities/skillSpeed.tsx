@@ -128,7 +128,7 @@ export function QuickSnapPlayer({ rounds, onDone, at }: PlayerProps<"quick_snap"
   const asking = s.live && s.k >= 1;
   return (
     <Bookends prompt={t("act.skill.snap")} total={r.seq.length - 1} done={Math.max(0, Math.min(s.k, r.seq.length) - 1)} started={s.started} finished={s.finished} onStart={s.start} onDone={onDone}>
-      <div className="relative grid place-items-center rounded-fk-lg bg-surface-2 shadow-inner" style={{ width: `calc(${card} + 24px)`, height: `calc(${card} + 24px)` }} aria-live="polite">
+      <div className="fk-show relative grid place-items-center" style={{ width: `calc(${card} + 24px)`, height: `calc(${card} + 24px)` }} aria-live="polite">
         {!s.started && <ItemArt id={r.seq[0]} size={card} />}
         <AnimatePresence custom={ok}>
           {s.live && (
@@ -146,7 +146,7 @@ export function QuickSnapPlayer({ rounds, onDone, at }: PlayerProps<"quick_snap"
             label={t(id === YES ? "act.skill.yes" : "act.skill.no")}
             onSelect={(info) => pick(id, info)}
             disabled={!asking}
-            className={`grid place-items-center rounded-fk-lg border-4 border-transparent bg-surface-2 shadow-soft transition hover:bg-tint ${s.k >= 1 ? "" : "opacity-40"}`}
+            className={`fk-opt grid place-items-center transition ${s.k >= 1 ? "" : "opacity-40"}`}
             style={{ width: btn, height: btn }}
           >
             <span className="flex flex-col items-center gap-1">
@@ -187,8 +187,8 @@ export function TapStarPlayer({ rounds, onDone, at }: PlayerProps<"tap_star">) {
   return (
     <Bookends prompt={t(moons ? "act.skill.star.moon" : "act.skill.star")} total={r.items.length} done={Math.max(0, Math.min(s.k, r.items.length))} started={s.started} finished={s.finished} onStart={s.start} onDone={onDone}>
       <div
-        className="relative grid grid-cols-3 grid-rows-2 overflow-hidden rounded-fk-lg shadow-inner"
-        style={{ width: "min(100%, 40rem)", height: "min(44dvh, 22rem)", background: "linear-gradient(180deg, var(--sky2) 0%, var(--hillFar) 100%)" }}
+        className="fk-sky relative grid grid-cols-3 grid-rows-2 overflow-hidden rounded-fk-lg"
+        style={{ width: "min(100%, 40rem)", height: "min(44dvh, 22rem)" }}
       >
         {!s.started && (
           <span className="col-span-3 row-span-2 flex items-center justify-center gap-6">
@@ -249,7 +249,7 @@ export function FastSortPlayer({ rounds, onDone, at }: PlayerProps<"fast_sort">)
       <div className="relative grid place-items-center" style={{ width: card, height: card }}>
         <AnimatePresence custom={ok}>
           {s.live && (
-            <motion.span key={s.k} custom={ok} variants={ITEM} initial="hidden" animate="show" exit="gone" className="absolute inset-0 grid place-items-center rounded-fk-lg bg-surface-2 shadow-soft">
+            <motion.span key={s.k} custom={ok} variants={ITEM} initial="hidden" animate="show" exit="gone" className="absolute inset-0 fk-show grid place-items-center">
               <ItemArt id={r.items[s.k]} size={times(card, 0.7)} />
             </motion.span>
           )}
@@ -262,7 +262,7 @@ export function FastSortPlayer({ rounds, onDone, at }: PlayerProps<"fast_sort">)
             label={boxName(b, t)}
             onSelect={(info) => drop(gi, info)}
             disabled={!s.live}
-            className={`flex w-full flex-col items-center justify-start gap-1 rounded-fk-lg border-4 border-dashed border-hill1 bg-tint/60 p-2 transition hover:bg-tint ${four ? "min-h-[100px] short:min-h-[84px]" : "min-h-[124px] short:min-h-[96px]"}`}
+            className={`flex w-full flex-col items-center justify-start gap-1 fk-box p-2 transition ${four ? "min-h-[100px] short:min-h-[84px]" : "min-h-[124px] short:min-h-[96px]"}`}
           >
             <span className="flex items-center gap-2">
               <BoxIcon group={b} />

@@ -51,7 +51,6 @@ for (const kind of KINDS) {
 test("Enter presses the button that has the focus; with the focus on the cards or nowhere it presses Next (B150, B228)", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await page.goto("/demo?kind=story"); // the story has its Next button from the start
-  await page.waitForLoadState("networkidle"); // /demo draws its game once more right after it loads (B229)
   const text = page.locator("main section");
   const first = await text.innerText();
   const replay = page.getByRole("button", { name: "Listen again" });
@@ -63,4 +62,18 @@ test("Enter presses the button that has the focus; with the focus on the cards o
   await replay.evaluate((b) => (b as HTMLElement).blur());
   await page.keyboard.press("Enter");
   await expect.poll(() => text.innerText()).not.toBe(first);
+});
+
+test("/demo draws its game once, in every language (B229)", { tag: "@desktop" }, async ({ browser }) => {
+  for (const lang of ["uz", "ru", "en"] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await setup(page, lang);
+    await page.goto("/demo");
+    await expect(page.locator("[data-fk-target]").first()).toBeVisible();
+    expect(errors, lang).toEqual([]);
+    await context.close();
+  }
 });

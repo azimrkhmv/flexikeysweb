@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // CSP and other security headers: see security-headers.ts (static policy, no nonces — keeps pages static).
   async headers() {
-    return securityHeaders(dev);
+    // The recorded voice (B171): a file's name changes with its sound, so a phone keeps it for good.
+    return [...securityHeaders(dev), { source: "/audio/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
   },
   // Live mode: the browser calls /api/v1 on its own origin (first-party httpOnly cookies, CSP 'self'); here it
   // is forwarded to the FastAPI backend. In production the reverse proxy (Caddy) does this (PRD §38).

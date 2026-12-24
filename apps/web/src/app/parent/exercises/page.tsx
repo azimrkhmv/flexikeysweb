@@ -9,6 +9,7 @@ import { FormError } from "@/features/auth/parts";
 import { CheckedBySpecialist, isChecked } from "@/features/parent/Checked";
 import { gamesOnlyKey, HealthAgain } from "@/features/intake/PlanTab";
 import { api, sel, useDb } from "@/lib/api";
+import { useTitleIsle } from "@/components/islandsLook";
 import { useLang, useT } from "@/lib/i18n";
 import type { ExerciseVideo } from "@/lib/types";
 
@@ -18,6 +19,7 @@ import type { ExerciseVideo } from "@/lib/types";
 // rest. Play opens the video full screen straight away.
 
 export default function Exercises() {
+  const isle = useTitleIsle();
   const t = useT();
   const [lang] = useLang();
   const db = useDb();
@@ -39,9 +41,9 @@ export default function Exercises() {
 
   return (
     <>
-      <PageHeader title={t("exercises.title")} subtitle={<span className="block max-w-[58ch]">{t("exercises.subtitle")}</span>} />
+      <PageHeader art={isle} title={t("exercises.title")} subtitle={<span className="block max-w-[58ch]">{t("exercises.subtitle")}</span>} />
       {kids.length > 1 && (
-        <div className="mb-5 flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t("parent.ai.child")}>
+        <div className="mb-5 flex gap-2 overflow-x-auto p-1" role="radiogroup" aria-label={t("parent.ai.child")}>
           {kids.map((c) => (
             <button
               key={c.id}

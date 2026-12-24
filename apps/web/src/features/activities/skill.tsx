@@ -120,13 +120,13 @@ function CountStage({ groups, by, item }: { groups: number[]; by: number | "mixe
     const n = groups[0];
     const s = n <= 5 ? 64 : n <= 10 ? 52 : 44;
     return (
-      <div className="grid justify-center gap-2 rounded-fk-lg bg-sun-soft/60 p-4" style={{ gridTemplateColumns: `repeat(${Math.min(5, n)}, ${s}px)` }}>
+      <div className="grid justify-center gap-2 fk-show p-4" style={{ gridTemplateColumns: `repeat(${Math.min(5, n)}, ${s}px)` }}>
         {Array.from({ length: n }, (_, k) => <ItemArt key={k} id={item} size={s} />)}
       </div>
     );
   }
   return (
-    <div className="flex max-w-2xl flex-wrap justify-center gap-2 rounded-fk-lg bg-sun-soft/60 p-3">
+    <div className="flex max-w-2xl flex-wrap justify-center gap-2 fk-show p-3">
       {groups.map((g, k) => (
         <span key={k} className="grid gap-1 rounded-xl bg-surface p-2 shadow-soft" style={{ gridTemplateColumns: `repeat(${Math.min(5, g)}, 12px)` }} aria-hidden>
           {Array.from({ length: g }, (_, d) => <span key={d} className="fk-task-ring size-3 rounded-full" style={{ ...ringStyle(`dot-${g in DOT ? g : "other"}`), background: DOT[g] ?? GROUP_DOT_COLOURS.other }} />)}
@@ -307,8 +307,8 @@ function GridLightRound({ grid, seq, reverse, index, total, next, last }: { grid
           except on a 5×5 sky on a phone: 60 px, the most that fits across (see the B82 note). */}
       <div className="flex w-full flex-wrap items-center justify-center gap-4">
       <div
-        className="grid gap-1.5 rounded-fk-lg p-2 shadow-inner"
-        style={{ width: `min(100%, ${grid * 5.5}rem, 66dvh)`, gridTemplateColumns: `repeat(${grid}, 1fr)`, background: "linear-gradient(180deg, var(--sky2) 0%, var(--hillFar) 100%)" }}
+        className="fk-sky grid gap-1.5 rounded-fk-lg p-2"
+        style={{ width: `min(100%, ${grid * 5.5}rem, 66dvh)`, gridTemplateColumns: `repeat(${grid}, 1fr)` }}
       >
         {Array.from({ length: grid * grid }, (_, c) => {
           const id = `c${c}`;
@@ -373,14 +373,14 @@ function SortPlayer({ rounds, onDone }: PlayerProps<"sort">) {
             label={itemLabel(id, ctx.learnLang, t)}
             onSelect={() => setPicked(id)}
             selected={id === current}
-            className={`grid place-items-center rounded-fk-lg border-4 bg-surface-2 shadow-soft transition ${id === current ? "-translate-y-1 border-primary bg-primary-soft" : "border-transparent"}`}
+            className={`fk-opt grid place-items-center transition ${id === current ? "fk-opt-ok -translate-y-1" : ""}`}
             style={{ width: size, height: size }}
           >
-            <ItemArt id={id} size={times(size, 0.62)} />
+            <ItemArt id={id} size={times(size, 0.68)} />
           </Target>
         ))}
       </div>
-      <div className={`grid w-full max-w-3xl ${r.groups.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} style={{ gap: 12 + ctx.profile.spacing }}>
+      <div className={`grid w-full max-w-3xl ${r.groups.length === 3 ? "grid-cols-3 max-sm:gap-2" : "grid-cols-2"}`} style={r.groups.length === 3 ? { columnGap: undefined, rowGap: 12 } : { gap: 12 + ctx.profile.spacing }}>
         {r.groups.map((g, gi) => {
           const rest = !!current && hint.fade && boxOf(current) !== gi;
           return (
@@ -391,7 +391,7 @@ function SortPlayer({ rounds, onDone }: PlayerProps<"sort">) {
               pulse={!!current && hint.show && boxOf(current) === gi}
               disabled={rest}
               scanSkip={rest}
-              className={`flex w-full flex-col items-center justify-start gap-1 rounded-fk-lg border-4 border-dashed border-hill1 bg-tint/60 p-2 transition hover:bg-tint ${four ? "min-h-[110px] short:min-h-[96px]" : "min-h-[140px] short:min-h-[110px]"} ${rest ? "opacity-25" : ""}`}
+              className={`flex w-full flex-col items-center justify-start gap-1 fk-box p-2 transition ${four ? "min-h-[110px] short:min-h-[96px]" : "min-h-[140px] short:min-h-[110px]"} ${rest ? "opacity-25" : ""}`}
             >
               <span className="flex items-center gap-2">
                 <BoxIcon group={g} />
@@ -465,16 +465,30 @@ function SkillPuzzle({ r, onDone }: { r: PuzzleSkillRound; onDone: () => void })
       label={t("act.skill.turn")}
       onSelect={() => setRot((x) => x.map((v, k) => (k === current ? (v + 90) % 360 : v)))}
       pulse={hint.show && turned}
-      className="flex items-center gap-2 rounded-full bg-sun-soft px-8 text-xl font-extrabold text-ink shadow-soft hover:brightness-95"
+      className="fk-do2 flex items-center gap-2 px-7 text-xl"
     >
       <span className="text-3xl" aria-hidden>↻</span>
       {t("act.skill.turn")}
     </Target>
   );
   return (
-    <Frame prompt={t("act.puzzle")} speakKey="puzzle" done={placed.length} total={n} action={current === undefined ? <ActionButton label={t("act.done")} onSelect={onDone} pulse /> : turn}>
+    <Frame prompt={t("act.puzzle")} speakKey="puzzle" done={placed.length} total={n} action={
+      current === undefined ? (
+        <ActionButton label={t("act.done")} onSelect={onDone} pulse />
+      ) : (
+        <>
+          {/* B155 (Update 6): "Help me" shows the hint at once: the right place glows (or Turn, if the piece lies
+              turned). Without it the hint came only after 2 wrong places. */}
+          <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="fk-do2 flex flex-col items-center justify-center gap-0.5 px-4 text-sm disabled:opacity-50">
+            <span className="text-2xl leading-none" aria-hidden>💡</span>
+            {t("act.skill.help")}
+          </Target>
+          {turn}
+        </>
+      )
+    }>
       <div className="flex flex-wrap items-center justify-center gap-6 short:gap-4" style={{ ["--piece" as string]: pieceCss }}>
-        <div className="grid rounded-2xl bg-surface-2 p-1.5 shadow-inner" style={{ gridTemplateColumns: `repeat(${g}, var(--piece))`, gap: 3 }}>
+        <div className="fk-show grid p-1.5" style={{ gridTemplateColumns: `repeat(${g}, var(--piece))`, gap: 3 }}>
           {Array.from({ length: n }, (_, slot) => {
             const rest = hint.fade && (turned || slot !== current);
             return placed.includes(slot) ? (
@@ -487,7 +501,7 @@ function SkillPuzzle({ r, onDone }: { r: PuzzleSkillRound; onDone: () => void })
                 pulse={hint.show && !turned && slot === current}
                 disabled={rest}
                 scanSkip={rest}
-                className={`rounded-lg border-4 border-dashed border-hill1 bg-surface/70 ${rest ? "opacity-25" : ""}`}
+                className={`rounded-xl border-[3px] border-dashed border-hill2 bg-tint/50 ${rest ? "opacity-25" : ""}`}
                 style={{ width: "var(--piece)", height: "var(--piece)", minWidth: 60, minHeight: 60 }}
               >
                 <span className="sr-only">{slot + 1}</span>
@@ -496,7 +510,7 @@ function SkillPuzzle({ r, onDone }: { r: PuzzleSkillRound; onDone: () => void })
           })}
         </div>
         {/* The tray: the small whole picture, then the next three pieces (at most 72 px), all in one row on a phone. */}
-        <div className="flex items-center gap-2" style={{ ["--piece" as string]: `min(${pieceCss}, 72px)` }}>
+        <div className="flex items-center gap-2" style={{ ["--piece" as string]: `min(${pieceCss}, 72px, calc((100vw - 172px) / 3))` }}>
           {r.preview && (
             <span className="size-16 shrink-0 overflow-hidden rounded-xl shadow-soft sm:size-24" aria-hidden>
               <Picture picture={r.picture} />
@@ -509,21 +523,13 @@ function SkillPuzzle({ r, onDone }: { r: PuzzleSkillRound; onDone: () => void })
               onSelect={() => setPicked(p)}
               selected={p === current}
               className={`overflow-hidden rounded-xl border-4 transition ${p === current ? "-translate-y-1 border-primary shadow-lift" : "border-transparent shadow-soft"}`}
-              style={{ width: "calc(var(--piece) + 8px)", height: "calc(var(--piece) + 8px)" }}
+              style={{ width: "calc(var(--piece) + 8px)", height: "calc(var(--piece) + 8px)", minWidth: 60, minHeight: 60 }}
             >
               <span className="block transition-transform duration-300" style={{ transform: `rotate(${rot[p]}deg)` }}>
                 <PicturePiece index={p} g={g} picture={r.picture} />
               </span>
             </Target>
           ))}
-          {/* B155 (Update 6): "Help me" shows the hint at once: the right place glows (or Turn, if the piece lies
-              turned). Without it the hint came only after 2 wrong places. */}
-          {current !== undefined && (
-            <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-sun-soft px-3 text-sm font-extrabold text-ink shadow-soft disabled:opacity-50">
-              <span className="text-2xl leading-none" aria-hidden>💡</span>
-              {t("act.skill.help")}
-            </Target>
-          )}
         </div>
       </div>
     </Frame>
