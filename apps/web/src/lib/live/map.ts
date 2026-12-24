@@ -149,11 +149,11 @@ export function planVideosFrom(p: PlanOut): ExerciseVideo[] {
  *  approved in (`GET /videos`). No file link here: the Exercises page asks for one when a video is played. An exercise
  *  only an old plan still has (it left the library) stays as the plan gave it. */
 export function shelfFrom(approved: ApprovedVideo[], before: ExerciseVideo[]): ExerciseVideo[] {
-  const langs = new Map(approved.map((v) => [v.exerciseId, v.langs]));
+  const found = new Map(approved.map((v) => [v.exerciseId, v]));
   const library = exerciseList().map((v) => ({
     ...v,
     versions: Object.fromEntries(
-      (langs.get(v.id) ?? []).filter((l): l is Lang => l === "uz" || l === "ru" || l === "en").map((l) => [l, { url: "", durationS: 0, status: "approved" as const, notes: [] }]),
+      (found.get(v.id)?.langs ?? []).filter((l): l is Lang => l === "uz" || l === "ru" || l === "en").map((l) => [l, { url: "", poster: found.get(v.id)?.posters?.[l], durationS: 0, status: "approved" as const, notes: [] }]),
     ),
   }));
   return [...library, ...before.filter((v) => !library.some((x) => x.id === v.id))];
@@ -168,7 +168,7 @@ export function reviewVideosFrom(items: ReviewItem[]): ExerciseVideo[] {
       ages: v.ages as AgeBand[], tool: v.tool, difficulty: Math.min(3, Math.max(1, v.difficulty)) as 1 | 2 | 3, conflicts: v.conflicts as Restriction[], versions: {},
     };
     video.versions[v.lang] = {
-      id: v.id, url: v.watchUrl, durationS: v.durationS ?? 0,
+      id: v.id, url: v.watchUrl, poster: v.posterUrl ?? undefined, durationS: v.durationS ?? 0,
       status: v.status === "waiting_review" ? "generated" : v.status, // the web's name for "waiting for review"
       approvedBy: v.approvedBy ?? undefined, approvedAt: v.approvedAt ?? undefined,
       notes: v.history.filter((h) => h.note).map((h) => ({ by: h.reviewerId ?? "", text: h.note!, at: h.at })),

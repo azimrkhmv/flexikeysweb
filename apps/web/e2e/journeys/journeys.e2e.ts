@@ -211,10 +211,12 @@ test("4. a day with exercises: the approved video plays on the day page and We d
   // Ali has no safety answers; his exercises have approved (demo placeholder) videos.
   await visit(page, `/parent/plan/ch_ali/${day()}`);
   const video = page.locator("main video").first();
+  await expect(video).toBeHidden(); // its picture and the play button first: nothing starts by itself
+  await expect(video).not.toHaveAttribute("src", /./);
+  await page.locator("main li button").first().click();
   await expect(video).toBeVisible();
-  expect(await video.evaluate((v: HTMLVideoElement) => v.autoplay)).toBe(false);
-  await video.evaluate((v: HTMLVideoElement) => v.play());
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0); // it plays
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined)); // back to the day
   const didIt = page.getByRole("button", { name: T("day.didIt") });
   const before = await didIt.count();
   await didIt.first().click();

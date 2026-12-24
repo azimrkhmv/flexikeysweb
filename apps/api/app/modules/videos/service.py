@@ -8,7 +8,7 @@ physiotherapist's review (A3.4) before any family can see it.
 
 import json
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +33,7 @@ from app.modules.videos.schemas import (
 )
 
 LIBRARY = Path(__file__).parents[2] / "content" / "exercises.json"
+POSTER_TTL = timedelta(days=1)  # the list of videos stays open on a page for longer than a video link lives
 FIELDS = ("title", "body_area", "goals", "gmfcs", "ages", "tool", "difficulty", "conflicts")
 # The placeholder clips (C7): apps/web/scripts/placeholder-videos.py makes them, the demo plays them from here.
 PLACEHOLDER_FILES = Path(__file__).parents[4] / "web" / "public" / "placeholder-videos"
@@ -49,6 +50,11 @@ def _folder(body: VideoFile) -> str:
     return f"videos/{body.exercise_id}/{body.lang.value}/"
 
 
+def _poster_key(storage_key: str) -> str:
+    """The picture lies beside its video, so a new file never keeps the picture of the old one."""
+    return f"{storage_key.removesuffix('.mp4')}.jpg"
+
+
 async def _set_file(db: AsyncSession, actor_id: uuid.UUID | None, body: NewVideo) -> VideoOut:
     """The exercise's video in this language is now this file, waiting for a physiotherapist's review."""
     video = await repository.lock_video_of(db, body.exercise_id, body.lang)
@@ -56,6 +62,8 @@ async def _set_file(db: AsyncSession, actor_id: uuid.UUID | None, body: NewVideo
         video = Video(exercise_id=body.exercise_id, lang=body.lang)
         db.add(video)
     video.storage_key, video.duration_s = body.storage_key, body.duration_s
+    poster = _poster_key(body.storage_key)
+    video.poster_key = poster if storage.exists(poster) else None
     video.status, video.approved_by, video.approved_at = VideoStatus.waiting_review, None, None  # product rule 3
     await db.flush()  # gives a new video its id, for the audit entry
     audit.record(db, actor_id, "video.registered", video.id, exercise=body.exercise_id, lang=body.lang.value)
@@ -67,7 +75,9 @@ async def upload_link(db: AsyncSession, body: VideoFile) -> UploadLink:
     """The file goes straight to storage, so that a big upload never passes through this server."""
     await _active_exercise(db, body.exercise_id)
     key = f"{_folder(body)}{uuid.uuid4()}.mp4"
-    return UploadLink(storage_key=key, upload_url=storage.upload_url(key))
+    return UploadLink(
+        storage_key=key, upload_url=storage.upload_url(key), poster_upload_url=storage.upload_url(_poster_key(key))
+    )
 
 
 async def register(db: AsyncSession, admin: User, body: NewVideo) -> VideoOut:
@@ -100,6 +110,7 @@ async def review_queue(db: AsyncSession, status: VideoStatus) -> list[ReviewItem
             duration_s=v.duration_s,
             title=e.title,
             watch_url=storage.download_url(v.storage_key),
+            poster_url=storage.download_url(v.poster_key) if v.poster_key else None,
             body_area=e.body_area,
             goals=e.goals,
             gmfcs=e.gmfcs,
@@ -140,11 +151,14 @@ async def decide(db: AsyncSession, physio: User, video_id: uuid.UUID, body: Deci
 
 
 async def approved(db: AsyncSession) -> list[ApprovedVideo]:
-    """Only names and languages, without a file link: the page asks for a link when a video is opened."""
-    langs: dict[str, list[VideoLang]] = {}
-    for exercise_id, lang in await repository.approved_langs(db):
-        langs.setdefault(exercise_id, []).append(lang)
-    return [ApprovedVideo(exercise_id=e, langs=sorted(ls, key=lambda x: x.value)) for e, ls in langs.items()]
+    """Names, languages and pictures, without a video link: the page asks for one when a video is opened."""
+    found: dict[str, ApprovedVideo] = {}
+    for exercise_id, lang, poster_key in await repository.approved_langs(db):
+        video = found.setdefault(exercise_id, ApprovedVideo(exercise_id=exercise_id, langs=[], posters={}))
+        video.langs = sorted([*video.langs, lang], key=lambda x: x.value)
+        if poster_key:
+            video.posters[lang] = storage.download_url(poster_key, POSTER_TTL)
+    return list(found.values())
 
 
 async def watch(db: AsyncSession, exercise_id: str, lang: Lang) -> FamilyVideo:
@@ -204,3 +218,17 @@ async def add_video_file(
     body.storage_key = f"{_folder(body)}{uuid.uuid4()}.mp4"
     storage.internal().fput_object(settings.s3_bucket, body.storage_key, str(file), content_type="video/mp4")
     return await _set_file(db, None, body)
+
+
+async def add_poster_file(db: AsyncSession, exercise_id: str, lang: VideoLang, file: Path) -> None:
+    """A command run on the server (`app.cli add-poster`): a picture taken from the exercise's present video. The video
+    itself and its review stay as they are."""
+    video = await repository.lock_video_of(db, exercise_id, lang)
+    if video is None:
+        raise AppError(404, "not_found")
+    if file.suffix.lower() != ".jpg" or not file.is_file():  # noqa: ASYNC240 (a command run by hand, not a request)
+        raise AppError(422, "file_missing")
+    video.poster_key = _poster_key(video.storage_key)
+    storage.internal().fput_object(settings.s3_bucket, video.poster_key, str(file), content_type="image/jpeg")
+    audit.record(db, None, "video.poster", video.id, exercise=exercise_id, lang=lang.value)
+    await db.commit()

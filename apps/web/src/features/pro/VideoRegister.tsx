@@ -6,6 +6,7 @@ import { exerciseList } from "@/content/exercises";
 import { FormError, FormNote } from "@/features/auth/parts";
 import { api } from "@/lib/api";
 import { LANG_NAMES, LANGS, useLang, useT, type Lang } from "@/lib/i18n";
+import { videoPicture } from "@/lib/videoPicture";
 
 /** The exercise list (the same ids as the server's exercises.json). */
 const EXERCISES = exerciseList();
@@ -18,7 +19,7 @@ export function VideoRegister() {
   const [lang, setLang] = useState<Lang>("uz");
   const [file, setFile] = useState<File | null>(null);
   const [done, setDone] = useState(false);
-  const upload = useAction(api.uploadVideo);
+  const upload = useAction(async (id: string, l: Lang, f: File) => api.uploadVideo(id, l, f, await videoPicture(f)));
   return (
     <Card as="section" className="mt-8 max-w-2xl space-y-4 p-5">
       <h2 className="text-lg font-extrabold text-ink">{t("review.register.title")}</h2>

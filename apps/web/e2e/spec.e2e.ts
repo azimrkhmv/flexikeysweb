@@ -145,12 +145,17 @@ test("Today is the first screen after sign-in: exercises with video and tool, an
   const ali = today.getByRole("article").filter({ hasText: "Ali" });
   await expect(ali.getByText("Exercises", { exact: true })).toBeVisible();
   // each exercise plays its placeholder clip (C7) until the real video is approved
-  const videos = ali.locator("video");
-  expect(await videos.count()).toBeGreaterThan(0);
-  for (const src of await videos.evaluateAll((v) => v.map((x) => (x as HTMLVideoElement).getAttribute("src")))) {
-    expect(src).toMatch(/^\/placeholder-videos\/\w+\.en\.mp4$/);
+  const plays = ali.getByRole("button", { name: /^Play the video/ });
+  const count = await plays.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    await plays.first().click(); // a played one has no such button any more
+    const video = ali.locator("video").nth(i);
+    await expect(video).toHaveAttribute("src", /^\/placeholder-videos\/\w+\.en\.mp4$/);
+    await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
     // the file is there (the test browser has no H.264 decoder; Chrome, Safari and phones play it)
-    const file = await page.request.get(src!);
+    const file = await page.request.get((await video.getAttribute("src"))!);
     expect([file.status(), file.headers()["content-type"]]).toEqual([200, "video/mp4"]);
   }
   await expect(ali.getByText("Games", { exact: true })).toBeVisible();

@@ -1,14 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Play } from "lucide-react";
-import { Avatar, PageHeader, useAction } from "@/components/ui";
+import { useState } from "react";
+import { Avatar, PageHeader } from "@/components/ui";
 import { BlockSkeleton, Needs } from "@/components/Waiting";
 import { SLOTS } from "@/content/exercises";
-import { FormError } from "@/features/auth/parts";
 import { CheckedBySpecialist, isChecked } from "@/features/parent/Checked";
+import { ExercisePlayer } from "@/features/parent/ExercisePlayer";
 import { gamesOnlyKey, HealthAgain } from "@/features/intake/PlanTab";
-import { api, sel, useDb } from "@/lib/api";
+import { sel, useDb } from "@/lib/api";
 import { useTitleIsle } from "@/components/islandsLook";
 import { useLang, useT } from "@/lib/i18n";
 import type { ExerciseVideo } from "@/lib/types";
@@ -93,37 +92,11 @@ export default function Exercises() {
 function ExerciseCard({ video, inPlan }: { video: ExerciseVideo; inPlan: boolean }) {
   const t = useT();
   const [lang] = useLang();
-  const [url, setUrl] = useState<string | null>(null);
-  const watch = useAction(api.watchVideo);
   const title = video.title[lang];
-  const box = useRef<HTMLDivElement>(null);
-  const play = async () => {
-    // B146: full screen at once, while the tap still allows it (the link comes after a server call). Phones without
-    // full screen for page parts (iPhone) open the video in their own full-screen player instead (no playsInline).
-    const el = box.current;
-    if (el && typeof el.requestFullscreen === "function") void el.requestFullscreen().catch(() => undefined);
-    const link = await watch.run(video.id, lang);
-    if (link) setUrl(link);
-    else if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-  };
 
   return (
     <li className="fk-card flex flex-col overflow-hidden">
-      <div ref={box} className="relative grid aspect-video place-items-center bg-ink" style={url ? undefined : { background: "linear-gradient(160deg, var(--hill1), var(--hill2))" }}>
-        {url ? (
-          <video controls autoPlay preload="metadata" src={url} className="size-full bg-ink object-contain" aria-label={title} />
-        ) : (
-          <button
-            type="button"
-            onClick={play}
-            disabled={watch.pending}
-            aria-label={t("exercises.play", { name: title })}
-            className="fk-btn-2 grid size-16 place-items-center rounded-full transition hover:scale-105 disabled:opacity-60"
-          >
-            <Play className="size-7 translate-x-0.5" aria-hidden />
-          </button>
-        )}
-      </div>
+      <ExercisePlayer video={video} />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h2 className="font-extrabold text-ink">{title}</h2>
         <p className="text-sm text-muted">
@@ -133,7 +106,6 @@ function ExerciseCard({ video, inPlan }: { video: ExerciseVideo; inPlan: boolean
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
           {inPlan && <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-ink">{t("exercises.inPlan")}</span>}
         </div>
-        <FormError>{watch.error}</FormError>
       </div>
     </li>
   );

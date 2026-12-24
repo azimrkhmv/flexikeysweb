@@ -275,13 +275,14 @@ export const intakeApi = {
     if (ver?.status !== "approved" || !ver.url) throw new ApiError("not_found");
     return net(ver.url);
   },
-  async uploadVideo(exerciseId: string, lang: Lang, file: Blob) {
+  async uploadVideo(exerciseId: string, lang: Lang, file: Blob, picture: Blob | null = null) {
     const u = requireUser(["admin"]);
     const url = URL.createObjectURL(file);
+    const poster = picture ? URL.createObjectURL(picture) : undefined;
     write((db) => {
       const v = db.videos.find((x) => x.id === exerciseId);
       if (!v) throw new ApiError("not_found");
-      v.versions[lang] = { url, durationS: 0, status: "generated", notes: v.versions[lang]?.notes ?? [] };
+      v.versions[lang] = { url, poster, durationS: 0, status: "generated", notes: v.versions[lang]?.notes ?? [] };
       audit(db, u.id, "video.register", `${exerciseId}/${lang}`);
     });
     return net(true);

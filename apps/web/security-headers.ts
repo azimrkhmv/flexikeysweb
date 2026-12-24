@@ -10,7 +10,7 @@
 /**
  * `storage`: the file storage origin (FK_STORAGE_ORIGIN, e.g. https://files.flexikeys.uz). The browser uploads and
  * plays files there directly with short-lived signed links (apps/api app/storage.py): voice notes, exercise videos.
- * It is the only other origin allowed, and only for network calls and media.
+ * It is the only other origin allowed, and only for network calls, media and pictures (a video's picture on its card).
  */
 export function contentSecurityPolicy(dev: boolean, storage = process.env.FK_STORAGE_ORIGIN ?? "") {
   const files = storage ? ` ${new URL(storage).origin}` : "";
@@ -19,7 +19,7 @@ export function contentSecurityPolicy(dev: boolean, storage = process.env.FK_STO
     // 'unsafe-inline': Next's inline bootstrap/RSC scripts on static pages. 'unsafe-eval' only for React dev tooling.
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob:${files}`,
     "font-src 'self'",
     `connect-src 'self'${files}`,
     `media-src 'self' blob:${files}`,

@@ -39,10 +39,10 @@ export function needsOf(path: string, playing: string | null = null): Needs {
     case undefined:
     case "":
       // Today first: its plan and today's question. The rest of the page comes after it.
-      return { now: [...PLAN, "daily"], later: ["consents", "clips"], familyLater: ["family-plan", "family-helpers", "helper-invites"] };
+      return { now: [...PLAN, "daily"], later: ["consents", "clips"], familyLater: ["family-plan", "family-helpers", "helper-invites", "videos-approved"] };
     case "plan":
       return a
-        ? { child: a, now: [...PLAN, ...WHY], later: ["clips"], familyNow: ["family-plan"] }
+        ? { child: a, now: [...PLAN, ...WHY], later: ["clips"], familyNow: ["family-plan", "videos-approved"] }
         : { now: [...PLAN, ...WHY, "access"], later: ["inUse", "clips"], familyNow: ["family-plan"] };
     case "child":
       return {

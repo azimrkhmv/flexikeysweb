@@ -6716,12 +6716,23 @@
       },
       "type": "array",
       "title": "Langs"
+     },
+     "posters": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "propertyNames": {
+       "$ref": "#/components/schemas/VideoLang"
+      },
+      "type": "object",
+      "title": "Posters"
      }
     },
     "type": "object",
     "required": [
      "exerciseId",
-     "langs"
+     "langs",
+     "posters"
     ],
     "title": "ApprovedVideo"
    },
@@ -11575,6 +11586,17 @@
       "type": "string",
       "title": "Watchurl"
      },
+     "posterUrl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterurl"
+     },
      "bodyArea": {
       "type": "string",
       "title": "Bodyarea"
@@ -11663,6 +11685,7 @@
      "durationS",
      "title",
      "watchUrl",
+     "posterUrl",
      "bodyArea",
      "goals",
      "gmfcs",
@@ -12790,12 +12813,17 @@
      "uploadUrl": {
       "type": "string",
       "title": "Uploadurl"
+     },
+     "posterUploadUrl": {
+      "type": "string",
+      "title": "Posteruploadurl"
      }
     },
     "type": "object",
     "required": [
      "storageKey",
-     "uploadUrl"
+     "uploadUrl",
+     "posterUploadUrl"
     ],
     "title": "UploadLink"
    },

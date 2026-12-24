@@ -8,6 +8,7 @@ import { api, sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { dailyQuestionOn } from "@/content/daily";
 import { FREE } from "@/content/plans";
+import { ExercisePlayer } from "./ExercisePlayer";
 import { ProLock } from "./ProLock";
 import { BlockError } from "@/components/BlockError";
 import { BlockSkeleton, Needs } from "@/components/Waiting";
@@ -242,12 +243,15 @@ export function ExerciseItem({ child, day, video, canTick = true, doneLabel, id:
   const planned = sel.roadmap(db, child.id)?.days[day]?.exercises.find((e) => e.videoId === video.id)?.level ?? 1;
   const level = sel.exerciseLevel(db, child.id, video.id);
   // Only a physio-approved version is ever shown (rule 3); the plan only holds exercises with one.
-  const version = video.versions[lang];
-  const file = version?.status === "approved" ? version : undefined;
+  const approved = isChecked(video, lang);
+  // Live: which videos are approved comes by its own call; until then no "coming soon" that is not true.
+  const asking = sel.pending(db, "family", "videos-approved");
   return (
     <li id={anchor} tabIndex={anchor ? -1 : undefined} className={`scroll-mt-24 overflow-hidden ${tile ? "fk-tile big" : "rounded-2xl border border-line"}`}>
-      {file?.url ? (
-        <video controls preload="metadata" src={file.url} className={`aspect-video w-full bg-ink ${tile ? "rounded-[18px]" : ""}`} aria-label={video.title[lang]} />
+      {approved ? (
+        <ExercisePlayer key={lang} video={video} className={tile ? "rounded-[18px]" : ""} />
+      ) : asking ? (
+        <div className={`aspect-video bg-surface-2 ${tile ? "rounded-[18px]" : ""}`} aria-hidden />
       ) : (
         <div className={`grid aspect-video place-items-center bg-surface-2 text-sm font-bold text-muted ${tile ? "rounded-[18px]" : ""}`}>
           <span className="flex items-center gap-2">
@@ -259,7 +263,7 @@ export function ExerciseItem({ child, day, video, canTick = true, doneLabel, id:
         {tile && <span className="fk-tile-kind">{t("plan.tile.video")}</span>}
         <p className="font-extrabold text-ink">{video.title[lang]}</p>
         {video.tool && <p className="text-sm text-muted">{t("plan.tool", { tool: t(`tool.${video.tool}`) })}</p>}
-        {isChecked(video, lang) && <CheckedBySpecialist />}
+        {approved && <CheckedBySpecialist />}
         {!done ? (
           canTick && (
             <Button className="mt-2" pending={markDone.pending} onClick={() => markDone.run(child.id, day, video.id)}>

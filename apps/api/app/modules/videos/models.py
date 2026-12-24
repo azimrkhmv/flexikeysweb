@@ -67,6 +67,7 @@ class Video(IdTimeMixin, Base):
     exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id", ondelete="RESTRICT"))
     lang: Mapped[VideoLang] = mapped_column(enum_column(VideoLang))
     storage_key: Mapped[str] = mapped_column(String(256))  # the file in storage (A3.2)
+    poster_key: Mapped[str | None] = mapped_column(String(256))  # a picture from this file, for its card
     duration_s: Mapped[int | None]
     status: Mapped[VideoStatus] = mapped_column(
         enum_column(VideoStatus), default=VideoStatus.waiting_review, index=True

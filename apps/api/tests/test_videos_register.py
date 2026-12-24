@@ -17,7 +17,7 @@ from app.core.errors import AppError
 from app.main import app
 from app.modules.accounts.models import Role
 from app.modules.videos.models import Exercise, Video, VideoLang, VideoStatus
-from app.modules.videos.service import add_video_file, load_exercises
+from app.modules.videos.service import add_poster_file, add_video_file, load_exercises
 from tests.test_admin_changes import audit_for, make
 from tests.test_children import API
 from tests.test_storage import bucket  # noqa: F401 (makes the test bucket)
@@ -156,4 +156,45 @@ def test_a_file_on_the_server_waits_for_review_like_an_upload(client: TestClient
     for bad, code in (("no_such_exercise", "unknown_exercise"), ("chin_tuck", "file_missing")):
         with pytest.raises(AppError) as e:
             run(client, lambda db, bad=bad: add_video_file(db, bad, VideoLang.en, tmp_path / "missing.mp4"))
+        assert e.value.code == code
+
+
+def test_the_picture_of_a_video(client: TestClient, tmp_path: Path) -> None:
+    """The picture on the card: only of an approved video (rule 3), and never the picture of an older file."""
+    run(client, load_exercises)
+    _, admin, _ = make(client, Role.admin)
+    _, physio, _ = make(client, Role.physio)
+    _, family, _ = make(client, Role.parent)
+    en = ("walk_line", "en")
+
+    def poster() -> str | None:
+        listed = client.get(f"{API}/videos", headers=family).json()
+        return next((v["posters"].get(en[1]) for v in listed if v["exerciseId"] == en[0]), None)
+
+    def approve(video_id: str) -> None:
+        r = client.post(f"{API}/review/videos/{video_id}", headers=physio, json={"decision": "approved"})
+        assert r.status_code == 200, r.text
+
+    which = {"exerciseId": en[0], "lang": en[1]}
+    link = client.post(f"{API}/admin/videos/upload-link", headers=admin, json=which).json()
+    assert httpx2.put(link["uploadUrl"], content=b"pretend video").status_code == 200
+    assert httpx2.put(link["posterUploadUrl"], content=b"pretend picture").status_code == 200
+    video = register(client, admin, link["storageKey"], *en).json()
+    assert poster() is None  # waiting for review
+    waiting = next(v for v in client.get(f"{API}/review/videos", headers=physio).json() if v["id"] == video["id"])
+    assert httpx2.get(waiting["posterUrl"]).content == b"pretend picture"  # the physiotherapist sees it too
+    approve(video["id"])
+    assert httpx2.get(poster() or "").content == b"pretend picture"
+
+    # A new file without a picture: the old picture is gone, and the command gives it its own.
+    register(client, admin, upload(client, admin, *en), *en)
+    approve(video["id"])
+    assert poster() is None
+    picture = tmp_path / "a.jpg"
+    picture.write_bytes(b"second picture")
+    run(client, lambda db: add_poster_file(db, en[0], VideoLang.en, picture))
+    assert httpx2.get(poster() or "").content == b"second picture"  # still approved
+    for exercise, file, code in (("chin_tuck_no", picture, "not_found"), (en[0], tmp_path / "no.jpg", "file_missing")):
+        with pytest.raises(AppError) as e:
+            run(client, lambda db, x=exercise, f=file: add_poster_file(db, x, VideoLang.en, f))
         assert e.value.code == code

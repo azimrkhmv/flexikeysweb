@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { TINY_JPEG } from "../e2e/helpers";
 import { PLAIN, quickStart, type QuickAnswers } from "../e2e/journeys/quick";
 
 // Shared steps of the live browser tests (the real server, apps/api; the email is simulated: the code is on screen).
@@ -130,6 +131,7 @@ export async function approvedVideo(exerciseId: string, lang: "uz" | "ru" | "en"
   const file = { exerciseId, lang };
   const link = await (await fetch(`${API}/api/v1/admin/videos/upload-link`, { method: "POST", headers: admin, body: JSON.stringify(file) })).json();
   await fetch(link.uploadUrl, { method: "PUT", body: new Uint8Array(1024), headers: { "Content-Type": "video/mp4" } });
+  await fetch(link.posterUploadUrl, { method: "PUT", body: Buffer.from(TINY_JPEG, "base64"), headers: { "Content-Type": "image/jpeg" } });
   const video = await (await fetch(`${API}/api/v1/admin/videos`, { method: "POST", headers: admin, body: JSON.stringify({ ...file, storageKey: link.storageKey }) })).json();
   const physio = { ...(await bearerFor(physioPhone)), "Content-Type": "application/json" };
   const r = await fetch(`${API}/api/v1/review/videos/${video.id}`, { method: "POST", headers: physio, body: JSON.stringify({ decision: "approved" }) });

@@ -61,7 +61,7 @@ function Item({ video, lang }: { video: ExerciseVideo; lang: Lang }) {
         <Chip tone="lavender">{LANG_NAMES[lang]}</Chip>
       </div>
       {ver.url ? (
-        <video src={ver.url} controls preload="metadata" className="aspect-video w-full rounded-2xl bg-ink" />
+        <video src={ver.url} poster={ver.poster} controls preload="metadata" className="aspect-video w-full rounded-2xl bg-ink" />
       ) : (
         <div className="grid aspect-video w-full place-items-center rounded-2xl bg-surface-2 p-4 text-center text-sm text-muted">{t("review.noFile")}</div>
       )}

@@ -47,9 +47,11 @@ async def lock_video(db: AsyncSession, video_id: uuid.UUID) -> Video | None:
     return await db.scalar(query)
 
 
-async def approved_langs(db: AsyncSession) -> Sequence[Row[str, VideoLang]]:
-    """Exercise and language of every video a family may see."""
-    query = select(Video.exercise_id, Video.lang).where(servable()).order_by(Video.exercise_id)  # product rule 3
+async def approved_langs(db: AsyncSession) -> Sequence[Row[str, VideoLang, str | None]]:
+    """Exercise, language and picture of every video a family may see."""
+    query = (
+        select(Video.exercise_id, Video.lang, Video.poster_key).where(servable()).order_by(Video.exercise_id)
+    )  # product rule 3
     return (await db.execute(query)).all()
 
 

@@ -2628,6 +2628,10 @@ export interface components {
             exerciseId: string;
             /** Langs */
             langs: components["schemas"]["VideoLang"][];
+            /** Posters */
+            posters: {
+                [key: string]: string;
+            };
         };
         /** AreaProgress */
         AreaProgress: {
@@ -4284,6 +4288,8 @@ export interface components {
             };
             /** Watchurl */
             watchUrl: string;
+            /** Posterurl */
+            posterUrl: string | null;
             /** Bodyarea */
             bodyArea: string;
             /** Goals */
@@ -4718,6 +4724,8 @@ export interface components {
             storageKey: string;
             /** Uploadurl */
             uploadUrl: string;
+            /** Posteruploadurl */
+            posterUploadUrl: string;
         };
         /** UserChange */
         UserChange: {

@@ -59,8 +59,9 @@ test("today's card opens the day; an exercise plays here and its tick stays afte
   await expect(page.getByRole("button", { name: "Start the day" })).toBeVisible();
 
   const video = page.locator("main video").first();
-  await expect(video).toBeVisible();
-  expect(await video.evaluate((v: HTMLVideoElement) => v.autoplay)).toBe(false); // never starts by itself
+  await expect(page.locator("main li button").first()).toHaveAccessibleName(/^Play the video/);
+  await expect(video).toBeHidden(); // never starts by itself: its picture and the play button first
+  await expect(video).not.toHaveAttribute("src", /./);
   await page.getByRole("button", { name: "We did it" }).first().click();
   await expect(page.getByText("How did it go?").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue the day" })).toBeVisible(); // moves on to the next item

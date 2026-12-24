@@ -15,6 +15,7 @@ class VideoFile(ApiModel):
 class UploadLink(ApiModel):
     storage_key: str
     upload_url: str  # PUT the file here within 10 minutes
+    poster_upload_url: str  # and here a JPEG picture from the video, for its card (optional)
 
 
 class NewVideo(VideoFile):
@@ -40,6 +41,7 @@ class ReviewNote(ApiModel):
 class ReviewItem(VideoOut):
     title: dict[str, str]  # the exercise's name in uz, ru, en
     watch_url: str  # a 15-minute link to the file
+    poster_url: str | None  # the picture families will see on the card
     # The exercise's tags, so the physiotherapist also checks they fit what the video shows.
     body_area: str
     goals: list[str]
@@ -63,6 +65,7 @@ class Decision(ApiModel):
 class ApprovedVideo(ApiModel):
     exercise_id: str
     langs: list[VideoLang]
+    posters: dict[VideoLang, str]  # a one-day link to the picture of each video that has one
 
 
 class FamilyVideo(ApiModel):

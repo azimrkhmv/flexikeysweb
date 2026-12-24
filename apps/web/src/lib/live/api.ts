@@ -5,7 +5,7 @@ import { SHOP_BY_ID } from "@/content/shop";
 import { sessionStore } from "@/lib/session";
 import { STEPS, type Answers } from "@/content/intake";
 import { isHealthQuestion, Q_BY_ID } from "@/content/questionnaire";
-import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, ConsentKind, Consents, DoneOut, GameDoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, RoundSummary, ShareOut } from "@/lib/server/types";
+import type { AssistantAnswer, KitOrderOut, BookingOut, ClinicSlot, CardOut, ChildOut, ClipOut, ClipUpload, ConsentKind, Consents, DoneOut, GameDoneOut, EmailStarted, FormOut, PlanOut, PlanStatus, ReviewItem, QuestionnaireOut, RoundOut, RoundSummary, ShareOut, UploadLink } from "@/lib/server/types";
 import type { Profession, TherapistAnswers } from "@/content/therapist";
 import type { Lang } from "@/lib/translate";
 import type { AacCustomCard, AdaptationChange, KitStatus, BookingMode, ReportReason, Slot, Child, ChildSupport, ConsentScope, Feeling, GameDone, InputProfile, InteractionEvent, Roadmap, TaskDone, User, UserStatus, VideoStatus } from "@/lib/types";
@@ -172,10 +172,12 @@ export const liveApi = {
     return (await http<{ watchUrl: string }>("GET", `/videos/${exerciseId}?lang=${lang}`)).watchUrl;
   },
   /** POST /admin/videos/upload-link, the file straight to storage, then POST /admin/videos: it waits for review. */
-  async uploadVideo(exerciseId: string, lang: Lang, file: Blob) {
+  async uploadVideo(exerciseId: string, lang: Lang, file: Blob, picture: Blob | null = null) {
     const which = { exerciseId, lang };
-    const link = await http<{ storageKey: string; uploadUrl: string }>("POST", "/admin/videos/upload-link", which);
+    const link = await http<UploadLink>("POST", "/admin/videos/upload-link", which);
     await putFile(link.uploadUrl, file, "video/mp4");
+    // Before the video is registered: the server looks for the picture then. Without one the card has a plain button.
+    if (picture) await putFile(link.posterUploadUrl, picture, "image/jpeg").catch(() => undefined);
     await http("POST", "/admin/videos", { ...which, storageKey: link.storageKey });
     await queryClient.invalidateQueries({ queryKey: ["review"] });
     return true;

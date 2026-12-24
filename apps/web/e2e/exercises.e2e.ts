@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, setup } from "./helpers";
+import { loginAs, setup, TINY_JPEG } from "./helpers";
 
 // B106 (Warm Hills spec §7): the Exercises page. B146: only videos approved in this language are listed (the slots
 // still waiting for the physiotherapist are not); the child's plan comes first; play opens the video full screen; an
@@ -28,8 +28,12 @@ test("the Exercises page: only approved videos, the plan first, play goes full s
   // An approved video plays (the demo's placeholder clip), full screen straight away.
   await cards.first().getByRole("button", { name: /^Play the video/ }).click();
   await expect(cards.first().locator("video")).toHaveAttribute("src", /\/placeholder-videos\/\w+\.en\.mp4$/);
-  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.querySelector("video") != null)).toBe(true);
+  // The video itself is full screen, not a box around it: only then does the player's own button make it small again.
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe("VIDEO");
   await page.evaluate(() => document.exitFullscreen());
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  const small = (await cards.first().locator("video").boundingBox())!;
+  expect(small.width).toBeLessThan(700); // back in its card, still playing
 
   // An admin uploads a video for a slot; it waits for the physiotherapist.
   await loginAs(page, "Admin");
@@ -55,6 +59,35 @@ test("the Exercises page: only approved videos, the plan first, play goes full s
   await expect(reach).toContainText("Checked by a specialist");
   await reach.getByRole("button", { name: /^Play the video/ }).click();
   await expect(reach.locator("video")).toHaveAttribute("src", /^blob:/);
+});
+
+test("a card shows a picture of its video; one that does not load leaves the plain play button", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  await page.goto("/parent/exercises");
+  const cards = page.locator("main").last().locator("li");
+  await expect(cards.first()).toBeVisible();
+  await expect(cards.locator("img")).toHaveCount(0); // the demo's clips have no pictures
+  let there = true;
+  await page.route("**/test-picture.jpg", (r) =>
+    there ? r.fulfill({ contentType: "image/jpeg", headers: { "Cache-Control": "no-store" }, body: Buffer.from(TINY_JPEG, "base64") }) : r.fulfill({ status: 404 }),
+  );
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("fk_db_v1")!) as { videos: { versions: Record<string, { poster?: string }> }[] };
+    for (const v of db.videos) if (v.versions.en) v.versions.en.poster = "/test-picture.jpg";
+    localStorage.setItem("fk_db_v1", JSON.stringify(db));
+  });
+  await page.reload();
+  const first = cards.first();
+  await expect.poll(() => first.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(16);
+  await first.getByRole("button", { name: /^Play the video/ }).click();
+  await expect(first.locator("video")).toHaveAttribute("src", /placeholder-videos/);
+  await expect(first.locator("img")).toHaveCount(0);
+
+  there = false;
+  await page.reload();
+  await expect(first.getByRole("button", { name: /^Play the video/ })).toBeVisible();
+  await expect(first.locator("img")).toHaveCount(0);
 });
 
 test("a doctor's hold puts one line at the top (B129); a language with no video says so (B146)", { tag: "@desktop" }, async ({ page }) => {

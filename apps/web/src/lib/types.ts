@@ -444,6 +444,8 @@ export interface VideoVersion {
   /** Live mode: the server's id of this file (apps/api videos table). */
   id?: string;
   url: string;
+  /** A picture from the video, for its card. */
+  poster?: string;
   durationS: number;
   status: VideoStatus;
   approvedBy?: string;

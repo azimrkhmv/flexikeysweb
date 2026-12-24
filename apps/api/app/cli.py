@@ -8,6 +8,7 @@
     uv run python -m app.cli load-kits                     the Home Kit boxes from app/content/kits.json
     uv run python -m app.cli load-placeholder-videos       test servers only: a placeholder for every missing video
     uv run python -m app.cli add-video bridge ru file.mp4 [seconds]   a finished video; it waits for physio review
+    uv run python -m app.cli add-poster bridge ru picture.jpg   a picture from that video, for its card
 
 In Docker: `docker compose exec api python -m app.cli ...`
 """
@@ -30,7 +31,7 @@ from app.modules.intake.models import IntakeAnswer
 from app.modules.kits.service import load_kits
 from app.modules.today.service import load_daily_questions
 from app.modules.videos.models import VideoLang
-from app.modules.videos.service import add_video_file, load_exercises, load_placeholders
+from app.modules.videos.service import add_poster_file, add_video_file, load_exercises, load_placeholders
 
 
 async def create_admin(who: str) -> None:
@@ -130,6 +131,18 @@ async def add_video(exercise_id: str, lang: str, file: str, seconds: str | None)
     await engine.dispose()
 
 
+async def add_poster(exercise_id: str, lang: str, file: str) -> None:
+    if lang not in {v.value for v in VideoLang}:
+        sys.exit("The language is uz, ru or en.")
+    async with SessionLocal() as db:
+        try:
+            await add_poster_file(db, exercise_id, VideoLang(lang), Path(file))
+        except AppError as e:
+            sys.exit(f"Not added: {e.code}")
+        print(f"{exercise_id} ({lang}): the video has a picture.")
+    await engine.dispose()
+
+
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["create-admin", who]:
@@ -148,5 +161,7 @@ if __name__ == "__main__":
             asyncio.run(placeholder_videos())
         case ["add-video", exercise_id, lang, file, *rest] if len(rest) <= 1:
             asyncio.run(add_video(exercise_id, lang, file, rest[0] if rest else None))
+        case ["add-poster", exercise_id, lang, file]:
+            asyncio.run(add_poster(exercise_id, lang, file))
         case _:
             sys.exit(__doc__)

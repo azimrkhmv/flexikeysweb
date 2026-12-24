@@ -24,6 +24,8 @@ test("Mashqlar shows only approved videos; an approved video plays there and is 
   await expect(cards.first()).toContainText("In the plan"); // the plan first
   await expect(main.getByText("Waiting for physio check")).toHaveCount(0);
   expect(await cards.count()).toBe(await cards.filter({ hasText: "Checked by a specialist" }).count());
+  // The video's picture comes from the private storage (the page's security rules allow it).
+  await expect.poll(() => putty.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(16);
   await putty.getByRole("button", { name: /^Play the video/ }).click();
   await expect(putty.locator("video")).toHaveAttribute("src", /putty_squeeze/);
 });
