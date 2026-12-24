@@ -637,6 +637,19 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-isle-tap { position: absolute; left: 25%; top: 10%; width: 50%; height: 53%; border-radius: 28%; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .fk-top-pal .fk-isle-tap { inset: -4px; width: auto; height: auto; }
 .fk-top-pal .fk-isle-say { left: auto; right: 0; top: 96%; transform: none; }
+/* No child yet (24 Dec 2026): Cloudy says the greeting himself, in a bubble beside him, and the page starts right under them. */
+@media screen {
+  [data-scheme="islands"] .fk-top:has(.fk-top-pal) { min-height: 0; padding: 24px 0 72px; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 12px; }
+  [data-scheme="islands"] .fk-top-pal { position: relative; right: auto; top: auto; flex: none; width: 100px; }
+  [data-scheme="islands"] .fk-top-pal + .fk-top-text { width: auto; min-width: 0; background: var(--paperSolid); border-radius: 24px 24px 24px 6px; padding: 12px 16px; box-shadow: 0 8px 22px var(--glow); }
+  [data-scheme="islands"] .fk-top-pal + .fk-top-text h1 { max-width: none; color: var(--ink); overflow-wrap: anywhere; }
+  [data-scheme="islands"] .fk-top-pal .fk-isle-say { left: 0; right: auto; }
+  /* He stays beside his bubble, also while the tour is offered; the one who flies about would lie over the greeting. */
+  [data-scheme="islands"] body:has(.fk-cloudy[data-talk]) .fk-top-pal { visibility: visible; }
+  [data-scheme="islands"] body:has(.fk-top-pal) .fk-cloudy { visibility: hidden; }
+}
+@media screen and (max-width: 400px) { [data-scheme="islands"] .fk-top-pal + .fk-top-text h1 { font-size: 1.375rem; } }
+@media screen and (min-width: 1024px) { [data-scheme="islands"] .fk-top-pal { width: 150px; } [data-scheme="islands"] .fk-top-pal + .fk-top-text { padding: 16px 24px; } }
 .fk-isle-tap:focus-visible { outline: 3px solid var(--accentText); outline-offset: 4px; }
 .fk-isle-say { position: absolute; left: 50%; top: 61%; z-index: 7; transform: translateX(-50%); white-space: nowrap; border-radius: 999px; padding: 8px 16px; background: var(--paperSolid); color: var(--ink); font-weight: 800; box-shadow: var(--lift, 0 8px 22px var(--glow)); }
 .fk-isle-say:not(:empty) { animation: fk-pop-in 0.18s ease-out both; }
