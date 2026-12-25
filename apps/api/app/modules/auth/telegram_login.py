@@ -76,7 +76,7 @@ async def telegram_account(
     return user, True
 
 
-def _safe_next(next_path: str | None) -> str | None:
+def safe_next(next_path: str | None) -> str | None:
     """Only same-site paths, never "//host" or "/\\host" (same rule as the website's safeNext)."""
     return next_path if next_path and re.match(r"^/(?![/\\])", next_path) and len(next_path) <= 512 else None
 
@@ -95,7 +95,7 @@ async def telegram_start(
     saved = {
         "verifier": verifier,
         "lang": lang.value,
-        "next": _safe_next(next_path),
+        "next": safe_next(next_path),
         "invite": invite,
         "link_user_id": str(link_user.id) if link_user else None,
     }

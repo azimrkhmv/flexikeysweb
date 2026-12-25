@@ -1,9 +1,11 @@
 # auth
 Signing in: a 6-digit code by email or SMS (SMS is off in production until a real provider is set), "Log in with Telegram",
+"Continue with Google",
 the admin's second step, and the tokens that keep a person signed in.
 - Addresses: everything under /auth.
 - service.py: codes, new accounts, sessions, the second step. telegram_login.py: the steps of a Telegram sign-in.
-  telegram.py: talking to Telegram. otp.py: codes and their limits. mail.py, sms.py: the senders. totp.py: the
+  telegram.py: talking to Telegram. google_login.py, google.py: the same for Google; its checked email
+  finds the account. otp.py: codes and their limits. mail.py, sms.py: the senders. totp.py: the
   authenticator code.
 - tokens.py: access token (15 minutes) and refresh token (30 days, one use; used twice, it signs the person out everywhere).
 - session.py: cookies and CSRF for the website, Bearer tokens for an app. `user: session.CurrentUser` on an address means:

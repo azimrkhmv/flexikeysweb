@@ -430,7 +430,7 @@
      "auth"
     ],
     "summary": "Auth Methods",
-    "description": "Which sign-in buttons the website shows (B168).",
+    "description": "Which sign-in buttons the website shows (B168, B231).",
     "operationId": "auth_methods_api_v1_auth_methods_get",
     "responses": {
      "200": {
@@ -665,6 +665,196 @@
     "responses": {
      "204": {
       "description": "Successful Response"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/google/start": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Google Start",
+    "description": "The \"Continue with Google\" button (a plain link) → 302 to Google's page. Sets the fk_google_state cookie that\nties Google's answer to this browser. 429 too_many_codes past 60 starts per IP per hour.",
+    "operationId": "google_start_api_v1_auth_google_start_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "$ref": "#/components/schemas/Lang",
+       "default": "uz"
+      }
+     },
+     {
+      "name": "next",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 512
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Next"
+      }
+     },
+     {
+      "name": "invite",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Invite"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/google/callback": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Google Callback",
+    "description": "Google sends the browser here. Always a 302 to the website: /login?google=failed|cancelled|unavailable|use_email,\nor /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is\nSameSite=Strict).",
+    "operationId": "google_callback_api_v1_auth_google_callback_get",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 4096
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Code"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 128
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "error",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 256
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Error"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/google/finish": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Google Finish",
+    "description": "Finish a Google sign-in with the ticket from /login/google?ticket=…: SignedIn, like /email/verify with the same\nemail. The ticket works for 10 minutes, once, and only in the browser that started (the fk_google_state cookie).\n400 google_expired, 403 account_disabled.",
+    "operationId": "google_finish_api_v1_auth_google_finish_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoogleFinish"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignedIn"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
      }
     }
    }
@@ -6874,11 +7064,16 @@
      "telegram": {
       "type": "boolean",
       "title": "Telegram"
+     },
+     "google": {
+      "type": "boolean",
+      "title": "Google"
      }
     },
     "type": "object",
     "required": [
-     "telegram"
+     "telegram",
+     "google"
     ],
     "title": "AuthMethods"
    },
@@ -8814,6 +9009,24 @@
      "slots"
     ],
     "title": "GamesOut"
+   },
+   "GoogleFinish": {
+    "properties": {
+     "ticket": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Ticket"
+     },
+     "lang": {
+      "$ref": "#/components/schemas/Lang",
+      "default": "uz"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ticket"
+    ],
+    "title": "GoogleFinish"
    },
    "HTTPValidationError": {
     "properties": {

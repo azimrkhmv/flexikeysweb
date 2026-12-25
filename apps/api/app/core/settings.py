@@ -48,6 +48,13 @@ class Settings(BaseSettings):
     telegram_client_secret: str = ""
     telegram_redirect_uri: str = ""  # prod: https://flexikeys.org/api/v1/auth/telegram/callback
     telegram_bot_token: str = ""
+    # Continue with Google (B231, app/modules/auth/google.py): off (no button), fake (tests and a computer without a
+    # Google client), oidc (production). Google Cloud console > Google Auth Platform > Clients shows the id and secret;
+    # never in git.
+    google_provider: Literal["off", "fake", "oidc"] = "off"
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = ""  # prod: https://flexikeys.org/api/v1/auth/google/callback
     # The phone app (B180, app/modules/app_config): three numbers with dots. An app older than app_min_version asks for
     # an update and does not go on, so raise it only when old versions really cannot work.
     app_min_version: str = Field(default="1.0.0", pattern=r"^\d+\.\d+\.\d+$")
@@ -115,10 +122,19 @@ class Settings(BaseSettings):
                 "TELEGRAM_PROVIDER=oidc needs TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET and TELEGRAM_REDIRECT_URI "
                 "(@BotFather > the bot > Login Widget)."
             )
+        if self.google_provider == "oidc" and not (
+            self.google_client_id.strip() and self.google_client_secret.strip() and self.google_redirect_uri
+        ):
+            raise ValueError(
+                "GOOGLE_PROVIDER=oidc needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI "
+                "(Google Cloud console > Google Auth Platform > Clients)."
+            )
         if self.env != "prod":
             return self
         if self.telegram_provider == "fake":
             raise ValueError("TELEGRAM_PROVIDER=fake would let anyone sign in as anyone. Use oidc or off.")
+        if self.google_provider == "fake":
+            raise ValueError("GOOGLE_PROVIDER=fake would let anyone sign in as anyone. Use oidc or off.")
         if self.fk_loadtest_secret and len(self.fk_loadtest_secret) < 32:
             raise ValueError(
                 "FK_LOADTEST_SECRET is too short to keep the load-test sign-in safe; use 32+ random characters."

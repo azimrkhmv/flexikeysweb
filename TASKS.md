@@ -28,7 +28,7 @@ Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2
 
 1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
 2. `B215` Google Play, as soon as `B213` and `Q26` are done
-3. `B229`: a small thing found on 23 Dec
+3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -59,6 +59,7 @@ finished in the code (`A13.4`, `B78`, `B124`, `F1`, `F2`): check each one and ti
 | Bekzod | May PostgreSQL write shorter errors (`log_error_verbosity=terse`)? Its own log can hold emails and phone numbers. The database restarts for a moment with the next deploy | nothing |
 | Bekzod | After the next deploy: may we check once, reading only, whether the current plans on the live server respect every restriction? | nothing |
 | Bekzod | "The therapist fixed this level": build the button or remove it? | `B184` |
+| Bekzod | The Telegram bot and the Google client, their keys on the server (`deploy/README.md`, "Telegram login" and "Google login") | the two buttons on /login (`B168`, `B231`) |
 | Bekzod | The colour of the Telegram button (`Q23`); notifications on the phone (`Q24`) | nothing; push notifications |
 | Bekzod | A dragon picture (`Q16`); the look for the jury demo (`Q17`); who renews the domain name (`Q21`) | nothing; nothing; the live site in Oct 2027 |
 | The team | Registers the YATT, asks Google whether it counts as an organization, gets the D-U-N-S number (`Q26`) | `B215` |
@@ -152,7 +153,7 @@ Every task must keep these. They come from the spec.
 | Website | Next.js 16 + React 19 + TypeScript, in `apps/web/` (already built) |
 | Mobile app (Bekzod, 21 Dec 2026) | An Android app in `apps/app/`: a Capacitor shell that opens the website flexikeys.org (B213). The server is ready for it (B180). This replaces "Starts after launch (Q9). React Native + Expo, not Flutter" |
 | Old data | Not moved. The new database starts empty |
-| Sign-in (Azim and Bekzod, 28 Nov 2026) | Email + a 6-digit code for every role (B124; the emails go through Zoho CPaaS, B158); an admin also enters the code of the authenticator app. Only parents sign themselves up. "Log in with Telegram" is built (B168) but switched off. This replaces "Phone number + SMS code for every role" (Q6): the phone sign-in stays in the code for older accounts and is off in production while the SMS is simulated (B121) |
+| Sign-in (Azim and Bekzod, 28 Nov 2026) | Email + a 6-digit code for every role (B124; the emails go through Zoho CPaaS, B158); an admin also enters the code of the authenticator app. Only parents sign themselves up. "Log in with Telegram" (B168) and "Continue with Google" (B231) are built but switched off until their keys are on the server. This replaces "Phone number + SMS code for every role" (Q6): the phone sign-in stays in the code for older accounts and is off in production while the SMS is simulated (B121) |
 | Payments (Bekzod, 22 Dec 2026) | By hand: the parent writes to the team's Telegram @flexikeys and pays, an admin records the payment (B114). One price: 299,000 so'm for 3 months (Q18). The first 14 days of Pro are free (B216); a family that signed up in the 30 days before the deploy of 22 Dec 2026 keeps the 30 free days it was promised. Inside the Android app there is no price and no payment link (Q25, B214). This replaces "Simulated until after the pilot (Q8)". Payments inside the site by Telegram, Payme and Click stay for later |
 | Exercise videos | Made with Higgsfield from one prompt per exercise, all in one fixed style. No child's name in a video. One video per exercise per language |
 | AI model for the assistant | Chosen by our own blind test of several providers. No provider is fixed in advance |
@@ -648,6 +649,9 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B230` The privacy policy names the phone number but not the email address, which people sign in with since B124. And Google Play wants a web address that explains how to delete the account (found 23 Dec 2026)
   - Done when: `/privacy` names the email in uz, ru and en and has a part about deleting the account with its own link
   - Needs: —
+- [ ] **Bekzod** — `B232` "Continue with Google" in the Android app. The button is hidden there (B231), because Google refuses to sign people in inside a web view
+  - Done when: a person signs in with Google inside the app on a real phone, through Android's own Google sign-in or a browser tab that comes back to the app
+  - Needs: B231, B213, and Bekzod's yes to a new package if one is needed
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173

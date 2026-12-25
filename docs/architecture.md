@@ -58,7 +58,7 @@ apps/api/
 | `app_config` | what the phone app asks when it starts: is it too old, what is on |
 | `assistant` | the AI chat, the week in two sentences, the plan explained in words |
 | `audit` | the log of who did what |
-| `auth` | signing in: code by email, Telegram, SMS for older accounts, the admin's second step |
+| `auth` | signing in: code by email, Telegram, Google, SMS for older accounts, the admin's second step |
 | `billing` | Free and Pro, the trial, payments that our team takes by hand |
 | `children` | the children and their consents |
 | `client_log` | one line in the log when a page loads too slowly for somebody |

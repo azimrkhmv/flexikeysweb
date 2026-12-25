@@ -14,9 +14,9 @@ export function showTelegram(live: boolean, methods: { telegram: boolean } | nul
   return live && !!methods?.telegram;
 }
 
-/** Asks the server once whether Telegram is on. False in the demo and until the answer comes. */
-export function useTelegramOn(): boolean {
-  const [methods, setMethods] = useState<{ telegram: boolean } | null>(null);
+/** Asks the server once which sign-in buttons to show. Null in the demo and until the answer comes. */
+export function useAuthMethods() {
+  const [methods, setMethods] = useState<Awaited<ReturnType<typeof api.authMethods>> | null>(null);
   useEffect(() => {
     if (!LIVE) return;
     let live = true;
@@ -28,8 +28,10 @@ export function useTelegramOn(): boolean {
       live = false;
     };
   }, []);
-  return showTelegram(LIVE, methods);
+  return methods;
 }
+
+export const useTelegramOn = () => showTelegram(LIVE, useAuthMethods());
 
 /** GET /api/v1/auth/telegram/start?… — `link` while signed in links Telegram to this account. */
 export function telegramStartHref(p: { lang: string; next?: string | null; invite?: string | null; link?: boolean }): string {
@@ -40,11 +42,11 @@ export function telegramStartHref(p: { lang: string; next?: string | null; invit
   return `/api/v1/auth/telegram/start?${q}`;
 }
 
-/** The big first button on /login and /signup, then "or" above the email sign-in. */
+/** The big first button on /login and /signup. */
 export function TelegramSignIn({ href }: { href: string }) {
   const t = useT();
   return (
-    <div className="mb-5 space-y-2">
+    <div className="space-y-2">
       <a
         href={href}
         className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-7 text-xl font-extrabold transition hover:brightness-95 focus-visible:outline-offset-4"
@@ -53,11 +55,18 @@ export function TelegramSignIn({ href }: { href: string }) {
         <Send className="size-5" aria-hidden /> {t("auth.tg.button")}
       </a>
       <p className="text-center text-xs text-muted">{t("auth.tg.hint")}</p>
-      <div className="flex items-center gap-3 pt-2 text-xs font-bold uppercase text-muted" aria-hidden>
-        <span className="h-px flex-1 bg-line" />
-        {t("auth.tg.or")}
-        <span className="h-px flex-1 bg-line" />
-      </div>
+    </div>
+  );
+}
+
+/** "or", between the Telegram and Google buttons and the email sign-in. */
+export function OrLine() {
+  const t = useT();
+  return (
+    <div className="flex items-center gap-3 pt-2 text-xs font-bold uppercase text-muted" aria-hidden>
+      <span className="h-px flex-1 bg-line" />
+      {t("auth.tg.or")}
+      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }

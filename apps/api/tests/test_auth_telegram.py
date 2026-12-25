@@ -86,9 +86,9 @@ def stored(key: str) -> str | None:
 
 
 def test_the_button_shows_only_when_telegram_is_on(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert client.get(f"{API}/auth/methods").json() == {"email": True, "telegram": True}
+    assert client.get(f"{API}/auth/methods").json() == {"email": True, "telegram": True, "google": False}
     monkeypatch.setattr(settings, "telegram_provider", "off")
-    assert client.get(f"{API}/auth/methods").json() == {"email": True, "telegram": False}
+    assert client.get(f"{API}/auth/methods").json() == {"email": True, "telegram": False, "google": False}
     r = client.get(f"{API}/auth/telegram/start", follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"].endswith("/login?tg=unavailable")
 

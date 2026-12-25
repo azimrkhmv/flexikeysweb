@@ -10,7 +10,7 @@ describe("Telegram sign-in", () => {
     expect(showTelegram(true, { telegram: false })).toBe(false); // the server has Telegram off
     expect(showTelegram(true, null)).toBe(false); // no answer (yet): email only
     expect(showTelegram(false, { telegram: true })).toBe(false); // the demo (mock mode) never shows it
-    expect(await authApi.authMethods()).toEqual({ email: true, telegram: false }); // the demo's answer
+    expect(await authApi.authMethods()).toEqual({ email: true, telegram: false, google: false }); // the demo's answer
   });
 
   it("is a plain same-site link to the server", () => {

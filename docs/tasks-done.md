@@ -948,6 +948,7 @@ a rehab center), the white-warm look and the UI libraries. Order: B111 to B120, 
   - Done when: the menu, rules card, round screens, results file and README say "Math Sprint" and no player sees "SAT"; the game id stays `sat` (pages, CSS, bots, saved playlists); no line in `src/` moves (the line-by-line PDFs quote line numbers); make 0 warnings; bots ok for all 12 games
 - [x] **Bekzod** — `B165` Brain Battle has its own public repository (Beka1802/brain-battle), history kept; README with screenshots and sample inputs (9 Dec 2026)
 - [x] **Bekzod** — `B167` Brain Battle live copy updated from Beka1802/brain-battle: host sign-up and log-in, new look, docs (9 Dec 2026)
+- [x] **Bekzod** — `B231` Continue with Google (OpenID Connect, PKCE): a button under Telegram's on /login and /signup; the email finds the account, so it is the same account as with the emailed code; only Gmail and Google Workspace addresses. Off until the keys are on the server (25 Dec 2026)
 - [x] **Bekzod** — `B168` Log in with Telegram (OpenID Connect, PKCE): first button on /login and /signup, email code below; link Telegram to an email account; old phone accounts found by the verified phone (11 Dec 2026)
   - Done when: a new parent signs up with Telegram only; an email parent links Telegram on Account and then signs in with either; the secret only in deploy/.env.prod; tests pass with no network; mock mode unchanged
   - Needs: —

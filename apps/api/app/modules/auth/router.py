@@ -1,4 +1,5 @@
-"""The addresses of signing in, with its cookies and redirects. The rules are in service.py and telegram_login.py."""
+"""The addresses of signing in, with its cookies and redirects. The rules are in service.py, telegram_login.py
+and google_login.py."""
 
 from typing import Annotated
 from urllib.parse import urlencode
@@ -13,13 +14,14 @@ from app.core.errors import AppError, problem
 from app.core.redis import get_redis
 from app.core.settings import settings
 from app.modules.accounts.models import Lang, User
-from app.modules.auth import service, session, telegram_login
+from app.modules.auth import google_login, service, session, telegram_login
 from app.modules.auth.mail import MailSender, get_mail
 from app.modules.auth.schemas import (
     AuthMethods,
     EmailStart,
     EmailStarted,
     EmailVerify,
+    GoogleFinish,
     PhoneStart,
     PhoneStarted,
     PhoneVerify,
@@ -201,21 +203,21 @@ async def _optional_user(request: Request, db: AsyncSession) -> User | None:
         raise
 
 
-def _set_state_cookie(response: Response, state: str) -> None:
+def _set_state_cookie(response: Response, state: str, name: str = TG_STATE_COOKIE, path: str = TG_COOKIE_PATH) -> None:
     response.set_cookie(
-        TG_STATE_COOKIE,
+        name,
         state,
         max_age=telegram_login.TG_TTL,
         httponly=True,
         secure=settings.env == "prod",
-        samesite="lax",  # Telegram's redirect back is a cross-site top-level GET: Lax cookies go with it
-        path=TG_COOKIE_PATH,
+        samesite="lax",  # the redirect back is a cross-site top-level GET: Lax cookies go with it
+        path=path,
     )
 
 
 @router.get("/methods")
 async def auth_methods() -> AuthMethods:
-    """Which sign-in buttons the website shows (B168)."""
+    """Which sign-in buttons the website shows (B168, B231)."""
     return service.auth_methods()
 
 
@@ -295,3 +297,69 @@ async def telegram_unlink(user: session.CurrentUser, db: Annotated[AsyncSession,
     """Unlink Telegram from this account. 409 last_sign_in_method when the account would have no way in (no email,
     and no phone that can sign in: the phone sign-in is off in production while SMS is simulated)."""
     await telegram_login.telegram_unlink(db, user)
+
+
+# ---------------------------------------------------------------- Continue with Google (B231, google_login.py)
+
+GOOGLE_STATE_COOKIE = "fk_google_state"
+GOOGLE_COOKIE_PATH = "/api/v1/auth/google/"
+
+
+@router.get("/google/start", response_class=RedirectResponse, status_code=302)
+async def google_start(
+    request: Request,
+    redis: Annotated[Redis, Depends(get_redis)],
+    lang: Lang = Lang.uz,
+    next: Annotated[str | None, Query(max_length=512)] = None,
+    invite: Annotated[str | None, Query(max_length=64)] = None,
+) -> RedirectResponse:
+    """The "Continue with Google" button (a plain link) → 302 to Google's page. Sets the fk_google_state cookie that
+    ties Google's answer to this browser. 429 too_many_codes past 60 starts per IP per hour."""
+    if settings.google_provider == "off":
+        return _site("/login", google="unavailable")
+    url, state = await google_login.google_start(redis, _ip(request), lang, next, invite)
+    response = RedirectResponse(url, status_code=302)
+    _set_state_cookie(response, state, GOOGLE_STATE_COOKIE, GOOGLE_COOKIE_PATH)
+    return response
+
+
+@router.get("/google/fake", response_class=HTMLResponse, include_in_schema=False)
+async def google_fake(state: str = "") -> HTMLResponse:
+    """GOOGLE_PROVIDER=fake only: our own stand-in for Google's page (local trials)."""
+    return HTMLResponse(google_login.google_fake(state))
+
+
+@router.get("/google/callback", response_class=RedirectResponse, status_code=302)
+async def google_callback(
+    request: Request,
+    redis: Annotated[Redis, Depends(get_redis)],
+    code: Annotated[str | None, Query(max_length=4096)] = None,
+    state: Annotated[str | None, Query(max_length=128)] = None,
+    error: Annotated[str | None, Query(max_length=256)] = None,
+) -> RedirectResponse:
+    """Google sends the browser here. Always a 302 to the website: /login?google=failed|cancelled|unavailable|use_email,
+    or /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is
+    SameSite=Strict)."""
+    cookie = request.cookies.get(GOOGLE_STATE_COOKIE, "")
+    to = await google_login.google_callback(redis, cookie, code, state, error)
+    response = _site(to.path, **to.query)
+    if to.keep_state:
+        _set_state_cookie(response, state or "", GOOGLE_STATE_COOKIE, GOOGLE_COOKIE_PATH)
+    return response
+
+
+@router.post("/google/finish", response_model_exclude_none=True)
+async def google_finish(
+    body: GoogleFinish,
+    request: Request,
+    response: Response,
+    redis: Annotated[Redis, Depends(get_redis)],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> SignedIn:
+    """Finish a Google sign-in with the ticket from /login/google?ticket=…: SignedIn, like /email/verify with the same
+    email. The ticket works for 10 minutes, once, and only in the browser that started (the fk_google_state cookie).
+    400 google_expired, 403 account_disabled."""
+    new = await google_login.google_finish(db, redis, request.cookies.get(GOOGLE_STATE_COOKIE, ""), body)
+    signed = _signed_in(request, response, new)
+    response.delete_cookie(GOOGLE_STATE_COOKIE, path=GOOGLE_COOKIE_PATH)
+    return signed

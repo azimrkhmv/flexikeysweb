@@ -7,8 +7,9 @@ import { Button, Checkbox, Field, Input, Select, useAction } from "@/components/
 import { districtName, REGIONS, regionById, regionName } from "@/content/districts";
 import { AuthTitle, FormError, FormNote } from "@/features/auth/parts";
 import { verifySecondStep } from "@/features/auth/secondStep";
-import { TelegramSignIn, telegramProblem, telegramStartHref, useTelegramOn } from "@/features/auth/telegram";
-import { api, DEMO_EMAILS, sel, useDb } from "@/lib/api";
+import { GoogleSignIn, googleProblem, googleStartHref, showGoogle } from "@/features/auth/google";
+import { OrLine, showTelegram, TelegramSignIn, telegramProblem, telegramStartHref, useAuthMethods } from "@/features/auth/telegram";
+import { api, DEMO_EMAILS, LIVE, sel, useDb } from "@/lib/api";
 import { applyAccountLang, LANG_NAMES, LANGS, useLangChosen, useT, useLang } from "@/lib/i18n";
 import { readRef } from "@/lib/ref";
 import { useMounted } from "@/lib/store";
@@ -29,7 +30,7 @@ const demoOf = (search: string) => {
   return role === null ? undefined : (DEMO_EMAILS as Record<string, string>)[role || "parent"];
 };
 
-/** After any sign-in (email code, Telegram): the step still to do ("details" = sign-up not finished, "second" = an
+/** After any sign-in (email code, Telegram, Google): the step still to do ("details" = sign-up not finished, "second" = an
  *  admin's authenticator code), or null once the person was sent on (`next`, else their home). A therapist's invite
  *  (?invite=…) is accepted on the way. */
 export async function afterSignIn(u: User, replace: (href: string) => void): Promise<"details" | "second" | null> {
@@ -76,8 +77,12 @@ export function PhoneFlow({ demos }: { demos?: boolean }) {
     const left = await afterSignIn(u, router.replace);
     if (left) setStep(left);
   };
-  const telegramOn = useTelegramOn();
-  const tgProblem = telegramProblem(search); // B168: back from Telegram without signing in
+  const methods = useAuthMethods();
+  const telegramOn = showTelegram(LIVE, methods);
+  const googleOn = showGoogle(LIVE, methods);
+  const buttons = telegramOn || googleOn;
+  const problem = telegramProblem(search) ?? googleProblem(search); // B168, B231: back without signing in
+  const from = { lang, next: safeNext(new URLSearchParams(search).get("next")), invite };
   const requestCode = async (p = email) => {
     const r = await send.run(p, lang);
     if (!r) return false;
@@ -154,17 +159,21 @@ export function PhoneFlow({ demos }: { demos?: boolean }) {
 
   return (
     <>
-      {step === "phone" && telegramOn ? (
-        <AuthTitle title={t("auth.tg.title")} lead={t("auth.tg.lead")} />
+      {step === "phone" && buttons ? (
+        <AuthTitle title={t("auth.tg.title")} lead={t("auth.buttons.lead")} />
       ) : (
         <AuthTitle title={t("auth.phone.title")} lead={t("auth.phone.lead")} />
       )}
       {step === "phone" ? (
         <>
-          {telegramOn && (
-            <TelegramSignIn href={telegramStartHref({ lang, next: safeNext(new URLSearchParams(search).get("next")), invite })} />
+          {problem && <div className="mb-4"><FormError>{t(problem)}</FormError></div>}
+          {buttons && (
+            <div className="mb-5 space-y-3">
+              {telegramOn && <TelegramSignIn href={telegramStartHref(from)} />}
+              {googleOn && <GoogleSignIn href={googleStartHref(from)} />}
+              <OrLine />
+            </div>
           )}
-          {tgProblem && <div className="mb-4"><FormError>{t(tgProblem)}</FormError></div>}
           <form
             className="space-y-4"
             onSubmit={async (e) => {
@@ -176,8 +185,8 @@ export function PhoneFlow({ demos }: { demos?: boolean }) {
               <Input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="name@gmail.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             <FormError>{send.error}</FormError>
-            {/* With Telegram on top, the email way is the second choice: an outline button (B168). */}
-            <Button type="submit" size={telegramOn ? "md" : "lg"} variant={telegramOn ? "outline" : "primary"} className="w-full" pending={send.pending}>
+            {/* With Telegram or Google on top, the email way is the second choice: an outline button (B168). */}
+            <Button type="submit" size={buttons ? "md" : "lg"} variant={buttons ? "outline" : "primary"} className="w-full" pending={send.pending}>
               {t("auth.phone.send")}
             </Button>
           </form>
@@ -234,7 +243,7 @@ function Details() {
   const me = sel.me(useDb());
   const [region, setRegion] = useState(""); // B113: chosen by the parent, never preset
   const [district, setDistrict] = useState("");
-  const [name, setName] = useState(me?.name ?? ""); // B168: Telegram's name, the parent can change it
+  const [name, setName] = useState(me?.name ?? ""); // B168: Telegram's or Google's name, the parent can change it
   const [consent, setConsent] = useState(false);
   const save = useAction(api.completeSignup);
   return (

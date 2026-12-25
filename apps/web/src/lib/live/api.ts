@@ -68,9 +68,14 @@ export const liveApi = {
     const r = await http<{ isNew: boolean }>("POST", "/auth/email/verify", { email: rawEmail.trim(), code: code.trim(), lang: uiLang, inviteCode: invite || null });
     return { user: await signedIn(), isNew: r.isNew };
   },
-  /** GET /auth/methods (B168) — the Telegram button shows only when the server has Telegram on. */
+  /** GET /auth/methods (B168, B231) — the Telegram and Google buttons show only when the server has them on. */
   async authMethods() {
-    return http<{ email: boolean; telegram: boolean }>("GET", "/auth/methods");
+    return http<{ email: boolean; telegram: boolean; google: boolean }>("GET", "/auth/methods");
+  },
+  /** POST /auth/google/finish (B231) — the ticket from /login/google?ticket=…; sets the session cookies. */
+  async googleFinish(ticket: string, uiLang: Lang) {
+    const r = await http<{ isNew: boolean }>("POST", "/auth/google/finish", { ticket, lang: uiLang });
+    return { user: await signedIn(), isNew: r.isNew };
   },
   /** POST /auth/telegram/finish (B168) — the ticket from /login/telegram?ticket=…; sets the session cookies. Signed
    *  in already (an email parent who chose "I have an account")? Then Telegram is attached to that account. */

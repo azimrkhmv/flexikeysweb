@@ -26,9 +26,13 @@ const OTP_TTL_MS = 5 * 60_000;
 export type TelegramFinished = { needsChoice: true; name: string } | { needsChoice?: false; user: User; isNew: boolean };
 
 export const authApi = {
-  /** GET /auth/methods (B168) — which sign-in buttons to show. The demo signs in by email only. */
-  async authMethods(): Promise<{ email: boolean; telegram: boolean }> {
-    return { email: true, telegram: false };
+  /** GET /auth/methods (B168, B231) — which sign-in buttons to show. The demo signs in by email only. */
+  async authMethods(): Promise<{ email: boolean; telegram: boolean; google: boolean }> {
+    return { email: true, telegram: false, google: false };
+  },
+  /** Live only (B231): the demo has no Google button. */
+  async googleFinish(_ticket: string, _lang: Lang): Promise<{ user: User; isNew: boolean }> {
+    throw new ApiError("not_available");
   },
   /** Live only (B168): the demo has no Telegram button. */
   async telegramFinish(_ticket: string, _lang: Lang, _opts?: { create?: boolean; invite?: string | null }): Promise<TelegramFinished> {

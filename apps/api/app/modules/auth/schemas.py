@@ -86,6 +86,7 @@ class SecondStep(ApiModel):
 class AuthMethods(ApiModel):
     email: bool = True
     telegram: bool
+    google: bool
 
 
 class TelegramFinish(ApiModel):
@@ -98,3 +99,11 @@ class TelegramFinish(ApiModel):
 class TelegramChoice(ApiModel):
     needs_choice: bool = True
     name: str  # Telegram's name, to greet the person while they choose
+
+
+# ---------------------------------------------------------------- Continue with Google (B231)
+
+
+class GoogleFinish(ApiModel):
+    ticket: str = Field(max_length=64)
+    lang: Lang = Lang.uz  # the language the person signs up in

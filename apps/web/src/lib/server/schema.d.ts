@@ -259,7 +259,7 @@ export interface paths {
         };
         /**
          * Auth Methods
-         * @description Which sign-in buttons the website shows (B168).
+         * @description Which sign-in buttons the website shows (B168, B231).
          */
         get: operations["auth_methods_api_v1_auth_methods_get"];
         put?: never;
@@ -353,6 +353,71 @@ export interface paths {
          *     and no phone that can sign in: the phone sign-in is off in production while SMS is simulated).
          */
         delete: operations["telegram_unlink_api_v1_auth_telegram_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Start
+         * @description The "Continue with Google" button (a plain link) → 302 to Google's page. Sets the fk_google_state cookie that
+         *     ties Google's answer to this browser. 429 too_many_codes past 60 starts per IP per hour.
+         */
+        get: operations["google_start_api_v1_auth_google_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Callback
+         * @description Google sends the browser here. Always a 302 to the website: /login?google=failed|cancelled|unavailable|use_email,
+         *     or /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is
+         *     SameSite=Strict).
+         */
+        get: operations["google_callback_api_v1_auth_google_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Finish
+         * @description Finish a Google sign-in with the ticket from /login/google?ticket=…: SignedIn, like /email/verify with the same
+         *     email. The ticket works for 10 minutes, once, and only in the browser that started (the fk_google_state cookie).
+         *     400 google_expired, 403 account_disabled.
+         */
+        post: operations["google_finish_api_v1_auth_google_finish_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2679,6 +2744,8 @@ export interface components {
             email: boolean;
             /** Telegram */
             telegram: boolean;
+            /** Google */
+            google: boolean;
         };
         /** BookingIn */
         BookingIn: {
@@ -3398,6 +3465,13 @@ export interface components {
             secondsLeftToday: number;
             /** Slots */
             slots: components["schemas"]["app__modules__play__router__SlotOut"][];
+        };
+        /** GoogleFinish */
+        GoogleFinish: {
+            /** Ticket */
+            ticket: string;
+            /** @default uz */
+            lang: components["schemas"]["Lang"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -5423,6 +5497,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    google_start_api_v1_auth_google_start_get: {
+        parameters: {
+            query?: {
+                lang?: components["schemas"]["Lang"];
+                next?: string | null;
+                invite?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    google_callback_api_v1_auth_google_callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    google_finish_api_v1_auth_google_finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleFinish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

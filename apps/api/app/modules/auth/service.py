@@ -98,15 +98,22 @@ def _loadtest(phone: str, given: str) -> bool:
     return bool(secret) and phone.startswith(LOADTEST_PREFIX) and hmac.compare_digest(given.encode(), secret.encode())
 
 
-async def _sign_in(
-    db: AsyncSession, lang: Lang, invite_code: str | None, *, email: str | None = None, phone: str | None = None
+async def sign_in(
+    db: AsyncSession,
+    lang: Lang,
+    invite_code: str | None,
+    *,
+    email: str | None = None,
+    phone: str | None = None,
+    name: str | None = None,
 ) -> NewSession:
-    """The account for a checked email or phone (made the first time), then the session."""
+    """The account for a checked email or phone (made the first time, with `name`), then the session."""
     user = await repository.user_with(db, email=email, phone=phone)
     is_new = user is None
     if user is None:
         try:
             user = await new_account(db, lang, invite_code, email=email, phone=phone)
+            user.name = name or None
         except IntegrityError:  # the same address signed up a moment ago in another request
             await db.rollback()
             user = await repository.user_with(db, email=email, phone=phone)
@@ -166,7 +173,7 @@ async def phone_verify(db: AsyncSession, redis: Redis, body: PhoneVerify) -> New
     result = await otp.check_code(redis, phone, body.code)
     if result != Check.ok:
         raise AppError(_CODE_ERRORS[result], result.value)
-    return await _sign_in(db, body.lang, body.invite_code, phone=phone)
+    return await sign_in(db, body.lang, body.invite_code, phone=phone)
 
 
 async def email_verify(db: AsyncSession, redis: Redis, body: EmailVerify) -> NewSession:
@@ -177,7 +184,7 @@ async def email_verify(db: AsyncSession, redis: Redis, body: EmailVerify) -> New
     result = await otp.check_code(redis, f"email:{email}", body.code)
     if result != Check.ok:
         raise AppError(_CODE_ERRORS[result], result.value)
-    return await _sign_in(db, body.lang, body.invite_code, email=email)
+    return await sign_in(db, body.lang, body.invite_code, email=email)
 
 
 async def refresh(db: AsyncSession, token: str) -> tokens.TokenPair:
@@ -219,5 +226,5 @@ async def logout_all(db: AsyncSession, user: User) -> None:
 
 
 def auth_methods() -> AuthMethods:
-    """The website asks, so that a server without a Telegram bot shows no Telegram button."""
-    return AuthMethods(telegram=settings.telegram_provider != "off")
+    """The website asks, so that a server without a Telegram bot or a Google client shows no such button."""
+    return AuthMethods(telegram=settings.telegram_provider != "off", google=settings.google_provider != "off")

@@ -180,6 +180,34 @@ How it decides the account: a Telegram already linked → that account; else an 
 Telegram verified → Telegram is added to it; else the person chooses "I'm new" (a new account, the name from
 Telegram) or "I already have an account with email" (the email code once, then Telegram is added to that account).
 
+## Google login
+
+"Continue with Google" (B231) is a button on `/login` and `/signup`, under Telegram's. It is a plain redirect to Google
+and back, no Google script on our pages. While `GOOGLE_PROVIDER=off` (the default) there is no button.
+
+1. **Make the project.** Open https://console.cloud.google.com/auth with the team's Google account → new project
+   **FlexiKeys** → **Get started**: app name FlexiKeys, support email, audience **External**.
+2. **Branding:** home page `https://flexikeys.org`, privacy policy `https://flexikeys.org/privacy`, terms
+   `https://flexikeys.org/terms`, authorized domain `flexikeys.org`. We only ask for the email and the name, so Google
+   does not need to review the app's access. A logo is optional and makes Google check the brand first.
+3. **Clients → Create client → Web application.** Authorized redirect URI, exactly:
+   `https://flexikeys.org/api/v1/auth/google/callback`. Copy the Client ID and the Client Secret at once: Google shows
+   the secret only when it is made.
+4. **Audience → Publish app.** In "Testing" only the listed test users can sign in.
+5. **Put the keys on the server.** Only into `nano ~/flexikeysweb/deploy/.env.prod`, never into a chat or a commit:
+   ```
+   GOOGLE_PROVIDER=oidc
+   GOOGLE_CLIENT_ID=<the Client ID>
+   GOOGLE_CLIENT_SECRET=<the Client Secret>
+   GOOGLE_REDIRECT_URI=https://flexikeys.org/api/v1/auth/google/callback
+   ```
+   Then `cd ~/flexikeysweb/deploy && ./deploy.sh`. Problems: `fk logs api | grep -i google` (no tokens are logged).
+
+How it decides the account: the email. The same address opens the same account by Google and by the emailed code. Only
+Gmail and Google Workspace addresses are accepted, because Google is in charge of those; anyone else is asked to use
+the emailed code. The button is hidden in the Android app: Google refuses to sign people in inside an app's web view
+(`B232`).
+
 ## SMS (Eskiz)
 
 Later, once the team can open an Eskiz account (it needs a YATT or a company). Until then `SMS_PROVIDER=fake`, and in
