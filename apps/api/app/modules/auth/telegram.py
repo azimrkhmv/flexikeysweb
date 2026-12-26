@@ -78,6 +78,16 @@ class _Keys(jwt.PyJWKClient):
 _JWKS: Any = _Keys(JWKS_URL, cache_keys=True, timeout=TIMEOUT)
 
 
+def _signing_key(id_token: str) -> Any:
+    """Telegram's key with the token's `kid`. A token that names no key: the key made for its algorithm."""
+    header = jwt.get_unverified_header(id_token)
+    if "kid" not in header:
+        for key in _JWKS.get_signing_keys():
+            if key.algorithm_name == header.get("alg"):
+                return key
+    return _JWKS.get_signing_key_from_jwt(id_token)
+
+
 @dataclass
 class TelegramIdentity:
     id: int  # the Telegram user id
@@ -98,7 +108,11 @@ def _uz_phone(raw: object) -> str | None:
 
 def identity_from_claims(claims: dict[str, Any]) -> TelegramIdentity:
     tg_id = claims.get("id")
+    if isinstance(tg_id, str) and re.fullmatch(r"[0-9]{1,18}", tg_id):  # a number in their docs, maybe not in life
+        tg_id = int(tg_id)
     if isinstance(tg_id, bool) or not isinstance(tg_id, int) or tg_id <= 0:
+        # The names and the kinds of the claims only, never their values.
+        log.warning("Telegram sent no usable id: %s", {k: type(v).__name__ for k, v in claims.items()})
         raise AppError(400, "telegram_failed")
     given = " ".join(str(claims.get(k) or "").strip() for k in ("given_name", "family_name")).strip()
     username = str(claims.get("preferred_username") or "").strip().lstrip("@")[:64] or None
@@ -180,6 +194,10 @@ class TelegramOidc:
             raise AppError(400, "telegram_failed") from None
         token = data.get("id_token") if isinstance(data, dict) else None
         if not isinstance(token, str) or not token:
+            # Telegram refuses with HTTP 200 and {"error": "invalid_client"}.
+            error = data.get("error") if isinstance(data, dict) else None
+            known = isinstance(error, str) and re.fullmatch(r"[a-z_]{1,40}", error)
+            log.warning("Telegram gave no id token: %s", error if known else "no reason")
             raise AppError(400, "telegram_failed")
         return token
 
@@ -188,11 +206,12 @@ class TelegramOidc:
 
     def _check(self, id_token: str) -> TelegramIdentity:
         try:
-            key = _JWKS.get_signing_key_from_jwt(id_token)
+            key = _signing_key(id_token)
         except jwt.PyJWKClientConnectionError:
             log.warning("Telegram's keys could not be fetched")
             raise AppError(503, "telegram_unavailable") from None
-        except jwt.PyJWTError:
+        except jwt.PyJWTError as e:
+            log.warning("no key for a Telegram id token: %s", type(e).__name__)
             raise AppError(400, "telegram_failed") from None
         try:
             claims = jwt.decode(
@@ -201,6 +220,7 @@ class TelegramOidc:
                 algorithms=["RS256", "ES256"],
                 audience=settings.telegram_client_id.strip(),
                 issuer=ISSUER,
+                leeway=30,  # seconds: our clock and Telegram's are never exactly the same
                 options={"require": ["exp", "iss", "aud"]},
             )
         except jwt.PyJWTError as e:

@@ -282,6 +282,9 @@ class _Jwks:
     def get_signing_key_from_jwt(self, _token: str) -> "_Jwks._Key":
         return self._Key()
 
+    def get_signing_keys(self) -> list["_Jwks._Key"]:
+        return []
+
 
 def _token(**changes: Any) -> str:
     claims: dict[str, Any] = {
@@ -338,10 +341,31 @@ def test_a_token_signed_with_another_key_is_refused(oidc: telegram.TelegramOidc)
     assert e.value.code == "telegram_failed"
 
 
+def test_the_id_may_come_as_text(oidc: telegram.TelegramOidc) -> None:
+    assert asyncio.run(oidc.identity(_token(id="987654321"))).id == 987654321
+    for bad in ("", "12a", "-5", "0", True):
+        with pytest.raises(AppError):
+            asyncio.run(oidc.identity(_token(id=bad)))
+
+
+def test_a_refusal_is_logged_without_personal_data(
+    oidc: telegram.TelegramOidc, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    refusal = b'{"error":"invalid_client"}'  # with HTTP 200, as seen on 26 Dec 2026
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: io.BytesIO(refusal))
+    for step in (oidc.exchange("code", "verifier"), oidc.identity(_token(id=None))):
+        with pytest.raises(AppError):
+            asyncio.run(step)
+    assert "invalid_client" in caplog.text
+    assert "'preferred_username': 'str'" in caplog.text
+    assert "John" not in caplog.text and "998901234567" not in caplog.text
+
+
+@pytest.mark.parametrize("kid", [{}, {"kid": "k1"}])
 @pytest.mark.parametrize("pack", [bytes, gzip.compress])
-def test_telegrams_answers_may_come_as_gzip(monkeypatch: pytest.MonkeyPatch, pack: Any) -> None:
+def test_telegrams_answers_may_come_as_gzip(monkeypatch: pytest.MonkeyPatch, pack: Any, kid: dict[str, str]) -> None:
     """26 Dec 2026: Telegram sends gzip now and then although nobody asked for it; the login failed or crashed."""
-    token = jwt.encode(jwt.decode(_token(), options={"verify_signature": False}), _KEY, "RS256", headers={"kid": "k1"})
+    token = jwt.encode(jwt.decode(_token(), options={"verify_signature": False}), _KEY, "RS256", headers=kid)
     keys = {
         "keys": [{**jwt.algorithms.RSAAlgorithm.to_jwk(_KEY.public_key(), as_dict=True), "kid": "k1", "use": "sig"}]
     }
