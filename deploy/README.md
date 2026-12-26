@@ -150,7 +150,7 @@ way.
 
 ## Telegram login
 
-"Log in with Telegram" (B168) is the big first button on `/login` and `/signup`; the email code stays below it. It is
+"Log in with Telegram" (B168) is a button on `/login` and `/signup`, under Google's; the email code stays below it. It is
 Telegram's OpenID Connect login (a plain redirect to `oauth.telegram.org` and back, no Telegram script on our pages).
 While `TELEGRAM_PROVIDER=off` (the default) there is no button.
 
@@ -182,7 +182,7 @@ Telegram) or "I already have an account with email" (the email code once, then T
 
 ## Google login
 
-"Continue with Google" (B231) is a button on `/login` and `/signup`, under Telegram's. It is a plain redirect to Google
+"Continue with Google" (B231) is the first button on `/login` and `/signup`. It is a plain redirect to Google
 and back, no Google script on our pages. While `GOOGLE_PROVIDER=off` (the default) there is no button.
 
 1. **Make the project.** Open https://console.cloud.google.com/auth with the team's Google account → new project

@@ -43,7 +43,7 @@ export function telegramStartHref(p: { lang: string; next?: string | null; invit
   return `/api/v1/auth/telegram/start?${q}`;
 }
 
-/** The big first button on /login and /signup. On a computer Telegram opens in a small window and this page stays. On a
+/** On /login and /signup, under Google's. On a computer Telegram opens in a small window and this page stays. On a
  *  phone a second window is only one more tab to get lost in, so it stays a plain link there. */
 export function TelegramSignIn({ href }: { href: string }) {
   const t = useT();

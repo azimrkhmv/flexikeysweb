@@ -169,8 +169,8 @@ export function PhoneFlow({ demos }: { demos?: boolean }) {
           {problem && <div className="mb-4"><FormError>{t(problem)}</FormError></div>}
           {buttons && (
             <div className="mb-5 space-y-3">
-              {telegramOn && <TelegramSignIn href={telegramStartHref(from)} />}
               {googleOn && <GoogleSignIn href={googleStartHref(from)} />}
+              {telegramOn && <TelegramSignIn href={telegramStartHref(from)} />}
               <OrLine />
             </div>
           )}
