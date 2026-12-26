@@ -1,10 +1,11 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { TELEGRAM_BUTTON } from "@/content/pictureColors";
 import { api, LIVE } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { handToOpener, openLoginWindow } from "./loginWindow";
 
 // Log in with Telegram (B168). A plain link to the server, which sends the browser on to Telegram's confirm page
 // (OpenID Connect + PKCE): no Telegram script and no frame on our pages (security-headers.ts stays as it is).
@@ -42,19 +43,36 @@ export function telegramStartHref(p: { lang: string; next?: string | null; invit
   return `/api/v1/auth/telegram/start?${q}`;
 }
 
-/** The big first button on /login and /signup. */
+/** The big first button on /login and /signup. On a computer Telegram opens in a small window and this page stays. On a
+ *  phone a second window is only one more tab to get lost in, so it stays a plain link there. */
 export function TelegramSignIn({ href }: { href: string }) {
   const t = useT();
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    // Back on /login inside the small window, cancelled or refused: the page behind it shows the message.
+    if (telegramProblem(window.location.search)) void handToOpener(window, window.location.pathname + window.location.search);
+  }, []);
+  const open = (e: MouseEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    // A blocked window: the link works as before.
+    if (openLoginWindow(window, href, () => setWaiting(false))) {
+      e.preventDefault();
+      setWaiting(true);
+    }
+  };
   return (
     <div className="space-y-2">
       <a
         href={href}
+        onClick={open}
         className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-7 text-xl font-extrabold transition hover:brightness-95 focus-visible:outline-offset-4"
         style={TELEGRAM_BUTTON}
       >
         <Send className="size-5" aria-hidden /> {t("auth.tg.button")}
       </a>
-      <p className="text-center text-xs text-muted">{t("auth.tg.hint")}</p>
+      <p className="text-center text-xs text-muted" aria-live="polite">
+        {t(waiting ? "auth.tg.waiting" : "auth.tg.hint")}
+      </p>
     </div>
   );
 }

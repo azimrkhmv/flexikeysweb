@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 import { notify } from "@/components/Toasts";
 import { Button, Field, Input, Spinner, useAction, useErrorText } from "@/components/ui";
+import { handToOpener } from "@/features/auth/loginWindow";
 import { afterSignIn } from "@/features/auth/PhoneFlow";
 import { AuthTitle, FormError, FormNote } from "@/features/auth/parts";
 import { api, ApiError } from "@/lib/api";
@@ -75,9 +76,10 @@ export default function TelegramTicketPage() {
     if (started.current) return;
     started.current = true; // once, also under React's double effects in development
     const fromAddress = new URLSearchParams(window.location.search).get("ticket");
+    const whole = window.location.pathname + window.location.search;
     window.history.replaceState(null, "", loginHref().replace("/login", "/login/telegram")); // the ticket leaves the address bar
     setTicket(fromAddress);
-    void finish({}, fromAddress);
+    void handToOpener(window, whole).then(() => finish({}, fromAddress)); // in the small window the page behind goes on
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the ticket in the address
   }, []);
 
