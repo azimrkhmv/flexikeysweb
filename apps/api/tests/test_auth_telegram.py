@@ -2,7 +2,9 @@
 
 import asyncio
 import base64
+import gzip
 import hashlib
+import io
 import json
 import time
 from collections.abc import Iterator
@@ -334,6 +336,38 @@ def test_a_token_signed_with_another_key_is_refused(oidc: telegram.TelegramOidc)
     with pytest.raises(AppError) as e:
         asyncio.run(oidc.identity(forged))
     assert e.value.code == "telegram_failed"
+
+
+@pytest.mark.parametrize("pack", [bytes, gzip.compress])
+def test_telegrams_answers_may_come_as_gzip(monkeypatch: pytest.MonkeyPatch, pack: Any) -> None:
+    """26 Dec 2026: Telegram sends gzip now and then although nobody asked for it; the login failed or crashed."""
+    token = jwt.encode(jwt.decode(_token(), options={"verify_signature": False}), _KEY, "RS256", headers={"kid": "k1"})
+    keys = {
+        "keys": [{**jwt.algorithms.RSAAlgorithm.to_jwk(_KEY.public_key(), as_dict=True), "kid": "k1", "use": "sig"}]
+    }
+
+    def answer(request: Any, timeout: float) -> io.BytesIO:
+        wanted = keys if request == telegram.JWKS_URL else {"id_token": token}
+        return io.BytesIO(pack(json.dumps(wanted).encode()))
+
+    monkeypatch.setattr(settings, "telegram_client_id", "123456789")
+    monkeypatch.setattr("urllib.request.urlopen", answer)
+    monkeypatch.setattr(telegram, "_JWKS", telegram._Keys(telegram.JWKS_URL))
+    real = telegram.TelegramOidc()
+    assert asyncio.run(real.identity(asyncio.run(real.exchange("code", "verifier")))).id == 987654321
+
+
+@pytest.mark.parametrize("raw", [b"\x1f\x8bbroken", b"<html>", b"[]"])
+def test_an_unreadable_answer_is_an_error_page_never_a_crash(monkeypatch: pytest.MonkeyPatch, raw: bytes) -> None:
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_k: io.BytesIO(raw))
+    monkeypatch.setattr(telegram, "_JWKS", telegram._Keys(telegram.JWKS_URL))
+    real = telegram.TelegramOidc()
+    with pytest.raises(AppError) as e:
+        asyncio.run(real.exchange("code", "verifier"))
+    assert e.value.code == "telegram_failed"
+    with pytest.raises(AppError) as e:
+        asyncio.run(real.identity(_token()))
+    assert e.value.code == "telegram_unavailable"
 
 
 def test_production_refuses_the_fake_and_an_incomplete_oidc() -> None:

@@ -19,6 +19,7 @@ Payments in the Mini App would have to use Telegram Stars for digital goods: kee
 
 import asyncio
 import base64
+import gzip
 import hashlib
 import html
 import json
@@ -27,6 +28,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -44,8 +46,36 @@ ISSUER = "https://oauth.telegram.org"
 SCOPE = "openid profile phone"
 TIMEOUT = 10  # seconds, for every call to Telegram
 
+
+def _read_json(raw: bytes) -> Any:
+    """Telegram sometimes sends gzip although we did not ask for it, and urllib does not unpack it. ValueError if the
+    answer cannot be read."""
+    if raw.startswith(b"\x1f\x8b"):
+        try:
+            raw = gzip.decompress(raw)
+        except (OSError, EOFError, zlib.error):
+            raise ValueError("broken gzip") from None
+    return json.loads(raw)
+
+
+class _Keys(jwt.PyJWKClient):
+    """PyJWT's own download cannot read gzip."""
+
+    def fetch_data(self) -> Any:
+        try:
+            with urllib.request.urlopen(self.uri, timeout=TIMEOUT) as r:  # noqa: S310
+                keys = _read_json(r.read())
+            if not isinstance(keys, dict):
+                raise ValueError("not a key set")
+        except (OSError, ValueError) as e:  # URLError and TimeoutError are OSErrors
+            raise jwt.PyJWKClientConnectionError(f"{type(e).__name__}") from None
+        if self.jwk_set_cache is not None:
+            self.jwk_set_cache.put(keys)
+        return keys
+
+
 # One client for the whole process: Telegram's keys are fetched once and kept (tests replace it).
-_JWKS: Any = jwt.PyJWKClient(JWKS_URL, cache_keys=True, timeout=TIMEOUT)
+_JWKS: Any = _Keys(JWKS_URL, cache_keys=True, timeout=TIMEOUT)
 
 
 @dataclass
@@ -136,7 +166,7 @@ class TelegramOidc:
         )
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as r:  # noqa: S310
-                data = json.loads(r.read() or b"{}")
+                data = _read_json(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             log.warning("Telegram token endpoint answered HTTP %s", e.code)
             if e.code >= 500:
@@ -146,6 +176,7 @@ class TelegramOidc:
             log.warning("Telegram token endpoint could not be reached: %s", type(e).__name__)
             raise AppError(503, "telegram_unavailable") from None
         except ValueError:
+            log.warning("Telegram token endpoint sent an answer we cannot read")
             raise AppError(400, "telegram_failed") from None
         token = data.get("id_token") if isinstance(data, dict) else None
         if not isinstance(token, str) or not token:
