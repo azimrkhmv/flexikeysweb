@@ -29,11 +29,6 @@ export async function loginAs(page: Page, role: keyof typeof HOME) {
   await expect(page).toHaveURL(new RegExp(HOME[role]));
 }
 
-// Parent gate labels + number words per child UI language (the question is written in words for pre-readers).
-const GATE = {
-  en: { pause: "Pause", exit: "For grown-ups", hold: "Press and hold for 2 seconds", q: /^How much is (\S+) plus (\S+)\?/, nums: { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 } as Record<string, number> },
-  uz: { pause: "Pauza", exit: "Kattalar uchun", hold: "2 soniya bosib turing", q: /^(\S+) qoʻshuv (\S+) necha/, nums: { uch: 3, "toʻrt": 4, besh: 5, olti: 6, yetti: 7, sakkiz: 8, "toʻqqiz": 9 } as Record<string, number> },
-};
 
 /**
  * Child mode ignores a second press that comes too soon after the last one (up to 600 ms, so a tremor cannot
@@ -44,18 +39,12 @@ export async function childPress(target: Locator, waitMs = 650) {
   await target.press("Enter");
 }
 
-/** Leaves child mode the only allowed way: Pause → For grown-ups → hold 2 s → answer the sum. */
-export async function exitThroughGate(page: Page, lang: "en" | "uz") {
-  const g = GATE[lang];
-  await childPress(page.getByRole("button", { name: g.pause }));
-  await childPress(page.getByRole("button", { name: g.exit }));
-  await page.getByRole("button", { name: g.hold }).focus();
-  await page.keyboard.down("Enter");
-  await page.waitForTimeout(2200);
-  await page.keyboard.up("Enter");
-  const question = page.getByRole("dialog").locator("p").first();
-  const [, a, b] = (await question.innerText()).match(g.q)!;
-  await page.getByRole("button", { name: String(g.nums[a] + g.nums[b]), exact: true }).click();
+/** Leaves child mode (B237): Home, then "Go home". */
+export async function goHome(page: Page, lang: "en" | "uz") {
+  const [home, go] = lang === "en" ? ["Home", "Go home"] : ["Bosh sahifa", "Bosh sahifaga oʻtish"];
+  await childPress(page.getByRole("button", { name: home, exact: true }));
+  const yes = page.getByRole("dialog").getByRole("button", { name: go });
+  if (await yes.isVisible()) await childPress(yes); // before the first game it leaves at once
 }
 
 /** PRD §36.7: no serious or critical axe findings on the current screen. */

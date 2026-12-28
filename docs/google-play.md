@@ -174,8 +174,9 @@ The adults use the parent's pages, and the child plays the games on the same pho
 the Families policy counts.
 
 - Proposed age groups: 5 and under, 6–8, 9–12, 13–15, 16–17, 18 and over (the app takes children from 2 to 18 years).
-- Ads: **none.** Chat with strangers: **none.** Links out on the child's pages: **none.** Leaving the child's games needs the
-  grown-ups' question.
+- Ads: **none.** Chat with strangers: **none.** Links out on the child's pages: **none.** Leaving the child's games asks
+  once ("Keep playing" or "Go home"); there is no grown-ups' lock any more (Bekzod, 28 Dec 2026, B237). Check the Families
+  policy again before the form is sent.
 - The assistant (AI) is only on the adults' pages.
 
 ## Data safety form

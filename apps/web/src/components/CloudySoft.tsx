@@ -84,8 +84,8 @@ export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true,
         <>
           <ellipse className="fk-soft-foot" cx="112" cy="227" rx="20" ry="13" fill={url("puff")} />
           <ellipse className="fk-soft-foot" cx="172" cy="227" rx="20" ry="13" fill={url("puff")} />
-          {glad && arm(24, 112, -34)}
-          {(wave || glad) && arm(258, 112, 34, "fk-soft-arm")}
+          {glad && arm(24, 112, -34, "fk-him-arm fk-him-arm-l")}
+          {(wave || glad) && arm(258, 112, 34, "fk-him-arm")}
           {balls(PUFFS, url("puff"))}
           <g clipPath={url("all")}>
             <ellipse cx="140" cy="146" rx="112" ry="82" fill={url("belly")} />
@@ -100,8 +100,10 @@ export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true,
       <g transform={`translate(141 ${form === "cloud" ? 148 : ANIMAL_FACE[form]}) scale(${form === "cloud" ? 1.2 : 1.08}) ${face === "curious" ? "rotate(-6)" : ""} translate(-141 -151)`}>
         <ellipse cx="82" cy="163" rx="20" ry="14" fill={url("cheek")} />
         <ellipse cx="200" cy="163" rx="20" ry="14" fill={url("cheek")} />
-        {eye(109, true)}
-        {eye(173, false)}
+        <g className={face === "glad" || face === "sleepy" || face === "wink" ? undefined : "fk-him-eyes"}>
+          {eye(109, true)}
+          {eye(173, false)}
+        </g>
         {glad ? (
           <>
             <path d="M120 155 Q141 161 162 155 Q161 185 141 185 Q121 185 120 155Z" fill={FACE} stroke={FACE} strokeWidth="4" strokeLinejoin="round" />

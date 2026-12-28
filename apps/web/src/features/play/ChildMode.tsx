@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { Component, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import { ArrowLeft, Maximize, Pause } from "lucide-react";
-import { CloudyOnIsle } from "@/components/islandsLook";
+import { ArrowLeft, House, Maximize, Pause } from "lucide-react";
+import { CloudyOnIsle, useChildIslands } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
 import { LEVELS, LEVEL_BY_ID } from "@/content/levels";
 import { SHOP_BY_ID } from "@/content/shop";
@@ -29,9 +29,9 @@ import { gameTierOpen, SkillGames } from "./SkillGames";
 import { Trees } from "./Trees";
 import { Aac } from "./Aac";
 import { MyColoursButton, MyColoursSheet } from "./MyColours";
-import { ParentGate } from "./ParentGate";
 import { Shop } from "./Shop";
 import { StartTest } from "./StartTest";
+import { TodayPath } from "./TodayPath";
 import { SCAN_DEFAULT, Target, useScanning, type SelectInfo } from "./Target";
 import { LevelView, WorldMap } from "./WorldMap";
 import { PlayContext, type PlayCtx, type PlayEvent } from "./context";
@@ -146,12 +146,13 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   const at = run?.games[runAt];
   const planned: PlannedGame | undefined = run ? at && { ...at, day: run.day, date: run.date, count: true } : one;
   const [mood, setMood] = useState<MascotMood>("wave");
-  const [overlay, setOverlay] = useState<null | "menu" | "gate" | "break" | "aac" | "look">(null);
+  const [overlay, setOverlay] = useState<null | "menu" | "leave" | "break" | "aac" | "look">(null);
   // The child's own colours and style on the play pages (B110); the parent's come back when child mode closes.
   usePlayLook(child.id);
   const [breakDue, setBreakDue] = useState(false);
   const [input, setInput] = useState<InputProfile>("touch");
   const online = useOnline();
+  const islands = useChildIslands(child); // then Cloudy stands on the map himself
   const shellRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
@@ -493,13 +494,15 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     setView({ v: "bye" });
   };
 
-  const exit = async () => {
+  // Out of child mode (B237): Home on every screen asks once, "Keep playing" or "Go home", and nothing is locked.
+  const exit = async (to = run ? "/parent" : (backToDay ?? "/parent")) => {
     playing.current = false;
     endSession();
     sessionStorage.removeItem(PLANNED_KEY);
     await api.exitChildMode();
-    router.replace(run ? "/parent" : (backToDay ?? "/parent")); // B128: back to the day page the game was opened from
+    router.replace(to); // B128: back to the day page the game was opened from
   };
+  const leave = () => (["start", "bye"].includes(view.v) ? void exit("/parent") : setOverlay("leave"));
 
   // B235: the day is over, so nothing is left to guard: one press goes home, and without a press it goes by itself.
   const goHome = useEffectEvent(exit);
@@ -521,7 +524,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   const offlineBlock = !online && view.v !== "aac" && overlay !== "aac";
   // Switch scanning covers the whole shell (nav included), or only the open overlay.
   const scan = child.support?.scan ?? SCAN_DEFAULT;
-  useScanning(child.access === "scan" && overlay !== "gate", overlay === "menu" || overlay === "aac" || overlay === "look" || showBreak || restDay || offlineBlock ? overlayRef : shellRef, {
+  useScanning(child.access === "scan", overlay === "menu" || overlay === "leave" || overlay === "aac" || overlay === "look" || showBreak || restDay || offlineBlock ? overlayRef : shellRef, {
     stepMs: scan.stepMs,
     mode: scan.mode,
     speak: scan.speak,
@@ -540,9 +543,9 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       delete root.dataset.cvi;
     };
   }, [calm, cvi]);
-  // Escape = "Continue" on the pause menu, My Voice and the break screen (never exits child mode). My colours closes
+  // Escape = "Continue" on the pause menu, "Go home?", My Voice and the break screen (never exits child mode). My colours closes
   // only with its Done button (B118: a child sheet is never closed by accident).
-  useFocusTrap(overlayRef, overlay === "menu" || overlay === "aac" || overlay === "look" ? overlay : showBreak ? "break" : null, () => {
+  useFocusTrap(overlayRef, overlay === "menu" || overlay === "leave" || overlay === "aac" || overlay === "look" ? overlay : showBreak ? "break" : null, () => {
     if (overlay === "look") return;
     if (showBreak) {
       breakStart.current = Date.now();
@@ -557,11 +560,18 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     if (!online) speak(t("play.offline"), lang);
   }, [online, t, lang]);
 
+  const fullscreen = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
   const hat = SHOP_BY_ID[child.equipped.hat ?? ""]?.emoji;
   const tint = SHOP_BY_ID[child.equipped.color ?? ""]?.value;
   const withNav = ["map", "skills", "trees", "aac", "shop", "level"].includes(view.v);
   const bigBtn = "rounded-full px-8 text-xl font-extrabold shadow-soft";
 
+  /** B238: today's games as a path, with Cloudy on his way to game `i`. Vision mode: he alone, as before. */
+  const today = (i: number, hello?: boolean) =>
+    run && !cvi ? <TodayPath key={i} run={run} at={i} hello={hello} hat={hat} tint={tint} /> : <CloudyOnIsle child={child} mood={hello ? "wave" : "celebrate"} hat={hat} tint={tint} />;
+  /** A picture and what belongs to it: one under the other, or side by side on a low, wide screen. */
+  const beside = "flex flex-1 flex-col items-center justify-center gap-5 text-center short:flex-row short:gap-12";
+  const words = "flex flex-col items-center gap-5";
   /** B233: between two games of the day there is one button: the next game. */
   const nextInRun = (i: number) => (
     <Target label={t("play.next")} onSelect={() => playFrom(i)} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
@@ -573,26 +583,30 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     case "start":
     case "bye":
       body = run && view.v === "bye" ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" data-day-over>
-          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
-          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.thatsIt")}</h1>
-          <p className="text-xl text-muted">{t("play.bye")}</p>
-          <Target label={t("play.thatsIt.home")} onSelect={() => void exit()} className={`${bigBtn} min-h-20 bg-btn text-btn-text`}>
-            {t("play.thatsIt.home")}
-          </Target>
+        <div className={beside} data-day-over>
+          {today(run.games.length)}
+          <div className={words}>
+            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.thatsIt")}</h1>
+            <p className="max-w-md text-xl text-muted">{t("play.bye")}</p>
+            <Target label={t("play.thatsIt.home")} onSelect={() => void exit()} className={`${bigBtn} min-h-20 bg-btn text-btn-text`}>
+              {t("play.thatsIt.home")}
+            </Target>
+          </div>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-          <CloudyOnIsle child={child} mood={view.v === "bye" ? "sleepy" : starting ? "happy" : "wave"} hat={hat} tint={tint} />
-          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{view.v === "bye" ? t("play.bye") : t("play.hello", { name: child.name })}</h1>
-          <Target label={view.v === "bye" ? t("play.again") : t("play.start")} onSelect={begin} disabled={starting} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
-            ▶ {view.v === "bye" ? t("play.again") : t("play.start")}
-          </Target>
+        <div className={beside}>
+          {run && run.games.length > 0 && view.v === "start" ? today(0, true) : <CloudyOnIsle child={child} mood={view.v === "bye" ? "sleepy" : starting ? "happy" : "wave"} hat={hat} tint={tint} />}
+          <div className={words}>
+            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{view.v === "bye" ? t("play.bye") : t("play.hello", { name: child.name })}</h1>
+            <Target label={view.v === "bye" ? t("play.again") : t("play.start")} onSelect={begin} disabled={starting} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
+              ▶ {view.v === "bye" ? t("play.again") : t("play.start")}
+            </Target>
+          </div>
         </div>
       );
       break;
     case "map":
-      body = <WorldMap child={child} onOpen={openLevel} onTab={(v) => setView({ v })} />;
+      body = <WorldMap child={child} onOpen={openLevel} onTab={(v) => setView({ v })} hat={hat} tint={tint} />;
       break;
     case "level":
       body = <LevelView child={child} levelId={view.levelId} onPlay={(a) => setView({ v: "activity", levelId: view.levelId, activityId: a })} />;
@@ -611,30 +625,32 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     case "celebrate": {
       const { levelId: lvl, activityId: act } = view;
       body = (
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
-          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t(view.levelDone ? "play.levelDone" : "play.celebrate")}</h1>
-          <div className="flex gap-3 text-2xl font-extrabold text-ink">
-            {view.stars > 0 && <span className="fk-pop rounded-full bg-sun-soft px-5 py-2">⭐ +{view.stars}</span>}
-            {view.coins > 0 && <span className="fk-pop rounded-full bg-surface px-5 py-2">🟡 +{view.coins}</span>}
-          </div>
-          {run ? nextInRun(runAt + 1) : (
-          <div className="flex flex-wrap justify-center gap-4">
-            {backToDay && plannedActivity?.activityId === act ? (
-              // B128: back to the day page, through the grown-ups' gate like every way out of child mode.
-              <Target label={t("play.backToDay")} onSelect={() => setOverlay("gate")} className={`${bigBtn} bg-surface text-ink`}>
-                📅 {t("play.backToDay")}
-              </Target>
-            ) : (
-              <Target label={t("play.nav.map")} onSelect={() => setView({ v: "map" })} className={`${bigBtn} bg-surface text-ink`}>
-                🗺️ {t("play.nav.map")}
-              </Target>
+        <div className={beside}>
+          {today(runAt + 1)}
+          <div className={words}>
+            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t(view.levelDone ? "play.levelDone" : "play.celebrate")}</h1>
+            <div className="flex gap-3 text-2xl font-extrabold text-ink">
+              {view.stars > 0 && <span className="fk-pop rounded-full bg-sun-soft px-5 py-2">⭐ +{view.stars}</span>}
+              {view.coins > 0 && <span className="fk-pop rounded-full bg-surface px-5 py-2">🟡 +{view.coins}</span>}
+            </div>
+            {run ? nextInRun(runAt + 1) : (
+              <div className="flex flex-wrap justify-center gap-4">
+                {backToDay && plannedActivity?.activityId === act ? (
+                  // B128: back to the day page.
+                  <Target label={t("play.backToDay")} onSelect={() => void exit()} className={`${bigBtn} bg-surface text-ink`}>
+                    📅 {t("play.backToDay")}
+                  </Target>
+                ) : (
+                  <Target label={t("play.nav.map")} onSelect={() => setView({ v: "map" })} className={`${bigBtn} bg-surface text-ink`}>
+                    🗺️ {t("play.nav.map")}
+                  </Target>
+                )}
+                <Target label={t("play.next")} onSelect={() => goNext(lvl, act)} className={`${bigBtn} bg-btn text-btn-text`}>
+                  {t("play.next")} ▶
+                </Target>
+              </div>
             )}
-            <Target label={t("play.next")} onSelect={() => goNext(lvl, act)} className={`${bigBtn} bg-btn text-btn-text`}>
-              {t("play.next")} ▶
-            </Target>
           </div>
-          )}
         </div>
       );
       break;
@@ -661,28 +677,30 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       const g = SKILL_GAME_BY_ID[view.gameId];
       const { tier, run } = view;
       body = (
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
-          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
-          {day ? nextInRun(runAt + 1) : (
-          <div className="flex flex-wrap justify-center gap-4">
-            {backToDay && plannedGame?.id === view.gameId ? (
-              // B128: back to the day page, through the grown-ups' gate like every way out of child mode.
-              <Target label={t("play.backToDay")} onSelect={() => setOverlay("gate")} className={`${bigBtn} bg-surface text-ink`}>
-                📅 {t("play.backToDay")}
-              </Target>
-            ) : (
-              <Target label={t("play.nav.skills")} onSelect={() => setView({ v: "skills" })} className={`${bigBtn} bg-surface text-ink`}>
-                🎯 {t("play.nav.skills")}
-              </Target>
-            )}
-            {g && (
-              <Target label={t("play.skills.again")} onSelect={() => playSkill(g, tier, true, run + 1)} className={`${bigBtn} bg-btn text-btn-text`}>
-                {t("play.skills.again")} ▶
-              </Target>
+        <div className={beside}>
+          {today(runAt + 1)}
+          <div className={words}>
+            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
+            {day ? nextInRun(runAt + 1) : (
+              <div className="flex flex-wrap justify-center gap-4">
+                {backToDay && plannedGame?.id === view.gameId ? (
+                  // B128: back to the day page.
+                  <Target label={t("play.backToDay")} onSelect={() => void exit()} className={`${bigBtn} bg-surface text-ink`}>
+                    📅 {t("play.backToDay")}
+                  </Target>
+                ) : (
+                  <Target label={t("play.nav.skills")} onSelect={() => setView({ v: "skills" })} className={`${bigBtn} bg-surface text-ink`}>
+                    🎯 {t("play.nav.skills")}
+                  </Target>
+                )}
+                {g && (
+                  <Target label={t("play.skills.again")} onSelect={() => playSkill(g, tier, true, run + 1)} className={`${bigBtn} bg-btn text-btn-text`}>
+                    {t("play.skills.again")} ▶
+                  </Target>
+                )}
+              </div>
             )}
           </div>
-          )}
         </div>
       );
       break;
@@ -705,10 +723,12 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     }
     case "testDone":
       body = (
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
-          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
-          {nextInRun(0)}
+        <div className={beside}>
+          {today(0)}
+          <div className={words}>
+            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
+            {nextInRun(0)}
+          </div>
         </div>
       );
       break;
@@ -752,17 +772,20 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       >
         {/* top bar */}
         <header className="flex items-center gap-2 px-3 py-2">
-          {/* In the day's run there is nowhere to go back to: Pause is the way out. */}
+          <Target label={t("common.home")} onSelect={leave} className="grid shrink-0 place-items-center rounded-full bg-surface/90 text-ink shadow-soft">
+            <House className="size-8" aria-hidden />
+          </Target>
+          {/* In the day's run there is nowhere to go back to. */}
           {!run && !["start", "bye", "map", "celebrate", "skillDone"].includes(view.v) && (
             <Target label={t("play.back")} onSelect={back} className="grid place-items-center rounded-full bg-surface/90 text-ink shadow-soft">
               <ArrowLeft className="size-8" aria-hidden />
             </Target>
           )}
-          {/* In a game and on the skill games the phone header is full of buttons: the name gives way so Pause (the way out) stays on screen. */}
-          <span className={`ml-1 flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["activity", "skill", "test", "celebrate", "skillDone", "warmup", "skills"].includes(view.v) ? "max-sm:hidden" : ""}`}>
-            <span aria-hidden>{child.avatar}</span> {child.name}
+          {/* A phone's header is full of buttons: the name shows only where there is room for it. */}
+          <span className={`ml-1 flex min-w-0 items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["start", "bye", "map"].includes(view.v) ? "" : "max-sm:hidden"}`}>
+            <span aria-hidden>{child.avatar}</span> <span className="truncate">{child.name}</span>
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {(view.v === "map" || view.v === "skills") && <MyColoursButton child={child} onOpen={() => setOverlay("look")} />}
             {["activity", "skill", "test", "celebrate", "skillDone", "warmup"].includes(view.v) && (
               <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className="grid place-items-center rounded-full bg-surface/90 px-3 text-3xl shadow-soft">
@@ -772,8 +795,8 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
             <Target
               scanSkip
               label={t("play.fullscreen")}
-              onSelect={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})}
-              className="grid place-items-center rounded-full bg-surface/70 text-muted"
+              onSelect={fullscreen}
+              className="grid place-items-center rounded-full bg-surface/70 text-muted max-sm:hidden"
             >
               <Maximize className="size-7" aria-hidden />
             </Target>
@@ -791,7 +814,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         </main>
 
         {/* mascot companion */}
-        {!cvi && !["start", "bye", "celebrate", "skillDone", "testDone", "shop"].includes(view.v) && (
+        {!cvi && !["start", "bye", "celebrate", "skillDone", "testDone", "shop"].includes(view.v) && !(view.v === "map" && islands) && (
           <div className="pointer-events-none fixed bottom-24 left-2 z-10 hidden sm:block" aria-hidden>
             <Mascot mood={mood} size={["activity", "skill", "test"].includes(view.v) ? 96 : 120} hat={hat} tint={tint} />
           </div>
@@ -833,8 +856,28 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
             <Target label={t("play.menu.break")} onSelect={() => setOverlay("break")} className={`${bigBtn} bg-tint text-ink`}>
               😴 {t("play.menu.break")}
             </Target>
-            <Target label={t("play.menu.exit")} onSelect={() => setOverlay("gate")} className={`${bigBtn} bg-surface-2 text-muted`}>
-              🔒 {t("play.menu.exit")}
+            <Target scanSkip label={t("play.fullscreen")} onSelect={fullscreen} className={`${bigBtn} bg-tint text-ink sm:hidden`}>
+              {t("play.fullscreen")}
+            </Target>
+            <Target label={t("play.leave.go")} onSelect={() => void exit("/parent")} className={`${bigBtn} flex items-center justify-center gap-2 bg-surface-2 text-ink`}>
+              <House className="size-6" aria-hidden /> {t("play.leave.go")}
+            </Target>
+          </div>
+        </div>
+      )}
+      {overlay === "leave" && (
+        <div className="fixed inset-0 z-40 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="fk-leave">
+          <div ref={overlayRef} className="flex w-full max-w-sm flex-col items-center gap-3 rounded-fk-lg bg-surface p-6 text-center shadow-lift">
+            <Mascot mood="wave" size={130} hat={hat} tint={tint} />
+            <h2 id="fk-leave" className="text-2xl font-extrabold text-ink">
+              {t("play.leave.title")}
+            </h2>
+            <p className="text-lg text-muted">{t("play.leave.text")}</p>
+            <Target label={t("play.leave.stay")} onSelect={() => setOverlay(null)} className={`${bigBtn} w-full bg-btn text-btn-text`}>
+              ▶ {t("play.leave.stay")}
+            </Target>
+            <Target label={t("play.leave.go")} onSelect={() => void exit("/parent")} className={`${bigBtn} flex w-full items-center justify-center gap-2 bg-tint text-ink`}>
+              <House className="size-6" aria-hidden /> {t("play.leave.go")}
             </Target>
           </div>
         </div>
@@ -850,7 +893,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         </div>
       )}
       {overlay === "look" && <MyColoursSheet child={child} onDone={() => setOverlay(null)} sheetRef={overlayRef} />}
-      {overlay === "gate" && <ParentGate lang={lang} onPass={exit} onCancel={() => setOverlay(null)} />}
       {showBreak && (
         <div className="fixed inset-0 z-40 grid place-items-center bg-bg-2/95 p-4" role="dialog" aria-modal="true" aria-label={t("play.break.title")}>
           <div ref={overlayRef} className="flex flex-col items-center gap-5 text-center">

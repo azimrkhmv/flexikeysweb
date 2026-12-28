@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Play, X } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand";
 import { CloudySoft } from "@/components/CloudySoft";
+import { HomeLink } from "@/components/HomeLink";
 import { Button, LinkButton, useAction } from "@/components/ui";
 import { Needs, PageSpinner } from "@/components/Waiting";
 import { api, sel, useDb } from "@/lib/api";
@@ -20,7 +21,7 @@ import { goDay } from "./GoCard";
 /**
  * B233 (parents found the pages hard): "Start the day" opens this and nothing else is needed. One thing on the screen
  * at a time: each exercise, the touch check once, then the phone goes to the child and the games follow one another
- * (ChildMode `run`). No menu here; the cross goes home, and "Continue the day" comes back to the same place.
+ * (ChildMode `run`). No menu here; Home leads out, and "Continue the day" comes back to the same place.
  */
 export function GuidedDay({ child }: { child: Child }) {
   const db = useDb();
@@ -195,16 +196,13 @@ function Screen({ title, text, children }: { title: string; text?: string; child
   );
 }
 
-/** The day has no menu: the logo, and a cross that goes home. */
+/** The day has no menu: the logo, and Home. */
 export function DayFrame({ children }: { children: ReactNode }) {
-  const t = useT();
   return (
     <div className="fk-dawn flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-xl items-center justify-between p-4">
         <Logo href="/parent" small />
-        <Link href="/parent" aria-label={t("day.close")} title={t("day.close")} className="grid size-12 place-items-center rounded-full bg-surface text-ink shadow-soft">
-          <X className="size-6" aria-hidden />
-        </Link>
+        <HomeLink />
       </header>
       <main className="flex flex-1 flex-col px-4 pb-10">{children}</main>
     </div>

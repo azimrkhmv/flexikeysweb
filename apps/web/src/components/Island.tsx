@@ -1,11 +1,13 @@
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import type { Area } from "@/lib/skill";
 import { CloudySoft, type CloudyForm, type SoftFace } from "./CloudySoft";
+import type { CloudyAct } from "./Mascot";
 
 // The islands (Cloud Islands, chosen 23 Dec 2026): small worlds in the sky. Soft round things only, light at the top
-// left, no outlines and no sharp corners. Colours: the picture tokens (lib/theme.ts). No image files. Nothing moves by
-// itself; only what is new grows once when the page opens (`.fk-grow` in globals.css).
-// `Island`: the child's own, with Cloudy. `AreaIsle`: one skill area, fuller with its best level. `BareIsle`: land only.
+// left, no outlines and no sharp corners. Colours: the picture tokens (lib/theme.ts). No image files. What is new grows
+// once when the page opens (`.fk-grow` in globals.css); on the home page the next days' islands float a little.
+// `Island`: the child's own, with Cloudy. `AreaIsle`: one skill area, fuller with its best level. `DayIsle`: one day of
+// the plan. `BareIsle`: land only.
 
 const BALLS = ["grass", "pine", "bloom", "roof", "gold", "soil", "bark", "milk"] as const;
 type Ball = (typeof BALLS)[number];
@@ -147,10 +149,50 @@ const LANDMARK: Record<Exclude<Area, "access">, (f: Fill) => ReactNode> = {
   ),
 };
 
+/**
+ * What stands on the island of each of the 28 plan days (B238). Four worlds, one a week, climbing: a meadow, a forest, a
+ * village and a festival; the seventh day has the week's big thing.
+ */
+const DAY_THINGS: [scale: number, draw: (f: Fill) => ReactNode][] = [
+  [1.7, (f) => flower(f, "bloom")], [1.1, (f) => tree(f, "grass")], [1.5, mushroom], [1.7, (f) => flower(f, "gold")], [1.6, sprout], [1.1, (f) => tree(f, "bloom")], [1, LANDMARK.attention],
+  [1.3, pine], [1.5, mushroom], [1.1, (f) => tree(f, "grass")], [1.3, pine], [1.7, (f) => flower(f, "bloom")], [1.3, pine], [1.05, LANDMARK.reasoning],
+  [1.1, (f) => tree(f, "bloom")], [1.25, house], [1.2, LANDMARK.numeracy], [1.7, (f) => flower(f, "gold")], [1.25, house], [1.3, pine], [1.2, LANDMARK.literacy],
+  [1.1, (f) => tree(f, "grass")], [1, LANDMARK.speed], [1.5, mushroom], [1.2, LANDMARK.numeracy], [1.1, (f) => tree(f, "bloom")], [1, LANDMARK.speed], [1.2, LANDMARK.flexibility],
+];
+/** The two small things beside it, one pair for each week. */
+const DAY_SIDES: [(f: Fill) => ReactNode, (f: Fill) => ReactNode][] = [
+  [sprout, (f) => flower(f, "gold")],
+  [pine, mushroom],
+  [(f) => tree(f, "grass"), (f) => flower(f, "bloom")],
+  [(f) => flower(f, "bloom"), (f) => flower(f, "gold")],
+];
+const dayThings = (f: Fill, n: number, how: { him?: boolean; done?: boolean } = {}) => {
+  const [scale, draw] = DAY_THINGS[n % DAY_THINGS.length];
+  const [left, right] = DAY_SIDES[Math.floor(n / 7) % DAY_SIDES.length];
+  return (
+    <>
+      {put(f, [94, -6, 0.62, right], "right")}
+      {/* Cloudy stands in the middle: the day's thing stands behind him, to the left. */}
+      {how.him ? put(f, [-98, -4, scale * 0.86, draw], "main") : put(f, [-96, 0, 0.62, left], "left")}
+      {!how.him && put(f, [0, 10, scale, draw], "main")}
+      {how.done && [[-62, 32, "gold"] as const, [58, 34, "bloom"] as const].map(([x, y, b]) => put(f, [x, y, 0.8, (g) => flower(g, b)], b))}
+    </>
+  );
+};
+
 type Thing = [x: number, y: number, scale: number, draw: (f: Fill) => ReactNode];
 const put = (f: Fill, [x, y, s, draw]: Thing, key: string, fresh = false) => (
   <g key={key} data-thing={key} transform={`translate(${x} ${y}) scale(${s})`}>
     <g className={fresh ? "fk-grow" : undefined}>{draw(f)}</g>
+  </g>
+);
+const cloud = (f: Fill, x: number, y: number, s: number) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    {circle(-46, 4, 20, f("milk"))}
+    {circle(44, 6, 22, f("milk"))}
+    {circle(-18, -8, 28, f("milk"))}
+    {circle(18, -4, 26, f("milk"))}
+    {circle(0, 10, 24, f("milk"))}
   </g>
 );
 const land = (f: Fill, x: number, y: number, s: number, things?: ReactNode) => (
@@ -183,18 +225,59 @@ const TODAY: Thing[] = [
   [-18, 46, 0.65, (f) => flower(f, "gold")],
 ];
 
+/** Where the next three days wait above today's island, and the stepping stones to each of them. */
+const AHEAD = [
+  { x: 316, y: 12, s: 0.32, stones: [[287, 116], [303, 100], [313, 82]] },
+  { x: 84, y: -40, s: 0.27, stones: [[262, 2], [238, -10], [212, -17], [186, -21], [160, -24], [134, -24]] },
+  { x: 296, y: -88, s: 0.21, stones: [[122, -62], [146, -72], [172, -79], [198, -83], [224, -85], [250, -86]] },
+] as const;
+/** The drawing of `Island` with `ahead`, and without: IslandCloudy lays his button over Cloudy with it. */
+export const ISLE_BOX = { plain: { top: 0, height: 330 }, ahead: { top: -122, height: 452 } };
+
 /**
  * `days`: earlier days with something done; `today`: tasks finished today. `him`: false leaves Cloudy's place free.
- * `form` and `turn` (how many times he has changed): from `IslandCloudy`, where he can be pressed.
+ * `form` and `turn` (how many times he has changed): from `IslandCloudy`, where he can be pressed; `act`: what he does.
+ * `ahead` (B238): the plan days still to come, up to three; their islands wait above in the clouds.
  */
-export function Island({ days, today, face = "calm", form, turn = 0, him = true }: { days: number; today: number; face?: SoftFace; form?: CloudyForm; turn?: number; him?: boolean }) {
+export function Island({ days, today, face = "calm", form, turn = 0, him = true, act = "idle", ahead }: { days: number; today: number; face?: SoftFace; form?: CloudyForm; turn?: number; him?: boolean; act?: CloudyAct; ahead?: number[] }) {
   const [f, defs] = useFills();
   const shown = Math.min(today, TODAY.length);
+  const box = ahead ? ISLE_BOX.ahead : ISLE_BOX.plain;
   return (
-    <svg viewBox="0 0 390 330" className="fk-isle-art" aria-hidden>
+    <svg viewBox={`0 ${box.top} 390 ${box.height}`} className="fk-isle-art" aria-hidden>
       {defs}
-      {land(f, 48, 74, 0.27, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
-      {land(f, 346, 48, 0.23, <g transform="translate(0 -6) scale(1.4)">{tree(f, "bloom")}</g>)}
+      {ahead ? (
+        // The farthest first: the nearer islands lie over it.
+        ahead
+          .slice(0, AHEAD.length)
+          .map((n, i) => {
+            const { x, y, s, stones } = AHEAD[i];
+            return (
+              <g key={n} className="fk-ahead" data-n={i + 1} style={{ "--i": i } as CSSProperties}>
+                {stones.map(([sx, sy], k) => (
+                  <circle key={k} cx={sx} cy={sy} r={5.5 - i * 0.9} className={i === 0 ? "fk-stone-next" : "fk-stone"} style={{ animationDelay: `${k * 0.22}s` }} />
+                ))}
+                <g className="fk-path-float" data-near style={{ animationDelay: `${-i * 1.9}s` }}>
+                  <g opacity={1 - i * 0.12}>{land(f, x, y, s, dayThings(f, n))}</g>
+                  {i > 0 && cloud(f, x - 6, y + 92 * s, s * 1.5)}
+                </g>
+              </g>
+            );
+          })
+          .reverse()
+      ) : (
+        <>
+          {land(f, 48, 74, 0.27, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
+          {land(f, 346, 48, 0.23, <g transform="translate(0 -6) scale(1.4)">{tree(f, "bloom")}</g>)}
+        </>
+      )}
+      {ahead && (
+        <>
+          <g className="fk-path-cloud" data-near>{cloud(f, 36, 74, 0.42)}</g>
+          <g className="fk-path-cloud" data-near style={{ animationDelay: "-5s" }}>{cloud(f, 372, -36, 0.36)}</g>
+        </>
+      )}
+      <g className="fk-isle-now">
       {land(
         f,
         195,
@@ -205,13 +288,18 @@ export function Island({ days, today, face = "calm", form, turn = 0, him = true 
           {him && (
             <g transform="translate(-73 -108)">
               <g key={turn} className={`fk-isle-him ${turn ? "fk-puff-in" : ""}`}>
-                <CloudySoft face={face} form={form} wave={face === "calm"} width={146} height={134} />
+                <g data-act={act} className="fk-isle-act">
+                  <g key={act} className="fk-him">
+                    <CloudySoft face={face} form={form} wave={act === "wave"} width={146} height={134} />
+                  </g>
+                </g>
               </g>
             </g>
           )}
           {TODAY.slice(0, shown).map((x, i) => put(f, x, `today${i}`, i === shown - 1))}
         </>,
       )}
+      </g>
     </svg>
   );
 }
@@ -260,11 +348,63 @@ export function AreaIsle({ area, n, from = Infinity, className }: { area: Area; 
   );
 }
 
-/** Land only, for what stands on it: a level's picture on the child's map, a child's avatar. */
-export function BareIsle({ className }: { className?: string }) {
+/** One plan day's island on the path (B238). `him`: Cloudy will stand on it. Its ground lies 118 / 276 from the top. */
+export function DayIsle({ n, him, done, className }: { n: number; him?: boolean; done?: boolean; className?: string }) {
   const [f, defs] = useFills();
   return (
-    <svg viewBox="-154 -46 308 202" className={className} aria-hidden>
+    <svg viewBox="-160 -118 320 276" className={className} aria-hidden>
+      {defs}
+      {land(f, 0, 0, 1, dayThings(f, n, { him, done }))}
+    </svg>
+  );
+}
+
+/** What drifts beside the 28 days (DayPath.tsx): a far wood, a far village, a balloon that has come loose. */
+const FAR: Record<"wood" | "village" | "balloon" | "kite", { box: string; draw: (f: Fill) => ReactNode }> = {
+  wood: { box: "-160 -118 320 276", draw: (f) => land(f, 0, 0, 1, <>{put(f, [-70, 0, 1.2, pine], "a")}{put(f, [66, 2, 1.35, pine], "b")}{put(f, [0, 16, 1.6, pine], "c")}</>) },
+  village: { box: "-160 -118 320 276", draw: (f) => land(f, 0, 0, 1, <>{put(f, [-66, 2, 1.05, house], "a")}{put(f, [84, -4, 1.1, (g) => tree(g, "grass")], "b")}{put(f, [22, 20, 1.15, house], "c")}</>) },
+  balloon: { box: "-34 -118 68 124", draw: LANDMARK.speed },
+  // A kite of two soft halves, with a tail of three bows.
+  kite: {
+    box: "-46 -66 92 150",
+    draw: (f) => (
+      <g transform="rotate(14)">
+        <path d="M0 -58Q6 -58 10 -52L36 -14Q40 -8 36 -2L6 36Q0 42 -6 36L-36 -2Q-40 -8 -36 -14L-10 -52Q-6 -58 0 -58Z" fill={f("gold")} />
+        <path d="M0 -58Q6 -58 10 -52L36 -14Q40 -8 36 -2L6 36Q0 42 0 38Z" fill={f("roof")} />
+        <path d="M0 38Q10 50 0 60T0 82" stroke="var(--pic-pine2)" strokeWidth="4" fill="none" strokeLinecap="round" />
+        {circle(4, 50, 6, f("bloom"))}
+        {circle(-2, 66, 5, f("pine"))}
+      </g>
+    ),
+  },
+};
+export function Far({ kind, width }: { kind: keyof typeof FAR; width: number }) {
+  const [f, defs] = useFills();
+  return (
+    <svg viewBox={FAR[kind].box} width={width} className="block h-auto" aria-hidden>
+      {defs}
+      {FAR[kind].draw(f)}
+    </svg>
+  );
+}
+
+/** A finished island's star, soft like everything here (never the phone's own ⭐, which looks different on each). */
+export function Star({ size = 34, className = "" }: { size?: number; className?: string }) {
+  const [f, defs] = useFills();
+  return (
+    <svg viewBox="0 0 48 48" width={size} height={size} className={className} aria-hidden>
+      {defs}
+      <path d="M24 7L29.2 18.3L41.5 19.7L32.4 28.1L34.9 40.3L24 34.2L13.1 40.3L15.6 28.1L6.5 19.7L18.8 18.3Z" fill={f("gold")} stroke={f("gold")} strokeWidth="6" strokeLinejoin="round" />
+      <ellipse cx="18.5" cy="17" rx="5" ry="3.4" transform="rotate(-38 18.5 17)" fill="rgba(var(--shine), .75)" />
+    </svg>
+  );
+}
+
+/** Land only, for what stands on it: a level's picture on the child's map, a child's avatar. */
+export function BareIsle({ className, style }: { className?: string; style?: CSSProperties }) {
+  const [f, defs] = useFills();
+  return (
+    <svg viewBox="-154 -46 308 202" className={className} style={style} aria-hidden>
       {defs}
       {land(f, 0, 0, 1)}
     </svg>

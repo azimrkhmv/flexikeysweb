@@ -17,7 +17,7 @@ npm test           # vitest: adaptive policy, press timing, store, selectors, i1
 npm run typecheck  # generates Next route types first, then tsc
 npm run lint
 npx playwright install chromium   # once
-npm run e2e        # Playwright against a production build: core flows, parent gate, axe, SEO, dashboard snapshots
+npm run e2e        # Playwright against a production build: core flows, leaving child mode, axe, SEO, dashboard snapshots
 ```
 
 Dashboard text snapshots live in `e2e/__snapshots__`. After an intended copy or data change, review the diff and run

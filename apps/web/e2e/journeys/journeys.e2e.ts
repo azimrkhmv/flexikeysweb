@@ -75,17 +75,6 @@ async function playToEnd(page: Page, done: ReturnType<Page["getByRole"]>, tries 
   await expect(done).toBeVisible();
 }
 
-/** Out of child mode the only way: the grown-ups' gate (hold 2 s, then the sum in words). */
-async function gate(page: Page) {
-  await page.getByRole("button", { name: T("play.gate.hold") }).focus();
-  await page.keyboard.down("Enter");
-  await page.waitForTimeout(2200);
-  await page.keyboard.up("Enter");
-  const nums: Record<string, number> = { uch: 3, "toʻrt": 4, besh: 5, olti: 6, yetti: 7, sakkiz: 8, "toʻqqiz": 9 };
-  const [, a, b] = (await page.getByRole("dialog").locator("p").first().innerText()).match(/^(\S+) qoʻshuv (\S+) necha/)!;
-  await page.getByRole("button", { name: String(nums[a] + nums[b]), exact: true }).click();
-}
-
 /** Email, the code shown on screen (no email is sent in the demo), Continue. */
 async function emailCode(page: Page, email: string, lang: Lang) {
   await page.getByLabel(T("auth.phone.number", {}, lang), { exact: true }).fill(email);
@@ -200,7 +189,6 @@ test("3. the plan: four week tabs, every day of week 1 opens, a game played to i
   await playToEnd(page, page.getByRole("button", { name: T("play.backToDay") }));
   await look(page, "the game's end");
   await childPress(page.getByRole("button", { name: T("play.backToDay") }));
-  await gate(page);
   await expect(page).toHaveURL(`/parent/plan/ch_ali/${day()}`);
   const game = page.locator("main li[id=game-0]");
   await expect(game).toContainText(T("today.isDone"));
@@ -441,7 +429,6 @@ test("11. weak internet: offline in the questions and in a game, nothing lost, s
   await playToEnd(page, page.getByRole("button", { name: T("play.backToDay") }));
   await context.setOffline(false);
   await childPress(page.getByRole("button", { name: T("play.backToDay") }));
-  await gate(page);
   await expect(page.locator("main li[id=game-0]")).toContainText(T("today.isDone"));
   expect(await tries()).toBeGreaterThan(before);
   await look(page);

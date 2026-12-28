@@ -20,7 +20,7 @@ test.describe("Escape key", { tag: "@desktop" }, () => {
     await expect(bell).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("child mode: Escape continues playing from the pause menu and the parent gate — it never exits", async ({ page }) => {
+  test("child mode: Escape continues playing from the pause menu and from the question at Home — it never exits", async ({ page }) => {
     await loginAs(page, "Parent");
     await page.goto("/parent/child/ch_ali");
     await page.getByRole("button", { name: "Play now" }).click();
@@ -31,9 +31,10 @@ test.describe("Escape key", { tag: "@desktop" }, () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(pause).toBeFocused();
 
-    await childPress(pause);
-    await childPress(page.getByRole("button", { name: "Kattalar uchun" }));
-    await expect(page.getByRole("dialog", { name: "Kattalar uchun" })).toBeVisible();
+    await childPress(page.getByRole("button", { name: "Boshlash" }));
+    await expect(page.locator("main section h2").first()).toBeVisible({ timeout: 15_000 });
+    await childPress(page.getByRole("button", { name: "Bosh sahifa", exact: true }));
+    await expect(page.getByRole("dialog", { name: "Hozircha toʻxtaymizmi?" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(/\/play$/);

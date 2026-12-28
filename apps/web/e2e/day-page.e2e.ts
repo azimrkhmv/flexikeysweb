@@ -23,7 +23,7 @@ test("Cloudy never offers his tour by himself", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await setup(page);
   await loginAs(page, "Parent");
-  await expect(page.locator("[data-go='ch_ali'] a")).toBeVisible();
+  await expect(page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" })).toBeVisible();
   await page.waitForTimeout(1500); // the offer came after 0.9 s
   await expect(page.locator(".fk-bubble button")).toHaveCount(0);
 });
@@ -81,13 +81,6 @@ test("a planned game opens in child mode, comes back to the day and keeps its ti
   }
   await expect(done).toBeVisible();
   await childPress(page.getByRole("button", { name: "Kunga qaytish" }));
-  await page.getByRole("button", { name: "2 soniya bosib turing" }).focus(); // the grown-ups' gate, as always
-  await page.keyboard.down("Enter");
-  await page.waitForTimeout(2200);
-  await page.keyboard.up("Enter");
-  const nums: Record<string, number> = { uch: 3, "toʻrt": 4, besh: 5, olti: 6, yetti: 7, sakkiz: 8, "toʻqqiz": 9 };
-  const [, a, b] = (await page.getByRole("dialog").locator("p").first().innerText()).match(/^(\S+) qoʻshuv (\S+) necha/)!;
-  await page.getByRole("button", { name: String(nums[a] + nums[b]), exact: true }).click();
   await expect(page).toHaveURL(`/parent/plan/ch_ali/${today}`);
   await expect(page.locator("main li[id=game-0]")).toContainText("Done");
   await page.reload();
@@ -195,8 +188,8 @@ test("the buttons at the top of a child's game fit small phones, Pause too (B71)
   await expect(page).toHaveURL(/\/play/);
   await page.goto("/play?game=find_same&day=1&i=0&date=2026-09-29");
   await childPress(page.getByRole("button", { name: "Boshlash" })); // Ali plays in Uzbek
-  const top = page.locator("header button");
-  await expect(top).toHaveCount(4); // Back, My Voice, full screen, Pause
+  const top = page.locator("header button:visible");
+  await expect(top).toHaveCount(4); // Home, Back, My Voice, Pause (full screen is in the pause menu on a phone, B237)
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });
     for (const b of await top.all()) {

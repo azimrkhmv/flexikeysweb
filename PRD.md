@@ -322,18 +322,18 @@ Each feature below states: **Now** (what/how today) · **Web** (target behavior)
 - **AuthZ:** Only the owning parent (or admin) can read/modify; every child‑scoped query goes through a single `assert_can_access_child(user, child_id, permission)` guard (see §15.4).
 - **AC:** `FR-CHILD-1` Creating a child without accepting core consent is impossible. `FR-CHILD-2` Parent A can never read/modify parent B's child (automated test for every child‑scoped endpoint). `FR-CHILD-3` Export contains all personal data of the child in machine‑readable form. `FR-CHILD-4` Deletion removes the child's personal data and pseudonymizes analytics within 30 days.
 
-### 9.3 Child play shell (entry, navigation, parent gate)
+### 9.3 Child play shell (entry, navigation, the way home)
 - **Now:** Parent picks child → `MainShell` with 3 tabs (Levels, Shop, Profile behind parent gate). Guest mode possible.
 - **Web:** Two entry paths:
-  1. **Home:** Parent logged in → "Who is playing?" avatar picker → child mode (`/play`). Child mode is fullscreen‑capable, has no links out, and exiting to parent areas requires the parent gate (hold‑to‑unlock + simple arithmetic, localized, not readable by pre‑readers).
+  1. **Home:** Parent logged in → "Who is playing?" avatar picker → child mode (`/play`). Child mode is fullscreen‑capable, has no links out, and Home on every screen asks once ("Keep playing" or "Go home"), without a lock (Bekzod, 28 Dec 2026, `B237`; before that a parent gate).
   2. **School:** Child opens `flexikeys.uz/class` (or scans QR) → enters class code (or teacher's classroom device is already bound to the class) → taps own avatar/name from the roster → optional picture password (3 pictures) → child mode.
 - **No guest mode on web** (online only; all progress is server‑side). A "Try a demo" mode with one level and no data storage is `SHOULD` for marketing.
-- **FE:** Child shell layout, world map, tap‑to‑start audio unlock, mascot presence, break overlay, parent gate component.
+- **FE:** Child shell layout, world map, tap‑to‑start audio unlock, mascot presence, break overlay, the question before going home.
 - **BE:** Child session token issuance for both paths; classroom device binding.
 - **DB:** `child_sessions_auth` (active child tokens for revocation), `classroom_devices` (optional), `children.picture_password_hash` (optional).
 - **API:** `POST /children/{id}/session` (parent path), `POST /class-login/start` (class code → roster), `POST /class-login/child` (child id + optional picture password → child token).
 - **AuthZ:** Child tokens are short‑lived (8 h), scoped to exactly one child, carry no parent privileges, cannot call parent/teacher/admin endpoints.
-- **AC:** `FR-PLAY-1` From parent login to first game ≤ 3 taps. `FR-PLAY-2` A child in class mode can play without any email/password. `FR-PLAY-3` A child cannot reach parent areas without the gate. `FR-PLAY-4` Sound plays after the first tap on all supported browsers.
+- **AC:** `FR-PLAY-1` From parent login to first game ≤ 3 taps. `FR-PLAY-2` A child in class mode can play without any email/password. `FR-PLAY-3` Home is on every child screen; in a game it asks once, and the day goes on later from the same place. `FR-PLAY-4` Sound plays after the first tap on all supported browsers.
 
 ### 9.4 Adaptive keyboard & typing lessons (core)
 - **Now:** `FkKeyboard` (Flutter) supports per‑key scale, spacing, dwell time, debounce, hint highlight; `LessonPlayerScreen` runs typing items with ghost text; **not reachable**. Generic typing games use a simpler keyboard.

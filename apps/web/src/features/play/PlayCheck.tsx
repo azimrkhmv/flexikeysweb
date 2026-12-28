@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { HomeLink } from "@/components/HomeLink";
 import { Mascot } from "@/components/Mascot";
 import { Button, Checkbox, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -186,6 +187,7 @@ export function PlayCheck({ child, inDay = false }: { child: Child; inDay?: bool
   const hold = phase.p === "holds" || phase.mode === "dwell";
   return (
     <div className="flex min-h-dvh flex-col bg-[linear-gradient(180deg,var(--sky1),var(--sky2))]">
+      <HomeLink className="m-3 mb-0 self-start" />
       <p className="p-6 text-center text-2xl font-extrabold text-ink" aria-live="polite">
         {t(phase.p === "holds" ? "check.holdLong" : hold ? "check.hold" : "check.touch")}
       </p>
@@ -214,7 +216,12 @@ export function PlayCheck({ child, inDay = false }: { child: Child; inDay?: bool
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-[linear-gradient(180deg,var(--sky1),var(--sky2))] p-6 text-center">{children}</div>;
+  return (
+    <div className="flex min-h-dvh flex-col bg-[linear-gradient(180deg,var(--sky1),var(--sky2))]">
+      <HomeLink className="m-3 mb-0 self-start" />
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">{children}</div>
+    </div>
+  );
 }
 
 /** For the parent: what the check found, in plain words, never as a score. Saved with one tap. */

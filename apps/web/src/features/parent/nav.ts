@@ -9,7 +9,7 @@ export function useMoreNav(): NavItem[] {
   const t = useT();
   return [
     { href: "/parent/week", label: t("parent.nav.week"), icon: Users, match: ["/parent/child/"] },
-    { href: "/parent/plan", label: t("nav.plan"), icon: CalendarCheck },
+    { href: "/parent/plan", label: t("nav.plan"), icon: CalendarCheck, match: ["/parent/path/"] },
     { href: "/parent/games", label: t("parent.nav.games"), icon: Gamepad2 },
     { href: "/parent/exercises", label: t("nav.exercises"), icon: HeartPulse },
     { href: "/parent/reports", label: t("parent.nav.reports"), icon: ScrollText },

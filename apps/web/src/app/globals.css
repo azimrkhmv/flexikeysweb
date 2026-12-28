@@ -320,6 +320,137 @@ h1, h2, h3 {
 .fk-poof i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgb(var(--shine)), var(--cloudyBody) 50%, var(--cloudyShade)); animation: fk-poof 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
 @keyframes fk-poof { 0% { transform: scale(0.7); } 35% { opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0.25); opacity: 0; } }
 .fk-poof b { position: absolute; width: 9px; height: 9px; margin: -4px; border-radius: 50%; background: var(--sun); animation: fk-poof 1s ease-out both; }
+/* Cloudy's moves (B240; components/Mascot.tsx). `.fk-him` is his whole body, `data-act` on a parent says what he does.
+   Transform and opacity only. He always stands on his feet, so he squashes and stretches from the ground up. */
+.fk-him { position: relative; width: 100%; height: 100%; transform-origin: 50% 94%; }
+g.fk-him { transform-box: fill-box; transform-origin: 50% 100%; }
+.fk-him-floor { position: absolute; left: 12%; bottom: -3%; width: 76%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cloudyLine) 60%, transparent), transparent); }
+[data-act="idle"] .fk-him { animation: fk-him-breathe 4.2s ease-in-out infinite; }
+@keyframes fk-him-breathe { 50% { transform: scale(1.018, 1.035); } }
+.fk-him-eyes { transform-box: fill-box; transform-origin: 50% 55%; }
+:is([data-act="idle"], [data-act="wave"], [data-act="point"], [data-act="peek"], [data-act="think"]) .fk-him-eyes { animation: fk-him-blink 4.4s linear infinite; }
+@keyframes fk-him-blink { 0%, 46%, 50%, 91%, 95%, 100% { transform: none; } 48%, 93% { transform: scaleY(0.08); } }
+[data-act="hop"] .fk-him { animation: fk-him-hop 0.72s ease-in-out 2; }
+[data-act="hop"] .fk-him-floor { animation: fk-him-floor 0.72s ease-in-out 2; }
+@keyframes fk-him-hop { 0%, 100% { transform: none; } 16% { transform: scale(1.1, 0.84); } 46% { transform: translateY(-24%) scale(0.94, 1.1); } 72% { transform: scale(1.12, 0.84); } 88% { transform: scale(0.97, 1.04); } }
+@keyframes fk-him-floor { 0%, 16%, 72%, 100% { transform: none; opacity: 1; } 46% { transform: scale(0.66); opacity: 0.5; } }
+/* Two big jumps, leaning to each side, then a short rest; three times, so a finished game ends calmly. */
+[data-act="cheer"] .fk-him { animation: fk-him-cheer 2.2s ease-in-out 3; }
+[data-act="cheer"] .fk-him-floor { animation: fk-him-floor2 2.2s ease-in-out 3; }
+@keyframes fk-him-cheer { 0%, 78%, 100% { transform: none; } 7% { transform: scale(1.14, 0.8); } 20% { transform: translateY(-36%) rotate(-9deg) scale(0.94, 1.12); } 33% { transform: scale(1.16, 0.8); } 46% { transform: translateY(-36%) rotate(9deg) scale(0.94, 1.12); } 60% { transform: scale(1.14, 0.82); } 69% { transform: scale(0.97, 1.05); } }
+@keyframes fk-him-floor2 { 0%, 7%, 33%, 60%, 100% { transform: none; opacity: 1; } 20%, 46% { transform: scale(0.6); opacity: 0.4; } }
+.fk-him-arm { transform-box: fill-box; transform-origin: 50% 88%; }
+[data-act="cheer"] .fk-him-arm { animation: fk-him-arm 0.28s ease-in-out 22 alternate; }
+[data-act="wave"] .fk-him-arm { animation: fk-him-wave 2.8s ease-in-out infinite; }
+[data-act="dance"] .fk-him-arm { animation: fk-him-arm 0.4s ease-in-out infinite alternate; }
+@keyframes fk-him-arm { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+.fk-him-arm-l { animation-direction: alternate-reverse !important; }
+@keyframes fk-him-wave { 0%, 60%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(30deg); } 20%, 40% { transform: rotate(-22deg); } }
+[data-act="wave"] .fk-him { animation: fk-him-lean 2.8s ease-in-out infinite; }
+@keyframes fk-him-lean { 0%, 66%, 100% { transform: none; } 12%, 50% { transform: rotate(-4deg); } }
+[data-act="dance"] .fk-him { animation: fk-him-dance 1.6s ease-in-out 4; }
+@keyframes fk-him-dance { 0%, 100% { transform: none; } 12% { transform: translateX(-7%) rotate(-9deg) scale(1.03, 0.96); } 25% { transform: translateY(-7%) scale(0.98, 1.05); } 37% { transform: translateX(7%) rotate(9deg) scale(1.03, 0.96); } 50% { transform: translateY(-7%) scale(0.98, 1.05); } 62% { transform: translateX(-7%) rotate(-9deg) scale(1.03, 0.96); } 75% { transform: translateY(-7%) scale(0.98, 1.05); } 87% { transform: translateX(7%) rotate(9deg) scale(1.03, 0.96); } }
+[data-act="spin"] .fk-him { animation: fk-him-spin 1.3s cubic-bezier(0.4, 0, 0.3, 1); }
+@keyframes fk-him-spin { 0%, 100% { transform: none; } 14% { transform: scale(1.12, 0.84); } 32% { transform: translateY(-26%) scaleX(0.1); } 44% { transform: translateY(-34%) scaleX(-1); } 56% { transform: translateY(-26%) scaleX(0.1); } 68% { transform: translateY(-10%); } 80% { transform: scale(1.14, 0.82); } 91% { transform: scale(0.97, 1.04); } }
+[data-act="think"] .fk-him { animation: fk-him-think 3.6s ease-in-out infinite; }
+@keyframes fk-him-think { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg) translateY(-2%); } }
+[data-act="peek"] .fk-him { animation: fk-him-peek 2.6s ease-in-out infinite; }
+@keyframes fk-him-peek { 0%, 100% { transform: none; } 25%, 45% { transform: translateX(-5%) rotate(-8deg); } 65%, 85% { transform: translateX(5%) rotate(7deg); } }
+[data-act="point"] .fk-him { animation: fk-him-point 1.5s ease-in-out infinite; }
+@keyframes fk-him-point { 50% { transform: translateX(4%) rotate(5deg); } }
+[data-act="point"] .fk-him-arm { transform: rotate(24deg) scale(1.15, 1.3); }
+[data-act="sleep"] .fk-him { animation: fk-him-sleep 4.8s ease-in-out infinite; }
+@keyframes fk-him-sleep { 50% { transform: scale(1.035, 0.945); } }
+.fk-him-zzz { position: absolute; right: 2%; top: 6%; font-weight: 800; color: var(--muted); }
+.fk-him-zzz b { position: absolute; opacity: 0; animation: fk-him-z 3.6s ease-out infinite; }
+.fk-him-zzz b:nth-child(2) { animation-delay: 1.2s; }
+.fk-him-zzz b:nth-child(3) { animation-delay: 2.4s; }
+@keyframes fk-him-z { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(0.9em, -2em) scale(1.4) rotate(14deg); } }
+.fk-him-dots { position: absolute; right: -6%; top: -8%; display: flex; align-items: flex-end; justify-content: space-between; }
+.fk-him-dots b { width: 26%; aspect-ratio: 1; border-radius: 50%; background: var(--accent); animation: fk-him-dot 1.5s ease-in-out infinite; }
+.fk-him-dots b:nth-child(2) { animation-delay: 0.2s; }
+.fk-him-dots b:nth-child(3) { animation-delay: 0.4s; }
+@keyframes fk-him-dot { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-70%); opacity: 1; } }
+.fk-him-burst { position: absolute; left: 50%; top: 48%; }
+.fk-him-burst svg { position: absolute; transform: translate(-50%, -50%) translate(var(--tx), var(--ty)); animation: fk-him-burst 1.1s ease-out 6; }
+@keyframes fk-him-burst { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } 30% { opacity: 1; } 70% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) rotate(50deg); opacity: 1; } 100% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(0.3) rotate(90deg); opacity: 0; } }
+
+/* The sky path (B238; components/SkyPath.tsx): islands that climb on stepping stones, with Cloudy on the one of now. */
+.fk-path { position: relative; width: 100%; max-width: 30rem; margin-inline: auto; container-type: inline-size; }
+.fk-stone { fill: var(--pic-milk1); }
+.fk-stone-done { fill: var(--pic-gold2); }
+/* From the island of now to the next one the stones light up one after another. */
+i.fk-stone-next { position: absolute; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, var(--pic-gold1), var(--pic-gold2) 70%); }
+circle.fk-stone-next { fill: var(--pic-gold2); }
+.fk-stone-next { transform-box: fill-box; transform-origin: 50% 50%; animation: fk-stone 1.9s ease-in-out infinite; }
+@keyframes fk-stone { 0%, 55%, 100% { transform: scale(0.72); opacity: 0.6; } 25% { transform: scale(1.25); opacity: 1; } }
+.fk-path-stop { position: absolute; z-index: 1; transform: translateX(-50%); }
+.fk-path-stop[data-stop="now"] { z-index: 2; }
+.fk-path-float { position: relative; }
+.fk-path-float[data-near] { animation: fk-path-float 6s ease-in-out infinite; }
+@keyframes fk-path-float { 50% { transform: translateY(-6px); } }
+.fk-path-cloud { position: absolute; opacity: 0.85; pointer-events: none; }
+.fk-path-cloud[data-near] { animation: fk-path-sway 13s ease-in-out infinite; }
+@keyframes fk-path-sway { 50% { transform: translateX(26px); } }
+.fk-path-veil { position: absolute; left: 50%; z-index: 1; width: 96%; transform: translateX(-50%); pointer-events: none; }
+.fk-path-sign { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: center; transform: translateY(-50%); }
+.fk-path-him { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+/* A new island: he waits a moment on the old one, then three hops along the stones. */
+.fk-path-him[data-hop] { animation: fk-path-go 1.5s 0.8s linear backwards; }
+@keyframes fk-path-go { from { transform: translate(var(--dx), var(--dy)); } }
+.fk-path-him[data-hop] .fk-path-arc { transform-origin: 50% 0; animation: fk-path-arc 0.5s 0.8s 3; }
+@keyframes fk-path-arc { 0%, 100% { transform: scale(1.1, 0.86); animation-timing-function: ease-out; } 14% { transform: translateY(-14px) scale(0.95, 1.08); } 50% { transform: translateY(-44px) scale(0.97, 1.05); animation-timing-function: ease-in; } 86% { transform: translateY(-14px) scale(0.95, 1.08); } }
+/* The island of now: a soft light behind it asks to be pressed. */
+.fk-path-light { position: absolute; left: 50%; z-index: -1; width: 190%; aspect-ratio: 1; margin-left: -95%; border-radius: 50%; background: radial-gradient(closest-side, var(--sunGlow), color-mix(in srgb, var(--sunGlow) 45%, transparent) 45%, transparent); pointer-events: none; animation: fk-path-light 2.6s ease-in-out infinite; }
+@keyframes fk-path-light { 50% { transform: scale(1.12); opacity: 0.7; } }
+/* The star of a finished island comes down on it once. */
+.fk-path-star { animation: fk-path-star 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes fk-path-star { from { transform: translateY(-70px) scale(0.2) rotate(-160deg); opacity: 0; } }
+/* Home: a new day since the last visit. The camera climbs: today's island comes down from the clouds and grows. */
+.fk-isle-now { transform-box: fill-box; transform-origin: 50% 40%; }
+[data-arrive] .fk-isle-now { animation: fk-arrive 1.3s cubic-bezier(0.22, 0.9, 0.3, 1) backwards; }
+@keyframes fk-arrive { from { transform: translate(100px, -150px) scale(0.3); } }
+[data-arrive] .fk-ahead { animation: fk-arrive-far 1s calc(0.5s + var(--i) * 0.18s) ease-out backwards; }
+@keyframes fk-arrive-far { from { transform: translateY(-46px); opacity: 0; } }
+[data-still] :is(.fk-him, .fk-him *, .fk-him-floor, .fk-him-burst svg, .fk-him-zzz b, .fk-him-dots b, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.fk-him, .fk-him *, .fk-him-floor, .fk-him-burst svg, .fk-him-zzz b, .fk-him-dots b, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none !important; } }
+/* The home page's way to the whole path: over the islands of the next days, above Cloudy. */
+.fk-isle-way { position: absolute; inset: 0 0 auto; height: 33%; max-width: 430px; margin: 0 auto; border-radius: 28px; }
+.fk-isle-next { position: absolute; left: 81%; top: 34.5%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; color: var(--ink); background: var(--paperSolid); box-shadow: 0 3px 10px var(--glow); pointer-events: none; }
+.fk-go-chips a { padding: 4px 10px; border-radius: 99px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+/* The 28 days (features/parent/DayPath.tsx): from the meadow through a warm evening up into the open sky. */
+.fk-journey { position: relative; isolation: isolate; overflow: clip; margin: 0 -16px; padding: 0 16px; --jSky: var(--bSky1, var(--sky2)); --jMix: 62%; background: linear-gradient(0deg,
+  var(--pic-grass1) 0, var(--bWarm, var(--sky1)) 200px, var(--bRose, var(--sky1)) 15%,
+  color-mix(in srgb, var(--pic-pine1) var(--jMix), var(--jSky)) 27%, color-mix(in srgb, var(--pic-pine2) 46%, var(--jSky)) 44%,
+  color-mix(in srgb, var(--pic-blue1) 46%, var(--jSky)) 54%, color-mix(in srgb, var(--pic-blue2) 26%, var(--jSky)) 71%,
+  color-mix(in srgb, var(--pic-violet1) var(--jMix), var(--jSky)) 80%, color-mix(in srgb, var(--pic-pink1) var(--jMix), var(--jSky)) 91%, color-mix(in srgb, var(--pic-gold1) var(--jMix), var(--jSky)) 100%); }
+[data-mode="dark"] .fk-journey { --jMix: 18%; background: linear-gradient(0deg, color-mix(in srgb, var(--pic-grass3) 60%, var(--jSky)) 0, var(--bWarm, var(--sky1)) 200px, color-mix(in srgb, var(--pic-pine3) 30%, var(--jSky)) 34%, color-mix(in srgb, var(--pic-blue3) 24%, var(--jSky)) 60%, color-mix(in srgb, var(--pic-violet3) 34%, var(--jSky)) 86%, color-mix(in srgb, var(--pic-pink3) 26%, var(--jSky)) 100%); }
+@media (min-width: 640px) { .fk-journey { margin: 0; border-radius: var(--r-card, 28px); } .fk-journey > .fk-path { max-width: 40rem; } }
+.fk-journey > .fk-meadow { display: block; z-index: 0; }
+.fk-journey > .fk-path { z-index: 1; }
+@media (min-width: 1024px) { .fk-journey-bar { top: 12px !important; } }
+.fk-journey-bar { position: sticky; top: 68px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; }
+.fk-journey-top { display: flex; align-items: center; justify-content: center; margin: -8px -40px 28px; }
+.fk-journey-top svg { width: 26%; max-width: 170px; margin: 0 -2.4%; }
+.fk-week { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-size: 0.95rem; font-weight: 800; color: var(--ink); background: var(--paperSolid); box-shadow: 0 8px 22px var(--glow); }
+.fk-week b { padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; color: var(--btnText); background: var(--btnB); }
+.fk-path-sign::before, .fk-path-sign::after { content: ""; flex: 1; border-top: 3px dotted color-mix(in srgb, var(--paperSolid) 85%, transparent); margin: 0 10px; }
+.fk-day { position: relative; display: flex; flex-direction: column; align-items: center; border-radius: 32px; }
+.fk-day-name { position: relative; z-index: 2; margin-top: -26px; padding: 3px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 800; white-space: nowrap; color: var(--ink); background: var(--paperSolid); box-shadow: 0 3px 10px var(--glow); }
+.fk-path-stop[data-stop="now"] .fk-day-name { color: var(--btnText); background: var(--btnB); }
+.fk-path-stop[data-stop="far"] .fk-day > svg { opacity: 0.62; }
+.fk-day-star { position: absolute; right: -2%; top: -4%; z-index: 2; }
+.fk-day:hover > svg { transform: translateY(-3px); }
+.fk-day > svg { transition: transform 0.2s; }
+/* Between today's games (features/play/TodayPath.tsx). A game's picture makes room when Cloudy lands on its island. */
+.fk-run { max-width: 100%; margin: 0; flex: none; }
+.fk-run-pic { transition: transform 0.5s 0.9s cubic-bezier(0.3, 1.3, 0.5, 1); }
+/* Without movement the sleeping letters and the thinking dots still show. */
+:is(.fk-calm, [data-still]) .fk-him-zzz b { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fk-him-zzz b { opacity: 1; } }
+.fk-him-zzz b:nth-child(2) { left: 0.7em; top: -0.8em; }
+.fk-him-zzz b:nth-child(3) { left: 1.3em; top: -1.7em; }
+
 .fk-puff.walk .fk-soft-foot { animation: fk-step 0.36s infinite; }
 .fk-puff.walk .fk-soft-foot + .fk-soft-foot { animation-delay: -0.18s; }
 @keyframes fk-step { 50% { transform: translateY(-9px); } }
@@ -620,6 +751,17 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-isle:has(.fk-isle-sheet) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
   .fk-isle-sheet { margin-top: 0; padding: 28px; }
 }
+/* A phone: the islands of the next days reach up beside the greeting, so "Start the day" stays on the first screen. A low
+   phone (many browsers leave only 640 px): a smaller drawing and no second line under the greeting. */
+@media screen and (max-width: 767px) {
+  .fk-isle-pal[data-ahead] { margin-top: -36px; }
+  .fk-main:has([data-ahead]) .fk-top-text p { max-width: 62%; }
+}
+@media screen and (max-width: 767px) and (max-height: 760px) {
+  .fk-isle-pal[data-ahead] { width: 84%; margin-top: -52px; }
+  .fk-ahead[data-n="3"] { display: none; } /* a long greeting needs its place */
+  .fk-main:has([data-ahead]) .fk-top-text p { display: none; }
+}
 /* Beside a page title: a small island with Cloudy. */
 @media screen {
   [data-scheme="islands"] .fk-top:has(.fk-top-isle) { min-height: 196px; }
@@ -629,11 +771,11 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 /* The Cloudy on an island can be pressed (components/IslandCloudy.tsx): a button lies over his drawing. Resting, he
    breathes; a press turns him into something else with a small jump, and he says what he is. */
 .fk-isle-him { transform-box: fill-box; transform-origin: 50% 100%; }
-[data-lively] .fk-isle-him { animation: fk-breathe 4.5s ease-in-out infinite; }
-@keyframes fk-breathe { 50% { transform: translateY(-3px) scale(1.012, 1.025); } }
-[data-lively] .fk-isle-him.fk-puff-in { animation: fk-puff-in 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards, fk-breathe 4.5s ease-in-out 0.7s infinite; }
 .fk-isle-pal { position: relative; display: block; width: 100%; max-width: 430px; margin: 0 auto; }
-/* A little bigger than he is: the ears, the tail and the hands count too. */
+/* A little bigger than he is: the ears, the tail and the hands count too. With the next days above (`data-ahead`) he
+   stands lower in the drawing. */
+[data-ahead] > .fk-isle-tap { top: 34.5%; height: 38.5%; }
+[data-ahead] > .fk-isle-say { top: 71.5%; }
 .fk-isle-tap { position: absolute; left: 25%; top: 10%; width: 50%; height: 53%; border-radius: 28%; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .fk-top-pal .fk-isle-tap { inset: -4px; width: auto; height: auto; }
 .fk-top-pal .fk-isle-say { left: auto; right: 0; top: 96%; transform: none; }
@@ -670,8 +812,12 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-isle-name { max-width: 100%; margin-top: -14px; padding: 4px 10px; font-size: 0.875rem; letter-spacing: -0.01em; border-radius: 999px; background: var(--paperSolid); color: var(--ink); font-weight: 800; text-align: center; overflow-wrap: anywhere; box-shadow: var(--lift); }
 /* The child's map: a level's picture stands on its island; the island of a sleeping level is pale. */
 .fk-map-isle { position: absolute; left: 50%; top: 52%; width: 146%; margin-left: -73%; pointer-events: none; }
-.fk-map-asleep { opacity: 0.45; }
+.fk-map-asleep { opacity: 0.5; }
 .fk-map-pic { position: relative; transform: translateY(-14%); }
+/* What waits on a sleeping island shows through the mist, so there is something to look forward to. */
+.fk-map-dream { opacity: 0.45; filter: saturate(0.6); }
+/* Beside Cloudy on the island of now. */
+.fk-map-side { transform: translate(62%, 2%); }
 /* Phones: "Send feedback" is a small round button here, so it covers no text. */
 @media (max-width: 1023px) {
   [data-scheme="islands"] .fk-feedback { padding: 0; width: 48px; height: 48px; justify-content: center; }

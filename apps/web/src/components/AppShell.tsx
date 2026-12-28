@@ -28,8 +28,8 @@ export interface NavItem {
 /**
  * Client-side role gate for dashboard areas. UX only — the API enforces real authorization.
  * Renders children with the signed-in user once hydrated.
- * While a child session is active, adult areas send you back to child mode: the only way out is the
- * parent gate, which ends the child session (FR-PLAY-3 — Back button / typed URL can't skip it).
+ * While a child session is active, adult areas send you back to child mode: an accidental Back does not end the game.
+ * The way out is Home on every child screen, which ends the child session (B237, in place of FR-PLAY-3's gate).
  */
 export function RequireRole({ role, children }: { role: Role | Role[]; children: (me: User) => ReactNode }) {
   const mounted = useMounted();

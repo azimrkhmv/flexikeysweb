@@ -3,16 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { useT } from "@/lib/i18n";
+import { useAntics } from "./antics";
 import { CloudySoft, CLOUDY_FORMS, type SoftFace } from "./CloudySoft";
 import { Poof } from "./Cloudy";
 import { Island } from "./Island";
+import { FACES } from "./Mascot";
 
 /**
  * A Cloudy who can be pressed (23 Dec 2026; he was only a picture there): each press turns him into the next animal and
- * back, with a glad face and a word about what he is now. A mouse over him makes him curious. "Cloudy moves: Off" stops
- * his resting movement; pressing him still works. `tap` lies over his drawing, `word` holds what he says.
+ * back, with a glad face and a word about what he is now. A mouse over him makes him curious. Left alone he plays small
+ * tricks (B240, antics.ts). "Cloudy moves: Off" stops his movement; pressing him still works. `tap` lies over his
+ * drawing, `word` holds what he says.
  */
-function usePress(face: SoftFace) {
+function usePress(face: SoftFace, moves: boolean) {
   const t = useT();
   const [turn, setTurn] = useState(0);
   const [mood, setMood] = useState<SoftFace | null>(null);
@@ -21,6 +24,7 @@ function usePress(face: SoftFace) {
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const form = CLOUDY_FORMS[turn % CLOUDY_FORMS.length];
+  const trick = useAntics(moves && !mood && face !== "sleepy");
 
   const tap = (
     <button
@@ -50,16 +54,19 @@ function usePress(face: SoftFace) {
       {say}
     </span>
   );
-  return { form, turn, face: mood ?? face, tap, word };
+  if (mood) return { form, turn, face: mood, act: "idle" as const, tap, word };
+  if (face === "sleepy") return { form, turn, face, act: "sleep" as const, tap, word };
+  return { form, turn, face: trick.act === "idle" ? face : FACES[trick.mood], act: trick.act, tap, word };
 }
 
-/** On his island. */
-export function IslandCloudy({ days, today, face = "calm" }: { days: number; today: number; face?: SoftFace }) {
+/** On his island. `ahead`, `next`, `arrive`: the home page's path (B238): the next days above, the word under the first of them, and a new day since the last visit. */
+export function IslandCloudy({ days, today, face = "calm", ahead, next, arrive }: { days: number; today: number; face?: SoftFace; ahead?: number[]; next?: string; arrive?: boolean }) {
   const moves = useCloudyMoves();
-  const him = usePress(face);
+  const him = usePress(face, moves);
   return (
-    <span className="fk-isle-pal" data-lively={moves ? "" : undefined}>
-      <Island days={days} today={today} face={him.face} form={him.form} turn={him.turn} />
+    <span className="fk-isle-pal" data-still={moves ? undefined : ""} data-ahead={ahead ? "" : undefined} data-arrive={arrive ? "" : undefined}>
+      <Island days={days} today={today} face={him.face} form={him.form} turn={him.turn} act={him.act} ahead={ahead} />
+      {ahead && next && <span className="fk-isle-next">{next}</span>}
       {him.tap}
       {him.word}
     </span>
@@ -69,12 +76,14 @@ export function IslandCloudy({ days, today, face = "calm" }: { days: number; tod
 /** Without an island, beside the greeting of the home page (no child yet, or another colour set). */
 export function HelloCloudy() {
   const moves = useCloudyMoves();
-  const him = usePress("calm");
+  const him = usePress("calm", moves);
   return (
     <span className="fk-top-art fk-top-pal" data-buddy-hello>
       <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
-        <span key={him.turn} className={`block ${him.turn ? "fk-puff-in" : ""}`}>
-          <CloudySoft wave={him.face === "calm"} face={him.face} form={him.form} shadow={false} />
+        <span key={him.turn} className={`block ${him.turn ? "fk-puff-in" : ""}`} data-act={him.act}>
+          <span key={him.act} className="fk-him block">
+            <CloudySoft wave={him.act === "wave"} face={him.face} form={him.form} shadow={false} />
+          </span>
         </span>
       </span>
       {him.tap}

@@ -18,7 +18,7 @@ export default function Page() {
       <div className="mx-auto max-w-md space-y-4 text-center">
         <Empty>{t("err.not_found")}</Empty>
         <LinkButton href="/parent" variant="outline">
-          {t("day.close")}
+          {t("common.home")}
         </LinkButton>
       </div>
     );

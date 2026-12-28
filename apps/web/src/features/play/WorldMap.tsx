@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { BareIsle } from "@/components/Island";
+import { useEffect, useState } from "react";
+import { useAntics } from "@/components/antics";
+import { BareIsle, Star } from "@/components/Island";
 import { useChildIslands } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
+import { SkyPath, type Stop } from "@/components/SkyPath";
 import { LEVELS, LEVEL_BY_ID } from "@/content/levels";
 import { sel, useDb } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -13,7 +15,8 @@ import { usePlay } from "./context";
 
 const STEP = 136; // vertical distance between level nodes (px)
 const NODE = 104;
-const xOf = (i: number) => 50 + 30 * Math.sin(i * 0.85); // % across the map
+/** How far under a node's top its island's ground lies (.fk-map-isle), as a part of the node's size. */
+const GROUND = 0.74;
 
 const TONE: Record<Level["color"], string> = {
   sky: "var(--tint)",
@@ -65,27 +68,89 @@ export function MapTabs({ child, tab, onTab }: { child: Child; tab: MapTab; onTa
   );
 }
 
-/** World map: 16 levels on a winding path. Locked levels are sleeping clouds, never padlocks. */
-export function WorldMap({ child, onOpen, onTab }: { child: Child; onOpen: (levelId: string) => void; onTab: (tab: MapTab) => void }) {
+/** What this device last showed as the level of now, so Cloudy hops on once when it has moved (this browser only). */
+const nowKey = (childId: string) => `fk_map_${childId}`;
+
+/**
+ * World map: 16 levels on a path that climbs (B238). Finished levels lie below with their star, Cloudy stands on the
+ * level of now, and the sleeping ones wait above in the clouds, never behind padlocks.
+ */
+export function WorldMap({ child, onOpen, onTab, hat, tint }: { child: Child; onOpen: (levelId: string) => void; onTab: (tab: MapTab) => void; hat?: string; tint?: string }) {
   const db = useDb();
   const t = useT(child.uiLang);
-  const { profile } = usePlay();
+  const { profile, support } = usePlay();
   const islands = useChildIslands(child);
-  const focusRef = useRef<HTMLDivElement>(null);
+  const trick = useAntics(islands && !support?.calm);
   const states = LEVELS.map((_, i) => sel.levelState(db, child.id, i));
   const firstOpen = states.indexOf("open");
+  const now = firstOpen < 0 ? Math.max(0, states.lastIndexOf("done")) : firstOpen;
   const tasks = sel.assignmentsFor(db, child.id).filter((a) => LEVEL_BY_ID[a.levelId] && states[LEVEL_BY_ID[a.levelId].n - 1] !== "done");
   const taskLevels = [...new Set(tasks.map((a) => a.levelId))];
   const size = Math.round(NODE * profile.targetScale);
   const step = islands ? Math.max(STEP, size + 74) : STEP; // an island never covers the name above it
+  const rise = Math.round(size * (islands ? GROUND : 0.5));
 
+  const [from] = useState(() => {
+    try {
+      const seen = Number(localStorage.getItem(nowKey(child.id)) ?? NaN);
+      return seen >= 0 && seen < now ? seen : undefined;
+    } catch {
+      return undefined;
+    }
+  });
   useEffect(() => {
-    focusRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, []);
+    try {
+      localStorage.setItem(nowKey(child.id), String(now));
+    } catch {
+      /* blocked storage: he is simply there */
+    }
+  }, [child.id, now]);
 
-  const pts = LEVELS.map((_, i) => [xOf(i), 70 + i * step] as const);
-  const d = pts.map(([x, y], i) => (i === 0 ? `M${x} ${y}` : `C${pts[i - 1][0]} ${pts[i - 1][1] + step / 2} ${x} ${y - step / 2} ${x} ${y}`)).join(" ");
-  const height = 70 + LEVELS.length * step;
+  const stops: Stop[] = LEVELS.map((level, i) => {
+    const state = states[i];
+    const asleep = state === "sleeping" || state === "plan";
+    const stars = sel.levelProgress(db, child.id, level.id).stars;
+    const here = islands && i === now;
+    return {
+      key: level.id,
+      far: asleep && islands,
+      node: (
+        <div className="flex flex-col items-center">
+          <Target
+            label={level.title[child.uiLang]}
+            onSelect={() => onOpen(level.id)}
+            scanSkip={asleep}
+            pulse={state === "open" && profile.hintLevel >= 2}
+            className={islands ? "grid place-items-center rounded-full" : `grid place-items-center rounded-full border-4 shadow-lift transition ${asleep ? "border-surface/70 bg-surface-2" : "border-surface"}`}
+            style={{ width: size, height: size, background: asleep || islands ? undefined : TONE[level.color] }}
+          >
+            {here && <span className="fk-path-light" style={{ top: -size * 0.3 }} />}
+            {islands && <BareIsle className={`fk-map-isle ${asleep ? "fk-map-asleep" : ""}`} />}
+            {asleep && !islands ? (
+              <Mascot mood="sleepy" size={size * 0.72} float={false} label="" />
+            ) : (
+              <span
+                className={`leading-none ${islands ? "fk-map-pic" : ""} ${here ? "fk-map-side" : ""} ${asleep ? "fk-map-dream" : ""} ${state === "open" && !here ? "fk-glow" : ""}`}
+                style={{ fontSize: size * (here ? 0.42 : 0.46) }}
+              >
+                {level.emoji}
+              </span>
+            )}
+            {state === "done" && (
+              <span className="absolute -right-2 -top-2">
+                <Star size={size * 0.38} className={i === from ? "fk-path-star" : ""} />
+              </span>
+            )}
+            {!islands && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 text-xs font-extrabold text-muted shadow-soft">{level.n}</span>}
+          </Target>
+          <span className={`relative z-[2] mt-3 max-w-36 rounded-full px-3 py-0.5 text-center text-sm font-extrabold ${asleep && !islands ? "text-muted" : "bg-surface/90 text-ink"}`}>
+            {level.title[child.uiLang]}
+            {stars > 0 && <span className="ml-1 text-xs text-ink">⭐{stars}</span>}
+          </span>
+        </div>
+      ),
+    };
+  });
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -94,7 +159,7 @@ export function WorldMap({ child, onOpen, onTab }: { child: Child; onOpen: (leve
 
       {taskLevels.length > 0 && (
         <section className="mb-6 flex flex-wrap items-center gap-4 rounded-fk-lg border border-line bg-surface/90 p-4 shadow-soft">
-          <Mascot mood="happy" size={72} float={false} />
+          <Mascot mood="calm" size={72} float={false} label="" />
           <div className="min-w-0 flex-1">
             <p className="text-lg font-extrabold text-ink">{t("play.tasks.title")}</p>
             <p className="text-muted">
@@ -123,49 +188,23 @@ export function WorldMap({ child, onOpen, onTab }: { child: Child; onOpen: (leve
         </section>
       )}
 
-      <div className="relative" style={{ height }}>
-        <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden>
-          <path d={d} fill="none" stroke="var(--paperSolid)" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
-          <path d={d} fill="none" stroke="var(--line)" strokeWidth="4" strokeDasharray="2 14" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {LEVELS.map((level, i) => {
-          const state = states[i];
-          const asleep = state === "sleeping" || state === "plan";
-          const stars = sel.levelProgress(db, child.id, level.id).stars;
-          return (
-            <div
-              key={level.id}
-              ref={i === firstOpen ? focusRef : undefined}
-              className="absolute flex -translate-x-1/2 flex-col items-center"
-              style={{ left: `${pts[i][0]}%`, top: pts[i][1] - size / 2 }}
-            >
-              <Target
-                label={level.title[child.uiLang]}
-                onSelect={() => onOpen(level.id)}
-                scanSkip={asleep}
-                pulse={state === "open" && profile.hintLevel >= 2}
-                className={islands ? "grid place-items-center rounded-full" : `grid place-items-center rounded-full border-4 shadow-lift transition ${asleep ? "border-surface/70 bg-surface-2" : "border-surface"}`}
-                style={{ width: size, height: size, background: asleep || islands ? undefined : TONE[level.color] }}
-              >
-                {islands && <BareIsle className={`fk-map-isle ${asleep ? "fk-map-asleep" : ""}`} />}
-                {asleep ? (
-                  <Mascot mood="sleepy" size={size * 0.72} float={false} label="" className={islands ? "fk-map-pic" : ""} />
-                ) : (
-                  <span className={`leading-none ${islands ? "fk-map-pic" : ""} ${state === "open" ? "fk-glow" : ""}`} style={{ fontSize: size * 0.46 }}>
-                    {level.emoji}
-                  </span>
-                )}
-                {state === "done" && <span className="absolute -right-1 -top-1 grid size-9 place-items-center rounded-full bg-sun text-lg shadow-soft">⭐</span>}
-                {!islands && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 text-xs font-extrabold text-muted shadow-soft">{level.n}</span>}
-              </Target>
-              <span className={`mt-3 max-w-36 rounded-full px-3 py-0.5 text-center text-sm font-extrabold ${asleep && !islands ? "text-muted" : "bg-surface/90 text-ink"} ${islands ? "relative" : ""}`}>
-                {level.title[child.uiLang]}
-                {stars > 0 && <span className="ml-1 text-xs text-ink">⭐{stars}</span>}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      <SkyPath
+        className="fk-map"
+        stops={stops}
+        at={now}
+        from={from}
+        step={step}
+        rise={rise}
+        foot={size * 0.8 + 40}
+        swing={27}
+        plain={!islands}
+        scroll
+        him={
+          <span className="absolute" style={{ left: -size * 0.74, bottom: -size * 0.08 }}>
+            <Mascot mood={trick.mood} act={trick.act} size={size * 0.86} hat={hat} tint={tint} float={false} label="" />
+          </span>
+        }
+      />
     </div>
   );
 }
