@@ -233,7 +233,7 @@ const AHEAD = [
   { x: 296, y: -88, s: 0.21, stones: [[122, -62], [146, -72], [172, -79], [198, -83], [224, -85], [250, -86]] },
 ] as const;
 /** The drawing of `Island` with `ahead`, and without: IslandCloudy lays his button over Cloudy with it. */
-export const ISLE_BOX = { plain: { top: 0, height: 330 }, ahead: { top: -122, height: 452 } };
+const ISLE_BOX = { plain: { top: 0, height: 330 }, ahead: { top: -122, height: 452 } };
 
 /**
  * `days`: earlier days with something done; `today`: tasks finished today. `him`: false leaves Cloudy's place free.

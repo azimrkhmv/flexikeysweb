@@ -9,7 +9,7 @@ name of the developer who does it. Finished tasks and answered questions are in 
 - **What we are building** is described in the founders' spec: `docs/product-spec-2026-10-06.pdf`. Where this file
   and the spec disagree, the spec wins — except for the three points listed in section 3.
 - `PRD.md` is the older product document. The spec replaced the parts where they disagree.
-- **Last updated:** 2026-12-28.
+- **Last updated:** 2026-12-29.
 
 **Contents:** Now · Next · Waiting for a person · 1. How we work · 2. Rules of the product · 3. Decisions already made ·
 4. Who does what · 5. Tasks (the open ones) · 6. Ask and collect · 7. Accounts
@@ -28,7 +28,7 @@ Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2
 
 ## Next
 
-1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
+1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games), `B244` (Cloudy's own voice)
 2. `B215` Google Play, as soon as `B213` and `Q26` are done
 3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app; `B234`: the file behind
    "Download the app"
@@ -63,6 +63,8 @@ finished in the code (`A13.4`, `B78`, `B124`, `F1`, `F2`): check each one and ti
 | Bekzod | After the next deploy: may we check once, reading only, whether the current plans on the live server respect every restriction? | nothing |
 | Bekzod | "The therapist fixed this level": build the button or remove it? | `B184` |
 | Bekzod | The Telegram bot and the Google client, their keys on the server (`deploy/README.md`, "Telegram login" and "Google login") | the two buttons on /login (`B168`, `B231`) |
+| Bekzod | Cloudy's voice: which one, and a look at his 40 lines (`docs/cloudy-voice.md`) | `B244` |
+| Bekzod | ElevenLabs' written yes to a product for children: its use policy asks for one. The message is ready in `docs/cloudy-voice.md` | `B244`; it also covers the recordings of `B171` |
 | Bekzod | The colour of the Telegram button (`Q23`); notifications on the phone (`Q24`) | nothing; push notifications |
 | Bekzod | A dragon picture (`Q16`); the look for the jury demo (`Q17`); who renews the domain name (`Q21`) | nothing; nothing; the live site in Oct 2027 |
 | The team | Registers the YATT, asks Google whether it counts as an organization, gets the D-U-N-S number (`Q26`) | `B215` |
@@ -669,6 +671,9 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Done when: in Uzbek every game's instruction, every picture word and the praise lines are heard on a phone with no Uzbek device voice; missing lines are listed by a test; no API key in git
   - Built 24 Dec 2026 on branch `islands`: all 802 lines recorded in ElevenLabs (voice "Mirzaev - Uzbek"), played by `src/lib/audio.ts`; `src/lib/voice.test.ts` lists a missing line. Left: a person listens to the lines, and a try on a phone
   - Needs: B174
+- [ ] **Bekzod** — `B244` Cloudy's own voice: his 40 Uzbek lines recorded and played in the games (29 Dec 2026)
+  - Done when: in Uzbek Cloudy greets, cheers and encourages with his own voice, never the same line twice in a row; his greeting is heard to its end (today it is cut off after 1.6 seconds); a test lists a line without a recording; tried on a real phone
+  - Needs: the chosen voice, the lines read by Bekzod and ElevenLabs' written yes (`docs/cloudy-voice.md`; its part 5 says where each line belongs)
 
 ---
 

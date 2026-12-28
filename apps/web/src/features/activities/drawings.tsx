@@ -61,7 +61,7 @@ const EDGE: Record<number, string> = { [N]: "50 0", [E]: "100 50", [S]: "50 100"
 /** The collar where a pipe meets the edge of its tile: x, y, width, height. */
 const COLLAR: Record<number, [number, number, number, number]> = { [N]: [27, -1, 46, 10], [E]: [91, 27, 10, 46], [S]: [27, 91, 46, 10], [W]: [-1, 27, 10, 46] };
 /** The line along the middle of a pipe piece, drawn the way the water runs when it comes in at the side `inlet`. */
-export function pipeLine(mask: number, inlet = 0) {
+function pipeLine(mask: number, inlet = 0) {
   const open = SIDES.filter((d) => mask & d);
   if (open.length === 2) {
     const [a, b] = open[1] === inlet ? [open[1], open[0]] : open;

@@ -31,7 +31,7 @@ test("a helper does daily use only, and removal cuts access", { tag: "@desktop" 
   await page.getByRole("button", { name: "Continue" }).click();
   await page.goto("/parent");
   await page.getByRole("button", { name: "Accept" }).click();
-  await expect(page.locator("[data-go='ch_ali'] a")).toBeVisible();
+  await expect(page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" })).toBeVisible();
   await page.goto("/parent/child/ch_ali");
   await expect(page.getByRole("tab", { name: "Plan" })).toBeVisible();
   for (const owner of ["Sharing", "Settings", "Privacy"]) await expect(page.getByRole("tab", { name: owner })).toHaveCount(0);

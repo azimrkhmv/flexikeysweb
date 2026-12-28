@@ -16,6 +16,7 @@ Skill levels
 
 Levels go from 1 to 100 and show how your child is doing in FlexiKeys games, not a diagnosis.
 
+How hard are the games?
 Attention
 Level
 46

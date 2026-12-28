@@ -245,7 +245,7 @@ export function sceneSpec(r: SceneRound, lang: keyof SceneRound["prompt"], optio
 }
 
 /** The pictures of a small scene, standing in a landscape. */
-export function ScenePanel({ scene }: { scene: string }) {
+function ScenePanel({ scene }: { scene: string }) {
   const { w, h } = useRoom();
   const wide = Math.min(w, 720);
   return <SceneArt scene={scene} w={wide} h={Math.max(110, Math.min(h, Math.round(wide * 0.56)))} />;

@@ -66,6 +66,8 @@ Listen and find · Talk or communicate
 
 Build a sentence · Talk or communicate
 
+Once the levels are known, the games of the coming days follow them: about half from the areas with the lowest levels, about half from the strongest. If you set the goals, only their games are used.
+
 To change the plan, use the restrictions and the exercise list in your form above.
 
 Skill levels
@@ -122,6 +124,144 @@ Not enough games yet
 Tries in the last 4 weeks: 0
 Access events (missed or double taps, left out of the level): 0 of 0
 Highest open tier: Seed
+Game levels
+
+FlexiKeys sets them by itself: good games lift a level, hard ones lower it. Use − and + only to correct it. A level is not a mark: a low one just means easier games.
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Attention
+Automatic
+Easier
+
+Level
+3
+
+Harder
+
+Odd One Out
+Spots the one different picture among 6
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Memory
+Automatic
+Easier
+
+Level
+1
+
+Harder
+
+What's missing?
+Notices which of 3 pictures is gone, choosing from 2
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Flexibility
+Automatic
+Easier
+
+Level
+2
+
+Harder
+
+Opposite Day
+Picks the opposite picture (sun and moon) out of 3
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Reasoning
+Automatic
+Easier
+
+Level
+4
+
+Harder
+
+What Comes Next
+Finishes an ABC row of shapes and colours, out of 3
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Language
+Automatic
+Easier
+
+Level
+3
+
+Harder
+
+Listen and find
+Finds the word heard among 4 pictures
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Math
+Automatic
+Easier
+
+Level
+1
+
+Harder
+
+How many?
+Counts 1–5 things, choosing from 2
+
+A first guess from your answers. The first games will check it.
+
 Movement videos from the parent
 
 No videos yet. A parent can add up to 3 short clips when they allow movement videos.

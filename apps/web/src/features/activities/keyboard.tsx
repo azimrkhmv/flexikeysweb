@@ -269,7 +269,7 @@ function BigLetter({ text, ok }: { text: string; ok: boolean }) {
 }
 
 /** The widest letter places with which the words stand in w × h, in as many rows as they need: `[letters in each word]`. */
-export function placeSize(words: number[], w: number, h: number): number {
+function placeSize(words: number[], w: number, h: number): number {
   for (let s = 88; s > 26; s -= 2) {
     const gap = s > 50 ? 8 : 4;
     const wide = words.map((n) => n * (s + gap) - gap);
