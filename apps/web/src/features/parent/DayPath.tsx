@@ -53,7 +53,7 @@ export function DayPath({ child }: { child: Child }) {
   const ticks = dates.map((_, i) => dayTicks(db, child.id, i));
   const all = ticks.map((x) => x.length > 0 && x.every(Boolean));
   const free = sel.freeDays(db, child.id); // Free: the first week (A7.2); the other days open the page that says so
-  const mood = on === "paused" ? { mood: "sleepy", act: "sleep" } as const : over ? { mood: "celebrate", act: "dance" } as const : trick;
+  const now = on === "paused" ? { face: "sleepy", act: "sleep" } as const : over ? { face: "glad", act: "dance" } as const : trick;
 
   const beside = (i: number) => {
     const kind = BESIDE[Math.floor(i / 7)]?.[i % 7];
@@ -118,7 +118,7 @@ export function DayPath({ child }: { child: Child }) {
         scroll
         him={
           <span className="absolute" style={{ left: -44, bottom: -9 }}>
-            <Mascot mood={mood.mood} act={mood.act} size={88} hat={SHOP_BY_ID[child.equipped.hat ?? ""]?.emoji} tint={SHOP_BY_ID[child.equipped.color ?? ""]?.value} float={false} label="Cloudy" />
+            <Mascot face={now.face} act={now.act} size={88} hat={SHOP_BY_ID[child.equipped.hat ?? ""]?.emoji} tint={SHOP_BY_ID[child.equipped.color ?? ""]?.value} float={false} label="Cloudy" />
           </span>
         }
       />

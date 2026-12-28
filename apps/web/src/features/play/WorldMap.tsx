@@ -201,7 +201,7 @@ export function WorldMap({ child, onOpen, onTab, hat, tint }: { child: Child; on
         scroll
         him={
           <span className="absolute" style={{ left: -size * 0.74, bottom: -size * 0.08 }}>
-            <Mascot mood={trick.mood} act={trick.act} size={size * 0.86} hat={hat} tint={tint} float={false} label="" />
+            <Mascot face={trick.face} act={trick.act} size={size * 0.86} hat={hat} tint={tint} float={false} label="" />
           </span>
         }
       />

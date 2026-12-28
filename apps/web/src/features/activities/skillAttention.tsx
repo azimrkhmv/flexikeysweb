@@ -165,6 +165,7 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
 
   return (
     <Frame
+      still={!picking}
       prompt={t(picking ? "act.skill.fish.pick" : "act.skill.fish.watch")}
       speakKey={`fish${index}${picking ? "p" : "w"}`}
       done={index + (solved ? 1 : 0)}

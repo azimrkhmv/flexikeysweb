@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Component, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { ArrowLeft, House, Maximize, Pause } from "lucide-react";
+import { STEPS, useAntics } from "@/components/antics";
 import { CloudyOnIsle, useChildIslands } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
 import { LEVELS, LEVEL_BY_ID } from "@/content/levels";
@@ -16,7 +17,7 @@ import { usePlayLook } from "@/lib/appearance";
 import { createOutbox, retryable, type OutboxItem } from "@/lib/outbox";
 import { createTryLog, type TryRecord } from "@/lib/tries";
 import { GAME_LIMIT_MIN } from "@/lib/roadmap";
-import type { AdaptiveProfile, Child, InputProfile, InteractionEvent, MascotMood } from "@/lib/types";
+import type { AdaptiveProfile, Child, InputProfile, InteractionEvent } from "@/lib/types";
 import { WarmUp } from "@/features/activities/warmup";
 import { PlayMotion } from "@/features/activities/anim";
 import { SkillPlay } from "@/features/activities/skill";
@@ -121,6 +122,17 @@ class ChildBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
+/** Cloudy in the corner of the pages without a game (in a game he stands on its meadow, kit.tsx). */
+function Companion({ dozing, calm, hat, tint }: { dozing: boolean; calm: boolean; hat?: string; tint?: string }) {
+  const trick = useAntics(!dozing && !calm);
+  const { act, face } = dozing ? STEPS.sleep : trick;
+  return (
+    <div className="pointer-events-none fixed bottom-24 left-2 z-10 hidden sm:block" aria-hidden>
+      <Mascot act={act} face={face} size={120} hat={hat} tint={tint} />
+    </div>
+  );
+}
+
 /** B128: sessionStorage key holding the day page's planned game (the /play query) until child mode closes. */
 export { PLANNED_KEY };
 
@@ -145,7 +157,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   const [runAt, setRunAt] = useState(0);
   const at = run?.games[runAt];
   const planned: PlannedGame | undefined = run ? at && { ...at, day: run.day, date: run.date, count: true } : one;
-  const [mood, setMood] = useState<MascotMood>("wave");
+  const [dozing, setDozing] = useState(false);
   const [overlay, setOverlay] = useState<null | "menu" | "leave" | "break" | "aac" | "look">(null);
   // The child's own colours and style on the play pages (B110); the parent's come back when child mode closes.
   usePlayLook(child.id);
@@ -166,7 +178,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   const tries = useRef<TryRecord[]>([]);
   const tryLog = useRef<{ sessionId: string; add: ReturnType<typeof createTryLog> } | null>(null);
   const lastAccept = useRef<number | null>(null);
-  const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const dozeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const breakStart = useRef(0);
   const viewRef = useRef<View["v"]>("start");
   const here = useRef<{ levelId?: string; activityId?: string }>({});
@@ -261,36 +273,37 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       window.removeEventListener("pointerdown", onPtr, true);
       window.removeEventListener("keydown", onKey, true);
       clearTimeout(startTimer.current);
-      clearTimeout(moodTimer.current);
+      clearTimeout(dozeTimer.current);
       endSession();
     };
   }, [flush, endSession, ensureSession]);
 
   // ---------- mascot + voice
-  const setMoodFor = useCallback((m: MascotMood, ms = 2200) => {
-    setMood(m);
-    clearTimeout(moodTimer.current);
-    moodTimer.current = setTimeout(() => setMood("calm"), ms);
-  }, []);
+  /** A level or game that still sleeps was pressed: the Cloudy in the corner dozes for a moment. */
+  const doze = () => {
+    setDozing(true);
+    clearTimeout(dozeTimer.current);
+    dozeTimer.current = setTimeout(() => setDozing(false), 2600);
+  };
   const say = useCallback((text: string, l: Lang = lang, queue = false) => speak(text, l, queue), [lang]);
   const react = useCallback(
     (kind: "success" | "try") => {
       if (kind === "success") {
         sfx("success");
-        setMoodFor("happy");
         speak(t(pick("play.praise", 6)), lang);
       } else {
         sfx("soft");
-        setMoodFor("curious");
         speak(t(pick("play.try", 4)), lang);
       }
     },
-    [lang, t, setMoodFor],
+    [lang, t],
   );
+  const hat = SHOP_BY_ID[child.equipped.hat ?? ""]?.emoji;
+  const tint = SHOP_BY_ID[child.equipped.color ?? ""]?.value;
 
   const ctx: PlayCtx = useMemo(
-    () => ({ childName: child.name, profile, access: child.access, support: child.support, learnLang: child.learningLang, uiLang: lang, levelId, activityId, emit, react, say, lastAccept }),
-    [child.name, profile, child.access, child.support, child.learningLang, lang, levelId, activityId, emit, react, say],
+    () => ({ childName: child.name, profile, access: child.access, support: child.support, learnLang: child.learningLang, uiLang: lang, levelId, activityId, him: { hat, tint }, emit, react, say, lastAccept }),
+    [child.name, profile, child.access, child.support, child.learningLang, lang, levelId, activityId, hat, tint, emit, react, say],
   );
 
   // ---------- navigation
@@ -318,7 +331,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   }
   /** The run's next game that can be played, from place `i` on; none left: "That's it for today". */
   function playFrom(i: number) {
-    setMood("calm");
     for (let k = i; run && k < run.games.length; k++) {
       const game = skillGameOf(run.games[k]);
       const sleeps = game?.area === "speed" && !sel.speedOpen(db, child.id);
@@ -335,7 +347,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     keepRun(run?.games.length ?? 0);
     playing.current = false;
     endSession();
-    setMood("celebrate");
     speak(t("play.bye"), lang); // recorded in Uzbek (B171)
     setView({ v: "bye" });
   }
@@ -346,7 +357,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       for (const g of run.games) await api.markGameDone(child.id, run.day, g.index).catch(() => {});
       return endRun();
     }
-    setMood("celebrate");
     speak(t("play.celebrate"), lang);
     setView({ v: "testDone" });
   }
@@ -354,7 +364,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   // Every way into a level (map, tasks) goes through the same gate — assignments never skip it (FR-CUR-4).
   const openLevel = (id: string) => {
     if (sel.lockReason(db, child.id, id)) {
-      setMoodFor("sleepy");
+      doze();
       speak(t("play.map.sleeping"), lang);
       return;
     }
@@ -366,7 +376,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   const playSkill = (game: SkillGame, tier: number, open: boolean, run = 0) => {
     // Speed closed (games spec §7.1): its games sleep like a closed tier, whatever led here.
     if (!open || (game.area === "speed" && !sel.speedOpen(db, child.id))) {
-      setMoodFor("sleepy");
+      doze();
       speak(t("play.skills.sleeping"), lang);
       return;
     }
@@ -404,7 +414,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     const inp = inputOf(info.pointerType);
     setInput(inp);
     inputRef.current = inp;
-    setMood("happy");
     speak(t("play.hello", { name: child.name }), lang);
     playing.current = true;
     await ensureSession();
@@ -414,7 +423,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     // switches, hover/eye-gaze, or have severe hand or vision difficulties.
     startTimer.current = setTimeout(() => {
       setStarting(false);
-      setMood("calm");
       if (warmFirst) setView({ v: "warmup" });
       else firstGame();
     }, 1600);
@@ -439,7 +447,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       if (runAt + 1 >= day.games.length) return endRun();
       keepRun(runAt + 1);
     }
-    setMood("celebrate");
     speak(t("play.celebrate"), lang);
     setView({ v: "skillDone", gameId, tier, run });
   };
@@ -449,7 +456,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     if (planned?.count && plannedActivity?.activityId === act) void api.markGameDone(child.id, planned.day, planned.index).catch(() => {});
     if (run) keepRun(runAt + 1);
     sfx("chime");
-    setMood("celebrate");
     const s = await ensureSession();
     // Sent straight away for the reward; queued (and celebrated without coins for now) when the connection is
     // down or older items are still waiting, so the completion is never lost and stays in order.
@@ -467,7 +473,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   };
 
   const goNext = (lvl: string, act: string) => {
-    setMood("calm");
     const level = LEVEL_BY_ID[lvl];
     const i = level.activities.findIndex((a) => a.id === act);
     if (i + 1 < level.activities.length) return setView({ v: "activity", levelId: lvl, activityId: level.activities[i + 1].id });
@@ -491,7 +496,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     endSession();
     setOverlay(null);
     setBreakDue(false);
-    setMood("sleepy");
     speak(t("play.bye"), lang);
     setView({ v: "bye" });
   };
@@ -563,8 +567,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   }, [online, t, lang]);
 
   const fullscreen = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
-  const hat = SHOP_BY_ID[child.equipped.hat ?? ""]?.emoji;
-  const tint = SHOP_BY_ID[child.equipped.color ?? ""]?.value;
   const withNav = ["map", "skills", "trees", "aac", "shop", "level"].includes(view.v);
   const bigBtn = "rounded-full px-8 text-xl font-extrabold shadow-soft";
 
@@ -716,7 +718,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
           onArea={() => {
             flush();
             sfx("chime");
-            setMoodFor("happy");
           }}
           onDone={() => void finishTest(areas.length)}
         />
@@ -743,7 +744,6 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
           <WarmUp
             onDone={() => {
               sfx("chime");
-              setMoodFor("happy");
               firstGame();
             }}
           />
@@ -816,11 +816,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         </main>
 
         {/* mascot companion */}
-        {!cvi && !["start", "bye", "celebrate", "skillDone", "testDone", "shop"].includes(view.v) && !(view.v === "map" && islands) && (
-          <div className="pointer-events-none fixed bottom-24 left-2 z-10 hidden sm:block" aria-hidden>
-            <Mascot mood={mood} size={["activity", "skill", "test"].includes(view.v) ? 96 : 120} hat={hat} tint={tint} />
-          </div>
-        )}
+        {!cvi && (["level", "skills", "trees", "aac"].includes(view.v) || (view.v === "map" && !islands)) && <Companion dozing={dozing} calm={calm} hat={hat} tint={tint} />}
 
         {/* child nav */}
         {withNav && (

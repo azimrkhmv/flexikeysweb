@@ -66,7 +66,7 @@ function Hero() {
           </div>
           <div className="fk-hero-him" aria-hidden>
             <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
-              <CloudySoft wave />
+              <CloudySoft hands="wave" />
             </span>
           </div>
           <Fluff className="fk-hero-bank" />

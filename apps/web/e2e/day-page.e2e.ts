@@ -76,7 +76,7 @@ test("a planned game opens in child mode, comes back to the day and keeps its ti
   for (let k = 0; k < 400 && !(await done.isVisible()); k++) {
     const targets = page.locator("main [data-fk-target]:not([disabled])");
     const n = await targets.count();
-    if (n) await targets.nth(k % n).press("Enter").catch(() => {});
+    if (n) await targets.nth((k + Math.floor(k / 5)) % n).press("Enter").catch(() => {});
     await page.waitForTimeout(250);
   }
   await expect(done).toBeVisible();

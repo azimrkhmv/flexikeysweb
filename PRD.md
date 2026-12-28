@@ -380,7 +380,7 @@ Each feature below states: **Now** (what/how today) · **Web** (target behavior)
 
 ### 9.9 Mascot & feedback
 - **Now:** CustomPaint cloud; curated praise catalog (`lib/data/praise_copy.dart`).
-- **Web:** SVG/CSS‑animated cloud (or Rive web runtime if a `.riv` is produced) with expressions: happy, thinking, sleeping, celebrating, encouraging, surprised, waving. `MascotController` equivalent: `setExpression()`, `say(messageKey)`. All copy from localized catalog; effort‑based only; respects `prefers-reduced-motion`.
+- **Web:** SVG/CSS‑animated cloud (or Rive web runtime if a `.riv` is produced) with expressions: happy, thinking, sleeping, celebrating, encouraging, surprised, waving. `MascotController` equivalent: `setExpression()`, `say(messageKey)`. All copy from localized catalog; effort‑based only; respects `prefers-reduced-motion`. Since 28 Dec 2026 (`B240`) he moves with his whole body and his hands (`components/CloudyActs.tsx`) and answers what the child does in every game (`features/play/cloudyWatch.ts`); calm screen and "Cloudy moves: Off" keep only his face.
 - **AC:** `FR-MAS-1` No mascot line exists without all 3 translations and audio. `FR-MAS-2` Lint rule/test rejects exclamation spam and banned words ("wrong", "fail", "perfect!!").
 
 ### 9.10 Rewards (stars, coins, cloud shop)

@@ -124,7 +124,6 @@ h1, h2, h3 {
      edge and a 4 px solid lower edge (a key), presses 3 px. */
   .fk-btn {
     position: relative;
-    overflow: hidden;
     border: calc(1.5px * var(--sharp)) solid var(--edge);
     background: linear-gradient(180deg, var(--btnA), var(--btnB));
     color: var(--btnText);
@@ -294,8 +293,11 @@ h1, h2, h3 {
 .fk-steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--btnB); color: var(--btnText); display: grid; place-items: center; font-size: 0.8rem; }
 
 /* Main buttons: a shine moves across on hover. */
-.fk-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(var(--shine), 0.6), transparent); transform: skewX(-20deg); transition: left 0.6s; pointer-events: none; }
-.fk-btn:hover::after { left: 120%; }
+.fk-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(110deg, transparent 43%, rgba(var(--shine), 0.6) 50%, transparent 57%) 100% 0 / 300% 100% no-repeat; transition: background-position 0.6s; pointer-events: none; }
+.fk-btn:hover::after { background-position: 0 0; }
+/* What lifts under the mouse keeps the place it left (B243). Without this a mouse that rests on the lower edge loses the
+   button, the button drops back under it, and it trembles for as long as the mouse stays. */
+.fk-btn:hover::before, a.fk-tile:hover::before { content: ""; position: absolute; inset: -5px -2px; border-radius: inherit; }
 
 /* Cards that lean toward the mouse with a soft light spot (components/Fx.tsx sets the variables; mouse only). */
 .fk-tilt { position: relative; transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s; }
@@ -320,16 +322,21 @@ h1, h2, h3 {
 .fk-poof i { position: absolute; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgb(var(--shine)), var(--cloudyBody) 50%, var(--cloudyShade)); animation: fk-poof 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
 @keyframes fk-poof { 0% { transform: scale(0.7); } 35% { opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0.25); opacity: 0; } }
 .fk-poof b { position: absolute; width: 9px; height: 9px; margin: -4px; border-radius: 50%; background: var(--sun); animation: fk-poof 1s ease-out both; }
-/* Cloudy's moves (B240; components/Mascot.tsx). `.fk-him` is his whole body, `data-act` on a parent says what he does.
-   Transform and opacity only. He always stands on his feet, so he squashes and stretches from the ground up. */
+/* Cloudy's moves (B240; components/CloudyActs.tsx). `.fk-him` is his whole body, `data-act` on a parent says what he
+   does. Transform and opacity only. He always stands on his feet, so he squashes and stretches from the ground up. */
 .fk-him { position: relative; width: 100%; height: 100%; transform-origin: 50% 94%; }
 g.fk-him { transform-box: fill-box; transform-origin: 50% 100%; }
 .fk-him-floor { position: absolute; left: 12%; bottom: -3%; width: 76%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cloudyLine) 60%, transparent), transparent); }
 [data-act="idle"] .fk-him { animation: fk-him-breathe 4.2s ease-in-out infinite; }
 @keyframes fk-him-breathe { 50% { transform: scale(1.018, 1.035); } }
+/* His hands glide from one pose to the next (CloudySoft.tsx, HANDS). */
+.fk-hand { transition: transform 0.3s cubic-bezier(0.3, 1.35, 0.5, 1); }
 .fk-him-eyes { transform-box: fill-box; transform-origin: 50% 55%; }
-:is([data-act="idle"], [data-act="wave"], [data-act="point"], [data-act="peek"], [data-act="think"]) .fk-him-eyes { animation: fk-him-blink 4.4s linear infinite; }
+:is([data-act="wave"], [data-act="point"], [data-act="peek"], [data-act="think"], [data-act="rain"], [data-act="bubbles"]) .fk-him-eyes { animation: fk-him-blink 4.4s linear infinite; }
 @keyframes fk-him-blink { 0%, 46%, 50%, 91%, 95%, 100% { transform: none; } 48%, 93% { transform: scaleY(0.08); } }
+/* At rest he blinks and looks about: to one side, then to the other. */
+[data-act="idle"] .fk-him-eyes { animation: fk-him-look 9.5s linear infinite; }
+@keyframes fk-him-look { 0%, 12%, 15%, 34%, 52%, 68%, 80%, 83%, 100% { transform: none; } 13.5%, 81.5% { transform: scaleY(0.08); } 36%, 40.5%, 43.5%, 50% { transform: translate(-6px, -1px); } 42% { transform: translate(-6px, -1px) scaleY(0.08); } 54%, 66% { transform: translate(6px, -2px); } }
 [data-act="hop"] .fk-him { animation: fk-him-hop 0.72s ease-in-out 2; }
 [data-act="hop"] .fk-him-floor { animation: fk-him-floor 0.72s ease-in-out 2; }
 @keyframes fk-him-hop { 0%, 100% { transform: none; } 16% { transform: scale(1.1, 0.84); } 46% { transform: translateY(-24%) scale(0.94, 1.1); } 72% { transform: scale(1.12, 0.84); } 88% { transform: scale(0.97, 1.04); } }
@@ -341,8 +348,8 @@ g.fk-him { transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes fk-him-floor2 { 0%, 7%, 33%, 60%, 100% { transform: none; opacity: 1; } 20%, 46% { transform: scale(0.6); opacity: 0.4; } }
 .fk-him-arm { transform-box: fill-box; transform-origin: 50% 88%; }
 [data-act="cheer"] .fk-him-arm { animation: fk-him-arm 0.28s ease-in-out 22 alternate; }
-[data-act="wave"] .fk-him-arm { animation: fk-him-wave 2.8s ease-in-out infinite; }
-[data-act="dance"] .fk-him-arm { animation: fk-him-arm 0.4s ease-in-out infinite alternate; }
+[data-act="wave"] .fk-him-arm:not(.fk-him-arm-l) { animation: fk-him-wave 2.8s ease-in-out infinite; }
+:is([data-act="dance"], [data-act="juggle"]) .fk-him-arm { animation: fk-him-arm 0.4s ease-in-out infinite alternate; }
 @keyframes fk-him-arm { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
 .fk-him-arm-l { animation-direction: alternate-reverse !important; }
 @keyframes fk-him-wave { 0%, 60%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(30deg); } 20%, 40% { transform: rotate(-22deg); } }
@@ -353,27 +360,70 @@ g.fk-him { transform-box: fill-box; transform-origin: 50% 100%; }
 [data-act="spin"] .fk-him { animation: fk-him-spin 1.3s cubic-bezier(0.4, 0, 0.3, 1); }
 @keyframes fk-him-spin { 0%, 100% { transform: none; } 14% { transform: scale(1.12, 0.84); } 32% { transform: translateY(-26%) scaleX(0.1); } 44% { transform: translateY(-34%) scaleX(-1); } 56% { transform: translateY(-26%) scaleX(0.1); } 68% { transform: translateY(-10%); } 80% { transform: scale(1.14, 0.82); } 91% { transform: scale(0.97, 1.04); } }
 [data-act="think"] .fk-him { animation: fk-him-think 3.6s ease-in-out infinite; }
-@keyframes fk-him-think { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg) translateY(-2%); } }
+@keyframes fk-him-think { 0%, 100% { transform: none; } 25% { transform: rotate(-3deg); } 70% { transform: rotate(4deg) translateY(-2%); } }
 [data-act="peek"] .fk-him { animation: fk-him-peek 2.6s ease-in-out infinite; }
 @keyframes fk-him-peek { 0%, 100% { transform: none; } 25%, 45% { transform: translateX(-5%) rotate(-8deg); } 65%, 85% { transform: translateX(5%) rotate(7deg); } }
 [data-act="point"] .fk-him { animation: fk-him-point 1.5s ease-in-out infinite; }
 @keyframes fk-him-point { 50% { transform: translateX(4%) rotate(5deg); } }
-[data-act="point"] .fk-him-arm { transform: rotate(24deg) scale(1.15, 1.3); }
+[data-act="point"] .fk-him-arm:not(.fk-him-arm-l) { animation: fk-him-poke 0.75s ease-in-out infinite; }
+@keyframes fk-him-poke { 50% { transform: translateY(-9px); } }
 [data-act="sleep"] .fk-him { animation: fk-him-sleep 4.8s ease-in-out infinite; }
 @keyframes fk-him-sleep { 50% { transform: scale(1.035, 0.945); } }
-.fk-him-zzz { position: absolute; right: 2%; top: 6%; font-weight: 800; color: var(--muted); }
-.fk-him-zzz b { position: absolute; opacity: 0; animation: fk-him-z 3.6s ease-out infinite; }
-.fk-him-zzz b:nth-child(2) { animation-delay: 1.2s; }
-.fk-him-zzz b:nth-child(3) { animation-delay: 2.4s; }
-@keyframes fk-him-z { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(0.9em, -2em) scale(1.4) rotate(14deg); } }
-.fk-him-dots { position: absolute; right: -6%; top: -8%; display: flex; align-items: flex-end; justify-content: space-between; }
-.fk-him-dots b { width: 26%; aspect-ratio: 1; border-radius: 50%; background: var(--accent); animation: fk-him-dot 1.5s ease-in-out infinite; }
-.fk-him-dots b:nth-child(2) { animation-delay: 0.2s; }
-.fk-him-dots b:nth-child(3) { animation-delay: 0.4s; }
-@keyframes fk-him-dot { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-70%); opacity: 1; } }
-.fk-him-burst { position: absolute; left: 50%; top: 48%; }
-.fk-him-burst svg { position: absolute; transform: translate(-50%, -50%) translate(var(--tx), var(--ty)); animation: fk-him-burst 1.1s ease-out 6; }
-@keyframes fk-him-burst { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } 30% { opacity: 1; } 70% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) rotate(50deg); opacity: 1; } 100% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(0.3) rotate(90deg); opacity: 0; } }
+/* The hands meet along the line of his arms, four times. */
+[data-act="clap"] .fk-him { animation: fk-him-clap 0.42s ease-in-out 4; }
+@keyframes fk-him-clap { 50% { transform: scale(1.03, 0.95); } }
+[data-act="clap"] .fk-him-arm { animation: fk-him-hands 0.42s ease-in-out 4 !important; }
+@keyframes fk-him-hands { 0%, 100% { transform: translateY(17px); } 50% { transform: translateY(-9px); } }
+[data-act="yes"] .fk-him { animation: fk-him-nod 1.2s ease-in-out; }
+@keyframes fk-him-nod { 0%, 40%, 80%, 100% { transform: none; } 20% { transform: rotate(5deg) scale(1.05, 0.9); } 60% { transform: rotate(5deg) scale(1.04, 0.92); } }
+[data-act="hide"] .fk-him { animation: fk-him-hide 1.8s ease-in-out; }
+@keyframes fk-him-hide { 0%, 100% { transform: none; } 20% { transform: scale(1.03, 0.92); } 40%, 68% { transform: translateX(-2.5%) rotate(-3deg) scale(1.03, 0.92); } 54%, 82% { transform: translateX(2.5%) rotate(3deg) scale(1.03, 0.92); } }
+[data-act="stretch"] .fk-him { animation: fk-him-stretch 1.8s ease-in-out; }
+@keyframes fk-him-stretch { 0%, 100% { transform: none; } 14% { transform: scale(1.05, 0.93); } 46%, 66% { transform: rotate(3deg) scale(0.93, 1.17); } 86% { transform: scale(1.06, 0.92); } }
+[data-act="rainbow"] .fk-him { animation: fk-him-proud 3.8s ease-in-out; }
+@keyframes fk-him-proud { 0%, 34%, 64%, 90%, 100% { transform: none; } 7% { transform: scale(1.1, 0.86); } 16% { transform: translateY(-10%) rotate(-5deg) scale(0.96, 1.1); } 26% { transform: rotate(5deg); } 42%, 72% { transform: scale(1.04, 0.95); } 52%, 80% { transform: scale(0.98, 1.05); } }
+[data-act="juggle"] .fk-him { animation: fk-him-juggle 0.9s ease-in-out 4; }
+@keyframes fk-him-juggle { 25% { transform: translateX(-2.5%) rotate(-4deg) scale(1.02, 0.97); } 75% { transform: translateX(2.5%) rotate(4deg) scale(1.02, 0.97); } }
+/* He tips over like a watering can and shakes a little. */
+[data-act="rain"] .fk-him { animation: fk-him-pour 3.4s ease-in-out; }
+@keyframes fk-him-pour { 0%, 84%, 100% { transform: none; } 6% { transform: rotate(-4deg) scale(1.03, 0.95); } 15%, 27%, 39%, 51%, 63% { transform: translateX(-9%) rotate(13deg); } 21%, 33%, 45%, 57% { transform: translateX(-9%) rotate(9deg) translateY(-2%); } }
+[data-act="bloom"] .fk-him { animation: fk-him-hop 0.72s ease-in-out 2; }
+[data-act="bloom"] .fk-him-floor { animation: fk-him-floor 0.72s ease-in-out 2; }
+[data-act="bubbles"] .fk-him { animation: fk-him-blow 1.8s ease-in-out 2; }
+@keyframes fk-him-blow { 0%, 100% { transform: none; } 22% { transform: rotate(-4deg) scale(1.05, 1.04); } 42%, 74% { transform: rotate(4deg) scale(0.98, 0.97); } }
+/* What belongs to an act, round him (ActLayer). Without its animation each thing lies where it looks right as a picture. */
+.fk-acts { overflow: visible; pointer-events: none; }
+:not(g) > .fk-acts { position: absolute; inset: 0; }
+.fk-act-burst { transform: translate(var(--tx), var(--ty)); animation: fk-act-burst 1.1s ease-out 6; }
+@keyframes fk-act-burst { 0% { transform: scale(0.2); opacity: 0; } 30% { opacity: 1; } 70% { transform: translate(var(--tx), var(--ty)) rotate(50deg); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0.3) rotate(90deg); opacity: 0; } }
+.fk-act-tick { transform-box: fill-box; transform-origin: 50% 50%; animation: fk-act-tick 0.42s ease-out 4; }
+@keyframes fk-act-tick { 0%, 40% { transform: scale(0.2); opacity: 0; } 62% { transform: scale(1.1) rotate(20deg); opacity: 1; } 100% { transform: scale(0.7) rotate(40deg); opacity: 0; } }
+.fk-act-heart { animation: fk-act-heart 1.2s ease-out both; }
+@keyframes fk-act-heart { 0% { transform: translate(-30px, 34px) scale(0); } 34% { transform: scale(1.2); } 46% { transform: scale(0.94); } 58% { transform: scale(1.04); } 78% { transform: translateY(-12px); opacity: 1; } 100% { transform: translateY(-32px) scale(0.9); opacity: 0; } }
+.fk-act-note { animation: fk-act-note 1.6s ease-out infinite backwards; }
+@keyframes fk-act-note { 0% { transform: translateY(34px) scale(0.5) rotate(-14deg); opacity: 0; } 25% { opacity: 1; } 60% { transform: translate(calc(var(--tx) * 0.4), -22px) rotate(12deg); opacity: 1; } 100% { transform: translate(var(--tx), -62px) rotate(-8deg); opacity: 0; } }
+.fk-act-bow { animation: fk-act-bow 3.8s both; }
+@keyframes fk-act-bow { 0% { transform: rotate(-180deg); animation-timing-function: cubic-bezier(0.3, 0.2, 0.3, 1); } 30%, 78% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.7, 0.8); } 100% { transform: rotate(180deg); } }
+.fk-act-drop { transform: translateY(196px); animation: fk-act-drop 0.56s linear 3 both; }
+@keyframes fk-act-drop { 0% { transform: translateY(150px) scale(0.5); opacity: 0; } 20% { opacity: 1; } 88% { transform: translateY(234px); opacity: 1; } 100% { transform: translateY(242px) scale(1.7, 0.35); opacity: 0; } }
+[data-act="rain"] .fk-act-flower { animation: fk-act-grow 3.4s ease-out both; }
+@keyframes fk-act-grow { 0%, 38% { transform: scale(0); } 50% { transform: scale(0.5, 0.34); } 58% { transform: scale(0.62, 0.7); } 72% { transform: scale(0.95, 1.1); } 80%, 100% { transform: none; } }
+[data-act="rain"] .fk-act-petals { animation: fk-act-open 3.4s ease-out both; }
+@keyframes fk-act-open { 0%, 66% { transform: scale(0.24) rotate(-70deg); } 82% { transform: scale(1.16) rotate(8deg); } 90%, 100% { transform: none; } }
+[data-act="bloom"] .fk-act-flower { animation: fk-act-nod 1.8s ease-in-out both; }
+@keyframes fk-act-nod { 0%, 84% { transform: none; opacity: 1; } 20%, 60% { transform: rotate(7deg); } 40% { transform: rotate(-7deg); } 100% { transform: scale(0.7); opacity: 0; } }
+.fk-act-ring { animation: fk-act-ring 3.6s linear both; }
+@keyframes fk-act-ring { 0% { transform: rotate(-40deg) scale(0.4); opacity: 0; } 10%, 90% { opacity: 1; } 12% { transform: rotate(40deg) scale(1); } 88% { transform: rotate(600deg) scale(1); } 100% { transform: rotate(680deg) scale(0.4); opacity: 0; } }
+.fk-act-bubble { transform: translate(calc(var(--tx) * 0.8), calc(var(--ty) * 0.8)); animation: fk-act-bubble 2.3s ease-out both; }
+@keyframes fk-act-bubble { 0% { transform: scale(0.1); opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)); opacity: 0; } }
+.fk-act-thought { transform-box: fill-box; transform-origin: 0 100%; animation: fk-act-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes fk-act-pop { from { transform: scale(0); } }
+.fk-act-dot { transform-box: fill-box; transform-origin: 50% 50%; animation: fk-act-dot 1.5s ease-in-out infinite; }
+@keyframes fk-act-dot { 0%, 60%, 100% { transform: scale(0.8); opacity: 0.45; } 30% { transform: translateY(-5px) scale(1.1); opacity: 1; } }
+.fk-act-z { transform: var(--still); animation: fk-act-z 3.6s ease-out infinite backwards; }
+@keyframes fk-act-z { 0% { transform: scale(0.5); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(34px, -78px) scale(1.5) rotate(14deg); opacity: 0; } }
+/* Vision mode: he stands there alone. */
+[data-cvi] .fk-acts { display: none; }
 
 /* The sky path (B238; components/SkyPath.tsx): islands that climb on stepping stones, with Cloudy on the one of now. */
 .fk-path { position: relative; width: 100%; max-width: 30rem; margin-inline: auto; container-type: inline-size; }
@@ -412,8 +462,8 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 @keyframes fk-arrive { from { transform: translate(100px, -150px) scale(0.3); } }
 [data-arrive] .fk-ahead { animation: fk-arrive-far 1s calc(0.5s + var(--i) * 0.18s) ease-out backwards; }
 @keyframes fk-arrive-far { from { transform: translateY(-46px); opacity: 0; } }
-[data-still] :is(.fk-him, .fk-him *, .fk-him-floor, .fk-him-burst svg, .fk-him-zzz b, .fk-him-dots b, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none; }
-@media (prefers-reduced-motion: reduce) { :is(.fk-him, .fk-him *, .fk-him-floor, .fk-him-burst svg, .fk-him-zzz b, .fk-him-dots b, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none !important; } }
+[data-still] :is(.fk-him, .fk-him *, .fk-him-floor, .fk-acts *, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.fk-him, .fk-him *, .fk-him-floor, .fk-acts *, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none !important; } }
 /* The home page's way to the whole path: over the islands of the next days, above Cloudy. */
 .fk-isle-way { position: absolute; inset: 0 0 auto; height: 33%; max-width: 430px; margin: 0 auto; border-radius: 28px; }
 .fk-isle-next { position: absolute; left: 81%; top: 34.5%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; color: var(--ink); background: var(--paperSolid); box-shadow: 0 3px 10px var(--glow); pointer-events: none; }
@@ -445,11 +495,7 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 /* Between today's games (features/play/TodayPath.tsx). A game's picture makes room when Cloudy lands on its island. */
 .fk-run { max-width: 100%; margin: 0; flex: none; }
 .fk-run-pic { transition: transform 0.5s 0.9s cubic-bezier(0.3, 1.3, 0.5, 1); }
-/* Without movement the sleeping letters and the thinking dots still show. */
-:is(.fk-calm, [data-still]) .fk-him-zzz b { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .fk-him-zzz b { opacity: 1; } }
-.fk-him-zzz b:nth-child(2) { left: 0.7em; top: -0.8em; }
-.fk-him-zzz b:nth-child(3) { left: 1.3em; top: -1.7em; }
+[data-still] .fk-hand { transition: none; }
 
 .fk-puff.walk .fk-soft-foot { animation: fk-step 0.36s infinite; }
 .fk-puff.walk .fk-soft-foot + .fk-soft-foot { animation-delay: -0.18s; }
@@ -635,6 +681,7 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 /* B140 (Update 5 spec 3.2 / 5): plan tiles (games, exercises). White at 85 %, radius 24, a soft shadow; a picture
    area 78 px high (radius 18) in --tile1…4. Every scheme; Sharp: solid white with the 1 px outline. */
 .fk-tile { display: flex; height: 100%; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border-radius: 24px; background: rgba(var(--shine), 0.85); box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 8%, transparent); transition: transform 0.2s; }
+a.fk-tile { position: relative; }
 a.fk-tile:hover { transform: translateY(-2px); }
 a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 2px; }
 .fk-tile.big { gap: 6px; padding: 12px 14px 16px; }
@@ -934,14 +981,17 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-meadow::before, .fk-meadow::after { content: ""; position: absolute; border-radius: 50%; }
 .fk-meadow::before { left: -30%; width: 110%; height: 190px; bottom: -118px; background: linear-gradient(180deg, var(--pic-grass1), var(--pic-grass2) 46%); }
 .fk-meadow::after { right: -34%; width: 100%; height: 170px; bottom: -112px; background: linear-gradient(180deg, var(--pic-pine1), var(--pic-pine2) 46%); }
-.fk-watcher { display: none; flex: 0 1 88px; min-width: 0; }
-@media (max-width: 639px) and (orientation: portrait) { .fk-watcher { display: block; } }
+/* Cloudy beside the game stands on the meadow, behind the cards: on a phone in the row of the button, else in the corner. */
+.fk-watcher { position: relative; z-index: -1; flex: 0 1 88px; min-width: 0; container-type: inline-size; pointer-events: none !important; }
+@media (min-width: 640px), (orientation: landscape) { .fk-watcher { position: absolute; left: 14px; bottom: 12px; width: clamp(64px, 18dvh, 168px); } }
+@media (max-height: 820px) and (orientation: landscape) { .fk-watcher { left: 0; bottom: 0; } }
+/* A phone held sideways: the cards need the meadow. He floats in the corner of the sky, like any cloud. */
+@media (max-height: 480px) and (orientation: landscape) { .fk-play-foot { top: 8px; align-items: flex-end; } .fk-watcher { top: 0; bottom: auto; width: 72px; } }
 [data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-play { border-color: transparent; background: linear-gradient(180deg, var(--bSky2), var(--bSky3) 52%, var(--bRose)); }
 [data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-meadow { display: block; }
 [data-cvi] .fk-watcher { display: none; }
 /* A low phone (an older, small one): the pictures get the room, so less of a game is below the edge of the screen. */
 @media (max-width: 639px) and (max-height: 720px) and (orientation: portrait) {
-  .fk-watcher { display: none; }
   .fk-play { min-height: 0; padding: 10px 12px; --fk-room: calc(100dvh - 460px); }
   .fk-play h2 { margin-top: 2px; font-size: 1.3rem; line-height: 1.65rem; }
   .fk-play > [data-cards] > div { padding-block: 8px; gap: 12px; }

@@ -25,18 +25,45 @@ const useIds = () => {
 
 export type SoftFace = "calm" | "glad" | "wow" | "wink" | "sleepy" | "thinking" | "curious";
 
+type Hand = readonly [x: number, y: number, turn: number, size?: number];
+type Pair = readonly [left: Hand, right: Hand];
+/** Where his two hands are in each pose. They glide from pose to pose (`.fk-hand` in globals.css). */
+const HANDS = {
+  down: [[30, 176, 28], [252, 176, -28]],
+  up: [[24, 112, -34], [258, 112, 34]],
+  wave: [[30, 176, 28], [258, 112, 34]],
+  chin: [[30, 176, 28], [186, 206, -68]],
+  brow: [[30, 176, 28], [210, 100, 76]],
+  point: [[30, 176, 28], [274, 134, 68, 1.2]],
+  eyes: [[100, 134, 16, 1.6], [182, 134, -16, 1.6]],
+  clap: [[116, 208, 60], [166, 208, -60]],
+  pour: [[24, 112, -34], [262, 158, 62]],
+  wand: [[30, 176, 28], [198, 206, -30]],
+} satisfies Record<string, Pair>;
+export type Hands = keyof typeof HANDS;
+/** The same poses with an animal's arms: his body is smaller, so they start lower. */
+const PAWS: Record<Hands, Pair> = {
+  ...HANDS,
+  down: [[84, 204, 24], [198, 204, -24]],
+  up: [[52, 178, -52], [230, 178, 52]],
+  wave: [[84, 204, 24], [230, 178, 52]],
+  chin: [[84, 204, 24], [182, 190, -64]],
+  brow: [[84, 204, 24], [214, 92, 74]],
+  point: [[84, 204, 24], [238, 178, 74, 1.1]],
+  pour: [[52, 178, -52], [226, 192, 70]],
+  wand: [[84, 204, 24], [196, 198, -34]],
+};
+
 /**
  * `tint`: the colour a child bought in the shop, in place of his shade. `form`: the animal he has turned into, drawn
- * in the same soft way (`Animal` below) with the same face, so he is always the same Cloudy.
+ * in the same soft way (`Animal` below) with the same face, so he is always the same Cloudy. `hands`: without them
+ * they are up when he is glad.
  */
-export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true, tint, width, height, className = "", style }: { face?: SoftFace; form?: CloudyForm; wave?: boolean; shadow?: boolean; tint?: string; width?: number | string; height?: number; className?: string; style?: CSSProperties }) {
+export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true, tint, width, height, className = "", style }: { face?: SoftFace; form?: CloudyForm; hands?: Hands; shadow?: boolean; tint?: string; width?: number | string; height?: number | string; className?: string; style?: CSSProperties }) {
   const { id, url } = useIds();
   const glad = face === "glad";
-  const arm = (x: number, y: number, turn: number, name?: string) => (
-    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
-      <ellipse className={name} rx="13" ry="21" fill={url("puff")} />
-    </g>
-  );
+  const cloud = form === "cloud";
+  const pair: Pair = (cloud ? HANDS : PAWS)[hands ?? (glad ? "up" : "down")];
   const line = { fill: "none", stroke: FACE, strokeWidth: 7, strokeLinecap: "round" } as const;
   const eye = (x: number, left: boolean) => {
     if (glad || (face === "wink" && left)) return <path key={x} d={`M${x - 13} 141 Q${x} 121 ${x + 13} 141`} {...line} />;
@@ -77,15 +104,13 @@ export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true,
       </defs>
       {shadow && <ellipse cx="141" cy="237" rx="104" ry="14" fill={url("floor")} />}
       {/* As big as the cloud: an animal's head is narrower, so all but the long-eared bunny are drawn a little larger. */}
-      <g transform={form === "cloud" || form === "bunny" ? undefined : "translate(141 248) scale(1.12) translate(-141 -248)"}>
-      {form !== "cloud" ? (
-        <Animal form={form} url={url} up={glad} />
+      <g transform={cloud || form === "bunny" ? undefined : "translate(141 248) scale(1.12) translate(-141 -248)"}>
+      {!cloud ? (
+        <Animal form={form} url={url} />
       ) : (
         <>
           <ellipse className="fk-soft-foot" cx="112" cy="227" rx="20" ry="13" fill={url("puff")} />
           <ellipse className="fk-soft-foot" cx="172" cy="227" rx="20" ry="13" fill={url("puff")} />
-          {glad && arm(24, 112, -34, "fk-him-arm fk-him-arm-l")}
-          {(wave || glad) && arm(258, 112, 34, "fk-him-arm")}
           {balls(PUFFS, url("puff"))}
           <g clipPath={url("all")}>
             <ellipse cx="140" cy="146" rx="112" ry="82" fill={url("belly")} />
@@ -93,8 +118,6 @@ export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true,
               <rect key={k} width="282" height="258" fill={url(k)} />
             ))}
           </g>
-          {!glad && arm(30, 176, 28)}
-          {!(wave || glad) && arm(252, 176, -28)}
         </>
       )}
       <g transform={`translate(141 ${form === "cloud" ? 148 : ANIMAL_FACE[form]}) scale(${form === "cloud" ? 1.2 : 1.08}) ${face === "curious" ? "rotate(-6)" : ""} translate(-141 -151)`}>
@@ -119,6 +142,14 @@ export function CloudySoft({ face = "calm", form = "cloud", wave, shadow = true,
           <path d="M128 161 Q141 174 154 161" {...line} strokeWidth={6} />
         )}
       </g>
+      {pair.map(([x, y, turn, size = 1], i) => (
+        <g key={i} className="fk-hand" style={{ transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${size})` }}>
+          <g className={`fk-him-arm ${i ? "" : "fk-him-arm-l"}`}>
+            <ellipse rx={cloud ? 14.5 : 16.5} ry={cloud ? 22.5 : 26.5} cy="1.5" fill={cloud ? COLOURS.deep : `var(--cl-${form}-s)`} opacity="0.5" />
+            <ellipse rx={cloud ? 13 : 15} ry={cloud ? 21 : 25} fill={url(cloud ? "puff" : "coat")} />
+          </g>
+        </g>
+      ))}
       </g>
     </svg>
   );
@@ -150,9 +181,9 @@ function AnimalFills({ form, id }: { form: Animals; id: (k: string) => string })
 
 /**
  * Cloudy as an animal: a big round head on a small round body, soft all over, no outlines and no points (even the
- * cat's and the fox's ears end round). The face is drawn over it by `CloudySoft`. `up`: arms in the air.
+ * cat's and the fox's ears end round). The face and the arms are drawn over it by `CloudySoft`.
  */
-function Animal({ form, url, up }: { form: Animals; url: (k: string) => string; up: boolean }) {
+function Animal({ form, url }: { form: Animals; url: (k: string) => string }) {
   const coat = url("coat");
   const milk = url(MILK);
   const dark = `var(--cl-${form}-s)`;
@@ -184,7 +215,6 @@ function Animal({ form, url, up }: { form: Animals; url: (k: string) => string; 
       )}
       <ellipse className="fk-soft-foot" cx="112" cy="234" rx="25" ry="15" fill={coat} />
       <ellipse className="fk-soft-foot" cx="170" cy="234" rx="25" ry="15" fill={coat} />
-      {both(up ? <ellipse cx="66" cy="184" rx="15" ry="25" transform="rotate(-52 66 184)" fill={coat} /> : <ellipse cx="86" cy="202" rx="15" ry="25" transform="rotate(26 86 202)" fill={coat} />)}
       <ellipse cx="141" cy="200" rx="58" ry="42" fill={coat} />
       <ellipse cx="141" cy="210" rx="36" ry="30" fill={milk} />
       {form === "bunny" &&

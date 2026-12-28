@@ -228,7 +228,8 @@ function install() {
       }
       if (el.matches("[role=timer],progress,meter,time")) add(out.time, `a <${el.tagName.toLowerCase()}> timer`);
       if (el.getAttribute("role") === "progressbar") out.progress = Number(el.getAttribute("aria-valuenow"));
-      if (!el.firstElementChild && !own.trim()) {
+      // Cloudy blinks, breathes and turns round himself beside the game (B240): he is no bar, whatever part of him gets smaller.
+      if (!el.firstElementChild && !own.trim() && !el.closest(".fk-mascot")) {
         const r = el.getBoundingClientRect();
         if (r.width && r.height) out.bars.set(el, [r.width, r.height, parseFloat(cs.strokeDashoffset) || 0]);
       }
@@ -236,7 +237,7 @@ function install() {
     // A bar or a ring that empties by an animation: it runs once, for a second or more, and changes one direction only.
     for (const a of document.getAnimations()) {
       const t = a.effect?.getComputedTiming();
-      if (a.playState !== "running" || !(a.effect instanceof KeyframeEffect) || t?.iterations !== 1 || Number(t.duration) < 1000) continue;
+      if (a.playState !== "running" || !(a.effect instanceof KeyframeEffect) || t?.iterations !== 1 || Number(t.duration) < 1000 || a.effect.target?.closest(".fk-mascot")) continue;
       const frames = JSON.stringify(a.effect.getKeyframes());
       if (/"(?:width|height|inlineSize|blockSize|strokeDashoffset|strokeDasharray|clipPath|backgroundSize|backgroundPosition\w*)":|scale[XY]\(/.test(frames)) add(out.time, "a bar that moves with the time");
     }

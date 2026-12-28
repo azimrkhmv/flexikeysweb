@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { useT } from "@/lib/i18n";
 import { useAntics } from "./antics";
-import { CloudySoft, CLOUDY_FORMS, type SoftFace } from "./CloudySoft";
 import { Poof } from "./Cloudy";
+import { ActLayer, HANDS_OF } from "./CloudyActs";
+import { CloudySoft, CLOUDY_FORMS, type SoftFace } from "./CloudySoft";
 import { Island } from "./Island";
-import { FACES } from "./Mascot";
 
 /**
  * A Cloudy who can be pressed (23 Dec 2026; he was only a picture there): each press turns him into the next animal and
@@ -56,7 +56,7 @@ function usePress(face: SoftFace, moves: boolean) {
   );
   if (mood) return { form, turn, face: mood, act: "idle" as const, tap, word };
   if (face === "sleepy") return { form, turn, face, act: "sleep" as const, tap, word };
-  return { form, turn, face: trick.act === "idle" ? face : FACES[trick.mood], act: trick.act, tap, word };
+  return { form, turn, face: trick.act === "idle" ? face : trick.face, act: trick.act, tap, word };
 }
 
 /** On his island. `ahead`, `next`, `arrive`: the home page's path (B238): the next days above, the word under the first of them, and a new day since the last visit. */
@@ -80,10 +80,12 @@ export function HelloCloudy() {
   return (
     <span className="fk-top-art fk-top-pal" data-buddy-hello>
       <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
-        <span key={him.turn} className={`block ${him.turn ? "fk-puff-in" : ""}`} data-act={him.act}>
-          <span key={him.act} className="fk-him block">
-            <CloudySoft wave={him.act === "wave"} face={him.face} form={him.form} shadow={false} />
+        <span key={him.turn} className={`relative block ${him.turn ? "fk-puff-in" : ""}`} data-act={him.act}>
+          <ActLayer act={him.act} back />
+          <span className="fk-him block">
+            <CloudySoft hands={HANDS_OF[him.act]} face={him.face} form={him.form} shadow={false} />
           </span>
+          <ActLayer act={him.act} />
         </span>
       </span>
       {him.tap}

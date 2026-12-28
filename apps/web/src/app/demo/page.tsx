@@ -1,7 +1,7 @@
 "use client";
 
 import "@/messages/child";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { LangSwitch, Logo } from "@/components/brand";
 import { Mascot } from "@/components/Mascot";
 import { Chip, LinkButton } from "@/components/ui";
@@ -13,7 +13,7 @@ import { SCAN_DEFAULT, useScanning } from "@/features/play/Target";
 import { sfx, unlockAudio } from "@/lib/audio";
 import { useLang, useT } from "@/lib/i18n";
 import { useMounted } from "@/lib/store";
-import type { AccessMode, Activity, InteractionEvent, MascotMood } from "@/lib/types";
+import type { AccessMode, Activity, InteractionEvent } from "@/lib/types";
 
 // "Try a demo" (PRD §9.3 SHOULD): a few real engines, default profile, nothing is stored.
 const GAMES = [
@@ -54,7 +54,6 @@ export default function DemoPage() {
   const [game, setGame] = useState(0);
   const [run, setRun] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [mood, setMood] = useState<{ m: MascotMood; n: number }>({ m: "wave", n: 0 });
   const options = useDemoOptions();
   // Only in the browser: a game picks its pictures by chance, so one drawn on the server too was thrown away and drawn
   // again, and a quick first touch got lost (B229).
@@ -67,12 +66,6 @@ export default function DemoPage() {
   const Engine = ENGINES[activity.kind] as ComponentType<EngineProps>;
   useScanning(options.access === "scan", engineRoot, { ...SCAN_DEFAULT, mode: "step", lang });
 
-  useEffect(() => {
-    if (mood.m === "calm" || mood.m === "celebrate") return;
-    const id = setTimeout(() => setMood((x) => ({ ...x, m: "calm" })), 1800);
-    return () => clearTimeout(id);
-  }, [mood]);
-
   const ctx: PlayCtx = useMemo(
     () => ({
       ...DEMO_PLAY,
@@ -84,10 +77,6 @@ export default function DemoPage() {
       activityId: activity.id,
       emit: (e) => (window.fkInput ??= { accepts: [], events: [] }).events.push(e.type),
       onAccept: (how) => (window.fkInput ??= { accepts: [], events: [] }).accepts.push(how),
-      react: (k) => {
-        sfx(k === "success" ? "success" : "soft");
-        setMood((x) => ({ m: k === "success" ? "happy" : "curious", n: x.n + 1 }));
-      },
     }),
     [lang, levelId, activity.id, options.access],
   );
@@ -96,7 +85,6 @@ export default function DemoPage() {
     setGame(i);
     setFinished(false);
     setRun((r) => r + 1);
-    setMood((x) => ({ m: "wave", n: x.n + 1 }));
   };
 
   return (
@@ -167,17 +155,11 @@ export default function DemoPage() {
                 onDone={() => {
                   sfx("chime");
                   setFinished(true);
-                  setMood((x) => ({ m: "celebrate", n: x.n + 1 }));
                 }}
               />
             )}
             </PlayMotion>
           </PlayContext.Provider>
-          {!finished && (
-            <div className="pointer-events-none absolute -bottom-4 -left-2 hidden md:block">
-              <Mascot mood={mood.m} size={120} />
-            </div>
-          )}
         </div>
 
         <div className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-muted">

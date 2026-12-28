@@ -26,7 +26,9 @@ export interface PlayCtx {
   activityId?: string;
   /** Telemetry → batched to POST /sessions/{id}/events. */
   emit(e: PlayEvent): void;
-  /** Mascot + sound reaction. "try" is the gentle, never-negative response to a miss. */
+  /** The child's own Cloudy: his hat and colour from the shop. */
+  him?: { hat?: string; tint?: string };
+  /** The sound of an answer. "try" is the gentle, never-negative response to a miss. */
   react(kind: "success" | "try"): void;
   say(text: string, lang?: Lang, queue?: boolean): void;
   /** Shared across all targets for debounce. */

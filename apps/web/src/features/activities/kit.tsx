@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowRight, RotateCcw, Volume2 } from "lucide-react";
-import { CloudySoft } from "@/components/CloudySoft";
+import { Mascot } from "@/components/Mascot";
 import { useT } from "@/lib/i18n";
+import { tellCloudy, useCloudyWatch } from "@/features/play/cloudyWatch";
 import { usePlay, type PlayCtx } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { Correct, Enter, RoundDone } from "./anim";
@@ -150,7 +151,9 @@ export function answer(ctx: PlayCtx, e: { target: string; actual: string; correc
   // `quiet`: intermediate correct steps (e.g. one letter of a word) don't trigger praise.
   // `correct` undefined = a step that cannot fail (tracing): no accuracy/BKT evidence, reacts as success.
   const ok = e.correct ?? true;
-  if (!(e.quiet && ok)) ctx.react(ok ? "success" : "try");
+  if (e.quiet && ok) return;
+  ctx.react(ok ? "success" : "try");
+  tellCloudy(ok ? "yes" : "try");
 }
 
 export function Dots({ total, done }: { total: number; done: number }) {
@@ -214,18 +217,13 @@ export function ActionButton({ label, onSelect, pulse }: { label: string; onSele
   );
 }
 
-/** Cloudy on the meadow under a game, on a phone (on wider screens the play screen has its own). He only watches: he
- *  is glad for a moment when a round is done, and nothing about him changes after a mistake. */
-function Watcher({ glad }: { glad: boolean }) {
-  const [face, setFace] = useState<"glad" | "calm">(glad ? "glad" : "calm");
-  useEffect(() => {
-    if (!glad) return;
-    const id = setTimeout(() => setFace("calm"), 2600);
-    return () => clearTimeout(id);
-  }, [glad]);
+/** Cloudy beside the cards (B240), where: `.fk-watcher` in globals.css; what he does: features/play/cloudyWatch.ts. */
+function Watcher({ still }: { still?: boolean }) {
+  const { him, support } = usePlay();
+  const { him: ref, act, face } = useCloudyWatch({ still, calm: support?.calm });
   return (
-    <span className={`fk-watcher ${glad ? "fk-gulp" : ""}`} aria-hidden>
-      <CloudySoft face={face} width="100%" />
+    <span ref={ref} className="fk-watcher" aria-hidden>
+      <Mascot act={act} face={face} hat={him?.hat} tint={him?.tint} size="fill" float={false} label="" />
     </span>
   );
 }
@@ -244,6 +242,7 @@ export function Frame({
   children,
   action,
   alone,
+  still,
 }: {
   prompt: string;
   speak?: [string, "learn" | "ui"][];
@@ -254,6 +253,8 @@ export function Frame({
   action?: ReactNode;
   /** Cloudy already plays in this game: no second one on the meadow. */
   alone?: boolean;
+  /** A game for quick eyes: Cloudy does not move while it runs. */
+  still?: boolean;
 }) {
   const ctx = usePlay();
   const t = useActT();
@@ -275,6 +276,10 @@ export function Frame({
   // Round done (B81): stars float up whenever the progress dots move on.
   const [stars, setStars] = useState({ done, at: 0 });
   if (done !== stars.done) setStars({ done, at: done > stars.done ? stars.at + 1 : stars.at });
+  const over = still && total > 0 && done >= total;
+  useEffect(() => {
+    if (over) tellCloudy("over");
+  }, [over]);
 
   return (
     // On a short, wide screen (`short`, B66) the prompt sits beside the speaker button and the action button floats
@@ -295,9 +300,9 @@ export function Frame({
           {children}
         </Enter>
       </div>
-      <div className="flex min-h-[84px] items-center gap-2 short:pointer-events-none short:absolute short:bottom-3 short:right-3 short:min-h-0 short:[&>*]:pointer-events-auto">
-        {!alone && <Watcher key={stars.at} glad={stars.at > 0} />}
-        <span className="flex-1" />
+      <div className="fk-play-foot flex min-h-[84px] items-center gap-2 short:pointer-events-none short:absolute short:inset-x-3 short:bottom-3 short:min-h-0 short:[&>*]:pointer-events-auto">
+        {!alone && <Watcher still={still} />}
+        <span className="pointer-events-none! flex-1" />
         {action}
       </div>
       {stars.at > 0 && <RoundDone key={stars.at} />}
@@ -355,6 +360,7 @@ export function HowTo({ steps, onPlay }: { steps: { say: string; view: ReactNode
     }, k + 1 < steps.length ? 3200 : 4200);
     return () => clearTimeout(id);
   }, [k, steps.length]);
+  useEffect(() => tellCloudy("look"), [k]);
   return (
     <Frame
       prompt={t("act.howto.title")}

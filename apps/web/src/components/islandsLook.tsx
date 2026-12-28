@@ -2,6 +2,7 @@
 
 import { useChildLook, useParentLook } from "@/lib/appearance";
 import type { Child, MascotMood } from "@/lib/types";
+import { useAntics } from "./antics";
 import { Island } from "./Island";
 import { IslandCloudy } from "./IslandCloudy";
 import { Mascot } from "./Mascot";
@@ -24,14 +25,20 @@ export function useTitleIsle(him = true) {
   ) : undefined;
 }
 
-/** The child's Cloudy (with the hat and colour from the shop) on an island. A finished game: one more flower grows. */
+/**
+ * The child's Cloudy (with the hat and colour from the shop) on an island. A finished game: one more flower grows.
+ * While he greets the child he does not stop at waving: he plays his tricks (B240, antics.ts).
+ */
 export function CloudyOnIsle({ child, mood, hat, tint }: { child: Child; mood: MascotMood; hat?: string; tint?: string }) {
-  if (!useChildIslands(child)) return <Mascot mood={mood} size={230} hat={hat} tint={tint} />;
+  const hello = mood === "wave";
+  const trick = useAntics(hello && !child.support?.calm && !child.support?.cvi?.color, true);
+  const him = { mood, hat, tint, ...(hello ? { act: trick.act, face: trick.face } : {}) };
+  if (!useChildIslands(child)) return <Mascot {...him} size={230} />;
   return (
     <div className="relative w-full max-w-[min(400px,58dvh)]">
       <Island days={4} today={mood === "celebrate" ? 3 : 0} him={false} />
       <div className="absolute inset-x-0 top-[15%] grid place-items-center">
-        <Mascot mood={mood} size={176} hat={hat} tint={tint} float={false} />
+        <Mascot {...him} size={176} float={false} />
       </div>
     </div>
   );

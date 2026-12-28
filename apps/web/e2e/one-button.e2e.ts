@@ -18,12 +18,16 @@ const change = (page: Page, code: string) =>
 const read = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("fk_db_v1")!) as Db);
 const over = (page: Page) => page.getByRole("heading", { name: "Bugunga shu!" }); // Ali plays in Uzbek
 
-/** Presses the answers in turn, as a child who tries everything, until `until` shows. */
+/**
+ * Presses the answers in turn, as a child who tries everything, until `until` shows. Of these quick presses only every
+ * second or third counts (the 600 ms pause against tremor), so the turn moves on by one more each time round: in a plain
+ * `k % n` the one that counts can be "listen again" for ever.
+ */
 async function playOn(page: Page, until: () => Promise<boolean>) {
   for (let k = 0; k < 500 && !(await until()); k++) {
     const targets = page.locator("main [data-fk-target]:not([disabled])");
     const n = await targets.count();
-    if (n) await targets.nth(k % n).press("Enter", { timeout: 1000 }).catch(() => {});
+    if (n) await targets.nth((k + Math.floor(k / 5)) % n).press("Enter", { timeout: 1000 }).catch(() => {});
     await page.waitForTimeout(220);
   }
 }

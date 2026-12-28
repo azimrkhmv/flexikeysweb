@@ -1,7 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 import type { Area } from "@/lib/skill";
+import { ActLayer, HANDS_OF, type CloudyAct } from "./CloudyActs";
 import { CloudySoft, type CloudyForm, type SoftFace } from "./CloudySoft";
-import type { CloudyAct } from "./Mascot";
 
 // The islands (Cloud Islands, chosen 23 Dec 2026): small worlds in the sky. Soft round things only, light at the top
 // left, no outlines and no sharp corners. Colours: the picture tokens (lib/theme.ts). No image files. What is new grows
@@ -289,9 +289,11 @@ export function Island({ days, today, face = "calm", form, turn = 0, him = true,
             <g transform="translate(-73 -108)">
               <g key={turn} className={`fk-isle-him ${turn ? "fk-puff-in" : ""}`}>
                 <g data-act={act} className="fk-isle-act">
-                  <g key={act} className="fk-him">
-                    <CloudySoft face={face} form={form} wave={act === "wave"} width={146} height={134} />
+                  <ActLayer act={act} back width={146} height={134} />
+                  <g className="fk-him">
+                    <CloudySoft face={face} form={form} hands={HANDS_OF[act]} width={146} height={134} />
                   </g>
+                  <ActLayer act={act} width={146} height={134} />
                 </g>
               </g>
             </g>

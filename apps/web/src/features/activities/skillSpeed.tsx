@@ -94,7 +94,7 @@ function Bookends({ prompt, total, done, started, finished, onStart, onDone, chi
   const t = useActT();
   const action = !started ? <ActionButton label={t("act.skill.go")} onSelect={onStart} pulse /> : finished ? <ActionButton label={t("act.done")} onSelect={onDone} pulse /> : null;
   return (
-    <Frame prompt={prompt} speakKey="speed" done={done} total={total} action={action}>
+    <Frame still prompt={prompt} speakKey="speed" done={done} total={total} action={action}>
       {children}
     </Frame>
   );
