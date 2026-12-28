@@ -7,7 +7,7 @@ import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import type { PuzzleSkillRound } from "@/lib/games/existing";
 import { ChoiceEngine, sceneSpec } from "./choice";
-import { ActionButton, answer, Frame, shuffle, useActT, useClock, useHint, useLater } from "./kit";
+import { ActionButton, answer, CornerWords, Frame, shuffle, useActT, useClock, useHint, useLater } from "./kit";
 import type { EngineProps } from "./registry";
 import { Filled, Under } from "./room";
 import { Baskets, type BasketFor } from "./skillKit";
@@ -57,16 +57,18 @@ export function SortBoard({ items, baskets, basketOf, onDone }: { items: string[
       done={items.length - left.length}
       total={items.length}
       action={!current && <ActionButton label={t("act.done")} onSelect={onDone} pulse />}
-      fit={[baskets.length > 2 ? 310 : 260, 150]}
+      fit={[baskets.length > 2 ? 310 : 260, 220]}
     >
       <Under
         share={0.3}
         picture={
           <Filled>
             {({ w, h }) => {
-              const size = Math.floor(Math.max(60, Math.min(130 * ctx.profile.targetScale, h, (w - 2 * gap) / 3)));
+              // Side by side above the baskets; on a low, wide screen one under the other beside them.
+              const down = h > w;
+              const size = Math.floor(Math.max(60, Math.min(130 * ctx.profile.targetScale, down ? w : h, ((down ? h : w) - 2 * gap) / 3)));
               return (
-                <div className="flex justify-center" style={{ gap, minHeight: size }}>
+                <div className={`flex justify-center ${down ? "flex-col" : ""}`} style={{ gap, minHeight: size, minWidth: size }}>
                   {tray.map((id) => (
                     <Target
                       key={id}
@@ -146,10 +148,10 @@ export function PuzzleBoard({ r, onDone }: { r: PuzzleSkillRound; onDone: () => 
       label={t("act.skill.turn")}
       onSelect={() => setRot((x) => x.map((v, k) => (k === current ? (v + 90) % 360 : v)))}
       pulse={hint.show && turned}
-      className="fk-do2 flex items-center gap-2 px-7 text-xl"
+      className="fk-do2 flex items-center justify-center gap-2 px-7 text-xl low:px-0"
     >
-      <span className="text-3xl" aria-hidden>↻</span>
-      {t("act.skill.turn")}
+      <span className="text-3xl low:text-4xl" aria-hidden>↻</span>
+      <CornerWords>{t("act.skill.turn")}</CornerWords>
     </Target>
   );
   return (
@@ -160,9 +162,9 @@ export function PuzzleBoard({ r, onDone }: { r: PuzzleSkillRound; onDone: () => 
         <>
           {/* B155 (Update 6): "Help me" shows the hint at once: the right place glows (or Turn, if the piece lies
               turned). Without it the hint came only after 2 wrong places. */}
-          <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="fk-do2 flex flex-col items-center justify-center gap-0.5 px-4 text-sm disabled:opacity-50">
-            <span className="text-2xl leading-none" aria-hidden>💡</span>
-            {t("act.skill.help")}
+          <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="fk-do2 flex flex-col items-center justify-center gap-0.5 px-4 text-sm disabled:opacity-50 low:px-0">
+            <span className="text-2xl leading-none low:text-4xl" aria-hidden>💡</span>
+            <CornerWords>{t("act.skill.help")}</CornerWords>
           </Target>
           {turn}
         </>

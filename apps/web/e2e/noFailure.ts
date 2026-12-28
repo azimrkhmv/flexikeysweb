@@ -229,7 +229,8 @@ function install() {
       if (el.matches("[role=timer],progress,meter,time")) add(out.time, `a <${el.tagName.toLowerCase()}> timer`);
       if (el.getAttribute("role") === "progressbar") out.progress = Number(el.getAttribute("aria-valuenow"));
       // Cloudy blinks, breathes and turns round himself beside the game (B240): he is no bar, whatever part of him gets smaller.
-      if (!el.firstElementChild && !own.trim() && !el.closest(".fk-mascot")) {
+      // Nor is the water in the pipes (B241), which flows as long as the pipe is there.
+      if (!el.firstElementChild && !own.trim() && !el.closest(".fk-mascot, .fk-flow")) {
         const r = el.getBoundingClientRect();
         if (r.width && r.height) out.bars.set(el, [r.width, r.height, parseFloat(cs.strokeDashoffset) || 0]);
       }

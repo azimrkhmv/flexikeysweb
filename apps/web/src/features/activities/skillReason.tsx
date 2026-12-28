@@ -247,9 +247,9 @@ function Street({ r, q }: { r: LogicHousesRound; q: number }) {
   const [cluesRef, clues] = useBox<HTMLUListElement>();
   const n = r.solution.length;
   const known = !solved ? q : q + 2 >= n ? n : q + 1;
-  // A few clues, and room for them: bigger ones.
-  const clue = h < 230 ? 36 : w > 500 && h > 280 && r.clues.length < 4 ? 64 : 46;
-  const house = Math.floor(Math.max(54, Math.min(170, (w - 28 - (n - 1) * 8) / n, (h - clues.h - 26) / HOUSE)));
+  // A few clues, and room for them: bigger ones. Many in a narrow place (a phone held sideways): two in each row.
+  const clue = h < 230 || (w < 290 && r.clues.length > 3) ? 36 : w > 500 && h > 280 && r.clues.length < 4 ? 64 : 46;
+  const house = Math.floor(Math.max(44, Math.min(170, (w - 28 - (n - 1) * 8) / n, (h - clues.h - 26) / HOUSE)));
   return (
     <div className="flex flex-col items-center gap-3.5">
       <ul ref={cluesRef} className="flex max-w-3xl flex-wrap justify-center gap-2">

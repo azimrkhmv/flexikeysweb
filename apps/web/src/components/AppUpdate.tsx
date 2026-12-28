@@ -30,7 +30,7 @@ export function AppUpdate() {
 
   if (!state || (state === "can" && !/^\/(parent|login)(\/|$)/.test(path))) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="app-update" className="fixed inset-0 z-[70] grid place-items-center bg-ink/40 p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="app-update" className="fixed inset-0 z-[70] grid place-items-center-safe overflow-y-auto fk-veil p-4">
       <div className="fk-card flex w-full max-w-sm flex-col items-center gap-4 bg-surface p-6 text-center text-ink">
         <Cloudy size={96} />
         <h2 id="app-update" className="text-xl font-extrabold">{t("app.update.title")}</h2>

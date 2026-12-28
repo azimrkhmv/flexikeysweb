@@ -92,7 +92,7 @@ function ChildSheet({ title, sheetRef, children }: { title: string; sheetRef: Re
     return (
       <Drawer.Root open dismissible={false} handleOnly>
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+          <Drawer.Overlay className="fixed inset-0 z-40 fk-veil" />
           <Drawer.Content aria-labelledby={titleId} aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-40 max-h-[94dvh] overflow-y-auto rounded-t-fk-lg bg-surface shadow-lift outline-none">
             {body}
           </Drawer.Content>
@@ -100,7 +100,7 @@ function ChildSheet({ title, sheetRef, children }: { title: string; sheetRef: Re
       </Drawer.Root>
     );
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className="fixed inset-0 z-40 grid place-items-center-safe overflow-y-auto fk-veil p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       {body}
     </div>
   );

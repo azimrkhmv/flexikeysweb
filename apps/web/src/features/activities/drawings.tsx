@@ -239,9 +239,11 @@ export function Train({ n, children }: { n: number; children: (k: number, size: 
 export function Stall({ cols, children, front }: { cols: number; children: (room: Box) => ReactNode; front: ReactNode }) {
   const { w, h } = useRoom();
   const wide = Math.round(Math.min(w, 560, Math.max(320, h * 2.5)));
-  const high = Math.round(Math.max(148, Math.min(h, wide * 0.6, 280)));
+  // A narrow stall (beside the money, on a phone held sideways): what is on the counter stands in two rows.
+  const rows = cols > 1 && wide < 300 ? 2 : 1;
+  const high = Math.round(Math.max(148, Math.min(h, wide * 0.6, 280))) + (rows - 1) * 40;
   const roof = Math.round(Math.min(wide * 0.14, high * 0.24));
-  const counter = Math.round(Math.max(44, high * 0.24));
+  const counter = Math.round(Math.max(rows * 44, high * 0.24));
   const inside = { w: Math.round(wide * 0.88), h: high - roof - counter - 4 };
   const n = Math.round(wide / (roof * 0.76)) | 1; // stripes, the same colour at both ends
   const s = wide / n;
@@ -259,7 +261,7 @@ export function Stall({ cols, children, front }: { cols: number; children: (room
         {children({ w: Math.floor(inside.w / cols), h: inside.h })}
       </div>
       <div className="fk-counter absolute inset-x-0 bottom-0" style={{ height: counter }}>
-        <div className="absolute inset-y-0 grid items-center justify-items-center pt-2" style={places}>
+        <div className="absolute inset-y-0 grid items-center justify-items-center pt-2" style={rows > 1 ? { ...places, gridTemplateColumns: "1fr" } : places}>
           {front}
         </div>
       </div>

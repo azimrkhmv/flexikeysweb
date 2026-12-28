@@ -9,10 +9,10 @@ import { pressDecision } from "@/lib/adaptive";
 import { route } from "@/lib/games/maze";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { CloudySoft } from "@/components/CloudySoft";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Sparkles, Undo2 } from "lucide-react";
 import { ActionButton, answer, Frame, sizeFor, useActT, useClock } from "./kit";
 import type { EngineProps } from "./registry";
-import { Filled } from "./room";
+import { bestGrid, Cards, Filled } from "./room";
 
 // Drawing engines (PRD §9.7): trace, connect-the-dots, coloring, maze, finger paint. Same rule as every
 // child activity: tapping always works — tracing/drawing with a finger is optional, never required —
@@ -33,7 +33,7 @@ function useLoaded<T>(load: () => Promise<T>): T | null {
 }
 
 function Loading() {
-  return <div className="grid min-h-[480px] place-items-center" role="status" aria-busy="true"><span className="size-10 animate-spin rounded-full border-4 border-tint border-t-hill1" /></div>;
+  return <div className="grid min-h-60 flex-1 place-items-center" role="status" aria-busy="true"><span className="size-10 animate-spin rounded-full border-4 border-tint border-t-hill1" /></div>;
 }
 
 // ------------------------------------------------------------------ trace + connect-the-dots
@@ -69,7 +69,6 @@ function DotRound({ mode, item, index, total, last, next }: { mode: "trace" | "d
   const pts = item.dots.map(([x, y]) => [x * S, y * S] as Pt);
   const solved = reached >= pts.length - 1;
   const name = itemName(item, ctx.learnLang);
-  const size = sizeFor(ctx, 80);
 
   const advance = (info: SelectInfo) => {
     if (solved) return;
@@ -94,7 +93,8 @@ function DotRound({ mode, item, index, total, last, next }: { mode: "trace" | "d
   };
 
   const done = `M${pts.slice(0, reached + 1).map(([x, y]) => `${x} ${y}`).join(" L")}`;
-  const ghost = item.ghost.map((g) => pathD(g, false, false, S));
+  // The picture of the dots is whole once it is done; a letter keeps the open ends of its strokes.
+  const ghost = item.ghost.map((g) => pathD(g, mode === "dots", false, S));
   const prompt = mode === "trace" ? t("act.trace", { x: name }) : t("act.dots");
   return (
     <Frame
@@ -104,47 +104,69 @@ function DotRound({ mode, item, index, total, last, next }: { mode: "trace" | "d
       done={index + (solved ? 1 : 0)}
       total={total}
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[290, 220]}
     >
-      <div
-        ref={box}
-        onPointerMove={onMove}
-        className="relative aspect-square overflow-hidden rounded-fk-lg bg-surface shadow-inner"
-        style={{ touchAction: "none", width: "min(92vw, 30rem, 55dvh)" }}
-      >
-        <svg viewBox={`0 0 ${S} ${S}`} className="absolute inset-0 size-full" aria-hidden>
-          {(mode === "trace" || solved) &&
-            ghost.map((d, k) => (
-              <path key={k} d={d} fill="none" stroke={solved ? "var(--accent)" : "var(--line)"} strokeWidth={solved ? 34 : 70} strokeLinecap="round" strokeLinejoin="round" />
-            ))}
-          {mode === "trace" && !solved && ghost.map((d, k) => <path key={`c${k}`} d={d} fill="none" stroke="var(--muted)" strokeWidth="5" strokeDasharray="16 14" strokeLinecap="round" />)}
-          {reached > 0 && !solved && <path d={done} fill="none" stroke="var(--accent)" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />}
-        </svg>
-        {!solved &&
-          pts.map(([x, y], k) => {
-            const isNext = k === reached + 1;
-            const style = { left: `${(x / S) * 100}%`, top: `${(y / S) * 100}%` };
-            const dot = (
-              <span
-                className={`grid place-items-center rounded-full border-4 border-surface text-sm font-extrabold shadow-soft ${k <= reached ? "bg-btn text-btn-text" : isNext ? "bg-hill2 text-ink" : "bg-surface text-muted"}`}
-                style={{ width: size * 0.5, height: size * 0.5 }}
-              >
-                {mode === "dots" ? k + 1 : ""}
-              </span>
-            );
-            // Repeated waypoints (a stroke that returns) are drawn once, by the next one to reach.
-            if (k > reached + 1 && pts.slice(reached + 1, k).some(([a, b]) => a === x && b === y)) return null;
-            return isNext ? (
-              <Target key={k} label={t("act.dot", { n: k + 1 })} onSelect={advance} pulse className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{ ...style, width: size, height: size }}>
-                {dot}
-              </Target>
-            ) : (
-              <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={style} aria-hidden>
-                {dot}
-              </span>
-            );
-          })}
-        {solved && <p className="absolute inset-x-0 bottom-3 text-center text-3xl font-extrabold text-ink">{name}</p>}
-      </div>
+      <Filled>
+        {({ w, h }) => {
+          // A sheet of paper as big as the room. The drawing keeps a small margin, so a dot at its edge is whole.
+          const side = Math.min(w, h, 640);
+          const size = Math.max(76, Math.min(sizeFor(ctx, 100), Math.round(side * 0.18)));
+          const dot = Math.max(36, Math.round(size * 0.52));
+          return (
+            <div onPointerMove={onMove} className="fk-show" style={{ width: side, height: side, padding: Math.round(size * 0.24), touchAction: "none" }}>
+              <div ref={box} className="relative size-full">
+                <svg viewBox={`0 0 ${S} ${S}`} className="absolute inset-0 size-full overflow-visible" aria-hidden>
+                  {(mode === "trace" || solved) &&
+                    ghost.map((d, k) => (
+                      <path
+                        key={k}
+                        d={d}
+                        className={solved ? "fk-pop" : ""}
+                        style={{ transformOrigin: "50% 50%" }}
+                        fill={solved && mode === "dots" ? "var(--accentSoft)" : "none"}
+                        stroke={solved ? "var(--accent)" : "var(--line)"}
+                        strokeWidth={solved && mode === "dots" ? 40 : 84}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    ))}
+                  {mode === "trace" && !solved && ghost.map((d, k) => <path key={`c${k}`} d={d} fill="none" stroke="var(--muted)" strokeWidth="7" strokeDasharray="2 30" strokeLinecap="round" />)}
+                  {reached > 0 && !solved && <path d={done} fill="none" stroke="var(--accent)" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" />}
+                </svg>
+                {!solved &&
+                  pts.map(([x, y], k) => {
+                    const isNext = k === reached + 1;
+                    const style = { left: `${(x / S) * 100}%`, top: `${(y / S) * 100}%` };
+                    const art = (
+                      <span
+                        className={`grid place-items-center rounded-full font-extrabold leading-none shadow-soft ${k > reached + 1 && mode === "dots" ? "border-[3px] border-edge" : "border-4 border-surface"} ${k <= reached ? "bg-btn text-btn-text" : isNext ? "bg-hill2 text-ink" : "bg-tint text-ink"}`}
+                        style={{ width: dot, height: dot, fontSize: dot * 0.46 }}
+                      >
+                        {mode === "dots" ? k + 1 : ""}
+                      </span>
+                    );
+                    // Repeated waypoints (a stroke that returns) are drawn once, by the next one to reach.
+                    if (k > reached + 1 && pts.slice(reached + 1, k).some(([a, b]) => a === x && b === y)) return null;
+                    return isNext ? (
+                      <Target key={k} label={t("act.dot", { n: k + 1 })} onSelect={advance} pulse className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{ ...style, width: size, height: size }}>
+                        {art}
+                      </Target>
+                    ) : (
+                      <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={style} aria-hidden>
+                        {art}
+                      </span>
+                    );
+                  })}
+                {solved && mode === "dots" && (
+                  <p className="absolute inset-0 grid place-items-center text-center font-extrabold text-ink" style={{ fontSize: Math.max(20, side * 0.07) }}>
+                    {name}
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }
@@ -231,24 +253,25 @@ function PaintLayer({ strokes, color, width, onStart, onExtend }: { strokes: Str
   );
 }
 
-function Palette({ color, onPick }: { color: string; onPick: (hex: string) => void }) {
-  const ctx = usePlay();
-  const size = Math.max(64, Math.round(68 * ctx.profile.targetScale));
+/** A pot of paint, or a tool beside the pots: round, a little smaller than the place to press. */
+function Pot({ label, size, onSelect, selected, disabled, paint, children }: { label: string; size: number; onSelect: () => void; selected?: boolean; disabled?: boolean; /** Its colour (taskColors.ts PEN_COLOURS). */ paint?: { hex: string; id: string }; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap justify-center gap-2" role="group">
-      {PALETTE.map((p) => (
-        <Target
-          key={p.id}
-          label={vocab(p.id).word[ctx.uiLang]}
-          onSelect={() => onPick(p.hex)}
-          selected={color === p.hex}
-          className={`fk-task-ring rounded-full border-4 ${color === p.hex ? "border-ink" : "border-surface"}`}
-          style={{ ...ringStyle(`pen-${p.id.slice(2)}`), width: size, height: size, background: p.hex }}
-        >
-          <span className="sr-only">{vocab(p.id).word[ctx.uiLang]}</span>
-        </Target>
-      ))}
-    </div>
+    <Target label={label} onSelect={onSelect} selected={selected} disabled={disabled} className="fk-bare grid place-items-center disabled:opacity-40" style={{ width: size, height: size }}>
+      <span
+        className={`grid place-items-center rounded-full text-ink ${paint ? "fk-task-ring" : "fk-show"}`}
+        style={{
+          width: "82%",
+          height: "82%",
+          ...(paint && {
+            ...ringStyle(`pen-${paint.id.slice(2)}`),
+            background: `radial-gradient(circle at 33% 27%, rgba(var(--shine), .62) 0 9%, transparent 32%), ${paint.hex}`,
+            boxShadow: selected ? "0 0 0 3px var(--paperSolid), 0 0 0 7px var(--ink)" : "0 0 0 3px var(--paperSolid), 0 5px 10px rgba(var(--shadow), .2)",
+          }),
+        }}
+      >
+        {children}
+      </span>
+    </Target>
   );
 }
 
@@ -283,26 +306,41 @@ function PaintBoard({ aspect, art, prompt, speak, speakKey, onFinish }: { aspect
           />
         )
       }
+      fit={[300, 230]}
+      wide
     >
-      {/* Picture beside the controls on wide screens, above them on phones; its width also follows the
-          screen height so the palette and Done stay in view without scrolling. */}
-      <div className="flex flex-col items-center gap-4 lg:flex-row lg:gap-8">
-        <div className="relative overflow-hidden rounded-fk-lg bg-surface shadow-inner" style={{ aspectRatio: `${aspect}`, width: `min(92vw, 34rem, ${Math.round(55 * aspect)}dvh)` }}>
-          <PaintLayer strokes={paint.strokes} color={color} width={width} onStart={paint.add} onExtend={paint.extend} />
-          {art && <div className="pointer-events-none absolute inset-0">{art}</div>}
-        </div>
-        <div className="flex flex-col items-center gap-4 lg:max-w-56 short:lg:max-w-80 short:gap-3">
-          <Palette color={color} onPick={setColor} />
-          <div className="flex flex-wrap justify-center gap-3">
-            <Target label={t("act.paint_for_me")} onSelect={forMe} className="rounded-full bg-tint px-6 font-extrabold text-ink shadow-soft">
-              ✨ {t("act.paint_for_me")}
-            </Target>
-            <Target label={t("act.undo")} onSelect={paint.undo} disabled={!paint.strokes.length} className="rounded-full bg-surface-2 px-6 font-extrabold text-ink shadow-soft disabled:opacity-40">
-              ↩️ {t("act.undo")}
-            </Target>
-          </div>
-        </div>
-      </div>
+      <Filled>
+        {({ w, h }) => {
+          // The pots (and the two tools) stand beside the sheet where the room is wide, else under it.
+          const beside = w > h * 1.2;
+          const n = PALETTE.length + 2;
+          const gap = beside ? 8 : 2;
+          const { cols, size } = bestGrid(n, beside ? Math.max(200, Math.min(w * 0.36, 310)) : w, beside ? h : h * 0.4, 92 * ctx.profile.targetScale, { gap, near: 1 });
+          const rows = Math.ceil(n / cols);
+          const pots = { w: cols * size + (cols - 1) * gap, h: rows * size + (rows - 1) * gap };
+          const most = beside ? { w: w - pots.w - 28, h } : { w, h: Math.max(150, h - pots.h - 14) };
+          const wide = Math.floor(Math.min(most.w, most.h * aspect, 820));
+          return (
+            <div className={`flex items-center ${beside ? "gap-7" : "flex-col gap-3.5"}`}>
+              <div className="fk-show relative shrink-0 overflow-hidden" style={{ width: wide, height: Math.round(wide / aspect) }}>
+                <PaintLayer strokes={paint.strokes} color={color} width={width} onStart={paint.add} onExtend={paint.extend} />
+                {art && <div className="pointer-events-none absolute inset-0">{art}</div>}
+              </div>
+              <div className="flex shrink-0 flex-wrap justify-center" role="group" style={{ gap, width: pots.w }}>
+                {PALETTE.map((p) => (
+                  <Pot key={p.id} label={vocab(p.id).word[ctx.uiLang]} size={size} onSelect={() => setColor(p.hex)} selected={color === p.hex} paint={p} />
+                ))}
+                <Pot label={t("act.paint_for_me")} size={size} onSelect={forMe}>
+                  <Sparkles style={{ width: size * 0.4, height: size * 0.4 }} strokeWidth={2.4} aria-hidden />
+                </Pot>
+                <Pot label={t("act.undo")} size={size} onSelect={paint.undo} disabled={!paint.strokes.length}>
+                  <Undo2 style={{ width: size * 0.4, height: size * 0.4 }} strokeWidth={2.6} aria-hidden />
+                </Pot>
+              </div>
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }
@@ -350,16 +388,17 @@ export function Color({ activity, onDone }: EngineProps<"color">) {
   const items = data[activity.set];
   if (!chosen) {
     // Like the Flutter coloring book: the child picks the picture first.
-    const size = sizeFor(ctx, 150);
     return (
-      <Frame prompt={t("act.color_pick")} speakKey="pick" done={0} total={1}>
-        <div className="flex flex-wrap justify-center gap-4">
-          {items.map((it) => (
-            <Target key={it.id} label={it.names[ctx.learnLang]} onSelect={() => setChosen(it)} className="grid place-items-center rounded-fk-lg border-4 border-surface bg-surface-2 p-3 shadow-soft hover:bg-tint" style={{ width: size, height: size }}>
-              <ColoringArt item={it} />
+      <Frame prompt={t("act.color_pick")} speakKey="pick" done={0} total={1} fit={[230, 160]}>
+        <Cards ids={items.map((it) => it.id)} max={Math.round(250 * ctx.profile.targetScale)} gap={12 + ctx.profile.spacing}>
+          {(id, size, k) => (
+            <Target label={items[k].names[ctx.learnLang]} onSelect={() => setChosen(items[k])} className="fk-opt grid place-items-center" style={{ width: size, height: size }}>
+              <span className="block" style={{ width: size * 0.78, height: size * 0.78 }}>
+                <ColoringArt item={items[k]} />
+              </span>
             </Target>
-          ))}
-        </div>
+          )}
+        </Cards>
       </Frame>
     );
   }

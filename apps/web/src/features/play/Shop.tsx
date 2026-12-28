@@ -79,7 +79,7 @@ export function Shop({ child }: { child: Child }) {
       <div className="space-y-6">
         {SLOTS.map((slot) => (
           <section key={slot}>
-            <h2 className="mb-3 text-xl font-extrabold text-ink">{t(`play.shop.slot.${slot}`)}</h2>
+            <h2 className="fk-on-screen mb-3 text-xl font-extrabold text-ink">{t(`play.shop.slot.${slot}`)}</h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3">
               {SHOP.filter((s) => s.slot === slot).map((s) => {
                 const has = wallet.owned.includes(s.id);

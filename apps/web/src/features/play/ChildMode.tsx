@@ -127,7 +127,7 @@ function Companion({ dozing, calm, hat, tint }: { dozing: boolean; calm: boolean
   const trick = useAntics(!dozing && !calm);
   const { act, face } = dozing ? STEPS.sleep : trick;
   return (
-    <div className="pointer-events-none fixed bottom-24 left-2 z-10 hidden sm:block" aria-hidden>
+    <div className="pointer-events-none fixed bottom-24 left-2 z-10 hidden sm:block low:hidden" aria-hidden>
       <Mascot act={act} face={face} size={120} hat={hat} tint={tint} />
     </div>
   );
@@ -576,6 +576,8 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
   /** A picture and what belongs to it: one under the other, or side by side on a low, wide screen. */
   const beside = "flex flex-1 flex-col items-center justify-center gap-5 text-center short:flex-row short:gap-12";
   const words = "flex flex-col items-center gap-5";
+  /** The same on a panel over the whole screen (a break, a day of rest, no internet): side by side only on a phone held sideways. */
+  const panel = "flex flex-col items-center gap-5 text-center low:flex-row low:gap-10";
   /** B233: between two games of the day there is one button: the next game. */
   const nextInRun = (i: number) => (
     <Target label={t("play.next")} onSelect={() => playFrom(i)} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
@@ -590,8 +592,8 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         <div className={beside} data-day-over>
           {today(run.games.length)}
           <div className={words}>
-            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.thatsIt")}</h1>
-            <p className="max-w-md text-xl text-muted">{t("play.bye")}</p>
+            <h1 className="fk-on-screen text-3xl font-extrabold text-ink sm:text-4xl">{t("play.thatsIt")}</h1>
+            <p className="fk-on-screen max-w-md text-xl text-muted">{t("play.bye")}</p>
             <Target label={t("play.thatsIt.home")} onSelect={() => void exit()} className={`${bigBtn} min-h-20 bg-btn text-btn-text`}>
               {t("play.thatsIt.home")}
             </Target>
@@ -601,7 +603,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         <div className={beside}>
           {run && run.games.length > 0 && view.v === "start" ? today(0, true) : <CloudyOnIsle child={child} mood={view.v === "bye" ? "sleepy" : starting ? "happy" : "wave"} hat={hat} tint={tint} />}
           <div className={words}>
-            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{view.v === "bye" ? t("play.bye") : t("play.hello", { name: child.name })}</h1>
+            <h1 className="fk-on-screen text-3xl font-extrabold text-ink sm:text-4xl">{view.v === "bye" ? t("play.bye") : t("play.hello", { name: child.name })}</h1>
             <Target label={view.v === "bye" ? t("play.again") : t("play.start")} onSelect={begin} disabled={starting} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
               ▶ {view.v === "bye" ? t("play.again") : t("play.start")}
             </Target>
@@ -632,7 +634,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         <div className={beside}>
           {today(runAt + 1)}
           <div className={words}>
-            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t(view.levelDone ? "play.levelDone" : "play.celebrate")}</h1>
+            <h1 className="fk-on-screen text-3xl font-extrabold text-ink sm:text-4xl">{t(view.levelDone ? "play.levelDone" : "play.celebrate")}</h1>
             <div className="flex gap-3 text-2xl font-extrabold text-ink">
               {view.stars > 0 && <span className="fk-pop rounded-full bg-sun-soft px-5 py-2">⭐ +{view.stars}</span>}
               {view.coins > 0 && <span className="fk-pop rounded-full bg-surface px-5 py-2">🟡 +{view.coins}</span>}
@@ -684,7 +686,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         <div className={beside}>
           {today(runAt + 1)}
           <div className={words}>
-            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
+            <h1 className="fk-on-screen text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
             {day ? nextInRun(runAt + 1) : (
               <div className="flex flex-wrap justify-center gap-4">
                 {backToDay && plannedGame?.id === view.gameId ? (
@@ -729,7 +731,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         <div className={beside}>
           {today(0)}
           <div className={words}>
-            <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
+            <h1 className="fk-on-screen text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
             {nextInRun(0)}
           </div>
         </div>
@@ -769,11 +771,11 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       <PlayMotion calm={calm}>
       <div
         ref={shellRef}
-        className="flex h-dvh flex-col overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-ink"
+        className="flex h-dvh flex-col overflow-hidden low:flex-row pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-ink"
         style={{ background: cvi ? "var(--cvi-screen)" : (SHOP_BY_ID[child.equipped.bg ?? ""]?.value ?? DEFAULT_BG) }}
       >
-        {/* top bar */}
-        <header className="flex items-center gap-2 px-3 py-2">
+        {/* top bar; on a phone held sideways a column at the side */}
+        <header className="flex shrink-0 items-center gap-2 px-3 py-2 low:flex-col low:overflow-y-auto low:px-1.5">
           <Target label={t("common.home")} onSelect={leave} className="grid shrink-0 place-items-center rounded-full bg-surface/90 text-ink shadow-soft">
             <House className="size-8" aria-hidden />
           </Target>
@@ -784,10 +786,10 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
             </Target>
           )}
           {/* A phone's header is full of buttons: the name shows only where there is room for it. */}
-          <span className={`ml-1 flex min-w-0 items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["start", "bye", "map"].includes(view.v) ? "" : "max-sm:hidden"}`}>
+          <span className={`ml-1 flex min-w-0 items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold low:hidden ${["start", "bye", "map"].includes(view.v) ? "" : "max-sm:hidden"}`}>
             <span aria-hidden>{child.avatar}</span> <span className="truncate">{child.name}</span>
           </span>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2 low:ml-0 low:mt-auto low:flex-col">
             {(view.v === "map" || view.v === "skills") && <MyColoursButton child={child} onOpen={() => setOverlay("look")} />}
             {["activity", "skill", "test", "celebrate", "skillDone", "warmup"].includes(view.v) && (
               <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className="grid place-items-center rounded-full bg-surface/90 px-3 text-3xl shadow-soft">
@@ -798,7 +800,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
               scanSkip
               label={t("play.fullscreen")}
               onSelect={fullscreen}
-              className="grid place-items-center rounded-full bg-surface/70 text-muted max-sm:hidden"
+              className="grid place-items-center rounded-full bg-surface/70 text-muted max-sm:hidden low:hidden"
             >
               <Maximize className="size-7" aria-hidden />
             </Target>
@@ -809,7 +811,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         </header>
 
         {/* stage */}
-        <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 sm:px-6">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-3 pb-4 sm:px-6 low:py-2 low:pl-0 low:pr-2">
           <ChildBoundary key={view.v === "activity" ? view.activityId : view.v === "skill" ? `${view.gameId}-${view.run}` : view.v} fallback={fallback}>
             {body}
           </ChildBoundary>
@@ -820,7 +822,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
 
         {/* child nav */}
         {withNav && (
-          <nav className="flex justify-center gap-3 border-t border-surface/60 bg-surface/95 px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
+          <nav className="flex justify-center gap-3 border-t border-surface/60 bg-surface/95 px-3 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 low:flex-col low:justify-start low:gap-1 low:overflow-y-auto low:border-l low:border-t-0 low:px-1.5">
             {(
               [
                 ["map", "🗺️", "play.nav.map"],
@@ -846,15 +848,15 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
 
       {/* overlays */}
       {overlay === "menu" && (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-label={t("play.pause")}>
-          <div ref={overlayRef} className="flex w-full max-w-sm flex-col gap-3 rounded-fk-lg bg-surface p-6 shadow-lift">
+        <div className="fixed inset-0 z-40 grid place-items-center-safe overflow-y-auto fk-veil p-4" role="dialog" aria-modal="true" aria-label={t("play.pause")}>
+          <div ref={overlayRef} className="flex w-full max-w-sm flex-col gap-3 rounded-fk-lg bg-surface p-6 shadow-lift low:grid low:max-w-2xl low:grid-cols-2">
             <Target label={t("play.menu.continue")} onSelect={() => setOverlay(null)} className={`${bigBtn} bg-btn text-btn-text`}>
               ▶ {t("play.menu.continue")}
             </Target>
             <Target label={t("play.menu.break")} onSelect={() => setOverlay("break")} className={`${bigBtn} bg-tint text-ink`}>
               😴 {t("play.menu.break")}
             </Target>
-            <Target scanSkip label={t("play.fullscreen")} onSelect={fullscreen} className={`${bigBtn} bg-tint text-ink sm:hidden`}>
+            <Target scanSkip label={t("play.fullscreen")} onSelect={fullscreen} className={`${bigBtn} bg-tint text-ink sm:hidden low:block`}>
               {t("play.fullscreen")}
             </Target>
             <Target label={t("play.leave.go")} onSelect={() => void exit("/parent")} className={`${bigBtn} flex items-center justify-center gap-2 bg-surface-2 text-ink`}>
@@ -864,13 +866,16 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
         </div>
       )}
       {overlay === "leave" && (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="fk-leave">
-          <div ref={overlayRef} className="flex w-full max-w-sm flex-col items-center gap-3 rounded-fk-lg bg-surface p-6 text-center shadow-lift">
-            <Mascot mood="wave" size={130} hat={hat} tint={tint} />
-            <h2 id="fk-leave" className="text-2xl font-extrabold text-ink">
+        <div className="fixed inset-0 z-40 grid place-items-center-safe overflow-y-auto fk-veil p-4" role="dialog" aria-modal="true" aria-labelledby="fk-leave">
+          {/* On a phone held sideways its two buttons stand side by side, so both are on the screen. */}
+          <div ref={overlayRef} className="flex w-full max-w-sm flex-col items-center gap-3 rounded-fk-lg bg-surface p-6 text-center shadow-lift low:grid low:max-w-2xl low:grid-cols-2">
+            <span className="low:hidden">
+              <Mascot mood="wave" size={130} hat={hat} tint={tint} />
+            </span>
+            <h2 id="fk-leave" className="text-2xl font-extrabold text-ink low:col-span-2">
               {t("play.leave.title")}
             </h2>
-            <p className="text-lg text-muted">{t("play.leave.text")}</p>
+            <p className="text-lg text-muted low:col-span-2">{t("play.leave.text")}</p>
             <Target label={t("play.leave.stay")} onSelect={() => setOverlay(null)} className={`${bigBtn} w-full bg-btn text-btn-text`}>
               ▶ {t("play.leave.stay")}
             </Target>
@@ -892,62 +897,68 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       )}
       {overlay === "look" && <MyColoursSheet child={child} onDone={() => setOverlay(null)} sheetRef={overlayRef} />}
       {showBreak && (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-bg-2/95 p-4" role="dialog" aria-modal="true" aria-label={t("play.break.title")}>
-          <div ref={overlayRef} className="flex flex-col items-center gap-5 text-center">
+        <div className="fixed inset-0 z-40 grid place-items-center-safe overflow-y-auto bg-bg-2/95 p-4" role="dialog" aria-modal="true" aria-label={t("play.break.title")}>
+          <div ref={overlayRef} className={panel}>
             <Mascot mood="sleepy" size={220} hat={hat} tint={tint} />
-            <h2 className="text-3xl font-extrabold text-ink">{t("play.break.title")}</h2>
-            <p className="text-xl text-muted">{t("play.break.body")}</p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Target
-                label={t("play.menu.continue")}
-                onSelect={() => {
-                  breakStart.current = Date.now();
-                  setBreakDue(false);
-                  setOverlay(null);
-                }}
-                className={`${bigBtn} bg-btn text-btn-text`}
-              >
-                ▶ {t("play.menu.continue")}
-              </Target>
-              <Target label={t("play.break.finish")} onSelect={finishForToday} className={`${bigBtn} bg-surface text-ink`}>
-                🌙 {t("play.break.finish")}
-              </Target>
+            <div className={words}>
+              <h2 className="text-3xl font-extrabold text-ink">{t("play.break.title")}</h2>
+              <p className="text-xl text-muted">{t("play.break.body")}</p>
+              <div className="flex flex-wrap justify-center gap-4">
+                <Target
+                  label={t("play.menu.continue")}
+                  onSelect={() => {
+                    breakStart.current = Date.now();
+                    setBreakDue(false);
+                    setOverlay(null);
+                  }}
+                  className={`${bigBtn} bg-btn text-btn-text`}
+                >
+                  ▶ {t("play.menu.continue")}
+                </Target>
+                <Target label={t("play.break.finish")} onSelect={finishForToday} className={`${bigBtn} bg-surface text-ink`}>
+                  🌙 {t("play.break.finish")}
+                </Target>
+              </div>
             </div>
           </div>
         </div>
       )}
       {restDay && !offlineBlock && (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-bg-2/95 p-4" role="dialog" aria-modal="true" aria-label={t("play.rest.title")}>
-          <div ref={overlayRef} className="flex flex-col items-center gap-5 text-center">
-            <span className="text-8xl" aria-hidden>
+        <div className="fixed inset-0 z-40 grid place-items-center-safe overflow-y-auto bg-bg-2/95 p-4" role="dialog" aria-modal="true" aria-label={t("play.rest.title")}>
+          <div ref={overlayRef} className={panel}>
+            <span className="text-8xl low:hidden" aria-hidden>
               ☁️
             </span>
             <Mascot mood="sleepy" size={180} hat={hat} tint={tint} />
-            <h2 className="text-3xl font-extrabold text-ink">{t("play.rest.title")}</h2>
-            <p className="text-xl text-muted">{t("play.rest.body")}</p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className={`${bigBtn} bg-btn text-btn-text`}>
-                💬 {t("play.nav.aac")}
-              </Target>
-              <Target label={t("play.break.finish")} onSelect={finishForToday} className={`${bigBtn} bg-surface text-ink`}>
-                🌙 {t("play.break.finish")}
-              </Target>
+            <div className={words}>
+              <h2 className="text-3xl font-extrabold text-ink">{t("play.rest.title")}</h2>
+              <p className="text-xl text-muted">{t("play.rest.body")}</p>
+              <div className="flex flex-wrap justify-center gap-4">
+                <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className={`${bigBtn} bg-btn text-btn-text`}>
+                  💬 {t("play.nav.aac")}
+                </Target>
+                <Target label={t("play.break.finish")} onSelect={finishForToday} className={`${bigBtn} bg-surface text-ink`}>
+                  🌙 {t("play.break.finish")}
+                </Target>
+              </div>
             </div>
           </div>
         </div>
       )}
       {offlineBlock && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-bg/95 p-4" role="status">
-          <div ref={overlayRef} className="flex flex-col items-center gap-4 text-center">
+        <div className="fixed inset-0 z-50 grid place-items-center-safe overflow-y-auto bg-bg/95 p-4" role="status">
+          <div ref={overlayRef} className={panel}>
             <Mascot mood="sleepy" size={200} hat={hat} tint={tint} />
-            <h2 className="text-3xl font-extrabold text-ink">{t("play.offline")}</h2>
-            <p className="text-lg text-muted">{t("play.offline.sub")}</p>
-            {/* Cards and voice are on the device, so My Voice keeps working without internet. */}
-            {!["start", "bye"].includes(view.v) && (
-              <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className={`${bigBtn} bg-btn text-btn-text`}>
-                💬 {t("play.nav.aac")}
-              </Target>
-            )}
+            <div className={words}>
+              <h2 className="text-3xl font-extrabold text-ink">{t("play.offline")}</h2>
+              <p className="text-lg text-muted">{t("play.offline.sub")}</p>
+              {/* Cards and voice are on the device, so My Voice keeps working without internet. */}
+              {!["start", "bye"].includes(view.v) && (
+                <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className={`${bigBtn} bg-btn text-btn-text`}>
+                  💬 {t("play.nav.aac")}
+                </Target>
+              )}
+            </div>
           </div>
         </div>
       )}

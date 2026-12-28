@@ -297,7 +297,7 @@ export const shelfFit = (n: number): [number, number] => [Math.ceil(n / 4) * 88 
 export function ThingShelf({ ids, gone = [], asked }: { ids: string[]; gone?: number[]; asked?: number }) {
   const solved = useSolved();
   return (
-    <Shelf n={ids.length} max={190}>
+    <Shelf n={ids.length} max={190} least={44}>
       {(k, size) => {
         const art = <ItemArt id={ids[k]} size={Math.round(size * 0.86)} />;
         if (!gone.includes(k)) return <Standing size={size}>{art}</Standing>;

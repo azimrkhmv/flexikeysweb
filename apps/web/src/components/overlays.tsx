@@ -45,7 +45,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
     return (
       <Drawer.Root open={open} onOpenChange={(o) => !o && onClose()}>
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/40" />
+          <Drawer.Overlay className="fixed inset-0 z-50 fk-veil" />
           <Drawer.Content
             aria-describedby={undefined}
             onCloseAutoFocus={(e) => {
@@ -71,7 +71,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fk-fade-in fixed inset-0 z-50 bg-ink/40" />
+        <Dialog.Backdrop className="fk-fade-in fixed inset-0 z-50 fk-veil" />
         <Dialog.Popup finalFocus={back} className="fk-pop-in fk-rim fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-fk-lg bg-surface p-6 text-ink shadow-lift outline-none">
           <div className="mb-4 flex items-start justify-between gap-3">
             <Dialog.Title className="text-xl font-extrabold">{title}</Dialog.Title>

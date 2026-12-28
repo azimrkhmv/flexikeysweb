@@ -73,17 +73,22 @@ function SkillScene({ objects }: { objects: SceneObject[] }) {
   const high = Math.round(Math.min(h, (wide * 9) / 16));
   return (
     <Landscape w={wide} h={high} horizon={0.2}>
-      {objects.map((o) => (
-        <span key={o.id} className="absolute -translate-x-1/2 -translate-y-1/2 leading-none" style={{ left: `${o.x}%`, top: `${o.y}%`, fontSize: (o.s / 100) * high }}>
-          <span className="absolute inset-x-[14%] -bottom-[4%] h-[14%] rounded-full" style={{ background: "rgba(var(--shadow), .16)" }} />
-          <span className="relative">{lookOf(o.id)}</span>
-          {o.hidden && (
-            <span className="absolute -inset-x-[14%] -bottom-[8%] h-[62%]">
-              <Bush />
-            </span>
-          )}
-        </span>
-      ))}
+      {objects.map((o) => {
+        const s = (o.s / 100) * high;
+        // Whole, never cut off by the edge of the picture.
+        const at = (v: number, side: number) => Math.max(s * 0.74, Math.min(side - s * 0.74, (v / 100) * side));
+        return (
+          <span key={o.id} className="absolute -translate-x-1/2 -translate-y-1/2 leading-none" style={{ left: at(o.x, wide), top: at(o.y, high), fontSize: s }}>
+            <span className="absolute inset-x-[14%] -bottom-[4%] h-[14%] rounded-full" style={{ background: "rgba(var(--shadow), .16)" }} />
+            <span className="relative">{lookOf(o.id)}</span>
+            {o.hidden && (
+              <span className="absolute -inset-x-[14%] -bottom-[8%] h-[62%]">
+                <Bush />
+              </span>
+            )}
+          </span>
+        );
+      })}
     </Landscape>
   );
 }
@@ -298,7 +303,7 @@ function GridLightRound({ grid, seq, reverse, index, total, next, last }: { grid
       done={index + (solved ? 1 : 0)}
       total={total}
       action={solved ? <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse /> : <WatchAgain onSelect={s.replay} disabled={watching} />}
-      fit={grid * 60 + 16}
+      fit={[grid * 60 + 16, grid * 60]}
     >
       {/* The whole room is the sky; its stars stand in rows, each at least 60 px (76 where there is room). */}
       <Filled>
@@ -307,7 +312,7 @@ function GridLightRound({ grid, seq, reverse, index, total, next, last }: { grid
           const wide = Math.min(w, high * 1.5);
           const star = Math.floor(Math.min((wide - 16) / grid, (high - 16) / grid, 128));
           return (
-            <div className="fk-sky grid place-items-center rounded-fk-lg p-2" style={{ width: wide, height: high, gridTemplateColumns: `repeat(${grid}, 1fr)` }}>
+            <div className="fk-sky grid place-items-center rounded-fk-lg p-2 low:p-0" style={{ width: wide, height: high, gridTemplateColumns: `repeat(${grid}, 1fr)` }}>
               {Array.from({ length: grid * grid }, (_, c) => {
                 const id = `c${c}`;
                 const on = (watching && ids[s.lit] === id) || done.includes(id);

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { ringStyle, SORT_BY_COLOUR_FRAME } from "@/content/taskColors";
 import { VOCAB } from "@/content/vocab";
@@ -9,7 +9,7 @@ import { usePlay } from "@/features/play/context";
 import { colorWord, parseCard, sortBox, type CardRule, type SortRule } from "@/lib/games/flexibility";
 import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
 import { HowTo, useActT, useHowTo } from "./kit";
-import { bestGrid, useRoom } from "./room";
+import { bestGrid, useRoom, type Box } from "./room";
 import type { PlayerProps } from "./skillKit";
 
 // Players of the new Flexibility games (games spec 8 Nov 2026, §6.3).
@@ -58,22 +58,30 @@ export function SwitchSortPlayer({ rounds, onDone }: PlayerProps<"switch_sort">)
       prompt: t(r.said ? `act.skill.switch.${r.rules[i]}` : "act.skill.switch.frame"),
       onPick: (_, correct) => !correct && setMissed(i),
       stage: (
-        <div className="flex items-center gap-7">
+        <Beside>
           <RuleFrame card={card} rule={r.rules[i]} />
           {(r.said || missed === i) && <RuleBadge rule={r.rules[i]} fresh={missed === i || r.rules[i] !== r.rules[i - 1]} />}
-        </div>
+        </Beside>
       ),
     }),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;
 }
 
+/** A card and the sign of its rule: side by side, or one above the other in a room higher than it is wide. */
+function Beside({ children }: { children: ReactNode }) {
+  const { w, h } = useRoom();
+  return <div className={`flex items-center ${h > w ? "flex-col gap-3" : "gap-7"}`}>{children}</div>;
+}
+/** The size of the card in it. */
+const besideSize = ({ w, h }: Box, scale: number) => Math.round(Math.max(76, Math.min(h > w ? h * 0.46 : h, w * (h > w ? 0.72 : 0.48), 200 * scale)));
+
 /** The card in its frame: thick yellow for colour, lavender with a star in each corner for shape. */
 function RuleFrame({ card, rule }: { card: string; rule: SortRule }) {
   const ctx = usePlay();
   const t = useActT();
   const { w, h } = useRoom();
-  const s = Math.round(Math.max(76, Math.min(h - 28, w * 0.48, 200 * ctx.profile.targetScale)));
+  const s = besideSize({ w, h: h > w ? h : h - 28 }, ctx.profile.targetScale);
   return (
     <div
       className={`relative grid shrink-0 place-items-center rounded-fk-lg bg-surface ${rule === "color" ? "fk-task-ring border-[10px]" : "border-[10px] border-dotted border-hill2"}`}
@@ -156,10 +164,10 @@ export function SecretRulePlayer({ rounds, onDone }: PlayerProps<"secret_rule">)
       quietMiss: true,
       onPick: (_, correct) => !correct && setMisses((m) => m + 1),
       stage: (
-        <div className="flex items-center gap-7">
+        <Beside>
           <SlideBack id={card} misses={misses} />
           <RuleBadge rule={rule} fresh={fresh} />
-        </div>
+        </Beside>
       ),
     };
   });
@@ -246,8 +254,7 @@ function SecretView({ card, keys, rule, answer, badge, placed }: { card: string;
 /** The card to place: on each miss it slides towards the table and back. */
 function SlideBack({ id, misses }: { id: string; misses: number }) {
   const ctx = usePlay();
-  const { w, h } = useRoom();
-  const s = Math.round(Math.max(76, Math.min(h, w * 0.5, 200 * ctx.profile.targetScale)));
+  const s = besideSize(useRoom(), ctx.profile.targetScale);
   return (
     <motion.div
       key={misses}

@@ -113,7 +113,7 @@ function ChoiceRound({ spec, index, total, last, onNext }: { spec: ChoiceSpec; i
         spec.labels ? (
           <div className="flex flex-col items-center gap-1.5" style={{ width: size }}>
             {card(id, size)}
-            <span className="whitespace-nowrap font-bold leading-7 text-muted" style={{ fontSize: Math.max(15, Math.min(20, size * 0.15)) }}>{label(id)}</span>
+            <Word text={label(id)} size={size} wide={size + 8} />
           </div>
         ) : (
           card(id, size)
@@ -147,6 +147,19 @@ function ChoiceRound({ spec, index, total, last, onNext }: { spec: ChoiceSpec; i
         )}
       </Solved>
     </Frame>
+  );
+}
+
+/** The word under a card, never wider than its place: a long one stands in two rows or gets smaller letters. */
+function Word({ text, size, wide }: { text: string; size: number; wide: number }) {
+  const fits = (letters: number) => (wide - 4) / (letters * 0.6);
+  const one = fits(text.length);
+  const row = one >= 14 || !text.includes(" ");
+  const px = row ? Math.min(one, Math.max(15, Math.min(20, size * 0.15))) : Math.min(14, fits(Math.max(...text.split(" ").map((s) => s.length))));
+  return (
+    <span className={`text-center font-bold text-muted ${row ? "whitespace-nowrap leading-7" : "leading-[1.05]"}`} style={{ width: wide, fontSize: Math.max(11, px) }}>
+      {text}
+    </span>
   );
 }
 

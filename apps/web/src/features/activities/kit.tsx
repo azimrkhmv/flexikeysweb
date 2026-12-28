@@ -152,14 +152,21 @@ export function Dots({ total, done }: { total: number; done: number }) {
   );
 }
 
-/** "Watch again" for Stage & Replay games — a full-size child target, reachable by switch scanning. */
-export function WatchAgain({ onSelect, disabled }: { onSelect: () => void; disabled?: boolean }) {
-  const t = useActT();
+/** The words on a button of the action corner. On a phone held sideways there is only room for its picture. */
+export const CornerWords = ({ children }: { children: ReactNode }) => <span className="low:hidden">{children}</span>;
+
+/** Shows or says something once more: a quiet full-size child target in the action corner, reachable by switch scanning. */
+export function AgainButton({ label, onSelect, disabled }: { label: string; onSelect: () => void; disabled?: boolean }) {
   return (
-    <Target label={t("act.watch_again")} onSelect={onSelect} disabled={disabled} className="fk-do2 flex items-center justify-center gap-2 px-7 text-lg disabled:opacity-40">
-      <RotateCcw className="size-6" aria-hidden /> {t("act.watch_again")}
+    <Target label={label} onSelect={onSelect} disabled={disabled} className="fk-do2 flex items-center justify-center gap-2 px-7 text-lg disabled:opacity-40 low:px-0">
+      <RotateCcw className="size-6 shrink-0 low:size-8" aria-hidden /> <CornerWords>{label}</CornerWords>
     </Target>
   );
+}
+
+/** "Watch again" for Stage & Replay games. */
+export function WatchAgain(p: { onSelect: () => void; disabled?: boolean }) {
+  return <AgainButton label={useActT()("act.watch_again")} {...p} />;
 }
 
 /**
@@ -207,8 +214,8 @@ export function ActionButton({ label, onSelect, pulse }: { label: string; onSele
   }, [scanning]);
   return (
     <span ref={wrap} className="contents">
-      <Target label={label} onSelect={onSelect} className={`fk-act fk-do flex items-center justify-center gap-3 pl-9 pr-6 text-xl ${pulse ? "fk-nudge" : ""}`}>
-        {label} <ArrowRight className="size-6" aria-hidden />
+      <Target label={label} onSelect={onSelect} className={`fk-act fk-do flex items-center justify-center gap-3 pl-9 pr-6 text-xl low:px-0 ${pulse ? "fk-nudge" : ""}`}>
+        <CornerWords>{label}</CornerWords> <ArrowRight className="size-6 low:size-9" aria-hidden />
       </Target>
     </span>
   );
@@ -287,15 +294,16 @@ export function Frame({
   return (
     // On a short, wide screen (`short`, B66) the prompt sits beside the speaker button and the action button floats
     // over the bottom corner instead of keeping an empty row, so the whole game fits without scrolling.
-    <section className="fk-play relative flex h-full min-h-[480px] w-full flex-1 flex-col fk-card p-4 sm:p-6 short:min-h-0 short:p-3">
+    // On a phone held sideways (`low`) dots and prompt share one row, and the speaker stands at the side, above that button.
+    <section className="fk-play relative flex h-full min-h-[480px] w-full flex-1 flex-col fk-card p-4 sm:p-6 short:min-h-0 short:p-3 low:p-2">
       <span className="fk-meadow" aria-hidden />
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4">
-        <span className="w-[76px] short:row-span-2" />
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 low:flex low:min-h-10 low:flex-wrap low:justify-center low:pl-16 low:pr-24">
+        <span className="w-[76px] short:row-span-2 low:hidden" />
         <div className="flex min-w-0 justify-center"><Dots total={total} done={done} /></div>
-        <Target label={t("act.replay")} onSelect={sayAll} className="fk-do2 grid place-items-center short:row-span-2">
+        <Target label={t("act.replay")} onSelect={sayAll} className="fk-do2 grid place-items-center short:row-span-2 low:absolute low:right-2 low:top-2">
           <Volume2 className="size-8" aria-hidden />
         </Target>
-        <h2 className="col-span-3 mt-2 text-balance text-center text-2xl font-extrabold text-ink sm:text-3xl short:col-span-1 short:col-start-2 short:mt-1 short:text-2xl">{prompt}</h2>
+        <h2 className="col-span-3 mt-2 text-balance text-center text-2xl font-extrabold text-ink sm:text-3xl short:col-span-1 short:col-start-2 short:mt-1 short:text-2xl low:mt-0 low:text-xl">{prompt}</h2>
       </div>
       {/* Enter (B81): the round's cards and options slide in one after another. */}
       <div data-cards className="contents">

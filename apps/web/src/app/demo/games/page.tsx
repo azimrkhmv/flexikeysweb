@@ -131,7 +131,7 @@ function Player({ back, maxTier }: { back: string | null; maxTier: number }) {
         </label>
         <LangSwitch compact />
       </header>
-      <p className="px-3 pb-1 text-center text-xs font-bold text-muted" title={t("skill.demo.subtitle")}>
+      <p className="px-3 pb-1 text-center text-xs font-bold text-muted low:sr-only" title={t("skill.demo.subtitle")}>
         {step.can_do?.[lang]}
       </p>
       <main ref={root} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 sm:px-6">

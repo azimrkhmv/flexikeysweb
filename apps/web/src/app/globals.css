@@ -3,6 +3,8 @@
 /* A short, wide screen (a laptop, a phone on its side): the game screens drop their spare room so the whole game
    fits without scrolling (B66). */
 @custom-variant short (@media (max-height: 820px) and (orientation: landscape));
+/* A phone held sideways: the child's buttons stand in a column at the side, and the game gets the whole height. */
+@custom-variant low (@media (max-height: 480px) and (orientation: landscape));
 
 /* FlexiKeys colours (B107, Update 3 spec 2, 19 Nov 2026). Every colour is a token of the colour scheme: lib/theme.ts
    defines the 11 sets (six schemes, light and dark) and the root layout puts them on the page as CSS variables
@@ -251,6 +253,8 @@ h1, h2, h3 {
 /* Vision mode (CVI): one strong, preferred colour around every target, nothing else competing. The colours are the
    child's own (content/taskColors.ts VISION_COLOURS, as --fk-cvi). */
 [data-cvi] [data-fk-target]:not([disabled]) { box-shadow: 0 0 0 6px var(--fk-cvi); }
+/* Its screen is dark in every colour scheme: words right on it are light. */
+[data-cvi] .fk-on-screen { color: rgb(var(--shine)); }
 
 /* ---------- Warm Hills scenery and small effects (B100, spec 2.2, 2.3, 3) ---------- */
 /* Scenery: a pale sun, two round hills and small trees. Decoration only (aria-hidden); never on child game screens. */
@@ -579,6 +583,9 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 @keyframes fk-fade-in { from { opacity: 0; } }
 /* B118: the Base UI dialog comes in softly (opacity and scale only; reduced motion turns it off below). */
 .fk-fade-in { animation: fk-fade-in 0.15s ease-out both; }
+/* The veil over the page behind a dialog: always darker than the page, never a flash of light in a dark room. */
+.fk-veil { background: color-mix(in srgb, var(--ink) 40%, transparent); }
+[data-mode="dark"] .fk-veil { background: rgba(var(--shadow), 0.62); }
 .fk-pop-in { animation: fk-pop-in 0.18s ease-out both; }
 /* B119 Shine Border (components/effects): one slow turn of a bright arc round the landing button, then it fades and
    rests. Transform and opacity only, so the compositor draws it and nothing repaints. */
@@ -982,12 +989,16 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-meadow::before, .fk-meadow::after { content: ""; position: absolute; border-radius: 50%; }
 .fk-meadow::before { left: -30%; width: 110%; height: 190px; bottom: -118px; background: linear-gradient(180deg, var(--pic-grass1), var(--pic-grass2) 46%); }
 .fk-meadow::after { right: -34%; width: 100%; height: 170px; bottom: -112px; background: linear-gradient(180deg, var(--pic-pine1), var(--pic-pine2) 46%); }
+/* In the evening the meadow is dim too, so the white Cloudy and the buttons on it are what one sees. */
+[data-mode="dark"] .fk-play .fk-meadow::before { background: linear-gradient(180deg, color-mix(in srgb, var(--pic-grass3) 82%, var(--bSky1)), color-mix(in srgb, var(--pic-grass3) 52%, var(--bSky1)) 46%); }
+[data-mode="dark"] .fk-play .fk-meadow::after { background: linear-gradient(180deg, color-mix(in srgb, var(--pic-pine3) 74%, var(--bSky1)), color-mix(in srgb, var(--pic-pine3) 42%, var(--bSky1)) 46%); }
 /* Cloudy beside the game stands on the meadow, behind the cards: on a phone in the row of the button, else in the corner. */
 .fk-watcher { position: relative; z-index: -1; flex: 0 1 88px; min-width: 0; container-type: inline-size; pointer-events: none !important; }
 @media (min-width: 640px), (orientation: landscape) { .fk-watcher { position: absolute; left: 14px; bottom: 12px; width: clamp(64px, 18dvh, 168px); } }
 @media (max-height: 820px) and (orientation: landscape) { .fk-watcher { left: 0; bottom: 0; } }
-/* A phone held sideways: the cards need the meadow. He floats in the corner of the sky, like any cloud. */
-@media (max-height: 480px) and (orientation: landscape) { .fk-play-foot { top: 8px; align-items: flex-end; } .fk-watcher { top: 0; bottom: auto; width: 72px; } }
+/* A phone held sideways: the cards need the meadow. He floats in the corner of the sky, like any cloud, and the round
+   buttons stand under each other at the right. */
+@media (max-height: 480px) and (orientation: landscape) { .fk-play-foot { top: 8px; right: 8px; bottom: 8px; left: 8px; flex-direction: column; align-items: flex-end; } .fk-watcher { top: 0; bottom: auto; width: 56px; } }
 [data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-play { border-color: transparent; background: linear-gradient(180deg, var(--bSky2), var(--bSky3) 52%, var(--bRose)); }
 [data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-meadow { display: block; }
 [data-cvi] .fk-watcher { display: none; }
@@ -1007,10 +1018,10 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-room:not([data-alone], [data-wide]) { margin-inline: var(--him); }
   .fk-room[data-wide] { margin-bottom: max(78px, calc(var(--him) - 10px)); }
 }
-@media (max-height: 480px) and (orientation: landscape) {
-  .fk-room.fk-room { min-height: var(--fit-side, var(--fit)); margin-block: 4px 0; margin-inline: 78px 150px; }
-}
 [data-cvi] .fk-room.fk-room { margin-inline: 0; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .fk-room.fk-room.fk-room { min-height: var(--fit-side, var(--fit)); margin-block: 6px 0; margin-inline: clamp(0px, 50vw - 350px, 84px) 84px; }
+}
 /* A card to choose. */
 .fk-opt { border-radius: 24px; border: calc(2px - 0.5px * var(--sharp)) solid color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--paperSolid)); background: var(--paperSolid); box-shadow: 0 calc(5px * var(--soft)) 0 color-mix(in srgb, var(--edge) 48%, var(--paperSolid)), 0 calc(12px * var(--soft)) calc(20px * var(--soft)) rgba(var(--shadow), calc(0.16 * var(--soft))); }
 @media (hover: hover) { .fk-opt:not(:disabled):hover { background: var(--sunSoft); } }
@@ -1020,6 +1031,7 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-opt.fk-target { min-width: 60px; min-height: 60px; }
 /* The picture a question is about: a flat white card, clearly not a key to press. */
 .fk-show { border-radius: 26px; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 10px 24px rgba(var(--shadow), calc(0.1 * var(--soft))); }
+[data-cvi] .fk-show { box-shadow: 0 0 0 2px var(--edge); }
 /* The round's main button, and a quiet one beside it. */
 .fk-do, .fk-do2 { border-radius: 999px; font-weight: 800; }
 .fk-do { color: var(--btnText); background: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -8px rgba(var(--shadow), 0.55); }
@@ -1031,6 +1043,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 /* Pictures inside a game: a sky (deeper behind white clouds), the sea, the garden of the maze. */
 .fk-sky, .fk-sea { box-shadow: inset 0 0 0 calc(3px - 1.5px * var(--sharp)) color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--paperSolid)); }
 .fk-sky { background: linear-gradient(180deg, var(--bSky1, var(--sky2)), var(--bSky3, var(--sky1))); }
+/* Rain on Buddy's deep violet sky: light drops, his own violet would hardly show. */
+[data-scheme="buddy"]:not([data-mode="dark"]) .fk-drop { fill: var(--pic-blue1); stroke: var(--pic-blue3); }
 .fk-sky-deep { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, var(--sky2)), color-mix(in srgb, var(--accent) 34%, var(--sky2))); }
 .fk-sea { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 36%, var(--sky1)), color-mix(in srgb, var(--accent) 80%, var(--sky1))); }
 .fk-garden { background: color-mix(in srgb, var(--pic-grass1) 52%, var(--paperSolid)); }
@@ -1062,6 +1076,11 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-gap-now { border-color: var(--accentText); color: var(--accentText); background: var(--paperSolid); box-shadow: 0 0 0 4px var(--accentSoft); }
 .fk-gap-ok { border: 3px solid var(--accentText); background: var(--accentSoft); }
 @media (hover: hover) { button:is(.fk-gap, .fk-cell):not(:disabled):hover { background: var(--sunSoft); } }
+/* Dark on dark, a white place needs a fine edge: on the 3×3 board the child remembers which one it was. */
+:where([data-mode="dark"][data-style="soft"]) .fk-cell { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--edge) 42%, transparent); }
+/* In the other colour schemes the game lies on plain paper: there the tray has a colour of its own, so one sees what
+   belongs together (`:where`: vision mode below still wins). */
+:where(html:not([data-scheme="islands"])) .fk-tray { background: var(--tint); }
 [data-cvi] :is(.fk-tray, .fk-cell) { background: var(--paperSolid); box-shadow: 0 0 0 2px var(--edge); }
 /* Dots to count: a little light on each. */
 .fk-ball { background-image: radial-gradient(circle at 34% 28%, rgba(var(--shine), 0.75), transparent 48%); }
@@ -1070,6 +1089,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-land { border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--pic-blue1) 60%, var(--pic-paper1)), var(--pic-paper1) 78%); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge); }
 .fk-land::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 calc(3px * var(--soft)) rgba(var(--shine), 0.6); }
 .fk-country { background: linear-gradient(180deg, color-mix(in srgb, var(--pic-blue1) 74%, var(--pic-paper1)), var(--pic-paper1) 62%); }
+/* What stands on it is marked dark in dark mode too: the landscape stays bright. */
+[data-mode="dark"]:not([data-cvi]) .fk-on-land { --accentText: var(--pic-dark); }
 [data-cvi] .fk-land { background: var(--paperSolid); box-shadow: inset 0 0 0 3px var(--edge); }
 [data-cvi] .fk-land::after { content: none; }
 [data-cvi] .fk-country { background: linear-gradient(90deg, color-mix(in srgb, var(--hill1) 75%, transparent), color-mix(in srgb, var(--accent) 55%, transparent)), linear-gradient(180deg, var(--paperSolid), var(--tree1)); }
@@ -1095,6 +1116,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 [data-cvi] .fk-standing::before { content: none; }
 /* A basket to press, with its name plate; a price tag; the paper of a shopping list. */
 .fk-basket { border-radius: 14% 14% 24% 24%; transition: translate 0.15s ease-out; }
+/* Four of them on a small phone stand two by two. */
+.fk-basket.fk-target { min-width: 60px; min-height: 60px; }
 @media (hover: hover) { .fk-basket:not(:disabled):hover { translate: 0 -4px; } }
 .fk-basket:not(:disabled):active { translate: 0 2px; }
 .fk-plate { border-radius: 14px; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 3px 8px rgba(var(--shadow), calc(0.2 * var(--soft))); }
@@ -1127,6 +1150,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 [data-cvi] :is(.fk-string, .fk-road) { display: none; }
 .fk-road { position: absolute; inset: auto -14px -8px; height: 18px; border-radius: 9px; background: linear-gradient(180deg, var(--pic-grass1), var(--pic-grass2)); }
 .fk-window { border-radius: 26%; background: color-mix(in srgb, var(--pic-blue1) 46%, var(--pic-paper1)); box-shadow: inset 0 0 0 calc(2px + 0.5px * var(--sharp)) color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--pic-blue1)); }
+/* Dark glass in dark mode: the numbers and shapes behind it are light there. */
+[data-mode="dark"] .fk-window { background: color-mix(in srgb, var(--pic-blue1) 13%, var(--paperSolid)); }
 [data-cvi] .fk-window { background: var(--paperSolid); box-shadow: inset 0 0 0 2px var(--edge); }
 /* The little train: its wheels, the steam. */
 .fk-wheel { background: radial-gradient(circle, var(--pic-gold1) 0 24%, var(--pic-bark3) 26% 100%); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge); }

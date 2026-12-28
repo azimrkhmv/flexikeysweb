@@ -190,12 +190,12 @@ export const Gap = ({ size, quiet, children }: { size: number; quiet?: boolean; 
 );
 
 // ---------------------------------------------------------------- shelf
-/** Things on a wooden shelf, each on its plank. `children` draws place k at its size (px). */
-export function Shelf({ n, max, gap = 12, children }: { n: number; max: number; gap?: number; children: (k: number, size: number) => ReactNode }) {
+/** Things on a wooden shelf, each on its plank. `children` draws place k at its size (px), at least `least`. */
+export function Shelf({ n, max, gap = 12, least, children }: { n: number; max: number; gap?: number; least?: number; children: (k: number, size: number) => ReactNode }) {
   const { w, h } = useRoom();
   const pad = Math.min(22, Math.max(12, Math.round(w * 0.03)));
   const plank = 14;
-  const { cols, size } = bestGrid(n, w - 2 * pad, h - 2 * pad, max, { gap, foot: plank });
+  const { cols, size } = bestGrid(n, w - 2 * pad, h - 2 * pad, max, { gap, foot: plank, least });
   const rows = Array.from({ length: Math.ceil(n / cols) }, (_, r) => Array.from({ length: Math.min(cols, n - r * cols) }, (_, k) => r * cols + k));
   return (
     <div className="fk-shelf" style={{ padding: `${pad}px ${pad}px ${Math.round(pad * 0.8)}px` }}>

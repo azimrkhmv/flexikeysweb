@@ -143,7 +143,7 @@ export function WorldMap({ child, onOpen, onTab, hat, tint }: { child: Child; on
             )}
             {!islands && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 text-xs font-extrabold text-muted shadow-soft">{level.n}</span>}
           </Target>
-          <span className={`relative z-[2] mt-3 max-w-36 rounded-full px-3 py-0.5 text-center text-sm font-extrabold ${asleep && !islands ? "text-muted" : "bg-surface/90 text-ink"}`}>
+          <span className={`relative z-[2] mt-3 max-w-36 rounded-full px-3 py-0.5 text-center text-sm font-extrabold ${asleep && !islands ? "fk-on-screen text-muted" : "bg-surface/90 text-ink"}`}>
             {level.title[child.uiLang]}
             {stars > 0 && <span className="ml-1 text-xs text-ink">⭐{stars}</span>}
           </span>
@@ -221,7 +221,7 @@ export function LevelView({ child, levelId, onPlay }: { child: Child; levelId: s
       <div className={`mb-6 flex items-center justify-center ${islands ? "flex-col" : "gap-3"}`}>
         <span className={`text-5xl ${islands ? "relative z-10" : ""}`}>{level.emoji}</span>
         {islands && <BareIsle className="-mt-5 w-40" />}
-        <h1 className="text-3xl font-extrabold text-ink">{level.title[child.uiLang]}</h1>
+        <h1 className="fk-on-screen text-3xl font-extrabold text-ink">{level.title[child.uiLang]}</h1>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
         {level.activities.map((a) => (

@@ -5,6 +5,7 @@ import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
 import { answer, Frame, optionsFor, pick, sizeFor, useActT, useClock, useLater } from "./kit";
+import { Filled } from "./room";
 
 // Warm-up (access skills, the "level 0" of eye-gaze and switch curricula): cause and effect → one big target →
 // a smaller target that moves → choosing between two. It sits outside the 16 levels: no level id, no rewards,
@@ -13,7 +14,8 @@ import { answer, Frame, optionsFor, pick, sizeFor, useActT, useClock, useLater }
 
 const STAGES = 4;
 const HITS = 3;
-const SPOTS = ["self-start", "self-center", "self-end"] as const;
+/** Where the star goes: parts of the room left of it and above it. */
+const SPOTS = [[0, 0.2], [0.5, 0.75], [1, 0.3]] as const;
 const PICTURES = ["apple", "cat", "dog", "banana", "ball", "fish"];
 
 export function WarmUp({ onDone }: { onDone: () => void }) {
@@ -31,7 +33,6 @@ function Press({ stage, onDone }: { stage: number; onDone: () => void }) {
   const later = useLater();
   const [hits, setHits] = useState(0);
   const [spot, setSpot] = useState(1);
-  const size = stage === 1 ? sizeFor(ctx, 220) : sizeFor(ctx, 120);
 
   const hit = (info: SelectInfo) => {
     if (hits >= HITS) return;
@@ -46,28 +47,36 @@ function Press({ stage, onDone }: { stage: number; onDone: () => void }) {
 
   const prompt = t(stage === 0 ? "warm.anywhere" : "warm.star");
   return (
-    <Frame prompt={prompt} speakKey={`w${stage}`} done={stage} total={STAGES}>
-      {stage === 0 ? (
-        <Target label={prompt} onSelect={hit} className="grid min-h-72 w-full place-items-center rounded-fk-lg bg-tint text-[8rem] leading-none">
-          <span aria-hidden className={hits ? "fk-pop" : ""} key={hits}>
-            {["☁️", "🌈", "🎈", "⭐"][hits]}
-          </span>
-        </Target>
-      ) : (
-        <div className={`flex w-full flex-col ${stage === 2 ? "min-h-72" : ""}`}>
-          <Target
-            label={t("warm.starLabel")}
-            onSelect={hit}
-            pulse={ctx.profile.hintLevel >= 1}
-            className={`${stage === 2 ? SPOTS[spot] : "self-center"} grid place-items-center rounded-full bg-sun-soft shadow-soft`}
-            style={{ width: size, height: size, fontSize: size * 0.55 }}
-          >
-            <span aria-hidden key={hits} className={hits ? "fk-pop" : ""}>
-              ⭐
-            </span>
-          </Target>
-        </div>
-      )}
+    <Frame prompt={prompt} speakKey={`w${stage}`} done={stage} total={STAGES} fit={[230, 160]}>
+      <Filled>
+        {({ w, h }) => {
+          if (stage === 0)
+            return (
+              <Target label={prompt} onSelect={hit} className="fk-sky grid place-items-center rounded-fk-lg leading-none" style={{ width: w, height: Math.min(h, w), fontSize: Math.min(w, h) * 0.46 }}>
+                <span aria-hidden className={hits ? "fk-pop" : ""} key={hits}>
+                  {["☁️", "🌈", "🎈", "⭐"][hits]}
+                </span>
+              </Target>
+            );
+          const size = Math.round(Math.min(sizeFor(ctx, stage === 1 ? 260 : 140), w, stage === 1 ? h : h * 0.6));
+          const star = (
+            <Target label={t("warm.starLabel")} onSelect={hit} pulse={ctx.profile.hintLevel >= 1} className="fk-opt grid place-items-center rounded-full!" style={{ width: size, height: size, fontSize: size * 0.55 }}>
+              <span aria-hidden key={hits} className={`leading-none ${hits ? "fk-pop" : ""}`}>
+                ⭐
+              </span>
+            </Target>
+          );
+          if (stage === 1) return star;
+          const [x, y] = SPOTS[spot];
+          return (
+            <div className="relative" style={{ width: w, height: h }}>
+              <span className="absolute" style={{ left: (w - size) * x, top: (h - size) * y }}>
+                {star}
+              </span>
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }

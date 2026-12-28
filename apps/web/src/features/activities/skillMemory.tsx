@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotionConfig } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
 import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
@@ -11,7 +10,7 @@ import { baseId, lookOf, wordOf } from "@/lib/games/pools";
 import { Flip } from "./anim";
 import { ChoiceEngine, useSolved, type ChoiceSpec } from "./choice";
 import { CardBack, CardFace, SeaBed, SoftFish } from "./drawings";
-import { ActionButton, answer, Frame, HowTo, OptionCard, useActT, useClock, useHint, useHowTo, useLater } from "./kit";
+import { ActionButton, AgainButton, answer, Frame, HowTo, OptionCard, useActT, useClock, useHint, useHowTo, useLater } from "./kit";
 import { Cards, Filled, LEAST, Room, Under, useRoom } from "./room";
 import { Series, YesNo, type PlayerProps } from "./skillKit";
 import { Basket, BASKET, Gap, InBasket, Shelf, Standing } from "./things";
@@ -264,18 +263,14 @@ function ShopRound({ r, index, total, next, last }: { r: ShoppingRound; index: n
           <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />
         ) : (
           replay && (
-            <Target
+            <AgainButton
               label={t("act.skill.shop.again")}
               onSelect={() => {
                 setReplayed(true);
                 ctx.say(words, ctx.learnLang);
               }}
               disabled={replayed}
-              className="fk-do2 flex items-center justify-center gap-2 px-6 text-lg disabled:opacity-40"
-            >
-              <RotateCcw className="size-6 shrink-0" aria-hidden />
-              {t("act.skill.shop.again")}
-            </Target>
+            />
           )
         )
       }

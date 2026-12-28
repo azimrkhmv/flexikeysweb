@@ -2,13 +2,12 @@
 
 import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { RotateCcw } from "lucide-react";
 import { CloudShape, Cloudy, type CloudyForm } from "@/components/Cloudy";
 import { Fluff } from "@/components/CloudySoft";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { afterMoves, cloudPlaces, cloudRows, GROW_FORMS, type FindCloudyRound, type GrowCloudyRound } from "@/lib/games/cloudy";
-import { ActionButton, answer, Frame, useActT, useClock, useHint, useLater } from "./kit";
+import { ActionButton, AgainButton, answer, Frame, useActT, useClock, useHint, useLater } from "./kit";
 import { Filled, useBox, type Box } from "./room";
 import { Series, type PlayerProps } from "./skillKit";
 import { RAINBOW } from "@/content/pictureColors";
@@ -142,11 +141,7 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
           <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />
         ) : (
           r.peek === "once" &&
-          picking && (
-            <Target label={t("act.skill.cloudy.again")} onSelect={again} className="fk-do2 flex items-center gap-2 px-7 text-lg">
-              <RotateCcw className="size-6" aria-hidden /> {t("act.skill.cloudy.again")}
-            </Target>
-          )
+          picking && <AgainButton label={t("act.skill.cloudy.again")} onSelect={again} />
         )
       }
       fit={[260, 170]}
@@ -233,7 +228,7 @@ export function GrowCloudyPlayer({ rounds, onDone }: PlayerProps<"grow_cloudy">)
 function Drop({ size, n }: { size: number; n?: number }) {
   return (
     <svg viewBox="0 0 40 52" width={size} height={size * 1.3} aria-hidden style={{ display: "block", overflow: "visible" }}>
-      <path d="M20 2C20 2 4 22 4 33a16 16 0 0 0 32 0C36 22 20 2 20 2Z" fill="var(--accent)" stroke="var(--gameEdge)" strokeWidth="2.4" strokeLinejoin="round" />
+      <path className="fk-drop" d="M20 2C20 2 4 22 4 33a16 16 0 0 0 32 0C36 22 20 2 20 2Z" fill="var(--accent)" stroke="var(--gameEdge)" strokeWidth="2.4" strokeLinejoin="round" />
       <ellipse cx="13" cy="31" rx="3.5" ry="6" fill="var(--paperSolid)" opacity=".7" transform="rotate(20 13 31)" />
       {n !== undefined && (
         <text x="20" y="40" textAnchor="middle" fontSize="20" fontWeight="800" fill="var(--ink)" fontFamily="var(--font-display)">

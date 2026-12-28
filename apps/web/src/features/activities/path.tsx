@@ -100,7 +100,7 @@ function PathRound({ shape, mirror, stones, index, last, next }: { shape: Shape;
           const size = Math.round(Math.min(sizeFor(ctx, 96), Math.max(76, w * 0.12)));
           const road = Math.max(46, ctx.profile.traceTolerance * 1.2);
           return (
-            <div ref={box} onPointerMove={onMove} className="relative" style={{ width: w, height: h, touchAction: "none" }}>
+            <div ref={box} onPointerMove={onMove} className="fk-on-land relative" style={{ width: w, height: h, touchAction: "none" }}>
               <div className="absolute inset-0">
                 <Landscape w={w} h={h} horizon={0.13} />
               </div>
