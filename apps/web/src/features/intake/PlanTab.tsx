@@ -124,7 +124,9 @@ function Why({ plan }: { plan: Roadmap }) {
     <Card className="min-w-0 space-y-2 break-words [overflow-wrap:anywhere]">
       <h2 className="text-lg font-extrabold text-ink">{t("plan.why")}</h2>
       <p className="text-muted">{t("plan.why.goals", { goals: goals.map((g) => t(`intake.P33.${g}`).toLowerCase()).join(", ") })}</p>
-      {plan.exercisesAllowed ? (
+      {plan.exercisesAllowed && !plan.days.some((d) => d.exercises.length) ? (
+        <p className="text-muted">{t("plan.why.soon")}</p> // B236: no video is ready
+      ) : plan.exercisesAllowed ? (
         <>
           <p className="text-muted">{t("plan.why.safe")}</p>
           <p className="text-muted">{t("plan.why.time", { min: minutes })}</p>
@@ -133,6 +135,7 @@ function Why({ plan }: { plan: Roadmap }) {
       ) : (
         sel.parts(db, plan.childId, ["answers", "consents"]) === "here" && <p className="text-muted">{t(why)}</p>
       )}
+      <p className="text-muted">{t("plan.why.mix")}</p>
     </Card>
   );
 }

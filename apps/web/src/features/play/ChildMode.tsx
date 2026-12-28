@@ -22,7 +22,7 @@ import { PlayMotion } from "@/features/activities/anim";
 import { SkillPlay } from "@/features/activities/skill";
 import { SKILL_GAME_BY_ID, type SkillGame } from "@/content/skillGames";
 import { daySeed } from "@/lib/games/rng";
-import { levelFor, needsMet } from "@/lib/skill";
+import { aimOf, levelFor, liftedTop, needsMet, PLAY_P } from "@/lib/skill";
 import { PLANNED_KEY, runQuery, TEST_IS_THE_DAY, testAreas, type DayRun, type TEST_GAMES } from "@/lib/dayRun";
 import { localDate } from "@/lib/api/schema";
 import { gameTierOpen, SkillGames } from "./SkillGames";
@@ -370,15 +370,15 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
       speak(t("play.skills.sleeping"), lang);
       return;
     }
-    const theta = sel.skills(db, child.id)[game.area].theta;
+    const theta = aimOf(sel.skills(db, child.id)[game.area]);
     const tops = sel.tiers(db, child.id);
     const steps = game.steps.filter((s) => s.tier === tier && needsMet(s.needs, tops)).map((s) => ({ activityId: game.id, kind: game.kind, level: 0, area: game.area, tier: s.tier, step: s.step }));
     speak(t(`skill.game.${game.kind}`), lang);
-    setView({ v: "skill", gameId: game.id, tier, step: levelFor(theta, 0.75, steps).step, run });
+    setView({ v: "skill", gameId: game.id, tier, step: levelFor(theta, PLAY_P, steps).step, run });
   };
   // B128: the planned game, at the step of all open tiers where the child succeeds about 75% of the time (B233; it was
   // always in the highest open tier, too hard for a child who had just opened one). Seed if none is open yet: the plan
-  // chose this game for the child. Speed still sleeps while it is closed (playSkill checks). False: no planned game.
+  // chose this game for the child. A level that an adult picked opens its tier here (B239). Speed still sleeps while it is closed (playSkill checks). False: no planned game.
   function playPlanned(p: { kind: string } | undefined = planned) {
     const activity = activityOf(p);
     if (activity) {
@@ -387,11 +387,13 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     }
     const game = skillGameOf(p);
     if (!game) return false;
-    const tops = sel.tiers(db, child.id);
+    const skill = sel.skills(db, child.id)[game.area];
+    const tiers = sel.tiers(db, child.id);
+    const tops = { ...tiers, [game.area]: liftedTop(tiers[game.area], skill.aim) };
     const pro = sel.isPro(db, child.id);
     const open = game.steps.filter((s) => gameTierOpen(game, tops, s.tier, pro) && needsMet(s.needs, tops));
     const steps = open.map((s) => ({ activityId: game.id, kind: game.kind, level: 0, area: game.area, tier: s.tier, step: s.step }));
-    playSkill(game, steps.length ? levelFor(sel.skills(db, child.id)[game.area].theta, 0.75, steps).tier : 1, true);
+    playSkill(game, steps.length ? levelFor(aimOf(skill), PLAY_P, steps).tier : 1, true);
     return true;
   }
 

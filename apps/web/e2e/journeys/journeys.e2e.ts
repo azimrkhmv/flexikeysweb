@@ -333,6 +333,7 @@ test("9. the More menu opens every page; Account's colour, style and Cloudy swit
     ["/parent/week", "parent.nav.week"],
     ["/parent/plan", "nav.plan"],
     ["/parent/games", "parent.nav.games"],
+    ["/parent/levels", "levels.title"],
     ["/parent/exercises", "nav.exercises"],
     ["/parent/reports", "parent.nav.reports"],
     ["/parent/help", "parent.nav.help"],

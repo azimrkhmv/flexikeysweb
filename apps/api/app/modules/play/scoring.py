@@ -2,6 +2,7 @@
 the open tiers and this week's row of the progress panel."""
 
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,33 +11,54 @@ from app.core.time import TASHKENT
 from app.modules.accounts.models import User
 from app.modules.children.service import get_visible_child
 from app.modules.intake.bridge import rules_view
+from app.modules.plans.service import mix_coming_days
 from app.modules.play import repository, skill, tries
 from app.modules.play.models import AreaTier, Outcome, SkillArea, SkillLevel
 from app.modules.play.schemas import TriesStored, TryIn
 
 
+async def first_guesses(
+    db: AsyncSession, child_id: uuid.UUID, rows: Mapping[SkillArea, SkillLevel]
+) -> dict[SkillArea, float]:
+    """θ of the areas that have no row yet, not stored: from the ability answers of the latest finished intake round
+    (spec §13, step 1). Reasoning and speed have no question: they start at the current θ of flexibility and
+    attention (games spec §2.1). ponytail: a therapist's answers join here with A8.2 (they count twice)."""
+    first: dict[SkillArea, float] = {}
+    if len(rows) == len(skill.AREAS):
+        return first
+    last = await repository.last_finished_round(db, child_id)
+    # the ability answers are never health answers, so the plain column has them
+    plain = await repository.plain_answers(db, last.id if last else None)
+    answers = rules_view(last.questionnaire if last else "p41", plain, datetime.now(TASHKENT).date())
+    for area in sorted(skill.AREAS, key=lambda a: a in skill.START_FROM):  # areas with a question first
+        if SkillArea(area) not in rows:
+            if start := skill.START_FROM.get(area):
+                base = SkillArea(start)
+                first[SkillArea(area)] = rows[base].theta if base in rows else first[base]
+            else:
+                first[SkillArea(area)] = skill.starting_theta(area, answers)
+    return first
+
+
 async def skill_rows(db: AsyncSession, child_id: uuid.UUID, *, lock: bool = False) -> dict[SkillArea, SkillLevel]:
-    """All areas. A missing one starts from the first guess: the ability answers of the latest finished intake
-    round (spec §13, step 1). Reasoning and speed have no question: they start at the current θ of flexibility and
-    attention (games spec §2.1). lock: for a change of the levels, so that two devices wait for each other (B206).
-    ponytail: a therapist's answers join here with A8.2 (they count twice)."""
+    """All areas; a missing one is stored with its first guess. lock: for a change of the levels, so that two devices
+    wait for each other (B206)."""
     rows = {s.area: s for s in await repository.skill_levels(db, child_id, lock=lock)}
-    if len(rows) < len(skill.AREAS):
-        last = await repository.last_finished_round(db, child_id)
-        # the ability answers are never health answers, so the plain column has them
-        plain = await repository.plain_answers(db, last.id if last else None)
-        answers = rules_view(last.questionnaire if last else "p41", plain, datetime.now(TASHKENT).date())
-        first: dict[SkillArea, float] = {}
-        for area in sorted(skill.AREAS, key=lambda a: a in skill.START_FROM):  # areas with a question first
-            if SkillArea(area) not in rows:
-                if start := skill.START_FROM.get(area):
-                    base = SkillArea(start)
-                    first[SkillArea(area)] = rows[base].theta if base in rows else first[base]
-                else:
-                    first[SkillArea(area)] = skill.starting_theta(area, answers)
+    if first := await first_guesses(db, child_id, rows):
         await repository.add_first_levels(db, child_id, first)
         rows = {s.area: s for s in await repository.skill_levels(db, child_id, lock=lock)}
     return rows
+
+
+async def level_row(db: AsyncSession, child_id: uuid.UUID, area: SkillArea) -> SkillLevel:
+    """One area, locked until the commit. Only this area's first guess is stored: the others may still get better
+    answers from the family's questions."""
+    rows = {s.area: s for s in await repository.skill_levels(db, child_id, lock=True)}
+    if area not in rows:
+        first = await first_guesses(db, child_id, rows)
+        await repository.add_first_levels(db, child_id, {area: first[area]})
+        rows = {s.area: s for s in await repository.skill_levels(db, child_id, lock=True)}
+    return rows[area]
 
 
 async def _note_games_played(db: AsyncSession, child_id: uuid.UUID, new: list[TryIn]) -> None:
@@ -59,6 +81,8 @@ def _move_skills(levels: dict[SkillArea, SkillLevel], clean: list[TryIn]) -> Non
         if area == "speed":  # right only when it also came within its step's window (games spec §7.2)
             correct = skill.speed_correct(correct, t.response_ms, t.tier, t.step)
         row.theta = skill.elo(row.theta, row.n_trials, d, correct)
+        if row.aim is not None:  # the level an adult picked goes on from there (B239)
+            row.aim = skill.move_aim(row.aim, row.n_trials - (row.aim_from or 0), d, correct)
         row.n_trials += 1
 
 
@@ -148,5 +172,7 @@ async def save_tries(db: AsyncSession, user: User, child_id: uuid.UUID, body: li
     moved = {a for t in clean if (a := skill.AREA_OF.get(t.game))}
     await _open_tiers(db, child_id, levels, moved, now)  # counts the tries, so after they are stored
     await _write_snapshots(db, child_id, levels, moved, now)
+    if moved:
+        await mix_coming_days(db, child_id)  # B239
     await db.commit()
     return TriesStored(stored=len(added))

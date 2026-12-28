@@ -9,6 +9,7 @@ import { DEFAULT_PROFILE } from "../adaptive";
 import { buildRoadmap } from "../roadmap";
 import { weekStart, type Area } from "../skill";
 import type { Lang } from "../i18n";
+import { mixPlan } from "./planMix";
 import { CONSENT_VERSION, DEMO_EMAILS, DEMO_PHONES, DAY, DB_VERSION, id, iso, localDate, type DB } from "./schema";
 import type { AdaptationChange, Child, Consent, ConsentScope, IntakeValue, ProfileRecord, Role, User, UserStatus } from "../types";
 
@@ -214,6 +215,7 @@ export function seed(): DB {
     id: "rm_ali", createdAt: doneAt,
   });
   Object.assign(db.children.find((c) => c.id === "ch_ali")!, { birthDate: "2019-04-12", sex: "boy", relationship: "mother" });
+  mixPlan(db, "ch_ali"); // B239: his levels are known
 
   const phrases = [["i", "want", "water"], ["i", "want", "more"], ["mom", "hug"], ["happy"], ["go", "outside"], ["i", "like", "music"], ["tired"], ["i", "want", "ball"], ["help"], ["finished"]];
   for (let k = 0; k < 26; k++) {

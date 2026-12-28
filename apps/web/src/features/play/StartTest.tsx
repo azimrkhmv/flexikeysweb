@@ -7,13 +7,13 @@ import { sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { nextStep, TEST_ROUNDS, type TEST_GAMES } from "@/lib/dayRun";
 import { daySeed } from "@/lib/games/rng";
-import { levelFor, needsMet } from "@/lib/skill";
+import { aimOf, levelFor, needsMet } from "@/lib/skill";
 import type { Child } from "@/lib/types";
 import { PlayContext, usePlay, type PlayCtx } from "./context";
 
 /**
  * B233: the starting test, played as ordinary games. Each area starts at the child's first guess (from the parent's
- * answers) and moves up after a right first go, down after a miss. The child sees no number, no result and no failure:
+ * answers, or the level an adult picked) and moves up after a right first go, down after a miss. The child sees no number, no result and no failure:
  * a miss gets the usual soft hint and can be put right. Only the answers up to the first miss of a question count,
  * so a question solved with the hint never makes the child look stronger than they are.
  */
@@ -26,7 +26,7 @@ export function StartTest({ child, areas, onArea, onDone }: { child: Child; area
     return areas.map(({ area, kind }) => {
       const game = SKILL_GAME_BY_ID[`${kind}-skill`];
       const steps = game.steps.filter((s) => needsMet(s.needs, tops));
-      const at = levelFor(skills[area].theta, 0.5, steps.map((s) => ({ activityId: game.id, kind, level: 0, area, tier: s.tier, step: s.step })));
+      const at = levelFor(aimOf(skills[area]), 0.5, steps.map((s) => ({ activityId: game.id, kind, level: 0, area, tier: s.tier, step: s.step })));
       return { area, game, steps, first: steps.findIndex((s) => s.tier === at.tier && s.step === at.step) };
     });
   });

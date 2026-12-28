@@ -2458,6 +2458,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/children/{child_id}/levels/{area}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Level
+         * @description How hard an area's games are, 1 to 10 (B239), picked by the family; the games go on adjusting from there. Null
+         *     goes back to what the child's answers say. 403 pro_only above level 3 on Free, 409 level_by_therapist while a
+         *     therapist's level stands.
+         */
+        put: operations["set_level_api_v1_children__child_id__levels__area__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/therapist/children/{child_id}/progress": {
         parameters: {
             query?: never;
@@ -2472,6 +2494,27 @@ export interface paths {
          */
         get: operations["get_therapist_progress_api_v1_therapist_children__child_id__progress_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapist/children/{child_id}/levels/{area}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Therapist Level
+         * @description The same, picked by a therapist the child is shared with. It stands against the family's until the child's
+         *     answers have taken over. 403 pro_only above level 3 on Free, 404 for anyone else.
+         */
+        put: operations["set_therapist_level_api_v1_therapist_children__child_id__levels__area__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2711,6 +2754,11 @@ export interface components {
             before: components["schemas"]["StepRef"] | null;
             /** Toptier */
             topTier: number;
+            /** Gamelevel */
+            gameLevel: number;
+            /** Foundlevel */
+            foundLevel: number;
+            setBy: components["schemas"]["LevelSetter"] | null;
         };
         /** AuditOut */
         AuditOut: {
@@ -3446,6 +3494,14 @@ export interface components {
             minutes: number;
             done: components["schemas"]["DoneMark"] | null;
         };
+        /**
+         * GameLevel
+         * @description How hard an area's games are (B239).
+         */
+        GameLevel: {
+            /** Level */
+            level: number | null;
+        };
         /** GameOut */
         GameOut: {
             /** Activityid */
@@ -3662,6 +3718,12 @@ export interface components {
          * @enum {string}
          */
         Lang: "uz" | "ru" | "en";
+        /**
+         * LevelSetter
+         * @description Who moved a game level by hand (B239).
+         * @enum {string}
+         */
+        LevelSetter: "parent" | "therapist";
         /** ManualPaymentIn */
         ManualPaymentIn: {
             /** Amountuzs */
@@ -4591,6 +4653,8 @@ export interface components {
             nTrials: number;
             /** Toptier */
             topTier: number;
+            /** Aim */
+            aim: number | null;
         };
         /** SlotIn */
         SlotIn: {
@@ -4677,6 +4741,11 @@ export interface components {
             before: components["schemas"]["StepRef"] | null;
             /** Toptier */
             topTier: number;
+            /** Gamelevel */
+            gameLevel: number;
+            /** Foundlevel */
+            foundLevel: number;
+            setBy: components["schemas"]["LevelSetter"] | null;
             /** Tries */
             tries: number;
             /** Accessevents */
@@ -9359,6 +9428,42 @@ export interface operations {
             };
         };
     };
+    set_level_api_v1_children__child_id__levels__area__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+                area: components["schemas"]["SkillArea"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameLevel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_therapist_progress_api_v1_therapist_children__child_id__progress_get: {
         parameters: {
             query?: never;
@@ -9369,6 +9474,42 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TherapistProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_therapist_level_api_v1_therapist_children__child_id__levels__area__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+                area: components["schemas"]["SkillArea"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameLevel"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

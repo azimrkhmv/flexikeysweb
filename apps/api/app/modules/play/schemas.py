@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import AwareDatetime, Field, model_validator
 
 from app.core.schemas import ApiModel
-from app.modules.play.models import Hint, InputMode, Outcome, RunStatus, SkillArea
+from app.modules.play.models import Hint, InputMode, LevelSetter, Outcome, RunStatus, SkillArea
 
 
 class AccessSettings(ApiModel):
@@ -74,6 +74,7 @@ class SkillOut(ApiModel):
     theta: float
     n_trials: int
     top_tier: int  # the highest open tier, 1 (Seed) to 4 (Summit); opened by success, never by age (B83)
+    aim: float | None  # the θ its games are chosen with instead, while an adult has moved the level (B239)
 
 
 class Placement(ApiModel):
@@ -186,6 +187,15 @@ class AreaProgress(ApiModel):
     now: StepRef | None  # the hardest step done well lately
     before: StepRef | None  # ... and 4 weeks ago
     top_tier: int  # the highest open tier, 1 (Seed) to 4 (Summit)
+    game_level: int  # how hard its games are now, 1-10 (B239) ...
+    found_level: int  # ... and what the child's answers alone say
+    set_by: LevelSetter | None  # the adult who moved it, until the child's answers have taken over
+
+
+class GameLevel(ApiModel):
+    """How hard an area's games are (B239)."""
+
+    level: int | None = Field(ge=1, le=10)  # None: back to what the child's answers say
 
 
 class ProgressOut(ApiModel):

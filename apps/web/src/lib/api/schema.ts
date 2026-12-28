@@ -4,7 +4,7 @@
 
 import type { Profession, TherapistAnswers, TherapistProfile } from "@/content/therapist";
 import type { AccessSettings } from "../playcheck";
-import type { Area, AreaProgress, Snapshot } from "../skill";
+import type { Area, AreaProgress, LevelAim, Snapshot } from "../skill";
 import type { TryRecord } from "../tries";
 import type { AacCustomCard, AacEvent, AdaptationChange, AiMessage, Assignment, AuditLog, CareLink, Child, Consent, DailyAnswer, ExerciseVideo, FamilyMember, FeatureFlag, GameDone, IntakeAnswer, IntakeRound, Goal, InteractionEvent, LearningSession, LevelProgress, Note, Notification, PausedDay, Place, Plan, ReportReason, Slot, Booking, KitOrder, ProfileRecord, Roadmap, SkillMastery, TaskDone, User, Wallet } from "../types";
 
@@ -67,8 +67,9 @@ export interface DB {
   tries: TryRecord[];
   /** The play check's five access settings per child (B15). */
   accessProfiles: (AccessSettings & { childId: string; helpedByAdult: boolean; at: string })[];
-  /** θ per skill area, moved by every clean try (B17). Areas without a row start from the intake (sel.skills). */
-  skills: { childId: string; area: Area; theta: number; n: number }[];
+  /** θ per skill area, moved by every clean try (B17). Areas without a row start from the intake (sel.skills).
+   *  `aim`: the level an adult picked for its games (B239), kept apart from what the answers say. */
+  skills: ({ childId: string; area: Area; theta: number; n: number } & LevelAim)[];
   /** The highest open tier per child and area (games spec §3.2, B83); no row = Seed (1). Never goes down. */
   areaTiers?: { childId: string; area: Area; topTier: number; openedAt: string }[];
   /** Each skill area's θ once a week (games spec §8.2, B89), written after each batch of tries that moved it. */

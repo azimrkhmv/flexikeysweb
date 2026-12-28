@@ -142,7 +142,8 @@ async def _skills_out(db: AsyncSession, child_id: uuid.UUID, rows: dict[SkillAre
     tops = await tier_tops(db, child_id)
     await db.commit()
     return [
-        SkillOut(area=a, theta=r.theta, n_trials=r.n_trials, top_tier=tops[a.value]) for a, r in sorted(rows.items())
+        SkillOut(area=a, theta=r.theta, n_trials=r.n_trials, top_tier=tops[a.value], aim=r.aim)
+        for a, r in sorted(rows.items())
     ]
 
 
@@ -211,7 +212,8 @@ async def choose(db: AsyncSession, user: User, child_id: uuid.UUID) -> GamesOut:
     unlocked = worlds + steps
     today = datetime.now(TASHKENT).date().isoformat()
     games = skill.weekly_new(unlocked, {k: p.first_played.isoformat() for k, p in played.items()}, today)
-    theta = {a.value: r.theta for a, r in (await scoring.skill_rows(db, child_id)).items()}
+    levels = await scoring.skill_rows(db, child_id)
+    theta = {a.value: r.theta if r.aim is None else r.aim for a, r in levels.items()}
     await db.commit()
     slots = [
         SlotOut(

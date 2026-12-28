@@ -116,6 +116,23 @@ def test_tiers_open_by_success_and_seed_is_free() -> None:
     assert len(skill.SKILL_STEPS) == 12 * len({g["kind"] for g in skill.SKILL_STEPS})
 
 
+def test_game_levels_1_to_10() -> None:
+    """B239: the level of an area's games, the step it plays, what is open on Free and Pro, a level moved by hand."""
+    for c in CASES["game_level"]:
+        assert skill.game_level(c["theta"]) == c["level"], c
+        assert skill.step_for(c["theta"]) == (c["tier"], c["step"]), c
+    for c in CASES["level_theta"]:
+        assert skill.level_theta(c["level"]) == pytest.approx(c["theta"], abs=1e-12)
+        assert skill.game_level(skill.level_theta(c["level"])) == c["level"]
+    for c in CASES["level_cap"]:
+        assert skill.level_cap(c["top"], c["pro"]) == c["level"], c
+    for c in CASES["played_level"]:
+        aim = None if c["picked"] is None else skill.level_theta(c["picked"])
+        assert skill.played_level(c["theta"], c["top"], c["pro"], aim) == c["level"], c
+    for c in CASES["move_aim"]:
+        assert skill.move_aim(c["aim"], c["since"], c["d"], c["correct"]) == pytest.approx(c["out"], abs=1e-12)
+
+
 def test_speed_opens_only_for_steady_touch_and_scores_by_time() -> None:
     for c in CASES["speed_open"]:
         recent = [k < c["events"] for k in range(c["tries"])]

@@ -1,0 +1,1832 @@
+{
+ "area_games": {
+  "attention": [
+   "odd_one_out",
+   "find_same",
+   "scene"
+  ],
+  "memory": [
+   "missing",
+   "card_pairs",
+   "sequence"
+  ],
+  "flexibility": [
+   "opposite",
+   "sort",
+   "switch_sort"
+  ],
+  "reasoning": [
+   "next_pattern",
+   "shadow_match",
+   "puzzle"
+  ],
+  "literacy": [
+   "listen_pick",
+   "do_what_i_say",
+   "rhyme"
+  ],
+  "numeracy": [
+   "count",
+   "more_less",
+   "number_line"
+  ]
+ },
+ "known": [
+  {
+   "n": 0,
+   "aim": null,
+   "out": {}
+  },
+  {
+   "n": 1,
+   "aim": null,
+   "out": {
+    "memory": 1,
+    "literacy": 6
+   }
+  },
+  {
+   "n": 2,
+   "aim": null,
+   "out": {
+    "attention": 1,
+    "memory": 1,
+    "reasoning": 4,
+    "literacy": 6
+   }
+  },
+  {
+   "n": 3,
+   "aim": null,
+   "out": {
+    "attention": 1,
+    "memory": 1,
+    "flexibility": 2,
+    "reasoning": 4,
+    "literacy": 6,
+    "numeracy": 8
+   }
+  },
+  {
+   "n": 0,
+   "aim": 1.2,
+   "out": {
+    "attention": 4,
+    "memory": 4,
+    "flexibility": 4,
+    "reasoning": 4,
+    "literacy": 4,
+    "numeracy": 4
+   }
+  }
+ ],
+ "mix": [
+  {
+   "days": [
+    [
+     "trace"
+    ],
+    [
+     "color"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "find_same"
+    ],
+    [
+     "scene"
+    ],
+    [
+     "listen_pick"
+    ],
+    [
+     "sentence"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "color"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "find_same"
+    ],
+    [
+     "scene"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "trace",
+    "color",
+    "dots",
+    "find_same",
+    "scene",
+    "listen_pick",
+    "sentence"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "missing"
+    ],
+    [
+     "listen_pick"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "next_pattern"
+    ],
+    [
+     "color"
+    ],
+    [
+     "find_same"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "card_pairs"
+    ],
+    [
+     "sentence"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "count"
+    ],
+    [
+     "color"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "find_same"
+    ],
+    [
+     "scene",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "find_same",
+     "scene"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "find_same"
+    ],
+    [
+     "scene",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ]
+   ],
+   "from": 3,
+   "goal_games": [
+    "trace",
+    "color",
+    "dots",
+    "find_same",
+    "scene",
+    "listen_pick",
+    "sentence"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "find_same"
+    ],
+    [
+     "scene",
+     "listen_pick"
+    ],
+    [
+     "trace",
+     "missing"
+    ],
+    [
+     "color",
+     "sentence"
+    ],
+    [
+     "dots",
+     "count"
+    ],
+    [
+     "trace",
+     "opposite"
+    ],
+    [
+     "card_pairs",
+     "do_what_i_say"
+    ],
+    [
+     "color",
+     "next_pattern"
+    ],
+    [
+     "dots",
+     "odd_one_out"
+    ],
+    [
+     "trace",
+     "sequence"
+    ],
+    [
+     "color",
+     "listen_pick"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ]
+   ],
+   "from": 4,
+   "goal_games": [
+    "listen_pick",
+    "sentence"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence",
+     "listen_pick"
+    ],
+    [
+     "sentence",
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "missing",
+     "count",
+     "do_what_i_say"
+    ],
+    [
+     "card_pairs",
+     "opposite",
+     "listen_pick"
+    ],
+    [
+     "next_pattern",
+     "sequence",
+     "odd_one_out"
+    ],
+    [
+     "more_less",
+     "sentence",
+     "sort"
+    ],
+    [
+     "missing",
+     "shadow_match",
+     "do_what_i_say"
+    ],
+    [
+     "card_pairs",
+     "find_same",
+     "listen_pick"
+    ],
+    [
+     "number_line",
+     "sequence",
+     "switch_sort"
+    ],
+    [
+     "puzzle",
+     "sentence",
+     "scene"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "missing",
+     "sort",
+     "sequence"
+    ],
+    [
+     "next_pattern",
+     "balance",
+     "pipes"
+    ],
+    [
+     "logic_houses",
+     "shadow_match",
+     "switch_sort"
+    ],
+    [
+     "opposite",
+     "secret_rule",
+     "count"
+    ],
+    [
+     "type",
+     "trace",
+     "more_less"
+    ],
+    [
+     "number_line",
+     "bazaar",
+     "missing_number"
+    ],
+    [
+     "missing",
+     "sort",
+     "sequence"
+    ],
+    [
+     "next_pattern",
+     "balance",
+     "pipes"
+    ],
+    [
+     "logic_houses",
+     "shadow_match",
+     "switch_sort"
+    ],
+    [
+     "opposite",
+     "secret_rule",
+     "count"
+    ],
+    [
+     "type",
+     "trace",
+     "more_less"
+    ],
+    [
+     "number_line",
+     "bazaar",
+     "missing_number"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "missing",
+    "sort",
+    "sequence",
+    "next_pattern",
+    "balance",
+    "pipes",
+    "logic_houses",
+    "shadow_match",
+    "switch_sort",
+    "opposite",
+    "secret_rule",
+    "count",
+    "type",
+    "trace",
+    "more_less",
+    "number_line",
+    "bazaar",
+    "missing_number"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "missing",
+     "next_pattern",
+     "type"
+    ],
+    [
+     "sequence",
+     "sort",
+     "listen_pick"
+    ],
+    [
+     "count",
+     "card_pairs",
+     "odd_one_out"
+    ],
+    [
+     "balance",
+     "do_what_i_say",
+     "switch_sort"
+    ],
+    [
+     "missing",
+     "more_less",
+     "type"
+    ],
+    [
+     "trace",
+     "sequence",
+     "find_same"
+    ],
+    [
+     "pipes",
+     "listen_pick",
+     "opposite"
+    ],
+    [
+     "card_pairs",
+     "number_line",
+     "do_what_i_say"
+    ],
+    [
+     "missing",
+     "scene",
+     "type"
+    ],
+    [
+     "logic_houses",
+     "sequence",
+     "secret_rule"
+    ],
+    [
+     "bazaar",
+     "listen_pick",
+     "odd_one_out"
+    ],
+    [
+     "trace",
+     "card_pairs",
+     "do_what_i_say"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "missing",
+     "sort"
+    ],
+    [
+     "sequence",
+     "next_pattern"
+    ],
+    [
+     "balance",
+     "pipes"
+    ],
+    [
+     "logic_houses",
+     "shadow_match"
+    ],
+    [
+     "switch_sort",
+     "opposite"
+    ],
+    [
+     "secret_rule",
+     "count"
+    ],
+    [
+     "type",
+     "trace"
+    ],
+    [
+     "more_less",
+     "number_line"
+    ],
+    [
+     "bazaar",
+     "missing_number"
+    ],
+    [
+     "missing",
+     "sort"
+    ],
+    [
+     "sequence",
+     "next_pattern"
+    ],
+    [
+     "balance",
+     "pipes"
+    ]
+   ],
+   "from": 1,
+   "goal_games": [
+    "missing",
+    "sort",
+    "sequence",
+    "next_pattern",
+    "balance",
+    "pipes",
+    "logic_houses",
+    "shadow_match",
+    "switch_sort",
+    "opposite",
+    "secret_rule",
+    "count",
+    "type",
+    "trace",
+    "more_less",
+    "number_line",
+    "bazaar",
+    "missing_number"
+   ],
+   "levels": {
+    "attention": 3,
+    "memory": 3,
+    "flexibility": 3,
+    "reasoning": 3,
+    "literacy": 3,
+    "numeracy": 3
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "missing",
+     "sort"
+    ],
+    [
+     "switch_sort",
+     "type"
+    ],
+    [
+     "sequence",
+     "count"
+    ],
+    [
+     "odd_one_out",
+     "next_pattern"
+    ],
+    [
+     "card_pairs",
+     "more_less"
+    ],
+    [
+     "opposite",
+     "listen_pick"
+    ],
+    [
+     "missing",
+     "number_line"
+    ],
+    [
+     "find_same",
+     "balance"
+    ],
+    [
+     "trace",
+     "sequence"
+    ],
+    [
+     "secret_rule",
+     "bazaar"
+    ],
+    [
+     "card_pairs",
+     "do_what_i_say"
+    ],
+    [
+     "scene",
+     "missing_number"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "light_path"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "path",
+    "light_path"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "path",
+     "light_path"
+    ],
+    [
+     "path",
+     "listen_pick"
+    ],
+    [
+     "path",
+     "next_pattern"
+    ],
+    [
+     "path",
+     "odd_one_out"
+    ],
+    [
+     "path",
+     "missing"
+    ],
+    [
+     "path",
+     "do_what_i_say"
+    ],
+    [
+     "path",
+     "count"
+    ],
+    [
+     "path",
+     "opposite"
+    ],
+    [
+     "path",
+     "card_pairs"
+    ],
+    [
+     "path",
+     "rhyme"
+    ],
+    [
+     "path",
+     "shadow_match"
+    ],
+    [
+     "path",
+     "find_same"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "trace"
+    ],
+    [
+     "color"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "color"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "color"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "color"
+    ],
+    [
+     "dots"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "trace",
+    "color",
+    "dots"
+   ],
+   "levels": {
+    "attention": 1,
+    "flexibility": 6,
+    "reasoning": 6,
+    "literacy": 2,
+    "numeracy": 10
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "odd_one_out"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "count"
+    ],
+    [
+     "color"
+    ],
+    [
+     "listen_pick"
+    ],
+    [
+     "dots"
+    ],
+    [
+     "next_pattern"
+    ],
+    [
+     "trace"
+    ],
+    [
+     "find_same"
+    ],
+    [
+     "color"
+    ],
+    [
+     "more_less"
+    ],
+    [
+     "dots"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "story",
+     "scene",
+     "sort"
+    ],
+    [
+     "find_same",
+     "sequence",
+     "missing"
+    ],
+    [
+     "light_path",
+     "card_pairs",
+     "shopping_list"
+    ],
+    [
+     "n_back",
+     "pairs_recall",
+     "story"
+    ],
+    [
+     "scene",
+     "sort",
+     "find_same"
+    ],
+    [
+     "sequence",
+     "missing",
+     "light_path"
+    ],
+    [
+     "card_pairs",
+     "shopping_list",
+     "n_back"
+    ],
+    [
+     "pairs_recall",
+     "story",
+     "scene"
+    ],
+    [
+     "sort",
+     "find_same",
+     "sequence"
+    ],
+    [
+     "missing",
+     "light_path",
+     "card_pairs"
+    ],
+    [
+     "shopping_list",
+     "n_back",
+     "pairs_recall"
+    ],
+    [
+     "story",
+     "scene",
+     "sort"
+    ]
+   ],
+   "from": 2,
+   "goal_games": [
+    "story",
+    "scene",
+    "sort",
+    "find_same",
+    "sequence",
+    "missing",
+    "light_path",
+    "card_pairs",
+    "shopping_list",
+    "n_back",
+    "pairs_recall"
+   ],
+   "levels": {
+    "attention": 1,
+    "flexibility": 6,
+    "reasoning": 6,
+    "literacy": 2,
+    "numeracy": 10
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "story",
+     "scene",
+     "sort"
+    ],
+    [
+     "find_same",
+     "sequence",
+     "missing"
+    ],
+    [
+     "listen_pick",
+     "story",
+     "next_pattern"
+    ],
+    [
+     "opposite",
+     "count",
+     "shadow_match"
+    ],
+    [
+     "scene",
+     "do_what_i_say",
+     "more_less"
+    ],
+    [
+     "find_same",
+     "puzzle",
+     "number_line"
+    ],
+    [
+     "switch_sort",
+     "story",
+     "next_pattern"
+    ],
+    [
+     "rhyme",
+     "count",
+     "shadow_match"
+    ],
+    [
+     "scene",
+     "sort",
+     "more_less"
+    ],
+    [
+     "find_same",
+     "puzzle",
+     "number_line"
+    ],
+    [
+     "listen_pick",
+     "story",
+     "next_pattern"
+    ],
+    [
+     "opposite",
+     "count",
+     "shadow_match"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "listen_pick",
+     "type"
+    ],
+    [
+     "sentence",
+     "rhyme"
+    ],
+    [
+     "word_builder",
+     "do_what_i_say"
+    ],
+    [
+     "count",
+     "more_less"
+    ],
+    [
+     "number_line",
+     "bazaar"
+    ],
+    [
+     "missing_number",
+     "listen_pick"
+    ],
+    [
+     "type",
+     "sentence"
+    ],
+    [
+     "rhyme",
+     "word_builder"
+    ],
+    [
+     "do_what_i_say",
+     "count"
+    ],
+    [
+     "more_less",
+     "number_line"
+    ],
+    [
+     "bazaar",
+     "missing_number"
+    ],
+    [
+     "listen_pick",
+     "type"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "listen_pick",
+    "type",
+    "sentence",
+    "rhyme",
+    "word_builder",
+    "do_what_i_say",
+    "count",
+    "more_less",
+    "number_line",
+    "bazaar",
+    "missing_number"
+   ],
+   "levels": {
+    "memory": 2,
+    "literacy": 9,
+    "numeracy": 1
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "count",
+     "listen_pick"
+    ],
+    [
+     "missing",
+     "type"
+    ],
+    [
+     "more_less",
+     "sentence"
+    ],
+    [
+     "card_pairs",
+     "rhyme"
+    ],
+    [
+     "number_line",
+     "word_builder"
+    ],
+    [
+     "sequence",
+     "do_what_i_say"
+    ],
+    [
+     "bazaar",
+     "listen_pick"
+    ],
+    [
+     "missing",
+     "type"
+    ],
+    [
+     "missing_number",
+     "sentence"
+    ],
+    [
+     "card_pairs",
+     "rhyme"
+    ],
+    [
+     "count",
+     "word_builder"
+    ],
+    [
+     "sequence",
+     "do_what_i_say"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "sequence",
+     "missing"
+    ],
+    [
+     "light_path",
+     "card_pairs"
+    ],
+    [
+     "shopping_list",
+     "n_back"
+    ],
+    [
+     "pairs_recall",
+     "sequence"
+    ],
+    [
+     "missing",
+     "light_path"
+    ],
+    [
+     "card_pairs",
+     "shopping_list"
+    ],
+    [
+     "n_back",
+     "pairs_recall"
+    ],
+    [
+     "sequence",
+     "missing"
+    ],
+    [
+     "light_path",
+     "card_pairs"
+    ],
+    [
+     "shopping_list",
+     "n_back"
+    ],
+    [
+     "pairs_recall",
+     "sequence"
+    ],
+    [
+     "missing",
+     "light_path"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "sequence",
+    "missing",
+    "light_path",
+    "card_pairs",
+    "shopping_list",
+    "n_back",
+    "pairs_recall"
+   ],
+   "levels": {
+    "memory": 2,
+    "literacy": 9
+   },
+   "only_goals": false,
+   "out": [
+    [
+     "sequence",
+     "missing"
+    ],
+    [
+     "light_path",
+     "card_pairs"
+    ],
+    [
+     "shopping_list",
+     "n_back"
+    ],
+    [
+     "pairs_recall",
+     "sequence"
+    ],
+    [
+     "missing",
+     "light_path"
+    ],
+    [
+     "card_pairs",
+     "shopping_list"
+    ],
+    [
+     "n_back",
+     "pairs_recall"
+    ],
+    [
+     "sequence",
+     "missing"
+    ],
+    [
+     "light_path",
+     "card_pairs"
+    ],
+    [
+     "shopping_list",
+     "n_back"
+    ],
+    [
+     "pairs_recall",
+     "sequence"
+    ],
+    [
+     "missing",
+     "light_path"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "sequence",
+     "missing"
+    ],
+    [
+     "light_path",
+     "card_pairs"
+    ],
+    [
+     "shopping_list",
+     "n_back"
+    ],
+    [
+     "pairs_recall",
+     "find_same"
+    ],
+    [
+     "scene",
+     "story"
+    ],
+    [
+     "odd_one_out",
+     "track_fish"
+    ],
+    [
+     "which_way",
+     "sequence"
+    ],
+    [
+     "missing",
+     "light_path"
+    ],
+    [
+     "card_pairs",
+     "shopping_list"
+    ],
+    [
+     "n_back",
+     "pairs_recall"
+    ],
+    [
+     "find_same",
+     "scene"
+    ],
+    [
+     "story",
+     "odd_one_out"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "sequence",
+    "missing",
+    "light_path",
+    "card_pairs",
+    "shopping_list",
+    "n_back",
+    "pairs_recall",
+    "find_same",
+    "scene",
+    "story",
+    "odd_one_out",
+    "track_fish",
+    "which_way"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": true,
+   "out": [
+    [
+     "sequence",
+     "find_same"
+    ],
+    [
+     "missing",
+     "scene"
+    ],
+    [
+     "light_path",
+     "story"
+    ],
+    [
+     "card_pairs",
+     "odd_one_out"
+    ],
+    [
+     "shopping_list",
+     "track_fish"
+    ],
+    [
+     "n_back",
+     "which_way"
+    ],
+    [
+     "pairs_recall",
+     "find_same"
+    ],
+    [
+     "sequence",
+     "scene"
+    ],
+    [
+     "missing",
+     "story"
+    ],
+    [
+     "light_path",
+     "odd_one_out"
+    ],
+    [
+     "card_pairs",
+     "track_fish"
+    ],
+    [
+     "shopping_list",
+     "which_way"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ]
+   ],
+   "from": 5,
+   "goal_games": [
+    "listen_pick",
+    "sentence"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": true,
+   "out": [
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ],
+    [
+     "listen_pick",
+     "sentence"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "trace",
+    "color",
+    "dots"
+   ],
+   "levels": {
+    "attention": 7,
+    "memory": 2,
+    "flexibility": 5,
+    "reasoning": 3,
+    "literacy": 8,
+    "numeracy": 4
+   },
+   "only_goals": true,
+   "out": [
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ],
+    [
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "trace"
+    ],
+    [
+     "color",
+     "dots"
+    ]
+   ]
+  },
+  {
+   "days": [
+    [
+     "trace",
+     "color",
+     "dots"
+    ],
+    [
+     "count",
+     "more_less",
+     "number_line"
+    ],
+    [
+     "bazaar",
+     "missing_number",
+     "trace"
+    ],
+    [
+     "color",
+     "dots",
+     "count"
+    ],
+    [
+     "more_less",
+     "number_line",
+     "bazaar"
+    ],
+    [
+     "missing_number",
+     "trace",
+     "color"
+    ],
+    [
+     "dots",
+     "count",
+     "more_less"
+    ],
+    [
+     "number_line",
+     "bazaar",
+     "missing_number"
+    ],
+    [
+     "trace",
+     "color",
+     "dots"
+    ],
+    [
+     "count",
+     "more_less",
+     "number_line"
+    ],
+    [
+     "bazaar",
+     "missing_number",
+     "trace"
+    ],
+    [
+     "color",
+     "dots",
+     "count"
+    ]
+   ],
+   "from": 0,
+   "goal_games": [
+    "trace",
+    "color",
+    "dots",
+    "count",
+    "more_less",
+    "number_line",
+    "bazaar",
+    "missing_number"
+   ],
+   "levels": {
+    "attention": 3,
+    "memory": 3,
+    "flexibility": 3,
+    "reasoning": 3,
+    "literacy": 3,
+    "numeracy": 3
+   },
+   "only_goals": true,
+   "out": [
+    [
+     "trace",
+     "count",
+     "more_less"
+    ],
+    [
+     "color",
+     "number_line",
+     "bazaar"
+    ],
+    [
+     "dots",
+     "missing_number",
+     "count"
+    ],
+    [
+     "trace",
+     "more_less",
+     "number_line"
+    ],
+    [
+     "color",
+     "bazaar",
+     "missing_number"
+    ],
+    [
+     "dots",
+     "count",
+     "more_less"
+    ],
+    [
+     "trace",
+     "number_line",
+     "bazaar"
+    ],
+    [
+     "color",
+     "dots",
+     "missing_number"
+    ],
+    [
+     "trace",
+     "count",
+     "more_less"
+    ],
+    [
+     "color",
+     "number_line",
+     "bazaar"
+    ],
+    [
+     "dots",
+     "missing_number",
+     "count"
+    ],
+    [
+     "trace",
+     "more_less",
+     "number_line"
+    ]
+   ]
+  }
+ ]
+}

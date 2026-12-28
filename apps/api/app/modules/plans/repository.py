@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.children.models import Child
 from app.modules.intake.models import IntakeRound
 from app.modules.plans.models import FixedLevel, ItemKind, Plan, PlanItem, PlanReason
+from app.modules.play.models import SkillLevel
 from app.modules.today.models import Feeling, PausedDay, TaskDone
 from app.modules.videos.models import Exercise, Video, VideoLang, servable
 
@@ -104,6 +105,21 @@ async def done_marks(db: AsyncSession, item_ids: set[uuid.UUID]) -> Sequence[Row
     """The plan item, the id of its done mark and how it went; nothing for an item that is not done."""
     query = select(TaskDone.plan_item_id, TaskDone.id, TaskDone.feeling).where(TaskDone.plan_item_id.in_(item_ids))
     return (await db.execute(query)).all()
+
+
+async def games_of(db: AsyncSession, plan_id: uuid.UUID) -> list[PlanItem]:
+    """Every game of the plan, in the order of the days."""
+    query = (
+        select(PlanItem)
+        .where(PlanItem.plan_id == plan_id, PlanItem.kind == ItemKind.game)
+        .order_by(PlanItem.day, PlanItem.position)
+    )
+    return list(await db.scalars(query))
+
+
+async def skill_levels(db: AsyncSession, child_id: uuid.UUID) -> list[SkillLevel]:
+    """What the child's games showed about each area (play)."""
+    return list(await db.scalars(select(SkillLevel).where(SkillLevel.child_id == child_id)))
 
 
 async def reasons_of(db: AsyncSession, plan_id: uuid.UUID) -> list[PlanReason]:

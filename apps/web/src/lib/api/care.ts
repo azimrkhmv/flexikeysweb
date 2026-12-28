@@ -4,6 +4,7 @@
 
 import { read, write, net } from "./db";
 import { requireUser, requireChildAccess, audit, notify } from "./guards";
+import { mixPlan } from "./planMix";
 import { ApiError, id, iso, makeCode } from "./schema";
 import { sel } from "./selectors";
 import { normalizeEmail } from "./auth";
@@ -88,6 +89,7 @@ export const careApi = {
     const plan = { ...buildRoadmap(planInput(read(), childId, done.round), read().videos), quick, id: id(), createdAt: iso() };
     write((db) => {
       db.roadmaps.push(plan);
+      mixPlan(db, childId, true); // B239
       audit(db, user.id, "roadmap.build", childId, "therapist");
     });
     return net({ planRebuilt: true });

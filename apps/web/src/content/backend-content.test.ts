@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, type PlanInput } from "@/lib/roadmap";
-import { AREA_OF, AREA_QUESTIONS, AREAS, bestLevel, chooseGames, corrected, difficulty, elo, history, levelDifficulty, levelFor, openSkillSteps, openTiers, pCorrect, provenTier, shownLevel, skillLevel, speedCorrect, speedOpen, speedWindow, START_FROM, startingTheta, topStep, weekStart, weeklyNew, type Area, type Bucket, type Game, type Snapshot, type StepRef } from "@/lib/skill";
+import { AREA_GAMES, knownLevels, mixDays, type KnownLevels } from "@/lib/mix";
+import { buildRoadmap, GOAL_GAMES, type PlanInput } from "@/lib/roadmap";
+import { AREA_OF, AREA_QUESTIONS, AREAS, bestLevel, chooseGames, corrected, difficulty, elo, gameLevel, history, levelCap, levelDifficulty, levelFor, levelTheta, moveAim, openSkillSteps, openTiers, pCorrect, playedLevel, provenTier, shownLevel, skillLevel, speedCorrect, speedOpen, speedWindow, START_FROM, startingTheta, stepFor, topStep, weekStart, weeklyNew, type Area, type Bucket, type Game, type Snapshot, type StepRef } from "@/lib/skill";
 import { LEVELS } from "./levels";
 import { SKILL_GAMES } from "./skillGames";
-import type { TherapistInput } from "@/lib/types";
+import type { GoalKey, TherapistInput } from "@/lib/types";
 import { intake as intakeText } from "@/messages/intake";
 import { DAILY_QUESTIONS } from "./daily";
 import { districtsWithoutLabel, REGIONS } from "./districts";
@@ -16,8 +17,8 @@ import { pView } from "./questionnaireBridge";
 
 // Files for the Python backend (TASKS.md, tasks A1.6, A2.3, A3.3, A4.3, A5.5, A6.6), kept next to the code they come from, like
 // levels.manifest.json: the backend validates intake answers with intake.json, seeds the exercise library from
-// exercises.json, and its roadmap engine must produce exactly the plans in roadmap_cases.json — so the server
-// and the app can never disagree. Regenerate with UPDATE_BACKEND=1 npm test, then copy them to the backend.
+// exercises.json, and its roadmap engine must produce exactly the plans in roadmap_cases.json (and the daily mix of
+// games in mix_cases.json) — so the server and the app can never disagree. Regenerate with UPDATE_BACKEND=1 npm test, then copy them to the backend.
 const BACKEND = new URL("./backend/", import.meta.url);
 
 function check(path: string, value: unknown) {
@@ -219,6 +220,14 @@ describe("backend content", () => {
         const unlocked = [...WORLD_GAMES.filter((g) => g.level <= 6), ...openSkillSteps(SKILL_STEPS, top, pro)];
         return { theta, top, pro, up_to: 6, out: chooseGames(theta as Record<Area, number>, unlocked).map((s) => ({ slot: s.slot, area: s.area ?? null, games: s.games.map(stepKey) })) };
       }),
+      // B239: the level of an area's games, 1 to 10, and a level moved by hand.
+      game_level: [-9, -2, -0.5, -0.4, 0, 0.3, 0.6, 1.1, 1.55, 2, 2.6, 3.1, 3.6, 4, 9].map((theta) => ({ theta, level: gameLevel(theta), ...stepFor(theta) })),
+      level_theta: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) => ({ level, theta: levelTheta(level) })),
+      level_cap: [1, 2, 3, 4].flatMap((top) => [true, false].map((pro) => ({ top, pro, level: levelCap(top, pro) }))),
+      played_level: [[-1, null], [0.4, null], [3, null], [0.4, 1], [0.4, 5], [0.4, 9], [3, 2]].flatMap(([theta, picked]) =>
+        [1, 3].flatMap((top) => [true, false].map((pro) => ({ theta, picked, top, pro, level: playedLevel(theta as number, top, pro, picked === null ? null : levelTheta(picked)) }))),
+      ),
+      move_aim: [0, 7, 30].flatMap((since) => [true, false].map((correct) => ({ aim: 1.5, since, d: 0.5, correct, out: moveAim(1.5, since, 0.5, correct) }))),
       // Games spec §7 (B87): who gets Speed, its time windows, and a Speed try right only within its window.
       speed_open: SPEED_ACCESS.flatMap((access) => [[29, 0], [30, 0], [30, 2], [30, 3], [40, 3], [40, 4]].map(([tries, events]) => {
         const recent = Array.from({ length: tries }, (_, k) => k < events);
@@ -240,6 +249,29 @@ describe("backend content", () => {
         };
       }),
       elo: [-1, 0, 0.8].flatMap((theta) => [0, 7, 40].flatMap((n) => [1, 6, 15].flatMap((level) => [true, false].map((correct) => ({ theta, n, level, correct, d: levelDifficulty(level), p: pCorrect(theta, levelDifficulty(level)), out: elo(theta, n, levelDifficulty(level), correct) }))))),
+    });
+  });
+
+  // B239: which games the coming days hold once the levels are known.
+  it("daily mix parity cases", () => {
+    const some = { attention: 7, memory: 2, flexibility: 5, reasoning: 3, literacy: 8, numeracy: 4 };
+    const same = { attention: 3, memory: 3, flexibility: 3, reasoning: 3, literacy: 3, numeracy: 3 };
+    const five = { attention: 1, flexibility: 6, reasoning: 6, literacy: 2, numeracy: 10 };
+    const cases: [goals: GoalKey[], levels: KnownLevels, perDay: number, from: number, onlyGoals: boolean][] = [
+      [["hands", "sit", "communicate"], some, 1, 0, false], [["hands", "sit", "communicate"], some, 2, 3, false], [["communicate"], some, 3, 4, false],
+      [["understand", "school"], some, 3, 0, false], [["understand", "school"], same, 2, 1, false], [["walk"], some, 2, 0, false], [["hands"], five, 1, 0, false],
+      [["play_others", "eat", "memory"], five, 3, 2, false], [["literacy", "numeracy"], { memory: 2, literacy: 9, numeracy: 1 }, 2, 0, false], [["memory"], { memory: 2, literacy: 9 }, 2, 0, false],
+      [["memory", "attention"], some, 2, 0, true], [["communicate"], some, 2, 5, true], [["hands"], some, 2, 0, true], [["hands", "numeracy"], same, 3, 0, true],
+    ];
+    const skills = (n: number, aim?: number) => Object.fromEntries(AREAS.map((a, i) => [a, { theta: i - 3, n: n + (i % 3), aim }])) as Record<Area, { theta: number; n: number; aim?: number }>;
+    check("mix_cases.json", {
+      area_games: AREA_GAMES,
+      known: [[0, undefined], [1, undefined], [2, undefined], [3, undefined], [0, 1.2]].map(([n, aim]) => ({ n, aim: aim ?? null, out: knownLevels(skills(n!, aim)) })),
+      mix: cases.map(([goals, levels, perDay, from, onlyGoals]) => {
+        const goalGames = [...new Set(goals.flatMap((g) => GOAL_GAMES[g]))];
+        const days = Array.from({ length: 12 }, (_, d) => Array.from({ length: perDay }, (_, k) => goalGames[(d * perDay + k) % goalGames.length]));
+        return { days, from, goal_games: goalGames, levels, only_goals: onlyGoals, out: mixDays({ days, from, goalGames, levels, onlyGoals }) };
+      }),
     });
   });
 

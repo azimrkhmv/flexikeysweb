@@ -6357,6 +6357,68 @@
     }
    }
   },
+  "/api/v1/children/{child_id}/levels/{area}": {
+   "put": {
+    "tags": [
+     "play"
+    ],
+    "summary": "Set Level",
+    "description": "How hard an area's games are, 1 to 10 (B239), picked by the family; the games go on adjusting from there. Null\ngoes back to what the child's answers say. 403 pro_only above level 3 on Free, 409 level_by_therapist while a\ntherapist's level stands.",
+    "operationId": "set_level_api_v1_children__child_id__levels__area__put",
+    "parameters": [
+     {
+      "name": "child_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Child Id"
+      }
+     },
+     {
+      "name": "area",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/SkillArea"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GameLevel"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProgressOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/therapist/children/{child_id}/progress": {
    "get": {
     "tags": [
@@ -6377,6 +6439,68 @@
       }
      }
     ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TherapistProgressOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/therapist/children/{child_id}/levels/{area}": {
+   "put": {
+    "tags": [
+     "play"
+    ],
+    "summary": "Set Therapist Level",
+    "description": "The same, picked by a therapist the child is shared with. It stands against the family's until the child's\nanswers have taken over. 403 pro_only above level 3 on Free, 404 for anyone else.",
+    "operationId": "set_therapist_level_api_v1_therapist_children__child_id__levels__area__put",
+    "parameters": [
+     {
+      "name": "child_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Child Id"
+      }
+     },
+     {
+      "name": "area",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/SkillArea"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GameLevel"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -6983,6 +7107,24 @@
      "topTier": {
       "type": "integer",
       "title": "Toptier"
+     },
+     "gameLevel": {
+      "type": "integer",
+      "title": "Gamelevel"
+     },
+     "foundLevel": {
+      "type": "integer",
+      "title": "Foundlevel"
+     },
+     "setBy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LevelSetter"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -6993,7 +7135,10 @@
      "weeks",
      "now",
      "before",
-     "topTier"
+     "topTier",
+     "gameLevel",
+     "foundLevel",
+     "setBy"
     ],
     "title": "AreaProgress"
    },
@@ -8956,6 +9101,29 @@
     ],
     "title": "GameItem"
    },
+   "GameLevel": {
+    "properties": {
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     }
+    },
+    "type": "object",
+    "required": [
+     "level"
+    ],
+    "title": "GameLevel",
+    "description": "How hard an area's games are (B239)."
+   },
    "GameOut": {
     "properties": {
      "activityId": {
@@ -9536,6 +9704,15 @@
     ],
     "title": "Lang",
     "description": "The website's interface languages (apps/web/src/lib/translate.ts UiLang)."
+   },
+   "LevelSetter": {
+    "type": "string",
+    "enum": [
+     "parent",
+     "therapist"
+    ],
+    "title": "LevelSetter",
+    "description": "Who moved a game level by hand (B239)."
    },
    "ManualPaymentIn": {
     "properties": {
@@ -12450,6 +12627,17 @@
      "topTier": {
       "type": "integer",
       "title": "Toptier"
+     },
+     "aim": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aim"
      }
     },
     "type": "object",
@@ -12457,7 +12645,8 @@
      "area",
      "theta",
      "nTrials",
-     "topTier"
+     "topTier",
+     "aim"
     ],
     "title": "SkillOut"
    },
@@ -12664,6 +12853,24 @@
       "type": "integer",
       "title": "Toptier"
      },
+     "gameLevel": {
+      "type": "integer",
+      "title": "Gamelevel"
+     },
+     "foundLevel": {
+      "type": "integer",
+      "title": "Foundlevel"
+     },
+     "setBy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LevelSetter"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "tries": {
       "type": "integer",
       "title": "Tries"
@@ -12682,6 +12889,9 @@
      "now",
      "before",
      "topTier",
+     "gameLevel",
+     "foundLevel",
+     "setBy",
      "tries",
      "accessEvents"
     ],

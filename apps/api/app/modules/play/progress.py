@@ -1,6 +1,7 @@
-"""The progress panel (games spec 8 Nov 2026 §8, B89): a level 1-100 per skill area, its last 8 weeks and what the
-child can do now and 4 weeks ago. For the family and for a therapist the child is shared with (who also sees the
-tries, access events and open tier). Never a percentage, never a comparison with other children (product rule 1)."""
+"""The progress panel (games spec 8 Nov 2026 §8, B89): a level 1-100 per skill area, its last 8 weeks, what the child
+can do now and 4 weeks ago, and how hard its games are now (1-10, B239). For the family and for a therapist the child is
+shared with (who also sees the tries, access events and open tier). Never a percentage, never a comparison with other
+children (product rule 1)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -9,8 +10,9 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.accounts.models import User
+from app.modules.billing.service import is_pro
 from app.modules.children.service import get_visible_child
-from app.modules.play import repository, skill
+from app.modules.play import repository, scoring, skill
 from app.modules.play.models import SkillArea
 from app.modules.play.schemas import ProgressOut, TherapistProgressOut
 from app.modules.play.service import speed_is_open, tier_tops
@@ -28,7 +30,8 @@ def _kinds(area: str) -> list[str]:
 
 async def _areas(db: AsyncSession, child_id: uuid.UUID) -> list[dict[str, Any]]:
     """The same numbers for the family and the therapist."""
-    rows = {r.area.value: r for r in await repository.skill_levels(db, child_id)}
+    rows = {r.area: r for r in await repository.skill_levels(db, child_id)}
+    first = await scoring.first_guesses(db, child_id, rows)
     snaps: dict[str, list[dict[str, Any]]] = {}
     for s in await repository.snapshots(db, child_id):
         top = (
@@ -42,11 +45,13 @@ async def _areas(db: AsyncSession, child_id: uuid.UUID) -> list[dict[str, Any]]:
     tops = await tier_tops(db, child_id)
     this_week = skill.week_start(datetime.now(UTC))
     speed = await speed_is_open(db, child_id)
+    pro = await is_pro(db, child_id)
     out = []
     for area in SHOWN_AREAS:
         if area == "speed" and not speed:
             continue
-        row = rows.get(area)
+        row = rows.get(SkillArea(area))
+        theta = row.theta if row else first[SkillArea(area)]
         mine = snaps.get(area, [])
         level = skill.shown_level(row.theta, row.n_trials) if row else None  # product rule 1
         h = skill.history(mine, this_week)
@@ -60,6 +65,9 @@ async def _areas(db: AsyncSession, child_id: uuid.UUID) -> list[dict[str, Any]]:
                 "now": latest["top"] if latest else None,
                 "before": h["before"],
                 "top_tier": tops[area],
+                "game_level": skill.played_level(theta, tops[area], pro, row.aim if row else None),
+                "found_level": skill.played_level(theta, tops[area], pro),
+                "set_by": row.aim_by if row and skill.still_set(row.n_trials, row.aim, row.aim_from) else None,
             }
         )
     return out

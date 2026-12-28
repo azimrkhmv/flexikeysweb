@@ -85,9 +85,19 @@ class SkillArea(StrEnum):
     speed = "speed"  # games spec 8 Nov 2026: only for children with typical hand use
 
 
+class LevelSetter(StrEnum):
+    """Who moved a game level by hand (B239)."""
+
+    parent = "parent"
+    therapist = "therapist"  # stands against a parent's (rule 4)
+
+
 class SkillLevel(TimeMixin, Base):
     """θ (theta) of one skill area: a first guess from the questions, corrected by the play check, then moved by
-    every clean try (spec §13). Parents and therapists see it as a level 1-100 (rule 1, 8 Nov 2026)."""
+    every clean try (spec §13). Parents and therapists see it as a level 1-100 (rule 1, 8 Nov 2026).
+
+    `aim`: when an adult has moved the area's game level by hand (B239), the θ its games are chosen with. It moves with
+    the clean tries as well, so the games go on adjusting from there; θ itself stays what the answers say."""
 
     __tablename__ = "skill_levels"
     __table_args__ = (PrimaryKeyConstraint("child_id", "area"),)
@@ -96,6 +106,9 @@ class SkillLevel(TimeMixin, Base):
     area: Mapped[SkillArea] = mapped_column(enum_column(SkillArea))
     theta: Mapped[float] = mapped_column(Float)
     n_trials: Mapped[int] = mapped_column(Integer, default=0)  # clean tries counted so far (K shrinks with them)
+    aim: Mapped[float | None] = mapped_column(Float)
+    aim_from: Mapped[int | None] = mapped_column(Integer)  # n_trials when the adult moved the level
+    aim_by: Mapped[LevelSetter | None] = mapped_column(enum_column(LevelSetter))
 
 
 class AreaTier(Base):

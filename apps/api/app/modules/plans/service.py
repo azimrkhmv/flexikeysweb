@@ -15,7 +15,7 @@ from app.modules.assistant.models import AiPurpose, AiUsage
 from app.modules.billing.service import is_pro
 from app.modules.children.models import Child
 from app.modules.children.service import get_visible_child
-from app.modules.plans import ai_plan, engine, repository
+from app.modules.plans import ai_plan, engine, mix, repository
 from app.modules.plans.models import ItemKind, Plan, PlanItem, PlanReason
 from app.modules.plans.safety import LibraryExercise, Therapist
 from app.modules.plans.schemas import DayOut, DoneMark, ExerciseItem, GameItem, PlanOut, ReasonOut, TodayOut
@@ -98,8 +98,9 @@ async def create_plan(
 ) -> Plan:
     """Build the 4-week plan from the round's answers (and what the child's therapists set) and add it, with its
     items and reasons, to the session. Starts today in Tashkent. Older plans stay as the child's history; the newest
-    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py). The caller
-    has locked the child and the round before it read the answers, so that no plan is made from old ones."""
+    is the current one. `picked`: a choice the AI already made, outside this transaction (plans/refine.py). A child
+    whose levels are known gets the daily mix from the first day (B239). The caller has locked the child and the round
+    before it read the answers, so that no plan is made from old ones."""
     start = datetime.now(TASHKENT).date()
     exercises = await library(db)
     choice, sources = picked or (None, dict[str, str]())
@@ -114,12 +115,45 @@ async def create_plan(
         engine_version=engine.ENGINE_VERSION + ("+ai" if built.ai else ""),
         exercises_allowed=built.exercises_allowed,
         quick=True if quick else None,  # B103: from the quick start's answers
+        goals_by_therapist=True if therapist and therapist.goals else None,
         created_at=await repository.next_created_at(db, child.id),
     )
     db.add(plan)
     await db.flush()  # gives the plan its id, for its rows
     _add_rows(db, plan, built, sources)
+    await _mix(db, plan, 0)
     return plan
+
+
+async def _mix(db: AsyncSession, plan: Plan, start: int) -> None:
+    """The games from day `start` on, chosen by the child's levels (mix.py). Nothing changes while these are unknown."""
+    rows = await repository.skill_levels(db, plan.child_id)
+    levels = mix.known_levels({r.area.value: (r.theta, r.n_trials, r.aim) for r in rows})
+    if len(levels) < mix.MIN_AREAS:
+        return
+    days: list[list[PlanItem]] = [[] for _ in range(engine.DAYS)]
+    for item in await repository.games_of(db, plan.id):
+        days[item.day].append(item)
+    goal_games = [r.ref for r in await repository.reasons_of(db, plan.id) if r.slot == ItemKind.game]
+    now = [[i.ref for i in day] for day in days]
+    mixed = mix.mix_days(now, start, goal_games, levels, bool(plan.goals_by_therapist))
+    for day, kinds in zip(days, mixed, strict=True):
+        for item, kind in zip(day, kinds, strict=True):
+            if item.ref != kind:  # the row stays: a done mark points at it
+                item.ref = kind
+
+
+async def mix_coming_days(db: AsyncSession, child_id: uuid.UUID) -> None:
+    """The child's levels moved, so the games of the days still to come may change (B239). Today stays as it is, also
+    while it is being played. For the caller to commit, together with the levels. Nothing without a current plan."""
+    plan = await repository.newest_plan(db, child_id)
+    if plan is None:
+        return
+    today = datetime.now(TASHKENT).date()
+    dates = day_dates(plan.start_date, await paused_dates(db, plan))
+    coming = next((day for day, on in enumerate(dates) if on > today), None)
+    if coming is not None:
+        await _mix(db, plan, coming)
 
 
 async def current_plan_of(db: AsyncSession, user: User, child_id: uuid.UUID) -> Plan:

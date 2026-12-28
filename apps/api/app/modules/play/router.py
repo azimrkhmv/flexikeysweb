@@ -1,5 +1,5 @@
 """The addresses of the child's games (spec §7, §13), the My Voice cards and the progress panel. The rules are in
-service.py, scoring.py, cards.py and progress.py."""
+service.py, scoring.py, cards.py, progress.py and levels.py."""
 
 import uuid
 from typing import Annotated
@@ -10,13 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.modules.auth.session import CurrentUser
-from app.modules.play import cards, progress, scoring, service
+from app.modules.play import cards, levels, progress, scoring, service
+from app.modules.play.models import SkillArea
 from app.modules.play.schemas import (
     AccessSettings,
     CardChange,
     CardIn,
     CardOut,
     CardUpload,
+    GameLevel,
     GamesOut,
     Placement,
     ProgressOut,
@@ -209,6 +211,20 @@ async def get_progress(
     return await progress.get_progress(db, user, child_id)
 
 
+@progress_router.put("/{child_id}/levels/{area}")
+async def set_level(
+    child_id: uuid.UUID,
+    area: SkillArea,
+    body: GameLevel,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> ProgressOut:
+    """How hard an area's games are, 1 to 10 (B239), picked by the family; the games go on adjusting from there. Null
+    goes back to what the child's answers say. 403 pro_only above level 3 on Free, 409 level_by_therapist while a
+    therapist's level stands."""
+    return await levels.set_level(db, user, child_id, area, body.level)
+
+
 @progress_therapist_router.get("/children/{child_id}/progress")
 async def get_therapist_progress(
     child_id: uuid.UUID, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
@@ -216,3 +232,16 @@ async def get_therapist_progress(
     """The same for a therapist the child is shared with (§8.4), plus each area's tries and access events of the
     last 4 weeks and its open tier. 404 for anyone else."""
     return await progress.get_therapist_progress(db, user, child_id)
+
+
+@progress_therapist_router.put("/children/{child_id}/levels/{area}")
+async def set_therapist_level(
+    child_id: uuid.UUID,
+    area: SkillArea,
+    body: GameLevel,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> TherapistProgressOut:
+    """The same, picked by a therapist the child is shared with. It stands against the family's until the child's
+    answers have taken over. 403 pro_only above level 3 on Free, 404 for anyone else."""
+    return await levels.set_therapist_level(db, user, child_id, area, body.level)

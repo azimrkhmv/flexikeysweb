@@ -9,7 +9,7 @@ name of the developer who does it. Finished tasks and answered questions are in 
 - **What we are building** is described in the founders' spec: `docs/product-spec-2026-10-06.pdf`. Where this file
   and the spec disagree, the spec wins — except for the three points listed in section 3.
 - `PRD.md` is the older product document. The spec replaced the parts where they disagree.
-- **Last updated:** 2026-12-23.
+- **Last updated:** 2026-12-28.
 
 **Contents:** Now · Next · Waiting for a person · 1. How we work · 2. Rules of the product · 3. Decisions already made ·
 4. Who does what · 5. Tasks (the open ones) · 6. Ask and collect · 7. Accounts
@@ -23,6 +23,8 @@ Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2
 1. `B173` The new look, option F, "Buddy", with `B217`: built and tested on the branch `redesign` (23 Dec 2026). It waits
    for Bekzod's yes on localhost, then: merge, deploy
 2. A deploy of the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), together with the new look
+3. The simple day (`B233` to `B242`): built on the branch `simple-day` (28 Dec 2026). It waits for Bekzod's yes, then:
+   merge, deploy (database 0053), and a try on a real phone
 
 ## Next
 

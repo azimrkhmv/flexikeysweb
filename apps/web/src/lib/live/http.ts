@@ -73,6 +73,7 @@ const BY_TITLE: Record<string, string> = {
     not_todays_question: "not_todays_question",
     invalid_answer: "invalid_answer",
     pro_only: "pro_only", // what Free does not include (A7.2)
+    level_by_therapist: "level_by_therapist", // a game level the therapist picked (B239)
     trial_used: "trial_used",
     no_family: "no_family",
     payments_not_available: "payments_not_available",

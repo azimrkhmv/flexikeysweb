@@ -5,7 +5,7 @@
 import { FREE_LEVELS, LEVEL_BY_ID, LEVELS, levelComplete } from "@/content/levels";
 import { computeMetrics, startingProfile, withFloors } from "../adaptive";
 import { levelAfter } from "../roadmap";
-import { AREA_OF, AREAS, BEFORE_WEEKS, bestLevel, history, SHOWN_AREAS, shownLevel, snapshotAt, SPEED_TRIES, speedOpen, START_FROM, startingTheta, weekStart, type Area, type AreaProgress } from "../skill";
+import { AREA_OF, AREAS, BEFORE_WEEKS, bestLevel, history, playedLevel, setterOf, SHOWN_AREAS, shownLevel, snapshotAt, SPEED_TRIES, speedOpen, START_FROM, startingTheta, weekStart, type Area, type AreaProgress, type LevelAim } from "../skill";
 import type { Answers } from "@/content/intake";
 import { isHealthQuestion, typicalFilled } from "@/content/questionnaire";
 import { rulesView } from "@/content/questionnaireBridge";
@@ -95,18 +95,19 @@ export const sel = {
     const i = Math.round((Date.parse(date) - Date.parse(plan.startDate)) / DAY) - paused.filter((p) => p < date).length;
     return i >= 0 && i < plan.days.length ? i : null;
   },
-  /** θ of every skill area: what clean tries made of it, or the first guess from the latest finished intake. */
-  skills: (db: DB, childId: string): Record<Area, { theta: number; n: number }> => {
+  /** θ of every skill area: what clean tries made of it, or the first guess from the latest finished intake; and the
+   *  level an adult picked for its games, if any (B239, `aimOf`). */
+  skills: (db: DB, childId: string): Record<Area, { theta: number; n: number } & LevelAim> => {
     const round = sel.planRound(db, childId);
     const answers = round ? rulesView(round.questionnaire, sel.intakeAnswers(db, childId, round.round), localDate()) : {};
-    const out = {} as Record<Area, { theta: number; n: number }>;
+    const out = {} as Record<Area, { theta: number; n: number } & LevelAim>;
     // Areas with a question first: reasoning and speed start at the current θ of flexibility and attention.
     for (const area of [...AREAS].sort((a, b) => Number(a in START_FROM) - Number(b in START_FROM))) {
       const row = (db.skills ?? []).find((s) => s.childId === childId && s.area === area);
       const from = START_FROM[area];
-      out[area] = row ? { theta: row.theta, n: row.n } : { theta: from ? out[from].theta : startingTheta(area, answers), n: 0 };
+      out[area] = row ? { theta: row.theta, n: row.n, aim: row.aim, aimFrom: row.aimFrom, aimBy: row.aimBy } : { theta: from ? out[from].theta : startingTheta(area, answers), n: 0 };
     }
-    return Object.fromEntries(AREAS.map((a) => [a, out[a]])) as Record<Area, { theta: number; n: number }>;
+    return Object.fromEntries(AREAS.map((a) => [a, out[a]])) as typeof out;
   },
   /** The highest open tier of every area (games spec §3.2): Seed (1) without a row. Live: from the progress answer. */
   tiers: (db: DB, childId: string): Record<Area, number> => {
@@ -124,16 +125,19 @@ export const sel = {
     if (live) return live;
     const skills = sel.skills(db, childId);
     const tiers = sel.tiers(db, childId);
+    const pro = sel.isPro(db, childId);
     const open = sel.speedOpen(db, childId);
     const thisWeek = weekStart(iso());
     const since = new Date(Date.now() - BEFORE_WEEKS * 7 * DAY).toISOString();
     return SHOWN_AREAS.filter((a) => a !== "speed" || open).map((area) => {
       const snaps = (db.skillSnapshots ?? []).filter((s) => s.childId === childId && s.area === area);
-      const level = shownLevel(skills[area].theta, skills[area].n);
+      const { theta, n, aim } = skills[area];
+      const level = shownLevel(theta, n);
       const h = history(snaps, thisWeek);
       const mine = therapist ? (db.tries ?? []).filter((t) => t.childId === childId && t.ts >= since && AREA_OF[t.game as GameKind] === area) : [];
       return {
         area, level, best: bestLevel(snaps, level), weeks: h.weeks, now: snapshotAt(snaps, thisWeek)?.top ?? null, before: h.before, topTier: tiers[area],
+        gameLevel: playedLevel(theta, tiers[area], pro, aim), foundLevel: playedLevel(theta, tiers[area], pro), setBy: setterOf(skills[area]),
         ...(therapist ? { tries: mine.length, accessEvents: mine.filter((t) => t.accessEvent).length } : {}),
       };
     });

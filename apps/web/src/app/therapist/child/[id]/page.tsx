@@ -8,6 +8,7 @@ import { aacCard } from "@/content/aac";
 import { LEVELS } from "@/content/levels";
 import { Avatar, Button, Card, Chip, Empty, Field, Input, PageHeader, Select, Textarea, useAction } from "@/components/ui";
 import { Toggle } from "@/components/overlays";
+import { LevelBoard } from "@/features/parent/LevelBoard";
 import { SkillCards } from "@/features/parent/SkillProgress";
 import { SupportCard } from "@/features/parent/support";
 import { TherapistAssistant } from "@/features/therapist/Assistant";
@@ -52,6 +53,15 @@ export default function TherapistChild() {
         <NotAsked childId={id} />
         <PlanReasons childId={id} />
         <SkillCards childId={id} therapist />
+        <section className="space-y-3" aria-labelledby="game-levels">
+          <div>
+            <h2 id="game-levels" className="text-lg font-extrabold">
+              {t("levels.title")}
+            </h2>
+            <p className="max-w-3xl text-sm text-muted">{t("levels.how")}</p>
+          </div>
+          <LevelBoard childId={id} therapist />
+        </section>
         <Clips childId={id} />
         <TherapistAssistant childId={id} />
       </div>

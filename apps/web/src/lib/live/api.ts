@@ -24,6 +24,7 @@ import { localDate } from "@/lib/api/schema";
 import { ownWordsHints } from "@/lib/hints";
 import type { AccessSettings } from "@/lib/playcheck";
 import { GAME_LIMIT_MIN } from "@/lib/roadmap";
+import type { Area } from "@/lib/skill";
 import type { TryRecord } from "@/lib/tries";
 
 type MockExport = Awaited<ReturnType<typeof childrenApi.exportChild>>;
@@ -409,6 +410,16 @@ export const liveApi = {
       .map((t) => ({ ...t, childId: undefined, sessionId: t.sessionId.startsWith("local-") ? null : t.sessionId })); // JSON drops the undefined childId
     if (body.length) await http("POST", `/children/${childId}/tries`, body);
     await Promise.all([queryClient.invalidateQueries({ queryKey: ["progress", childId] }), queryClient.invalidateQueries({ queryKey: ["skills", childId] })]);
+    return true;
+  },
+  /** PUT /children/{id}/levels/{area}, or a therapist's /therapist/children/{id}/levels/{area} (B239): how hard the area's
+   *  games are, 1 to 10; null goes back to what the child's answers say. The answer is the whole progress panel. */
+  async setGameLevel(childId: string, area: Area, level: number | null, therapist = false) {
+    const out = therapist
+      ? await http<unknown>("PUT", `/therapist/children/${childId}/levels/${area}`, { level })
+      : await http<unknown>("PUT", `/children/${childId}/levels/${area}`, { level });
+    queryClient.setQueryData([therapist ? "therapist-progress" : "progress", childId], out);
+    await queryClient.invalidateQueries({ queryKey: ["skills", childId] });
     return true;
   },
   /** PUT /children/{id}/access with what the play check found, then the check itself (POST and PATCH

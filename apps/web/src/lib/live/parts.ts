@@ -61,6 +61,8 @@ export function needsOf(path: string, playing: string | null = null): Needs {
       return a === "new" && !b ? { now: [...PLAN, ...WHY] } : { now: EVERYTHING };
     case "games":
       return { now: PLAN, familyNow: ["family-plan"] };
+    case "levels":
+      return { now: ["progress"], familyNow: ["family-plan"] };
     case "exercises":
       return { now: [...PLAN, ...WHY], familyNow: ["videos-approved"] };
     case "assistant":

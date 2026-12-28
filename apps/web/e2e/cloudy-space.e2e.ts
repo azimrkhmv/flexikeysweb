@@ -4,7 +4,7 @@ import { loginAs, setup } from "./helpers";
 // B129 (founders' test, 29 Nov 2026): Cloudy never covers text, buttons or cards on a parent page, and the
 // "Cloudy moves" switch is never cut off, on a 360 px phone and a 1366 px laptop.
 
-const PAGES = ["/parent", "/parent/week", "/parent/plan", "/parent/games", "/parent/exercises", "/parent/more", "/parent/account"];
+const PAGES = ["/parent", "/parent/week", "/parent/plan", "/parent/games", "/parent/levels", "/parent/exercises", "/parent/more", "/parent/account"];
 const CONTENT = "a,button,input,select,textarea,label,p,h1,h2,h3,h4,li,img,video,[role=alert],.fk-card,.fk-btn,.fk-btn-2";
 
 /** Where Cloudy is drawn clear (not misty behind content, B148), the content under five points of his body; "" when none. */

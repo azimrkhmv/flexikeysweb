@@ -12,6 +12,7 @@ import { buildRoadmap } from "../roadmap";
 import { deleteMedia, getMedia, putMedia } from "../media";
 import { read, write, net } from "./db";
 import { audit, familyForNewChild, requireChildAccess, requireUser, FAMILY } from "./guards";
+import { mixPlan } from "./planMix";
 import { ApiError, CONSENT_VERSION, id, iso, localDate, type DB } from "./schema";
 import { sel } from "./selectors";
 import type { Child, Feeling, GameDone, IntakeValue, Respondent, TaskDone, VideoStatus } from "../types";
@@ -150,6 +151,7 @@ export const intakeApi = {
     const plan = { ...buildRoadmap(planInput(db, childId, round), db.videos), ...(quick ? { quick: true } : {}), id: id(), createdAt: iso() };
     write((d) => {
       d.roadmaps.push(plan);
+      mixPlan(d, childId, true); // B239: a child whose levels are known
       const r = d.intakeRounds.find((x) => x.childId === childId && x.round === round);
       if (r && !quick) r.completedAt = iso();
       audit(d, user.id, "roadmap.build", childId, `round ${round}${quick ? " (quick)" : ""}`);

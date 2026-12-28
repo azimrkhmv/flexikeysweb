@@ -2,7 +2,7 @@
 
 // Child-token endpoints: child mode entry, sessions & events, rewards, AAC.
 
-import { AREA_OF, AREAS, CAN_DO_DAYS, elo, openTiers, provenTier, speedCorrect, START_FROM, topStep, tryDifficulty, weekStart } from "../skill";
+import { AREA_OF, AREAS, CAN_DO_DAYS, elo, levelCap, levelTheta, moveAim, openTiers, provenTier, setterOf, speedCorrect, START_FROM, topStep, tryDifficulty, weekStart, type Area } from "../skill";
 import type { TryRecord } from "../tries";
 import { LEVEL_BY_ID, levelComplete } from "@/content/levels";
 import { SHOP_BY_ID } from "@/content/shop";
@@ -10,6 +10,7 @@ import { applyPolicy, bkt, startingProfile } from "../adaptive";
 import type { Lang } from "../i18n";
 import { read, write, net } from "./db";
 import { requireChildAccess, requireChildToken, notify, FAMILY } from "./guards";
+import { mixPlan } from "./planMix";
 import { ApiError, CHILD_TOKEN_MS, id, iso, localDate } from "./schema";
 import { sel } from "./selectors";
 import type { AacCustomCard, ActivityKind, AdaptationChange, InputProfile, InteractionEvent, LearningSession } from "../types";
@@ -84,10 +85,11 @@ export const playApi = {
         // A Speed try is right only when it also came within its step's window (games spec §7.2).
         const correct = area === "speed" ? speedCorrect(t.outcome === "correct", t.responseMs, t.tier, t.step) : t.outcome === "correct";
         s.theta = elo(s.theta, s.n, tryDifficulty(t), correct);
+        if (s.aim != null) s.aim = moveAim(s.aim, s.n - (s.aimFrom ?? 0), tryDifficulty(t), correct); // B239
         s.n += 1;
       }
       // Reasoning and speed keep the start they got the first time they were needed (as on the server).
-      db.skills = [...db.skills.filter((s) => s.childId !== childId), ...AREAS.filter((a) => skills[a].n > 0 || a in START_FROM).map((area) => ({ childId, area, ...skills[area] }))];
+      db.skills = [...db.skills.filter((s) => s.childId !== childId), ...AREAS.filter((a) => skills[a].n > 0 || skills[a].aim != null || a in START_FROM).map((area) => ({ childId, area, ...skills[area] }))];
       // A tier opens by success, never by age, and never closes (games spec §3.2), as on the server.
       const clean = (t: TryRecord) => t.childId === childId && !t.accessEvent && t.outcome !== "skipped";
       const moved = new Set(fresh.filter(clean).map((t) => AREA_OF[t.game as ActivityKind]).filter(Boolean));
@@ -113,7 +115,26 @@ export const playApi = {
         const snap = { childId, area, weekStart: week, theta: skills[area].theta, n: skills[area].n, top: topStep(recent) };
         db.skillSnapshots = [...(db.skillSnapshots ?? []).filter((s) => !(s.childId === childId && s.area === area && s.weekStart === week)), snap];
       }
+      if (moved.size) mixPlan(db, childId); // B239
       if (db.tries.length > 4000) db.tries = db.tries.slice(-4000); // ponytail: localStorage cap; the server keeps 90 days
+    });
+    return net(true, 0);
+  },
+  /**
+   * PUT /children/{id}/levels/{area}, for a therapist /therapist/children/{id}/levels/{area} (B239): how hard the area's
+   * games are, 1 to 10; null goes back to what the child's answers say. Free includes levels 1 to 3. A therapist's level
+   * stands against a parent's (rule 4) until the child's answers have taken over.
+   */
+  async setGameLevel(childId: string, area: Area, level: number | null, therapist = false) {
+    requireChildAccess(childId, therapist ? ["therapist"] : FAMILY);
+    const s = sel.skills(read(), childId)[area];
+    if (level !== null && level > levelCap(4, sel.isPro(read(), childId))) throw await net(new ApiError("pro_only"), 403);
+    if (!therapist && setterOf(s) === "therapist") throw await net(new ApiError("level_by_therapist"), 409);
+    write((db) => {
+      const by = therapist ? ("therapist" as const) : ("parent" as const);
+      const row = { childId, area, theta: s.theta, n: s.n, ...(level === null ? {} : { aim: levelTheta(level), aimFrom: s.n, aimBy: by }) };
+      db.skills = [...db.skills.filter((x) => x.childId !== childId || x.area !== area), row];
+      mixPlan(db, childId);
     });
     return net(true, 0);
   },

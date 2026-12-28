@@ -805,6 +805,25 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-area-row > .fk-btn, .fk-area-row > a { margin: 0; align-self: center; flex: none; }
 .fk-area-pic { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 20px; font-size: 1.75rem; line-height: 1; }
 .fk-level-isle { width: 168px; margin: 0 auto -6px; }
+/* Game levels (B239; features/parent/LevelBoard.tsx): ten stones climb into the clouds, and the area's island floats over
+   the one of now. When the page opens it climbs there once; a press on - or + makes it hop. */
+.fk-climb { display: flex; flex-direction: column; }
+.fk-climb-sky { position: relative; height: 210px; margin: 8px 8px 0; border-radius: calc(var(--r-card, 28px) - 8px); overflow: hidden; container-type: inline-size; background: linear-gradient(180deg, var(--bSky1, var(--sky2)), var(--bSky2, var(--sky2)) 40%, var(--bSky3, var(--sky1)) 72%, var(--bWarm, var(--sky1))); }
+.fk-climb-stone { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; margin: -12px; border-radius: 50%; font-size: 0.75rem; font-weight: 800; line-height: 1; color: var(--pic-dark); background: radial-gradient(circle at 35% 28%, var(--pic-milk1), var(--pic-milk2) 60%, var(--pic-milk3)); box-shadow: 0 3px 6px rgba(var(--shadow), 0.2); transition: transform 0.3s; }
+.fk-climb-stone:not([data-at="next"]) { background: radial-gradient(circle at 35% 28%, var(--pic-gold1), var(--pic-gold2) 70%); }
+.fk-climb-stone[data-at="now"] { transform: scale(1.3); box-shadow: 0 0 0 2px var(--pic-milk1), 0 5px 12px rgba(var(--shadow), 0.35); }
+.fk-climb-isle { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1px)); transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.35, 1); animation: fk-climb-in 1.1s 0.15s cubic-bezier(0.3, 0.9, 0.35, 1) backwards; }
+@keyframes fk-climb-in { from { transform: translate(calc(var(--x0) * 1cqw), calc(var(--y0) * 1px)) scale(0.7); opacity: 0; } }
+.fk-climb-isle svg { position: absolute; left: -46px; bottom: 19px; width: 92px; max-width: none; }
+.fk-climb-hop { position: absolute; width: 0; height: 0; animation: fk-climb-hop 0.5s; }
+@keyframes fk-climb-hop { 0%, 100% { transform: none; } 18% { transform: scale(1.08, 0.88); } 55% { transform: translateY(-16px) scale(0.96, 1.05); } 85% { transform: scale(1.05, 0.93); } }
+.fk-climb-step { display: grid; flex: none; justify-items: center; gap: 4px; min-width: 76px; font-size: 0.8125rem; font-weight: 700; color: var(--muted); touch-action: manipulation; }
+.fk-climb-step > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--accentText); }
+.fk-climb-step:disabled { cursor: default; }
+.fk-climb-step:disabled > span { opacity: 0.4; box-shadow: none; }
+@media (hover: hover) { .fk-climb-step:not(:disabled):hover > span { background: var(--tint); transform: translateY(-2px); } }
+.fk-climb-step:not(:disabled):active > span { transform: scale(0.94); }
+[data-still] :is(.fk-climb-isle, .fk-climb-hop) { animation: none; transition: none; }
 /* The child's islands: two in a row, the second one lower, as if they float. */
 .fk-isles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding-bottom: 44px; }
 .fk-isles > :nth-child(even) { transform: translateY(36px); }

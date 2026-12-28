@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AREA_OF, AREAS, chooseGames, corrected, difficulty, elo, levelDifficulty, pCorrect, speedCorrect, speedOpen, speedWindow, startingTheta, STEP, tryDifficulty, weeklyNew, type Area, type Game } from "./skill";
+import { AREA_OF, AREAS, chooseGames, corrected, difficulty, elo, gameLevel, levelCap, levelDifficulty, levelFor, levelTheta, liftedTop, moveAim, pCorrect, PLAY_P, playedLevel, speedCorrect, speedOpen, speedWindow, startingTheta, STEP, stepFor, tryDifficulty, weeklyNew, type Area, type Game, type StepN, type Tier } from "./skill";
 
 describe("skill levels (spec §13)", () => {
   it("P(correct) = 1 / (1 + e^−(θ − d))", () => {
@@ -58,6 +58,54 @@ describe("skill levels (spec §13)", () => {
 
   it("every game kind trains one area", () => {
     for (const area of Object.values(AREA_OF)) expect(AREAS).toContain(area);
+  });
+});
+
+describe("game levels 1 to 10 (B239)", () => {
+  const LEVELS = Array.from({ length: 10 }, (_, k) => k + 1);
+  const steps: Game[] = ([1, 2, 3, 4] as Tier[]).flatMap((tier) => ([1, 2, 3] as StepN[]).map((step) => ({ activityId: "find_same-skill", kind: "find_same", level: 0, area: "attention" as const, tier, step })));
+
+  it("the ten levels go evenly over the twelve steps, and the θ of a level gives that level back", () => {
+    expect(LEVELS.map((l) => gameLevel(levelTheta(l)))).toEqual(LEVELS);
+    expect(LEVELS.map((l) => stepFor(levelTheta(l)).tier)).toEqual([1, 1, 1, 2, 2, 3, 3, 4, 4, 4]);
+    expect(stepFor(levelTheta(1))).toEqual({ tier: 1, step: 1 });
+    expect(stepFor(levelTheta(10))).toEqual({ tier: 4, step: 3 });
+    expect([gameLevel(-9), gameLevel(9)]).toEqual([1, 10]);
+  });
+
+  it("a level plays the step where about three answers in four are right", () => {
+    for (let theta = -2.93; theta < 5; theta += 0.137) {
+      const s = stepFor(theta);
+      expect(levelFor(theta, PLAY_P, steps)).toMatchObject(s);
+      if (theta > -0.2 && theta < 3.9) expect(Math.abs(pCorrect(theta, difficulty(s.tier, s.step)) - PLAY_P)).toBeLessThan(0.05);
+    }
+  });
+
+  it("Free plays levels 1 to 3; Pro as far as the child has opened", () => {
+    expect([1, 2, 3, 4].map((top) => levelCap(top, true))).toEqual([3, 5, 8, 10]);
+    expect(levelCap(4, false)).toBe(3);
+    expect(playedLevel(4, 2, true)).toBe(5);
+    expect(playedLevel(4, 2, false)).toBe(3);
+    expect(playedLevel(-1, 4, true)).toBe(1);
+  });
+
+  it("an adult's level opens its games, stays apart from θ, and goes on with the child's answers", () => {
+    expect(playedLevel(0, 1, true)).toBe(2);
+    expect(playedLevel(0, 1, true, levelTheta(7))).toBe(7);
+    expect(playedLevel(0, 1, false, levelTheta(7))).toBe(3); // the family is on Free again
+    expect([liftedTop(1), liftedTop(1, levelTheta(7)), liftedTop(4, levelTheta(2))]).toEqual([1, 3, 4]);
+
+    const play = (from: number, answers: boolean[]) =>
+      answers.reduce((aim, right, k) => {
+        const s = stepFor(aim);
+        return moveAim(aim, k, difficulty(s.tier, s.step), right);
+      }, levelTheta(from));
+    expect(gameLevel(play(5, [true, true, true, true]))).toBe(6);
+    expect(gameLevel(play(5, [false, false]))).toBeLessThan(5);
+    // Eight questions with three in four right: the level fits, so it stays.
+    expect(gameLevel(play(5, [true, true, true, false, true, true, true, false]))).toBe(5);
+    // Far too hard: one game brings it down by itself.
+    expect(gameLevel(play(9, [false, true, false, false, true, false, false, false]))).toBeLessThanOrEqual(5);
   });
 });
 

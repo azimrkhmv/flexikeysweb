@@ -3,6 +3,8 @@
 Same shape as the website's roadmap (apps/web/src/lib/roadmap.ts, roadmap_cases.json): days with exercises (an
 exercise id and a level) and games (a game kind and minutes), plus the reasons behind each choice. Plans are never
 changed or deleted when a new one is made; the newest is the current one, the older ones are the child's history.
+One thing in the newest plan does change: which games the days still to come hold, when the child's levels do (B239,
+mix.py). Today and the days before it stay as they are.
 """
 
 import uuid
@@ -30,6 +32,8 @@ class Plan(IdTimeMixin, Base):
     # True for a first plan from the quick start's answers (B103): the round is still open, and finishing the full
     # questionnaire builds a new plan without it. Null for every other plan.
     quick: Mapped[bool | None]
+    # True when a therapist set the goals: the days then keep to the games of these goals (B239, product rule 4).
+    goals_by_therapist: Mapped[bool | None]
 
 
 class ItemKind(StrEnum):

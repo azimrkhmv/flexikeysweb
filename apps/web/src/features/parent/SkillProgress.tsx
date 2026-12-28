@@ -2,7 +2,8 @@
 
 import { AreaIsle } from "@/components/Island";
 import { useIslands } from "@/components/islandsLook";
-import { Card } from "@/components/ui";
+import { ChartNoAxesColumnIncreasing } from "lucide-react";
+import { Card, LinkButton } from "@/components/ui";
 import { SKILL_GAMES } from "@/content/skillGames";
 import { sel, useDb } from "@/lib/api";
 import { useLang, useT, type Lang } from "@/lib/i18n";
@@ -59,11 +60,18 @@ export function SkillCards({ childId, therapist = false }: { childId: string; th
 
   return (
     <section className="space-y-3" aria-labelledby="skill-levels">
-      <div>
-        <h2 id="skill-levels" className="text-lg font-extrabold">
-          {t("progress.title")}
-        </h2>
-        <p className="text-sm text-muted">{t(therapist ? "progress.noteTherapist" : "progress.note")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 id="skill-levels" className="text-lg font-extrabold">
+            {t("progress.title")}
+          </h2>
+          <p className="text-sm text-muted">{t(therapist ? "progress.noteTherapist" : "progress.note")}</p>
+        </div>
+        {!therapist && (
+          <LinkButton href="/parent/levels" variant="soft">
+            <ChartNoAxesColumnIncreasing className="size-4" aria-hidden /> {t("levels.open")}
+          </LinkButton>
+        )}
       </div>
       <ul className="grid gap-3 md:grid-cols-2">
         {areas.map((a) => {

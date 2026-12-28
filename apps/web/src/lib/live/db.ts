@@ -74,7 +74,7 @@ export function useLiveDb(): DB {
   const skills = useQuery({
     queryKey: ["skills", playingId],
     enabled: !!playingId,
-    queryFn: () => http<{ area: string; theta: number; nTrials: number }[]>("GET", `/children/${playingId}/skills`),
+    queryFn: () => http<{ area: string; theta: number; nTrials: number; aim: number | null }[]>("GET", `/children/${playingId}/skills`),
   });
   const device = useStore(devicePlay);
   useEffect(() => {
@@ -273,7 +273,7 @@ export function useLiveDb(): DB {
       (db.pending ??= {})[FAMILY] = family.filter(([, xs]) => missing(xs) && !broken(xs)).map(([k]) => k);
       (db.failed ??= {})[FAMILY] = family.filter(([, xs]) => broken(xs)).map(([k]) => k);
       if (playingId && skills.data)
-        db.skills.push(...skills.data.map((s) => ({ childId: playingId, area: s.area as Area, theta: s.theta, n: s.nTrials })));
+        db.skills.push(...skills.data.map((s) => ({ childId: playingId, area: s.area as Area, theta: s.theta, n: s.nTrials, aim: s.aim })));
     }
     // Child mode only for a child of this signed-in parent (sel.childAuth reads the marker, as the demo's child token).
     if (child && !(playingId && ids.includes(playingId))) db.auth.child = null;

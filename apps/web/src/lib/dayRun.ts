@@ -4,6 +4,7 @@
 
 import { localDate } from "@/lib/api/schema";
 import type { SkillKind } from "@/lib/games";
+import { KNOWN_TRIES } from "@/lib/mix";
 import type { Area } from "@/lib/skill";
 
 /** This tab's note for child mode: one planned game's query (B128) or a whole day's run. */
@@ -63,8 +64,6 @@ export const TEST_GAMES: { area: Area; kind: SkillKind }[] = [
 ];
 /** Questions per area. */
 export const TEST_ROUNDS = 4;
-/** An area with fewer clean tries than this has no level of its own yet. */
-const KNOWN_TRIES = 3;
 /** This many areas tested is a whole session: the test then stands for the day's games. */
 export const TEST_IS_THE_DAY = 3;
 

@@ -159,6 +159,58 @@ export function openSkillSteps<G extends { area: Area; tier: number; needs?: { a
   return steps.filter((g) => g.tier <= (top[g.area] ?? 1) && (pro || g.tier <= FREE_TIER) && needsMet(g.needs, top));
 }
 
+// ---------------------------------------------------------------- Game levels (B239)
+
+/** A game fits when about this share of its answers comes out right: something to learn, and still fun. */
+export const PLAY_P = 0.75;
+/** How hard the games of an area are, for adults: 1 (Seed 1) to 10 (Summit 3). The child never sees it (rule 1). */
+export const GAME_LEVELS = 10;
+const EASIEST = difficulty(1, 1);
+const SPAN = difficulty(4, 3) - EASIEST;
+/** How far below θ the step lies that fits: ln(p / (1 − p)). */
+const BELOW = Math.log(PLAY_P / (1 - PLAY_P));
+
+const levelOf = (d: number) => Math.min(GAME_LEVELS, Math.max(1, Math.round(((d - EASIEST) / SPAN) * (GAME_LEVELS - 1)) + 1));
+/** The level of the games that fit a child with this θ … */
+export const gameLevel = (theta: number) => levelOf(theta - BELOW);
+/** … and the θ in the middle of a level, where the games start when an adult picks that level. */
+export const levelTheta = (level: number) => EASIEST + ((level - 1) / (GAME_LEVELS - 1)) * SPAN + BELOW;
+/** The step that fits this θ, of all twelve (`levelFor` finds the same one among the open steps). */
+export function stepFor(theta: number): { tier: Tier; step: StepN } {
+  const k = Math.min(11, Math.max(0, Math.round((theta - BELOW - EASIEST) / 0.4)));
+  return { tier: (Math.floor(k / 3) + 1) as Tier, step: ((k % 3) + 1) as StepN };
+}
+/** The highest level that is open: Free plays Seed, Pro plays up to the area's top tier. */
+export const levelCap = (top: number, pro: boolean) => levelOf(difficulty(pro ? top : FREE_TIER, 3));
+
+/**
+ * A parent or a therapist may move a level by hand. It never touches θ, which is what the child's own answers say.
+ * `aim` is the θ that the games are chosen with instead: it starts in the middle of the level they picked and then moves
+ * with every clean try, as θ does after this many tries. Four right answers lift it one level; two misses lower it more
+ * than one, so a level that is too hard corrects itself within one game.
+ */
+export const AIM_TRIES = 20;
+export const moveAim = (aim: number, since: number, d: number, correct: boolean) => elo(aim, AIM_TRIES + since, d, correct);
+/** The level is named as the adult's for this many clean tries; after them the child's answers have made it their own. */
+export const SET_TRIES = 30;
+/** Who moved a game level by hand. A therapist's level stands against a parent's (rule 4). */
+export type LevelSetter = "parent" | "therapist";
+/** An area with a level moved by hand: its `aim`, the area's clean tries when it was moved, and by whom. */
+export interface LevelAim {
+  aim?: number | null;
+  aimFrom?: number;
+  aimBy?: LevelSetter;
+}
+/** The θ that an area's games are chosen with. */
+export const aimOf = (s: { theta: number } & LevelAim) => s.aim ?? s.theta;
+/** Whose level it is now: the adult's who picked it, until SET_TRIES of the child's answers later. */
+export const setterOf = (s: { n: number } & LevelAim): LevelSetter | null => (s.aim != null && s.aimBy && s.n - (s.aimFrom ?? 0) < SET_TRIES ? s.aimBy : null);
+
+/** The tiers the day's games may use: what the child has opened, and up to the level an adult picked. */
+export const liftedTop = (top: number, aim?: number | null) => (aim == null ? top : Math.max(top, stepFor(aim).tier));
+/** The level an area's games are played at now. Without `aim`: the level that the answers alone give. */
+export const playedLevel = (theta: number, top: number, pro: boolean, aim?: number | null) => Math.min(gameLevel(aim ?? theta), levelCap(liftedTop(top, aim), pro));
+
 // ---------------------------------------------------------------- Speed (games spec §7)
 
 /** Speed is judged on this many of the child's latest tries (about 3 sessions) … */
@@ -269,7 +321,8 @@ export function history(snaps: Snapshot[], thisWeek: string): { weeks: { weekSta
 /**
  * One card of the progress panel (§8), as GET /children/{id}/progress gives it: the level now (null = "Not enough
  * games yet"), the highest ever, the last 8 weeks, what the child can do now and 4 weeks ago, the open tier; for a
- * therapist also the tries and access events of the last 4 weeks.
+ * therapist also the tries and access events of the last 4 weeks. `gameLevel` (B239): how hard its games are now, 1–10;
+ * `foundLevel`: the same from the child's answers alone; `setBy`: the adult who moved it, until the answers took over.
  */
 export interface AreaProgress {
   area: Area;
@@ -279,6 +332,9 @@ export interface AreaProgress {
   now: StepRef | null;
   before: StepRef | null;
   topTier: number;
+  gameLevel: number;
+  foundLevel: number;
+  setBy: LevelSetter | null;
   tries?: number;
   accessEvents?: number;
 }

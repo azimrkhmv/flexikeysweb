@@ -156,6 +156,66 @@ def open_skill_steps(steps: list[dict[str, Any]], top: Mapping[str, int], pro: b
     ]
 
 
+# ---------------------------------------------------------------- game levels (B239)
+
+PLAY_P = 0.75  # a game fits when about this share of its answers comes out right
+GAME_LEVELS = 10  # how hard an area's games are, for adults: 1 (Seed 1) to 10 (Summit 3); the child never sees it
+_EASIEST = difficulty(1, 1)
+_SPAN = difficulty(4, 3) - _EASIEST
+_BELOW = math.log(PLAY_P / (1 - PLAY_P))  # how far below θ the step lies that fits
+
+AIM_TRIES = 20  # `aim` moves like θ after this many tries: quickly, but one miss does not undo an adult's choice
+SET_TRIES = 30  # for this many clean tries a level is named as the adult's who picked it
+
+
+def _level_of(d: float) -> int:
+    """floor(x + 0.5) is the website's Math.round."""
+    return min(GAME_LEVELS, max(1, math.floor((d - _EASIEST) / _SPAN * (GAME_LEVELS - 1) + 0.5) + 1))
+
+
+def game_level(theta: float) -> int:
+    """The level of the games that fit a child with this θ."""
+    return _level_of(theta - _BELOW)
+
+
+def level_theta(level: int) -> float:
+    """The θ in the middle of a level, where the games start when an adult picks that level."""
+    return _EASIEST + (level - 1) / (GAME_LEVELS - 1) * _SPAN + _BELOW
+
+
+def step_for(theta: float) -> tuple[int, int]:
+    """The step (tier, step) that fits this θ, of all twelve."""
+    k = min(11, max(0, math.floor((theta - _BELOW - _EASIEST) / 0.4 + 0.5)))
+    return k // 3 + 1, k % 3 + 1
+
+
+def level_cap(top: int, pro: bool) -> int:
+    """The highest level that is open: Free plays Seed, Pro plays up to the area's top tier."""
+    return _level_of(difficulty(top if pro else FREE_TIER, 3))
+
+
+def move_aim(aim: float, since: int, d: float, correct: bool) -> float:
+    """A parent or a therapist may move a level by hand. It never touches θ, which is what the child's own answers say:
+    `aim` is the θ that the games are chosen with instead. It starts in the middle of the level they picked and moves
+    with every clean try. `since`: the area's clean tries since they picked it."""
+    return elo(aim, AIM_TRIES + since, d, correct)
+
+
+def lifted_top(top: int, aim: float | None) -> int:
+    """The tiers the day's games may use: what the child has opened, and up to the level an adult picked."""
+    return top if aim is None else max(top, step_for(aim)[0])
+
+
+def played_level(theta: float, top: int, pro: bool, aim: float | None = None) -> int:
+    """The level an area's games are played at now. Without `aim`: the level that the answers alone give."""
+    return min(game_level(theta if aim is None else aim), level_cap(lifted_top(top, aim), pro))
+
+
+def still_set(n: int, aim: float | None, aim_from: int | None) -> bool:
+    """Is it still the level that the adult picked? After enough clean tries the child's answers made it their own."""
+    return aim is not None and n - (aim_from or 0) < SET_TRIES
+
+
 # ---------------------------------------------------------------- Speed (games spec §7)
 
 SPEED_TRIES = 30  # Speed is judged on this many of the child's latest tries (about 3 sessions) ...

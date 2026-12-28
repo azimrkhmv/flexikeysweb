@@ -32,6 +32,7 @@ BODIES = {
     "BookingIn": {"slotId": str(uuid.uuid4()), "mode": "in_person"},
     "SessionChange": {"secondsPlayed": 10},
     "Placement": {"buckets": {"memory": "yes"}},
+    "GameLevel": {"level": 4},
     "TryIn": {
         "id": str(uuid.uuid4()),
         "ts": "2026-10-18T10:00:00Z",
@@ -64,6 +65,7 @@ PARTS = {
     "run_id": str(uuid.uuid4()),
     "user_id": str(uuid.uuid4()),
     "session_id": str(uuid.uuid4()),
+    "area": "memory",
 }
 
 

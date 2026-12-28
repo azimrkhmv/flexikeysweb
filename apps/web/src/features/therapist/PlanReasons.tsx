@@ -36,7 +36,8 @@ export function PlanReasons({ childId }: { childId: string }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted">{t("tplan.change")}</p>
+          <p className="mt-3 text-xs text-muted">{t("tplan.mix")}</p>
+          <p className="mt-2 text-xs text-muted">{t("tplan.change")}</p>
         </>
       )}
     </Card>
