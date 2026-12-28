@@ -1,111 +1,92 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { ItemArt, itemLabel, times } from "@/components/ItemArt";
+import { ArrowLeft, ArrowLeftRight, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
-import { CIRCLE, E, N, S, turn, W, watered, wet, type BalanceRound, type Clue, type LogicHousesRound, type NextPatternRound, type PipesRound, type Scale } from "@/lib/games/reasoning";
-import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
-import { ActionButton, answer, denseSize, Frame, sizeFor, useActT, useClock, useHint } from "./kit";
-import { Series, useBox, type PlayerProps } from "./skillKit";
-import { ringStyle, WATER_COLOURS } from "@/content/taskColors";
+import { CIRCLE, E, S, turns, watered, wet, type BalanceRound, type Clue, type LogicHousesRound, type NextPatternRound, type PipesRound } from "@/lib/games/reasoning";
+import { ChoiceEngine, PromptCard, useSolved, type ChoiceSpec } from "./choice";
+import { HOUSE, HouseArt, HouseSign, PipeArt, SCALES, ScalesArt, TapArt, WaterFlower } from "./drawings";
+import { ActionButton, answer, Frame, useActT, useClock, useHint } from "./kit";
+import { bestGrid, LEAST, RoomSize, useBox, useRoom, type Box } from "./room";
+import { Series, type PlayerProps } from "./skillKit";
+import { Gap } from "./things";
 
 // Players of the new Reasoning games (games spec 8 Nov 2026, §6.4).
 
 // ---------------------------------------------------------------- next_pattern
 export function NextPatternPlayer({ rounds, onDone }: PlayerProps<"next_pattern">) {
-  const ctx = usePlay();
   const t = useActT();
   const [specs] = useState(() =>
-    rounds.map((r): ChoiceSpec => ({ answer: r.answer, options: r.options, prompt: t(r.mode === "grid" ? "act.skill.next.grid" : "act.skill.next"), size: denseSize(ctx, r.options.length, 120), stage: <Pattern r={r} /> })),
+    rounds.map((r): ChoiceSpec => ({ answer: r.answer, options: r.options, prompt: t(r.mode === "grid" ? "act.skill.next.grid" : "act.skill.next"), stage: <Pattern r={r} />, share: r.mode === "grid" ? 0.56 : 0.34 })),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;
 }
 
-const Gap = ({ size }: { size: string }) => (
-  <span className="grid place-items-center rounded-xl border-4 border-dashed border-hill1 bg-surface font-extrabold text-muted" style={{ width: size, height: size, fontSize: `calc(${size} * 0.5)` }} aria-hidden>
-    ?
-  </span>
-);
-/** The row with a gap at its end, or the grid with its last cell empty. */
+/** The shapes in a row on their string, the next place empty; or the grid with its last cell empty. */
 function Pattern({ r }: { r: NextPatternRound }) {
-  if (r.mode === "grid") {
-    const n = r.size!;
-    const cell = `min(${n === 2 ? 84 : 68}px, ${n === 2 ? 12 : 8.5}dvh)`;
-    return (
-      <div className="grid gap-1.5 rounded-fk-lg bg-surface-2 p-2 shadow-inner" style={{ gridTemplateColumns: `repeat(${n}, ${cell})` }}>
-        {r.seq.map((id, k) =>
-          k === r.seq.length - 1 ? (
-            <Gap key={k} size={cell} />
-          ) : (
-            <span key={k} className="grid place-items-center rounded-xl bg-surface" style={{ width: cell, height: cell }}>
-              <ItemArt id={id} size={times(cell, 0.78)} />
-            </span>
-          ),
-        )}
-      </div>
-    );
-  }
-  const n = r.seq.length + 1;
-  const cell = `min(60px, calc((100vw - 96px) / ${n}))`;
+  const { w, h } = useRoom();
+  const solved = useSolved();
+  const grid = r.mode === "grid";
+  const cols = grid ? r.size! : r.seq.length + 1;
+  const rows = grid ? cols : 1;
+  const gap = cols > 7 ? 4 : 8;
+  const pad = grid ? 10 : 14;
+  const cell = Math.floor(Math.min(grid ? 116 : 104, (w - 2 * pad - (cols - 1) * gap) / cols, (h - 2 * pad - (rows - 1) * gap) / rows));
+  const empty = cols * rows - 1;
+  const art = (id: string) => <ItemArt id={id} size={Math.round(cell * (grid ? 0.78 : 0.94))} />;
   return (
-    <div className="flex items-center justify-center gap-1 rounded-fk-lg bg-surface-2 p-2 shadow-inner">
-      {r.seq.map((id, k) => (
-        <ItemArt key={k} id={id} size={cell} />
+    <div className="fk-tray relative grid" style={{ gridTemplateColumns: `repeat(${cols}, ${cell}px)`, gap, padding: pad }}>
+      {!grid && <span className="fk-string" aria-hidden />}
+      {r.seq.slice(0, empty).map((id, k) => (
+        <span key={k} className={`relative grid place-items-center ${grid ? "fk-cell" : ""}`} style={{ width: cell, height: cell }}>
+          {art(id)}
+        </span>
       ))}
-      <Gap size={cell} />
+      <Gap size={cell}>{solved && <ItemArt id={r.answer} size={Math.round(cell * 0.72)} />}</Gap>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- balance
 export function BalancePlayer({ rounds, onDone }: PlayerProps<"balance">) {
-  const ctx = usePlay();
   const t = useActT();
   const [specs] = useState(() =>
     rounds.map((r): ChoiceSpec => {
       const many = r.options.length > 2;
       const key = r.ask === "count" ? "act.skill.balance.count" : r.ask === "heavy" ? (many ? "act.skill.balance.heaviest" : "act.skill.balance.heavy") : many ? "act.skill.balance.lightest" : "act.skill.balance.light";
-      return { answer: r.answer, options: r.options, prompt: t(key), size: denseSize(ctx, r.options.length, 110), stage: <Scales r={r} /> };
+      return { answer: r.answer, options: r.options, prompt: t(key), stage: <Scales r={r} />, share: 0.56 };
     }),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;
 }
 
+/** Every pair of scales, as big as the room allows; how many circles weigh the same is asked on the last one. */
 function Scales({ r }: { r: BalanceRound }) {
-  // Three scales (two plus the question) sit two to a row on a phone.
-  const n = r.scales.length + (r.ask === "count" ? 1 : 0);
-  const small = n > 2;
-  const two = n === 2;
+  const { w, h } = useRoom();
+  const count = r.ask === "count";
+  const { size } = bestGrid(r.scales.length + (count ? 1 : 0), w, h, 330, { gap: 18, ratio: SCALES });
+  const u = size / 240;
+  // Four things lie two by two.
+  const lying = (ids: string[]) => ids.map((id, k) => <ItemArt key={k} id={id} size={Math.round([52, 38, 27, 31][ids.length - 1] * u)} />);
   return (
-    <div className="flex max-w-3xl flex-wrap items-end justify-center gap-x-2 gap-y-2 sm:gap-x-6">
+    <div className="flex flex-wrap items-end justify-center" style={{ gap: 18, maxWidth: w }}>
       {r.scales.map((s, k) => (
-        <ScaleArt key={k} s={s} small={small} two={two} />
+        <ScalesArt key={k} w={size} tilt={s.tilt} left={lying(s.left)} right={lying(s.right)} />
       ))}
-      {r.ask === "count" && <ScaleArt s={{ left: r.asked!, right: [], tilt: 0 }} small={small} two={two} right={<span className="flex items-center gap-0.5 text-2xl font-extrabold text-ink"><ItemArt id={CIRCLE} size={30} />×?</span>} />}
-    </div>
-  );
-}
-/** A simple scale: a beam on a stand, the heavier pan lower. Pictures sit in the pans. */
-function ScaleArt({ s, right, small, two }: { s: Scale; right?: ReactNode; small?: boolean; two?: boolean }) {
-  const many = Math.max(s.left.length, s.right.length);
-  const item = many > 3 ? 24 : many > 1 ? (small || two ? 28 : 36) : small || two ? 38 : 50;
-  const pan = (xs: string[], dy: number, extra?: ReactNode) => (
-    <div className={`flex ${small ? "w-[66px]" : two ? "w-[112px] max-sm:w-[66px]" : "w-[112px]"} flex-col items-center transition-transform duration-500`} style={{ transform: `translateY(${dy}px)` }}>
-      <div className="flex min-h-[40px] flex-wrap items-end justify-center gap-0.5">{extra ?? xs.map((x, k) => <ItemArt key={k} id={x} size={item} />)}</div>
-      <div className="h-2.5 w-full rounded-b-full bg-hill2 shadow-soft" />
-    </div>
-  );
-  return (
-    <div className="flex flex-col items-center" aria-hidden>
-      <div className="flex items-end gap-1">
-        {pan(s.left, s.tilt * -10)}
-        {pan(s.right, s.tilt * 10, right)}
-      </div>
-      <div className={`h-2.5 ${small ? "w-[134px]" : two ? "w-[216px] max-sm:w-[134px]" : "w-[216px]"} rounded-full bg-trunk transition-transform duration-500`} style={{ transform: `rotate(${s.tilt * 6}deg)` }} />
-      <div className={`${small ? "h-5" : "h-8"} w-3 bg-trunk`} />
-      <div className="h-2 w-16 rounded-full bg-trunk" />
+      {count && (
+        <ScalesArt
+          w={size}
+          tilt={0}
+          left={lying(r.asked!)}
+          right={
+            <span className="flex items-center font-extrabold leading-none text-ink" style={{ fontSize: 34 * u, gap: 3 * u }}>
+              <ItemArt id={CIRCLE} size={Math.round(30 * u)} />×?
+            </span>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -115,8 +96,11 @@ export function PipesPlayer({ rounds, onDone }: PlayerProps<"pipes">) {
   return <Series rounds={rounds} onDone={onDone} render={(r, i, next, last) => <PipesBoard key={i} r={r} next={next} last={last} />} />;
 }
 
-const GAP = 3;
-const SIDE = 38; // the column for the tap and the flowers beside the board
+const GAP = 2; // between the tiles
+const PAD = 8; // the edge of the bed round them
+/** The place beside the bed for the tap and a flower (and under it, for a flower there). */
+const sideOf = (cell: number) => Math.max(40, Math.round(cell * 0.6));
+const underOf = (cell: number) => Math.max(34, Math.round(cell * 0.56));
 /**
  * Turn pieces until water runs from the tap to every flower. A tap (or a switch select) turns a piece a quarter.
  * Turning a piece of the made path the right way is a step forward; turning a spare piece, or one that was already
@@ -128,30 +112,38 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
   const t = useActT();
   const clock = useClock();
   const hint = useHint();
-  const { attach, w: boxW, h: boxH } = useBox();
-  const [cells, setCells] = useState(r.start);
+  const [room, setRoom] = useState<Box>({ w: 0, h: 0 });
+  /** The quarter turns the child has made with each piece. */
+  const [spins, setSpins] = useState(() => r.start.map(() => 0));
   const [from, setFrom] = useState(0);
+  const cells = r.start.map((m, i) => turns(m, spins[i] % 4));
   const solved = watered(r, cells);
   const water = wet(r, cells);
   const wrongPiece = cells.findIndex((m, i) => r.path[i] && m !== r.solution[i]);
+  const under = r.flowers.some((f) => f.dir === S);
 
-  // The biggest cell that fits; under 60 px on a phone, fewer columns at a time.
-  const room = (boxW || 600) - 2 * SIDE;
-  const below = r.flowers.some((f) => f.dir === S) ? SIDE + GAP : 0;
-  const fitH = Math.floor(((boxH || 500) - below - GAP * r.rows) / r.rows);
-  let cell = Math.min(84, Math.floor((room - GAP * r.cols) / r.cols), fitH);
-  let shown = r.cols;
-  if (cell < 60) {
-    cell = Math.max(60, Math.min(84, fitH));
-    shown = Math.max(3, Math.min(r.cols, Math.floor((room + GAP) / (cell + GAP))));
-  }
+  // The biggest tiles that fit; under 60 px on a phone, fewer columns at a time.
+  const high = (c: number) => PAD + r.rows * (c + GAP) - GAP + (under ? underOf(c) : PAD);
+  const across = (c: number, cols: number) => 2 * sideOf(c) + cols * (c + GAP) - GAP;
+  const biggest = (cols: number) => {
+    let c = 110;
+    while (c > LEAST && (high(c) > room.h || across(c, cols) > room.w)) c--;
+    return c;
+  };
+  const all = biggest(r.cols);
+  const whole = across(all, r.cols) <= room.w;
+  const cell = whole ? all : biggest(4);
+  const shown = whole ? r.cols : across(cell, 4) <= room.w ? 4 : 3;
   const start = Math.min(from, r.cols - shown);
-  const cols = Array.from({ length: shown }, (_, k) => start + k);
+  const side = sideOf(cell);
+  const x = (col: number) => side + (col - start) * (cell + GAP);
+  const y = (row: number) => PAD + row * (cell + GAP);
+  const seen = (col: number) => col >= start && col < start + shown;
 
   const tap = (i: number, info: SelectInfo) => {
     if (solved) return;
-    const now = cells.map((m, k) => (k === i ? turn(m) : m));
-    setCells(now);
+    const now = cells.map((m, k) => (k === i ? turns(m, 1) : m));
+    setSpins(spins.map((s, k) => (k === i ? s + 1 : s)));
     const done = watered(r, now);
     const wasRight = cells[i] === r.solution[i];
     const nowRight = now[i] === r.solution[i];
@@ -166,19 +158,18 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
     }
   };
 
-  const flowerAt = (row: number, col: number, dir: number) => r.flowers.some((f) => f.r === row && f.c === col && f.dir === dir);
-  const bloom = (row: number, col: number) => water.has(row * r.cols + col) && (cells[row * r.cols + col] & (flowerAt(row, col, E) ? E : S)) !== 0;
   return (
     <Frame
       prompt={t(r.flowers.length > 1 ? "act.skill.pipes.two" : "act.skill.pipes")}
       speakKey="pipes"
       done={solved ? 1 : 0}
       total={1}
+      fit={high(LEAST)}
       action={
         solved ? (
           <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />
         ) : (
-          shown < r.cols && (
+          !whole && (
             <>
               <Target label={t("act.skill.pipes.left")} onSelect={() => setFrom(Math.max(0, start - (shown - 1)))} disabled={start === 0} className="fk-do2 grid place-items-center disabled:opacity-40">
                 <ArrowLeft className="size-8" aria-hidden />
@@ -191,95 +182,46 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
         )
       }
     >
-      {/* On a very low screen the page scrolls a little: the board never lies over its own instruction. */}
-      <div ref={attach} className="relative w-full max-w-4xl flex-1" style={{ minHeight: r.rows * (60 + GAP) + below }}>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="grid" style={{ gridTemplateColumns: `${SIDE}px repeat(${shown}, ${cell}px) ${SIDE}px`, gap: GAP }}>
-            {Array.from({ length: r.rows }, (_, row) => [
-              <span key={`s${row}`} className="grid place-items-center" aria-hidden>
-                {row === r.source && start === 0 ? <TapArt /> : ""}
-              </span>,
-              ...cols.map((col) => {
-                const i = row * r.cols + col;
-                const rest = hint.fade && !solved && (!r.path[i] || cells[i] === r.solution[i]);
-                return (
-                  <Target
-                    key={i}
-                    label={t("act.skill.pipe", { n: i + 1 })}
-                    onSelect={(info) => tap(i, info)}
-                    disabled={solved || rest}
-                    scanSkip={rest}
-                    pulse={hint.show && !solved && i === wrongPiece}
-                    className={`rounded-2xl bg-surface shadow-soft disabled:opacity-100 ${rest ? "opacity-40 disabled:opacity-40" : ""}`}
-                    style={{ width: cell, height: cell, minWidth: 60, minHeight: 60 }}
-                  >
-                    <PipeArt mask={cells[i]} wet={water.has(i)} />
-                  </Target>
-                );
-              }),
-              <span key={`f${row}`} className="grid place-items-center text-3xl" aria-hidden>
-                {start + shown === r.cols && flowerAt(row, r.cols - 1, E) ? <FlowerArt open={bloom(row, r.cols - 1)} /> : ""}
-              </span>,
-            ])}
-            {r.flowers.some((f) => f.dir === S) && [
-              <span key="bl" />,
-              ...cols.map((col) => (
-                <span key={`b${col}`} className="grid place-items-center text-3xl" style={{ height: SIDE }} aria-hidden>
-                  {flowerAt(r.rows - 1, col, S) ? <FlowerArt open={bloom(r.rows - 1, col)} /> : ""}
-                </span>
-              )),
-              <span key="br" />,
-            ]}
-          </div>
-        </div>
+      <RoomSize set={setRoom} />
+      <div className="relative" style={{ width: across(cell, shown), height: high(cell) }}>
+        <span className="fk-bed absolute" style={{ left: side - PAD, top: 0, width: shown * (cell + GAP) - GAP + 2 * PAD, height: r.rows * (cell + GAP) - GAP + 2 * PAD }} aria-hidden />
+        {start === 0 && (
+          <span className="absolute" style={{ left: 0, top: y(r.source) }}>
+            <TapArt side={side} cell={cell} />
+          </span>
+        )}
+        {cells.map((m, i) => {
+          const [row, col] = [Math.floor(i / r.cols), i % r.cols];
+          if (!seen(col)) return null;
+          const rest = hint.fade && !solved && (!r.path[i] || m === r.solution[i]);
+          return (
+            <Target
+              key={i}
+              label={t("act.skill.pipe", { n: i + 1 })}
+              onSelect={(info) => tap(i, info)}
+              disabled={solved || rest}
+              scanSkip={rest}
+              pulse={hint.show && !solved && i === wrongPiece}
+              className={`fk-cell absolute overflow-hidden ${rest ? "opacity-40" : ""}`}
+              style={{ left: x(col), top: y(row), width: cell, height: cell, minWidth: LEAST, minHeight: LEAST }}
+            >
+              <PipeArt mask={r.start[i]} spun={spins[i]} wet={water.has(i)} inlet={water.get(i)} />
+            </Target>
+          );
+        })}
+        {r.flowers.map((f) => {
+          const i = f.r * r.cols + f.c;
+          const below = f.dir === S;
+          return (
+            seen(f.c) && (
+              <span key={i} className="absolute" style={{ left: below ? x(f.c) : x(f.c) + cell, top: below ? y(f.r) + cell : y(f.r) }}>
+                <WaterFlower side={below ? underOf(cell) : side} cell={cell} below={below} wet={water.has(i) && (cells[i] & (below ? S : E)) !== 0} />
+              </span>
+            )
+          );
+        })}
       </div>
     </Frame>
-  );
-}
-
-/** The water tap beside the board, its mouth towards the first pipe. */
-const TapArt = () => (
-  <svg viewBox="0 0 40 40" width="36" height="36" style={{ display: "block" }}>
-    <g stroke="var(--pic-blue3)" strokeWidth="2.4" strokeLinejoin="round">
-      <rect x="10" y="4" width="18" height="6" rx="3" fill="var(--pic-gold2)" stroke="var(--pic-gold3)" />
-      <path d="M17 9h5v7h-5z" fill="var(--pic-blue2)" />
-      <path d="M4 15h22a8 8 0 0 1 8 8v4h6v10H28v-9a3 3 0 0 0-3-3H4z" fill="var(--pic-blue2)" />
-    </g>
-    <path d="M8 19h16a5 5 0 0 1 5 3" fill="none" stroke="var(--pic-blue1)" strokeWidth="2.6" strokeLinecap="round" />
-  </svg>
-);
-/** The flower the water runs to: closed and small, open once it has water. */
-const FlowerArt = ({ open }: { open: boolean }) => (
-  <svg viewBox="0 0 40 40" width="38" height="38" style={{ display: "block" }}>
-    <path d="M20 40V22" stroke="var(--pic-leaf3)" strokeWidth="4" strokeLinecap="round" />
-    <path d="M20 33C12 34 7 30 6 25C13 24 19 27 20 33ZM20 35C28 36 33 32 34 27C27 26 21 29 20 35Z" fill="var(--pic-leaf2)" stroke="var(--pic-leaf3)" strokeWidth="1.4" />
-    {open ? (
-      <g className="fk-pop" style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}>
-        {[0, 72, 144, 216, 288].map((a) => (
-          <ellipse key={a} cx="20" cy="7" rx="6" ry="7.5" transform={`rotate(${a} 20 15)`} fill="var(--pic-pink2)" stroke="var(--pic-pink3)" strokeWidth="1.2" />
-        ))}
-        <circle cx="20" cy="15" r="5" fill="var(--pic-gold2)" stroke="var(--pic-gold3)" strokeWidth="1.2" />
-      </g>
-    ) : (
-      <path d="M20 8C26 13 26 20 20 24C14 20 14 13 20 8Z" fill="var(--pic-pink1)" stroke="var(--pic-pink3)" strokeWidth="1.6" />
-    )}
-  </svg>
-);
-
-/** A pipe piece: arms from the middle to each open side; blue once water runs through it. */
-function PipeArt({ mask, wet: isWet }: { mask: number; wet: boolean }) {
-  const color = isWet ? WATER_COLOURS.wet : WATER_COLOURS.dry;
-  const arms: [number, string][] = [
-    [N, "M50 50V0"],
-    [E, "M50 50H100"],
-    [S, "M50 50V100"],
-    [W, "M50 50H0"],
-  ];
-  return (
-    <svg viewBox="0 0 100 100" className="fk-task-ring size-full" style={ringStyle(isWet ? "water-wet" : "water-dry")} aria-hidden>
-      {arms.map(([d, path]) => (mask & d ? <path key={d} d={path} stroke={color} strokeWidth="26" strokeLinecap="butt" /> : null))}
-      <circle cx="50" cy="50" r="13" fill={color} />
-    </svg>
   );
 }
 
@@ -290,72 +232,86 @@ export function LogicHousesPlayer({ rounds, onDone }: PlayerProps<"logic_houses"
 
 /** The clues on top, the houses below; one question per house, left to right, from the animals still waiting. */
 function Houses({ r, onDone }: { r: LogicHousesRound; onDone: () => void }) {
-  const ctx = usePlay();
   const t = useActT();
   const [q, setQ] = useState(0);
   const n = r.solution.length;
   const waiting = r.animals.filter((a) => !r.solution.slice(0, q).includes(a));
-  const stage = (
-    <div className="flex w-full max-w-3xl flex-col items-center gap-2">
-      <ul className="flex flex-wrap justify-center gap-1.5">
+  const spec: ChoiceSpec = { answer: r.solution[q], options: waiting, prompt: t("act.skill.houses.ask", { n: q + 1 }), stage: <Street r={r} q={q} />, share: 0.62, least: 150 };
+  return <ChoiceEngine key={q} rounds={[spec]} offset={q} total={n - 1} onDone={() => (q + 2 < n ? setQ(q + 1) : onDone())} />;
+}
+
+/** The street: an animal looks out of its window as soon as the child has found it (the last one with the one before). */
+function Street({ r, q }: { r: LogicHousesRound; q: number }) {
+  const { w, h } = useRoom();
+  const solved = useSolved();
+  const [cluesRef, clues] = useBox<HTMLUListElement>();
+  const n = r.solution.length;
+  const known = !solved ? q : q + 2 >= n ? n : q + 1;
+  // A few clues, and room for them: bigger ones.
+  const clue = h < 230 ? 36 : w > 500 && h > 280 && r.clues.length < 4 ? 64 : 46;
+  const house = Math.floor(Math.max(54, Math.min(170, (w - 28 - (n - 1) * 8) / n, (h - clues.h - 26) / HOUSE)));
+  return (
+    <div className="flex flex-col items-center gap-3.5">
+      <ul ref={cluesRef} className="flex max-w-3xl flex-wrap justify-center gap-2">
         {r.clues.map((c, k) => (
-          <ClueChip key={k} c={c} />
+          <ClueChip key={k} c={c} s={clue} />
         ))}
       </ul>
-      <div className="flex flex-wrap justify-center gap-1.5">
-        {r.solution.map((a, h) => (
-          <span key={h} className={`flex w-[60px] flex-col items-center rounded-2xl bg-surface pb-1 shadow-soft ${h === q ? "ring-4 ring-hill1" : ""}`}>
-            <span className="text-3xl leading-tight" aria-hidden>
-              🏠
-            </span>
-            <span className="text-sm font-extrabold text-ink">{h + 1}</span>
-            <span className="grid h-9 place-items-center">{h < q && <ItemArt id={a} size={32} />}</span>
-          </span>
+      <div className="relative flex items-end gap-2">
+        <span className="fk-road" aria-hidden />
+        {r.solution.map((a, k) => (
+          <HouseArt key={k} w={house} n={k + 1} now={k === q && !solved}>
+            {k < known ? (
+              <span className="fk-pop">
+                <ItemArt id={a} size={Math.round(house * 0.38)} />
+              </span>
+            ) : (
+              k === q && "?"
+            )}
+          </HouseArt>
         ))}
       </div>
     </div>
   );
-  const spec: ChoiceSpec = { answer: r.solution[q], options: waiting, prompt: t("act.skill.houses.ask", { n: q + 1 }), size: denseSize(ctx, waiting.length, 100), stage };
-  return <ChoiceEngine key={q} rounds={[spec]} offset={q} total={n - 1} onDone={() => (q + 2 < n ? setQ(q + 1) : onDone())} />;
 }
 
-/** A clue in pictures, read out by its label: 🐱→🏠3 · 🐱🐶 (just right) · 🐱 … 🐶 (somewhere left) · 🐱↔🐶. */
-function ClueChip({ c }: { c: Clue }) {
+/**
+ * A clue in pictures, read out by its label. The cat lives in house 3: the cat, an arrow, the house. The dog lives just
+ * right of the cat: their two windows side by side. Somewhere right of it: dots between them. Next door: two arrows.
+ */
+function ClueChip({ c, s }: { c: Clue; s: number }) {
   const ctx = usePlay();
   const t = useActT();
   const name = (id: string) => itemLabel(id, ctx.learnLang, t);
-  const label =
-    c.t === "at" ? t("skill.clue.at", { a: name(c.a), n: c.h + 1 }) : t(`skill.clue.${c.t}`, { a: name(c.a), b: name(c.b) });
-  const pic = (id: string) => <ItemArt id={id} size={30} />;
+  const label = c.t === "at" ? t("skill.clue.at", { a: name(c.a), n: c.h + 1 }) : t(`skill.clue.${c.t}`, { a: name(c.a), b: name(c.b) });
+  const home = (id: string) => (
+    <span className="fk-window grid shrink-0 place-items-center" style={{ width: s, height: s }}>
+      <ItemArt id={id} size={Math.round(s * 0.78)} />
+    </span>
+  );
+  const sign = "shrink-0 text-primary";
   return (
-    <li className="flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-xl font-extrabold text-ink shadow-soft" aria-label={label}>
-      {c.t === "at" ? (
-        <>
-          {pic(c.a)}
-          <span aria-hidden>→ 🏠{c.h + 1}</span>
-        </>
-      ) : c.t === "before" ? (
-        <span className="flex items-center rounded-xl border-2 border-hill1 px-1" aria-hidden>
-          {pic(c.a)}
-          {pic(c.b)}
-        </span>
-      ) : (
-        <>
-          {pic(c.a)}
-          <span aria-hidden>{c.t === "left" ? "…" : "↔"}</span>
-          {pic(c.b)}
-        </>
+    <li className="fk-plate flex items-center p-1.5" style={{ gap: c.t === "before" ? 2 : 6 }} aria-label={label}>
+      {home(c.a)}
+      {c.t === "at" && <ArrowRight className={sign} size={s * 0.52} strokeWidth={3} aria-hidden />}
+      {c.t === "next" && <ArrowLeftRight className={sign} size={s * 0.52} strokeWidth={3} aria-hidden />}
+      {c.t === "left" && (
+        <svg viewBox="0 0 26 8" width={s * 0.56} height={s * 0.17} className={sign} fill="currentColor" aria-hidden>
+          <circle cx="4" cy="4" r="3.2" />
+          <circle cx="13" cy="4" r="3.2" />
+          <circle cx="22" cy="4" r="3.2" />
+        </svg>
       )}
+      {c.t === "at" ? <HouseSign size={s} n={c.h + 1} /> : home(c.b)}
     </li>
   );
 }
 
 // ---------------------------------------------------------------- shadow_match
 export function ShadowMatchPlayer({ rounds, onDone }: PlayerProps<"shadow_match">) {
-  const ctx = usePlay();
   const t = useActT();
   const [specs] = useState(() =>
-    rounds.map((r): ChoiceSpec => ({ answer: r.answer, options: r.options, prompt: t("act.skill.shadow"), size: denseSize(ctx, r.options.length, 120), stage: <PromptCard id={r.shadow} size={`min(${sizeFor(ctx, 150)}px, 18dvh)`} /> })),
+    rounds.map((r): ChoiceSpec => ({ answer: r.answer, options: r.options, prompt: t("act.skill.shadow"), stage: <PromptCard id={r.shadow} /> })),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;
 }

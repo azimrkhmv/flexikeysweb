@@ -9,10 +9,14 @@ import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { afterMoves, cloudPlaces, cloudRows, GROW_FORMS, type FindCloudyRound, type GrowCloudyRound } from "@/lib/games/cloudy";
 import { ActionButton, answer, Frame, useActT, useClock, useHint, useLater } from "./kit";
-import { Series, useBox, type PlayerProps } from "./skillKit";
+import { Filled, useBox, type Box } from "./room";
+import { Series, type PlayerProps } from "./skillKit";
 import { RAINBOW } from "@/content/pictureColors";
 
 // Players of the Cloudy games (Warm Hills spec 15 Nov 2026, §6).
+
+/** The sky fills the room of the game: at most twice as wide as high, and on a phone a little higher than wide. */
+const sky = ({ w, h }: Box) => ({ width: Math.min(w, h * 2), height: Math.min(h, Math.round(w * 1.35)) });
 
 const noSubscribe = () => () => {};
 /** Reduced motion, read only once the page runs in the browser: the server cannot know it, and a different first
@@ -48,7 +52,7 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
   const hint = useHint();
   const later = useLater();
   const reduce = useReduce();
-  const { attach, w: sw, h: sh } = useBox();
+  const [attach, { w: sw, h: sh }] = useBox();
   const moves = r.peek === "once" ? r.moves.length : 0;
   // 0: the first peek, 1…moves: after that many moves, moves + 1: the child chooses.
   const [stage, setStage] = useState(r.peek === "once" ? 0 : moves + 1);
@@ -145,11 +149,10 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
           )
         )
       }
+      fit={[260, 170]}
     >
-      <div
-        ref={attach}
-        className="fk-sky fk-sky-deep relative aspect-[3/4] w-[min(100%,calc(54dvh*3/4))] overflow-hidden rounded-fk-lg sm:aspect-[4/3] sm:w-[min(100%,46rem,calc(56dvh*4/3))]"
-      >
+      <Filled>{(room) => (
+      <div ref={attach} className="fk-sky fk-sky-deep relative overflow-hidden rounded-fk-lg" style={sky(room)}>
         {/* Drawn once the sky is measured, so nothing glides in from a guessed place. */}
         {sw > 0 && (<>
         {/* Cloudy, behind his cloud: half out, peeking, or out for the jump; found, he is an animal and moves. */}
@@ -216,6 +219,7 @@ function CloudRound({ r, index, total, next, last }: { r: FindCloudyRound; index
         })}
         </>)}
       </div>
+      )}</Filled>
     </Frame>
   );
 }
@@ -242,7 +246,7 @@ function Drop({ size, n }: { size: number; n?: number }) {
 
 /** The 8 places above Cloudy (x, y in % of the sky): 4 × 2 in a wide sky, 3 a row in a tall one. */
 const growPlace = (cell: number, tall: boolean): [number, number] =>
-  tall ? [20 + (cell % 3) * 30 + (Math.floor(cell / 3) % 2 ? 4 : -2), 21 + Math.floor(cell / 3) * 17] : [14 + (cell % 4) * 24 + (cell >= 4 ? 4 : -2), 27 + Math.floor(cell / 4) * 24];
+  tall ? [20 + (cell % 3) * 30 + (Math.floor(cell / 3) % 2 ? 4 : -2), 18 + Math.floor(cell / 3) * 19] : [14 + (cell % 4) * 24 + (cell >= 4 ? 4 : -2), 27 + Math.floor(cell / 4) * 24];
 /** Stars of the evening sky at the end (x, y in %). */
 const STARS = [[12, 10], [26, 22], [44, 8], [62, 18], [78, 9], [90, 24], [8, 34], [70, 32]] as const;
 
@@ -259,7 +263,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
   const hint = useHint();
   const later = useLater();
   const reduce = useReduce();
-  const { attach, w: sw, h: sh } = useBox();
+  const [attach, { w: sw, h: sh }] = useBox();
   const n = r.drops.length;
   const [eaten, setEaten] = useState<number[]>([]);
   const [gone, setGone] = useState<number[]>([]); // leaves that floated away
@@ -326,7 +330,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
   const W = sw || 520;
   const H = sh || 390;
   const tall = H > W;
-  const cell = Math.max(60, Math.min(96, (W * 0.84) / (tall ? 3 : 4)));
+  const cell = Math.floor(Math.max(60, Math.min(110, (W * 0.84) / (tall ? 3 : 4), H * (tall ? 0.19 : 0.24)))); // no two of them touch
   const cloudyBase = Math.min(W, H) * (tall ? 0.34 : 0.3);
   const cs = cloudyBase * (1 + 0.1 * (index + (grown ? 1 : 0)));
   const [mx, my] = [W / 2, H * 0.97 - cs * 0.55]; // Cloudy's middle: where the drops fly
@@ -348,11 +352,10 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
       done={index + (grown ? 1 : 0)}
       total={total}
       action={grown && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[290, 190]}
     >
-      <div
-        ref={attach}
-        className={`fk-sky relative aspect-[3/4] w-[min(100%,calc(54dvh*3/4))] overflow-hidden rounded-fk-lg sm:aspect-[4/3] sm:w-[min(100%,46rem,calc(56dvh*4/3))] ${ending && !reduce ? "fk-shake" : ""}`}
-      >
+      <Filled>{(room) => (
+      <div ref={attach} className={`fk-sky relative overflow-hidden rounded-fk-lg ${ending && !reduce ? "fk-shake" : ""}`} style={sky(room)}>
         {/* The end: an evening sky with stars (not with reduced motion), and a rainbow. */}
         {ending && !reduce && (
           <div className="fk-evening absolute inset-0" aria-hidden>
@@ -398,7 +401,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
             >
               <Target label={t("act.skill.leaf", { n: k + 1 })} onSelect={() => tapLeaf(k)} disabled={!picking || away} scanSkip={!picking || away} className="grid place-items-center rounded-full bg-transparent disabled:opacity-100" style={{ width: cell, height: cell, minWidth: 60, minHeight: 60 }}>
                 {/* A leaf in the scheme's tree colour (spec 6), with a clear game edge. */}
-                <svg className="fk-float block" viewBox="0 0 40 40" width={cell * 0.6} height={cell * 0.6} style={{ animationDelay: `${-k * 0.7}s` }} aria-hidden>
+                <svg className="fk-float block" viewBox="0 0 40 40" width={cell * 0.66} height={cell * 0.66} style={{ animationDelay: `${-k * 0.7}s` }} aria-hidden>
                   <path d="M6 34C6 16 18 6 34 6C34 22 24 34 6 34Z" fill="var(--tree1)" stroke="var(--gameEdge)" strokeWidth="2.4" strokeLinejoin="round" />
                   <path d="M8 32L26 14" stroke="var(--tree2)" strokeWidth="2.2" strokeLinecap="round" />
                 </svg>
@@ -433,7 +436,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
               >
                 <span key={wobble.drop === k ? wobble.n : 0} className={`block ${wobble.drop === k && wobble.n ? "fk-wobble" : ""}`}>
                   <span className="fk-float block" style={{ animationDelay: `${-k * 0.9}s` }}>
-                    <Drop size={cell * 0.62 * scale} n={r.rule === "order" && numbers ? d.rank : undefined} />
+                    <Drop size={cell * 0.72 * scale} n={r.rule === "order" && numbers ? d.rank : undefined} />
                   </span>
                 </span>
               </Target>
@@ -442,6 +445,7 @@ function GrowRound({ r, index, total, next, last }: { r: GrowCloudyRound; index:
         })}
         </>)}
       </div>
+      )}</Filled>
     </Frame>
   );
 }

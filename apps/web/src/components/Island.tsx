@@ -10,16 +10,17 @@ import { CloudySoft, type CloudyForm, type SoftFace } from "./CloudySoft";
 // the plan. `BareIsle`: land only.
 
 const BALLS = ["grass", "pine", "bloom", "roof", "gold", "soil", "bark", "milk"] as const;
-type Ball = (typeof BALLS)[number];
-type Fill = (b: Ball) => string;
+/** The picture tokens a round thing can be made of (lib/theme.ts PIC_COLOURS: light, middle, dark). */
+export type Ball = (typeof BALLS)[number] | "leaf" | "blue" | "violet" | "pink" | "skin" | "paper";
+export type Fill = (b: Ball) => string;
 
-/** This drawing's own gradients: several islands on one page never share an id. */
-function useFills(): [Fill, ReactNode] {
+/** This drawing's own gradients (`balls`: those it needs): several drawings on one page never share an id. */
+export function useFills(balls: readonly Ball[] = BALLS): [Fill, ReactNode] {
   const id = `i${useId().replace(/[^\w-]/g, "")}`;
   return [
     (b) => `url(#${id}-${b})`,
     <defs key="defs">
-      {BALLS.map((b) => (
+      {balls.map((b) => (
         <radialGradient key={b} id={`${id}-${b}`} cx=".5" cy=".5" r=".64" fx=".33" fy=".22">
           {[0, 0.5, 1].map((at, i) => (
             <stop key={at} offset={at} stopColor={`var(--pic-${b}${i + 1})`} />
@@ -33,7 +34,7 @@ function useFills(): [Fill, ReactNode] {
 const circle = (x: number, y: number, r: number, fill: string) => <circle cx={x} cy={y} r={r} fill={fill} />;
 
 // Every thing stands on 0,0.
-const tree = (f: Fill, top: Ball) => (
+export const tree = (f: Fill, top: Ball) => (
   <>
     <rect x="-6" y="-38" width="12" height="40" rx="6" fill={f("bark")} />
     {circle(-18, -52, 22, f(top))}
@@ -41,7 +42,7 @@ const tree = (f: Fill, top: Ball) => (
     {circle(0, -74, 26, f(top))}
   </>
 );
-const pine = (f: Fill) => (
+export const pine = (f: Fill) => (
   <>
     <rect x="-5" y="-20" width="10" height="22" rx="5" fill={f("bark")} />
     <ellipse cy="-28" rx="27" ry="17" fill={f("pine")} />
@@ -49,7 +50,7 @@ const pine = (f: Fill) => (
     <ellipse cy="-66" rx="14" ry="14" fill={f("pine")} />
   </>
 );
-const house = (f: Fill) => (
+export const house = (f: Fill) => (
   <>
     <rect x="-27" y="-44" width="54" height="46" rx="15" fill={f("milk")} />
     <path d="M-37 -40Q-32 -80 0 -82Q32 -80 37 -40Q0 -30 -37 -40Z" fill={f("roof")} />
@@ -68,7 +69,7 @@ const mushroom = (f: Fill) => (
     </g>
   </>
 );
-const flower = (f: Fill, petals: Ball) => (
+export const flower = (f: Fill, petals: Ball) => (
   <>
     <path d="M0 0Q4 -16 0 -30" stroke="var(--pic-pine2)" strokeWidth="5" fill="none" strokeLinecap="round" />
     {[0, 72, 144, 216, 288].map((a) => (
@@ -186,7 +187,7 @@ const put = (f: Fill, [x, y, s, draw]: Thing, key: string, fresh = false) => (
     <g className={fresh ? "fk-grow" : undefined}>{draw(f)}</g>
   </g>
 );
-const cloud = (f: Fill, x: number, y: number, s: number) => (
+export const cloudShape = (f: Fill, x: number, y: number, s: number) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     {circle(-46, 4, 20, f("milk"))}
     {circle(44, 6, 22, f("milk"))}
@@ -259,7 +260,7 @@ export function Island({ days, today, face = "calm", form, turn = 0, him = true,
                 ))}
                 <g className="fk-path-float" data-near style={{ animationDelay: `${-i * 1.9}s` }}>
                   <g opacity={1 - i * 0.12}>{land(f, x, y, s, dayThings(f, n))}</g>
-                  {i > 0 && cloud(f, x - 6, y + 92 * s, s * 1.5)}
+                  {i > 0 && cloudShape(f, x - 6, y + 92 * s, s * 1.5)}
                 </g>
               </g>
             );
@@ -273,8 +274,8 @@ export function Island({ days, today, face = "calm", form, turn = 0, him = true,
       )}
       {ahead && (
         <>
-          <g className="fk-path-cloud" data-near>{cloud(f, 36, 74, 0.42)}</g>
-          <g className="fk-path-cloud" data-near style={{ animationDelay: "-5s" }}>{cloud(f, 372, -36, 0.36)}</g>
+          <g className="fk-path-cloud" data-near>{cloudShape(f, 36, 74, 0.42)}</g>
+          <g className="fk-path-cloud" data-near style={{ animationDelay: "-5s" }}>{cloudShape(f, 372, -36, 0.36)}</g>
         </>
       )}
       <g className="fk-isle-now">

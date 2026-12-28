@@ -9,7 +9,8 @@ import { wordOf } from "@/lib/games/pools";
 import { tokenize } from "@/lib/keys";
 import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
 import { TypeRound } from "./keyboard";
-import { denseSize, fitSize, sizeFor, useActT } from "./kit";
+import { useActT } from "./kit";
+import { useRoom } from "./room";
 import { Series, type PlayerProps } from "./skillKit";
 
 // Players of the new Language games (games spec 8 Nov 2026, §6.6). Words, sentences and texts are in the language the
@@ -33,8 +34,7 @@ export function RhymePlayer({ rounds, onDone }: PlayerProps<"rhyme">) {
           [prompt, "ui"],
           [word, "learn"],
         ],
-        size: denseSize(ctx, r.options.length, 130),
-        stage: <PromptCard id={r.prompt} size={`min(${sizeFor(ctx, 140)}px, 17dvh)`} />,
+        stage: <PromptCard id={r.prompt} />,
       };
     }),
   );
@@ -57,13 +57,26 @@ export function WordBuilderPlayer({ rounds, onDone }: PlayerProps<"word_builder"
 }
 
 // ---------------------------------------------------------------- do_what_i_say
+/** A short text on a sheet of paper, in letters as big as its place allows. */
+function ReadText({ text, lang, label }: { text: string; lang: string; label: string }) {
+  const { w, h } = useRoom();
+  const wide = Math.min(w, 700) - 56;
+  const size = Math.max(18, Math.min(34, Math.sqrt((wide * Math.max(90, h - 38) * 0.7) / (text.length * 0.78))));
+  return (
+    <div className="fk-paper px-7 pb-3 pt-5" aria-label={label}>
+      <p className="text-pretty font-bold text-ink" style={{ maxWidth: wide, fontSize: size, lineHeight: 1.4 }} lang={lang}>
+        {text}
+      </p>
+    </div>
+  );
+}
+
 export function DoWhatISayPlayer({ rounds, onDone }: PlayerProps<"do_what_i_say">) {
   const ctx = usePlay();
   const t = useActT();
   const lang = ctx.learnLang;
   const [specs] = useState(() =>
     rounds.map((r): ChoiceSpec => {
-      const size = r.mode === "text" ? fitSize(120, r.options.length) : denseSize(ctx, r.options.length, 130);
       if (r.mode === "text") {
         const x = TEXT_BY_ID[r.text!];
         const question = x.question[lang];
@@ -73,14 +86,9 @@ export function DoWhatISayPlayer({ rounds, onDone }: PlayerProps<"do_what_i_say"
           prompt: question,
           // Summit's last step: the child reads the text; only the question is said.
           speak: r.read ? [[question, "learn"]] : [[x.text[lang], "learn"], [question, "learn"]],
-          size,
-          stage: (
-            <div className="max-w-2xl fk-show px-5 py-3" aria-label={t("act.skill.say.read")}>
-              <p className="text-xl font-bold leading-relaxed text-ink sm:text-2xl short:text-lg short:leading-snug" lang={lang}>
-                {x.text[lang]}
-              </p>
-            </div>
-          ),
+          share: 0.5,
+          least: 150,
+          stage: <ReadText text={x.text[lang]} lang={lang} label={t("act.skill.say.read")} />,
         };
       }
       let line: string;
@@ -89,7 +97,7 @@ export function DoWhatISayPlayer({ rounds, onDone }: PlayerProps<"do_what_i_say"
         const g = parseGlyph(r.answer);
         line = showShape(g.shape as keyof typeof SAY_SHAPES, g.color, r.mode === "size" ? (g.size === 2 ? "big" : "small") : null, lang);
       }
-      return { answer: r.answer, options: r.options, prompt: line, speak: [[line, "learn"]], size };
+      return { answer: r.answer, options: r.options, prompt: line, speak: [[line, "learn"]] };
     }),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;

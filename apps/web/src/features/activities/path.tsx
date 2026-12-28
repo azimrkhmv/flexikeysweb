@@ -6,9 +6,11 @@ import { CloudySoft } from "@/components/CloudySoft";
 import { Target } from "@/features/play/Target";
 import { ActionButton, answer, Frame, sizeFor, useActT, useClock } from "./kit";
 import type { EngineProps } from "./registry";
+import { Filled } from "./room";
+import { Landscape } from "./things";
 
-// Archetype C (Canvas & Guide): "Follow the path". Tap the next glowing stone, or trace along the
-// path with a finger/mouse — tracing is optional, never required (design: no drags).
+// Archetype C (Canvas & Guide): "Follow the path". Cloudy walks over a meadow from stone to stone, to the star. Tap the
+// next glowing stone, or trace along the path with a finger/mouse — tracing is optional, never required (design: no drags).
 
 const W = 1000;
 const H = 560;
@@ -57,7 +59,6 @@ function PathRound({ shape, mirror, stones, index, last, next }: { shape: Shape;
   const doneIdx = Math.round(((reached) / (stones - 1)) * (line.length - 1));
   const dDone = `M${line.slice(0, doneIdx + 1).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}`;
   const solved = reached >= stones - 1;
-  const size = sizeFor(ctx, 80);
 
   const advance = (info: Parameters<typeof answer>[1]["info"]) => {
     if (solved) return;
@@ -84,64 +85,72 @@ function PathRound({ shape, mirror, stones, index, last, next }: { shape: Shape;
   const [cx, cy] = pts[reached];
   return (
     <Frame
+      alone
       prompt={t("act.path")}
       speakKey={`r${index}`}
       done={index + (solved ? 1 : 0)}
       total={ROUNDS.length}
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[190, 160]}
     >
-      {/* As wide as the room left allows at this shape, so the whole path fits a laptop screen (B66). */}
-      <div className="flex min-h-[180px] w-full flex-1 items-center justify-center [container-type:size]">
-        <div
-          ref={box}
-          onPointerMove={onMove}
-          className="relative max-w-4xl overflow-hidden rounded-fk-lg shadow-inner"
-          style={{ width: `min(100cqw, 100cqh * ${W} / ${H})`, aspectRatio: `${W} / ${H}`, touchAction: "none", background: "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 100%)" }}
-        >
-          <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden>
-            <text x="60" y="520" fontSize="40">🌼</text>
-            <text x="880" y="80" fontSize="38">🌿</text>
-            <text x="470" y="540" fontSize="34">🌸</text>
-            <path d={d} fill="none" stroke="var(--paperSolid)" strokeWidth={Math.max(40, ctx.profile.traceTolerance * 1.2)} strokeLinecap="round" strokeLinejoin="round" />
-            <path d={d} fill="none" stroke="var(--muted)" strokeWidth="5" strokeDasharray="16 14" strokeLinecap="round" />
-            {reached > 0 && <path d={dDone} fill="none" stroke="var(--accent)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />}
-          </svg>
-          {pts.map(([x, y], k) => {
-            const isNext = k === reached + 1;
-            const isEnd = k === stones - 1;
-            const style = { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` };
-            const dot = (
+      <Filled>
+        {(room) => {
+          const w = Math.round(Math.min(room.w, (room.h * W) / H));
+          const h = Math.round((w * H) / W);
+          const size = Math.round(Math.min(sizeFor(ctx, 96), Math.max(76, w * 0.12)));
+          const road = Math.max(46, ctx.profile.traceTolerance * 1.2);
+          return (
+            <div ref={box} onPointerMove={onMove} className="relative" style={{ width: w, height: h, touchAction: "none" }}>
+              <div className="absolute inset-0">
+                <Landscape w={w} h={h} horizon={0.13} />
+              </div>
+              <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden>
+                <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={d} stroke="var(--pic-bark1)" strokeWidth={road + 12} />
+                  <path d={d} stroke="var(--pic-milk1)" strokeWidth={road} />
+                  {reached > 0 && <path d={dDone} stroke="var(--accent)" strokeWidth="14" />}
+                </g>
+              </svg>
+              {pts.map(([x, y], k) => {
+                const isNext = k === reached + 1;
+                const isEnd = k === stones - 1;
+                const style = { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` };
+                const dot = (
+                  <span
+                    className={`grid place-items-center rounded-full border-4 border-surface leading-none shadow-soft ${k <= reached ? "bg-accent" : isEnd ? "bg-sun" : isNext ? "bg-hill1" : "bg-edge"}`}
+                    style={{ width: size * (isEnd ? 0.72 : 0.54), height: size * (isEnd ? 0.72 : 0.54), fontSize: size * 0.44 }}
+                  >
+                    {isEnd && !solved && "⭐"}
+                  </span>
+                );
+                return isNext && !solved ? (
+                  <Target
+                    key={k}
+                    label={t("act.stone", { n: k + 1 })}
+                    onSelect={advance}
+                    pulse
+                    className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
+                    style={{ ...style, width: size, height: size }}
+                  >
+                    {dot}
+                  </Target>
+                ) : (
+                  <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={style} aria-hidden>
+                    {dot}
+                  </span>
+                );
+              })}
               <span
-                className={`block rounded-full border-4 border-surface shadow-soft ${k <= reached ? "bg-accent" : isEnd ? "bg-sun" : isNext ? "bg-hill1" : "bg-surface"}`}
-                style={{ width: size * 0.5, height: size * 0.5 }}
-              />
-            );
-            return isNext && !solved ? (
-              <Target
-                key={k}
-                label={t("act.stone", { n: k + 1 })}
-                onSelect={advance}
-                pulse
-                className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
-                style={{ ...style, width: size, height: size }}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-[85%] transition-all duration-500"
+                style={{ left: `${(cx / W) * 100}%`, top: `${(cy / H) * 100}%` }}
+                aria-hidden
               >
-                {dot}
-              </Target>
-            ) : (
-              <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={style} aria-hidden>
-                {dot}
+                <CloudySoft face={solved ? "glad" : "calm"} width={Math.round(size * 1.12)} />
               </span>
-            );
-          })}
-          <span
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[85%] transition-all duration-500"
-            style={{ left: `${(cx / W) * 100}%`, top: `${(cy / H) * 100}%` }}
-            aria-hidden
-          >
-            <CloudySoft face={solved ? "glad" : "calm"} width={76} />
-          </span>
-        </div>
-      </div>
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }

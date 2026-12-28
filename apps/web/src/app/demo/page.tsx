@@ -129,7 +129,7 @@ export default function DemoPage() {
           ))}
         </nav>
 
-        <div className="relative" ref={engineRoot}>
+        <div className="relative flex min-h-[min(580px,86dvh)] flex-col" ref={engineRoot}>
           <PlayContext.Provider value={ctx}>
             <PlayMotion>
             {finished ? (

@@ -1,17 +1,20 @@
 "use client";
 
 import { motion, useReducedMotionConfig } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { ItemArt, itemLabel, times } from "@/components/ItemArt";
+import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { nBackQuestions, type CardPairsRound, type NBackRound, type ShoppingRound } from "@/lib/games/memory";
 import { baseId, lookOf, wordOf } from "@/lib/games/pools";
 import { Flip } from "./anim";
-import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
-import { ActionButton, answer, denseSize, fitSize, Frame, HowTo, OptionCard, sizeFor, useActT, useClock, useHint, useHowTo, useLater } from "./kit";
-import { bestGrid, Series, useBox, type PlayerProps } from "./skillKit";
+import { ChoiceEngine, useSolved, type ChoiceSpec } from "./choice";
+import { CardBack, CardFace, SeaBed, SoftFish } from "./drawings";
+import { ActionButton, answer, Frame, HowTo, OptionCard, useActT, useClock, useHint, useHowTo, useLater } from "./kit";
+import { Cards, Filled, LEAST, Room, Under, useRoom } from "./room";
+import { Series, YesNo, type PlayerProps } from "./skillKit";
+import { Basket, BASKET, Gap, InBasket, Shelf, Standing } from "./things";
 
 // Players of the new Memory games (games spec 8 Nov 2026, §6.2).
 
@@ -27,23 +30,19 @@ export function CardPairsPlayer({ rounds, onDone }: PlayerProps<"card_pairs">) {
 function PairsHowTo({ onPlay }: { onPlay: () => void }) {
   const t = useActT();
   const faces = ["apple", "dog", "dog", "apple"];
-  const size = fitSize(96, 4, 10, 120);
   const board = (up: number[], matched: number[]) => (
-    <div className="flex gap-2.5" aria-hidden>
-      {faces.map((id, k) => (
-        <Flip
-          key={k}
-          up={up.includes(k) || matched.includes(k)}
-          size={size}
-          front={
-            <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface"}`}>
-              <ItemArt id={id} size={times(size, 0.62)} />
-            </span>
-          }
-          back={<span className="fk-cardback grid size-full place-items-center rounded-fk-lg text-2xl">⭐</span>}
-        />
-      ))}
-    </div>
+    <Filled>
+      {({ w, h }) => {
+        const size = Math.floor(Math.max(LEAST, Math.min(140, h, (w - 36) / 4)));
+        return (
+          <div className="flex gap-3" aria-hidden>
+            {faces.map((id, k) => (
+              <Flip key={k} up={up.includes(k) || matched.includes(k)} size={size} front={<CardFace size={size} id={id} found={matched.includes(k)} />} back={<CardBack size={size} />} />
+            ))}
+          </div>
+        );
+      }}
+    </Filled>
   );
   return (
     <HowTo
@@ -71,7 +70,6 @@ function PairsBoard({ r, next, last }: { r: CardPairsRound; next: () => void; la
   const t = useActT();
   const clock = useClock();
   const later = useLater();
-  const { attach, w: boxW, h: boxH } = useBox();
   const n = r.cards.length;
   const [up, setUp] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
@@ -80,10 +78,6 @@ function PairsBoard({ r, next, last }: { r: CardPairsRound; next: () => void; la
   const [pulse, setPulse] = useState<number[]>([]);
   const solved = matched.length === n;
   const partner = (k: number) => r.cards.findIndex((c, j) => j !== k && lookOf(c) === lookOf(r.cards[k]));
-  // On a very small phone a card stays 60 px: as many across as fit, and the page scrolls a little.
-  const fit = bestGrid(n, boxW, boxH, 128);
-  const size = Math.max(60, fit.size);
-  const cols = fit.size < 60 ? Math.max(2, Math.min(fit.cols, Math.floor((boxW + 8) / 68))) : fit.cols;
 
   const tap = (k: number, info: SelectInfo) => {
     if (solved || up.length >= 2 || up.includes(k) || matched.includes(k)) return;
@@ -134,58 +128,34 @@ function PairsBoard({ r, next, last }: { r: CardPairsRound; next: () => void; la
   };
 
   return (
-    <Frame prompt={t("act.skill.pairs")} speakKey="pairs" done={matched.length / 2} total={n / 2} action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}>
-      {/* The board takes the room the frame has left (its content is placed over it, so it never pushes the frame). */}
-      <div ref={attach} className="relative w-full max-w-4xl flex-1" style={{ minHeight: fit.size < 60 && boxW ? Math.ceil(n / cols) * 68 : 0 }}>
-        <div
-          className="absolute inset-0 grid place-content-center"
-          style={{
-            gridTemplateColumns: `repeat(${cols}, ${size}px)`,
-            gap: 8,
-          }}
-        >
-          {r.cards.map((id, k) => {
-            const faceUp = up.includes(k) || matched.includes(k);
-            return (
-              <Target
-                key={k}
-                label={faceUp ? itemLabel(baseId(id), ctx.learnLang, t) : t("act.skill.card", { n: k + 1 })}
-                onSelect={(info) => tap(k, info)}
-                disabled={solved || matched.includes(k)}
-                scanSkip={matched.includes(k)}
-                selected={matched.includes(k)}
-                pulse={pulse.includes(k)}
-                className="rounded-fk-lg disabled:opacity-100"
-                style={{
-                  width: size,
-                  height: size,
-                  minWidth: 60,
-                  minHeight: 60,
-                }}
-              >
-                <Flip
-                  up={faceUp}
-                  size={size}
-                  front={
-                    <span className={`grid size-full place-items-center rounded-fk-lg border-4 shadow-soft ${matched.includes(k) ? "border-primary bg-primary-soft" : "border-transparent bg-surface"}`}>
-                      <ItemArt id={id} size={Math.round(size * 0.7)} />
-                    </span>
-                  }
-                  back={
-                    <span
-                      className="fk-cardback grid size-full place-items-center rounded-fk-lg leading-none"
-                      style={{ fontSize: Math.round(size * 0.36) }}
-                      aria-hidden
-                    >
-                      ⭐
-                    </span>
-                  }
-                />
-              </Target>
-            );
-          })}
-        </div>
-      </div>
+    <Frame
+      prompt={t("act.skill.pairs")}
+      speakKey="pairs"
+      done={matched.length / 2}
+      total={n / 2}
+      action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[Math.ceil(n / 4) * (LEAST + 10), Math.ceil(n / 7) * (LEAST + 10)]}
+    >
+      <Cards ids={r.cards} max={Math.round(150 * ctx.profile.targetScale)} gap={10}>
+        {(id, size, k) => {
+          const found = matched.includes(k);
+          const faceUp = up.includes(k) || found;
+          return (
+            <Target
+              label={faceUp ? itemLabel(baseId(id), ctx.learnLang, t) : t("act.skill.card", { n: k + 1 })}
+              onSelect={(info) => tap(k, info)}
+              disabled={solved || found}
+              scanSkip={found}
+              selected={found}
+              pulse={pulse.includes(k)}
+              className="disabled:opacity-100"
+              style={{ width: size, height: size, minWidth: LEAST, minHeight: LEAST, borderRadius: size * 0.2 }}
+            >
+              <Flip up={faceUp} size={size} front={<CardFace size={size} id={id} found={found} />} back={<CardBack size={size} />} />
+            </Target>
+          );
+        }}
+      </Cards>
     </Frame>
   );
 }
@@ -213,7 +183,6 @@ function ShopRound({ r, index, total, next, last }: { r: ShoppingRound; index: n
   const words = r.list.map((id) => wordOf(id, ctx.learnLang) ?? itemLabel(id, ctx.learnLang, t)).join(", ");
   const left = r.list.filter((x) => !got.includes(x));
   const solved = phase === "pick" && !left.length;
-  const size = denseSize(ctx, r.shelf.length, 120);
 
   useEffect(() => {
     if (phase === "pick") clock.reset();
@@ -257,25 +226,30 @@ function ShopRound({ r, index, total, next, last }: { r: ShoppingRound; index: n
         done={index}
         total={total}
         action={<ActionButton label={t("act.ready")} onSelect={ready} />}
+        fit={[240, 170]}
       >
-        {show ? (
-          <div className="flex max-w-3xl flex-wrap justify-center gap-3 fk-show p-4">
-            {r.list.map((id) => (
-              <span key={id} className="grid place-items-center rounded-2xl bg-surface shadow-soft" style={{ width: fitSize(110, 4), height: fitSize(110, 4) }}>
-                <ItemArt id={id} size={times(fitSize(110, 4), 0.66)} />
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-8xl leading-none" aria-hidden>
-            🛒
-          </span>
-        )}
+        <Filled>
+          {({ w, h }) => {
+            const wide = Math.min(w, 620);
+            const high = Math.min(h, 380);
+            // The list on a sheet of paper; when it is only heard, the empty basket waits for its things.
+            if (!show) return <Basket size={Math.round(Math.min(wide, high / BASKET, 360))} />;
+            return (
+              <div className="fk-paper px-6 pt-8 pb-6">
+                <Room value={{ w: wide - 48, h: high - 56 }}>
+                  <Cards ids={r.list} max={130} gap={10}>
+                    {(id, size) => <ItemArt id={id} size={size} />}
+                  </Cards>
+                </Room>
+              </div>
+            );
+          }}
+        </Filled>
       </Frame>
     );
   if (phase === "wait")
     return (
-      <Frame prompt={t("act.skill.shop.wait")} speakKey={`wait${index}`} done={index} total={total}>
+      <Frame prompt={t("act.skill.shop.wait")} speakKey={`wait${index}`} done={index} total={total} fit={[240, 170]}>
         <SwimmingFish />
       </Frame>
     );
@@ -285,87 +259,111 @@ function ShopRound({ r, index, total, next, last }: { r: ShoppingRound; index: n
       speakKey={`pick${index}`}
       done={index + (solved ? 1 : 0)}
       total={total}
-      action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      action={
+        solved ? (
+          <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />
+        ) : (
+          replay && (
+            <Target
+              label={t("act.skill.shop.again")}
+              onSelect={() => {
+                setReplayed(true);
+                ctx.say(words, ctx.learnLang);
+              }}
+              disabled={replayed}
+              className="fk-do2 flex items-center justify-center gap-2 px-6 text-lg disabled:opacity-40"
+            >
+              <RotateCcw className="size-6 shrink-0" aria-hidden />
+              {t("act.skill.shop.again")}
+            </Target>
+          )
+        )
+      }
+      fit={[130 + Math.ceil(r.shelf.length / 4) * (LEAST + 28), Math.ceil(r.shelf.length / 6) * (LEAST + 28) + 24]}
     >
-      <div className="flex w-full flex-wrap items-center justify-center gap-3">
-        {/* The basket: one empty place per thing on the list, filled as the child picks. */}
-        <div
-          className="flex min-h-[60px] max-w-full flex-wrap items-center justify-center gap-1.5 rounded-3xl bg-sun-soft px-3 py-1.5"
-          aria-label={t("act.progress", {
-            n: got.length,
-            total: r.list.length,
-          })}
-        >
-          <span className="text-3xl" aria-hidden>
-            🧺
-          </span>
-          {r.list.map((_, k) => (
-            <span key={k} className="grid size-9 place-items-center rounded-lg bg-surface shadow-soft sm:size-11">
-              {got[k] && <ItemArt id={got[k]} size={26} />}
-            </span>
-          ))}
-        </div>
-        {replay && (
-          <Target
-            label={t("act.skill.shop.again")}
-            onSelect={() => {
-              setReplayed(true);
-              ctx.say(words, ctx.learnLang);
-            }}
-            disabled={replayed || solved}
-            className="rounded-full bg-tint px-6 text-lg font-extrabold text-ink shadow-soft disabled:opacity-40"
-          >
-            <RotateCcw className="mr-2 inline size-6" aria-hidden />{t("act.skill.shop.again")}
-          </Target>
-        )}
-      </div>
-      <div className="flex max-w-3xl flex-wrap justify-center gap-2">
-        {r.shelf.map((id) => (
-          <OptionCard
-            key={id}
-            label={itemLabel(id, ctx.learnLang, t)}
-            size={size}
-            onSelect={(info) => choose(id, info)}
-            pulse={!solved && hint.show && id === left[0]}
-            faded={!solved && hint.fade && !r.list.includes(id)}
-            state={got.includes(id) ? "solved" : tried.includes(id) ? "tried" : undefined}
-          >
-            <ItemArt id={id} size={times(size, 0.62)} />
-          </OptionCard>
-        ))}
-      </div>
+      <Under picture={<Shopping list={r.list} got={got} />} share={0.36}>
+        <Shelf n={r.shelf.length} max={Math.round(140 * ctx.profile.targetScale)} gap={10}>
+          {(k, size) => {
+            const id = r.shelf[k];
+            return got.includes(id) ? (
+              <span style={{ width: size, height: size }} />
+            ) : (
+              <OptionCard
+                label={itemLabel(id, ctx.learnLang, t)}
+                size={size}
+                onSelect={(info) => choose(id, info)}
+                pulse={!solved && hint.show && id === left[0]}
+                faded={!solved && hint.fade && !r.list.includes(id)}
+                state={tried.includes(id) ? "tried" : undefined}
+                bare
+              >
+                <Standing size={size}>
+                  <ItemArt id={id} size={Math.round(size * 0.86)} />
+                </Standing>
+              </OptionCard>
+            );
+          }}
+        </Shelf>
+      </Under>
     </Frame>
   );
 }
 
-/** A calm tank of fish swimming to and fro while the child keeps the list in mind. */
+/** The basket with what is in it, and a place for each thing still missing. */
+function Shopping({ list, got }: { list: string[]; got: string[] }) {
+  const { w, h } = useRoom();
+  const t = useActT();
+  const size = Math.round(Math.min(h / BASKET, w * 0.44, 260));
+  const n = list.length;
+  const { cols, place } = placesFor(n, Math.min(w - size - 20, 420), size * BASKET * 0.9);
+  return (
+    <div className="flex items-center gap-5" aria-label={t("act.progress", { n: got.length, total: n })}>
+      <Basket size={size}>
+        <InBasket ids={got} size={size} />
+      </Basket>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, ${place}px)` }}>
+        {list.map((_, k) => (
+          <Gap key={k} size={place} quiet>
+            {got[k] && <ItemArt id={got[k]} size={Math.round(place * 0.76)} />}
+          </Gap>
+        ))}
+      </div>
+    </div>
+  );
+}
+/** One or two rows of small places in a w × h room. */
+function placesFor(n: number, w: number, h: number) {
+  const cols = n <= 3 && w / n >= 44 ? n : Math.ceil(n / 2);
+  const rows = Math.ceil(n / cols);
+  return { cols, place: Math.floor(Math.max(26, Math.min(64, (w - (cols - 1) * 8) / cols, (h - (rows - 1) * 8) / rows))) };
+}
+
+/** Fish swimming to and fro under water while the child keeps the list in mind. */
 function SwimmingFish() {
   const reduce = useReducedMotionConfig();
+  const { w: room, h: high } = useRoom();
+  const w = Math.min(room, Math.round(high * 1.9));
+  const h = Math.min(high, w);
   return (
-    <div
-      className="relative aspect-[16/9] overflow-hidden rounded-fk-lg border border-line shadow-inner"
-      style={{
-        width: "min(100%, 36rem, calc(40dvh * 16 / 9))",
-        background: "linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 70%, var(--hillFar) 100%)",
-      }}
-      aria-hidden
-    >
-      {[18, 42, 66].map((top, k) => (
-        <motion.span
-          key={k}
-          className="absolute text-5xl leading-none"
-          style={{ top: `${top}%` }}
-          initial={{ left: k % 2 ? "70%" : "10%" }}
-          animate={reduce ? undefined : { left: k % 2 ? ["70%", "10%", "70%"] : ["10%", "70%", "10%"] }}
-          transition={{
-            duration: 7 + k * 2,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          {["🐟", "🐠", "🐡"][k]}
-        </motion.span>
-      ))}
+    <div className="fk-sea relative overflow-hidden rounded-fk-lg" style={{ width: w, height: h }} aria-hidden>
+      <SeaBed w={w} h={h} />
+      {[0.14, 0.4, 0.62].map((top, k) => {
+        const size = Math.round(Math.min(w * 0.24, h * [0.42, 0.36, 0.3][k]));
+        const [a, b] = [w * 0.06, w * 0.94 - size];
+        // Each swims to one side, turns round, and comes back.
+        return (
+          <motion.span
+            key={k}
+            className="absolute block"
+            style={{ top: h * top, width: size }}
+            initial={{ x: k % 2 ? b : a, scaleX: k % 2 ? 1 : -1 }}
+            animate={reduce ? undefined : { x: k % 2 ? [b, a, a, b, b] : [a, b, b, a, a], scaleX: k % 2 ? [1, 1, -1, -1, 1] : [-1, -1, 1, 1, -1] }}
+            transition={{ duration: 9 + k * 2, times: [0, 0.46, 0.5, 0.96, 1], repeat: Infinity, ease: "easeInOut" }}
+          >
+            <SoftFish />
+          </motion.span>
+        );
+      })}
     </div>
   );
 }
@@ -375,14 +373,11 @@ export function NBackPlayer({ rounds, onDone }: PlayerProps<"n_back">) {
   return <NBackStream r={rounds[0]} onDone={onDone} />;
 }
 
-const YES = "yes";
-const NO = "no";
 /**
  * One picture at a time. The first n are only looked at; from then on, for each picture: "Is it the same as n
  * pictures ago?" (and, with places, "Is it in the same place?"). Yes / No, no clock.
  */
 function NBackStream({ r, onDone }: { r: NBackRound; onDone: () => void }) {
-  const ctx = usePlay();
   const t = useActT();
   const [i, setI] = useState(0);
   const questions = nBackQuestions(r);
@@ -392,101 +387,108 @@ function NBackStream({ r, onDone }: { r: NBackRound; onDone: () => void }) {
 
   if (i < r.n)
     return (
-      <Frame prompt={t("act.skill.nback.look")} speakKey={`look${i}`} done={i} total={total} action={<ActionButton label={t("act.next")} onSelect={nextItem} />}>
+      <Frame prompt={t("act.skill.nback.look")} speakKey={`look${i}`} done={i} total={total} action={<ActionButton label={t("act.next")} onSelect={nextItem} />} fit={[200, 150]}>
         {stage}
       </Frame>
     );
   const mine = questions.filter((q) => q.at === i);
   const before = r.n + questions.findIndex((q) => q.at === i);
-  const optSize = fitSize(sizeFor(ctx, 120), 2);
   const specs = mine.map((q): ChoiceSpec => ({
-    answer: q.yes ? YES : NO,
-    options: [YES, NO],
+    answer: q.yes ? "yes" : "no",
+    options: ["yes", "no"],
     prompt: q.ask === "picture" ? (r.n === 1 ? t("act.skill.nback.same") : t("act.skill.nback.same.n", { n: r.n })) : r.n === 1 ? t("act.skill.nback.place") : t("act.skill.nback.place.n", { n: r.n }),
     stage,
-    size: optSize,
-    label: (id) => t(id === YES ? "act.skill.yes" : "act.skill.no"),
-    art: (id, size) => (
-      <span className="flex flex-col items-center gap-1">
-        <span className="leading-none" style={{ fontSize: times(size, 0.36) }} aria-hidden>
-          {id === YES ? "👍" : "✋"}
-        </span>
-        <span className="text-xl font-extrabold text-ink">{t(id === YES ? "act.skill.yes" : "act.skill.no")}</span>
-      </span>
-    ),
+    share: 0.54,
+    max: 180,
+    label: (id) => t(`act.skill.${id}`),
+    art: (id, size) => <YesNo id={id} size={size} />,
   }));
   return <ChoiceEngine key={i} rounds={specs} offset={before} total={total} onDone={nextItem} />;
 }
 
-/** The picture alone, or the picture in its cell of the 3×3 grid. */
+/**
+ * The picture now, big. The cards before it lie face down beside it, and the one that is asked about is marked: so the
+ * child sees what "two pictures ago" means. With places: the picture in its cell of the 3×3 grid.
+ */
 function NBackStage({ r, at }: { r: NBackRound; at: number }) {
-  const ctx = usePlay();
-  if (!r.cells) return <PromptCard id={r.seq[at]} size={`min(${sizeFor(ctx, 150)}px, 22dvh)`} />;
-  const cell = "min(64px, 7dvh, calc((100vw - 120px) / 3))";
+  const { w, h } = useRoom();
+  if (r.cells) {
+    const cell = Math.floor(Math.min(104, (Math.min(w, h) - 36) / 3));
+    return (
+      <div className="fk-tray grid grid-cols-3 gap-2 p-2.5" aria-hidden>
+        {Array.from({ length: 9 }, (_, c) => (
+          <span key={c} className="fk-cell grid place-items-center" style={{ width: cell, height: cell }}>
+            {r.cells![at] === c && <ItemArt id={r.seq[at]} size={Math.round(cell * 0.76)} />}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  const before = Math.min(r.n, at);
+  const size = Math.floor(Math.max(76, Math.min(200, h, (w - before * 12) / (1 + before * 0.6))));
+  const small = Math.round(size * 0.58);
   return (
-    <div className="grid grid-cols-3 gap-1.5 rounded-fk-lg bg-surface-2 p-2 shadow-inner" aria-hidden>
-      {Array.from({ length: 9 }, (_, c) => (
-        <span key={c} className="grid place-items-center rounded-xl bg-surface" style={{ width: cell, height: cell }}>
-          {r.cells![at] === c && <ItemArt id={r.seq[at]} size={times(cell, 0.7)} />}
+    <div className="flex items-end gap-3" aria-hidden>
+      {Array.from({ length: before }, (_, k) => (
+        <span key={k} className={k === 0 && before === r.n ? "fk-asked" : ""} style={{ width: small, height: small, borderRadius: small * 0.2 }}>
+          <CardBack size={small} />
         </span>
       ))}
+      <span className="fk-show grid place-items-center" style={{ width: size, height: size }}>
+        <ItemArt id={r.seq[at]} size={Math.round(size * 0.76)} />
+      </span>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- pairs_recall
 export function PairsRecallPlayer({ rounds, onDone }: PlayerProps<"pairs_recall">) {
-  const ctx = usePlay();
   const t = useActT();
   const r = rounds[0];
   const [q, setQ] = useState<number | "look">("look");
   const total = 1 + r.ask.length;
-  if (q === "look") {
-    const cell = fitSize(96, r.people.length > 4 ? 4 : r.people.length, 8, 72);
+  if (q === "look")
     return (
-      <Frame prompt={t("act.skill.recall.look")} speakKey="look" done={0} total={total} action={<ActionButton label={t("act.ready")} onSelect={() => setQ(0)} />}>
-        <div className={`grid gap-2 ${r.people.length > 4 ? "grid-cols-2 sm:grid-cols-4" : r.people.length > 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
-          {r.people.map((p, k) => (
-            <span key={k} className="flex items-center gap-1 rounded-2xl bg-surface-2 p-2 shadow-soft">
-              <span
-                className="grid place-items-center leading-none"
-                style={{
-                  width: cell,
-                  height: cell,
-                  fontSize: times(cell, 0.6),
-                }}
-                aria-hidden
-              >
-                {p}
-              </span>
-              <span className="grid place-items-center rounded-xl bg-surface" style={{ width: cell, height: cell }}>
-                <ItemArt id={r.foods[k]} size={times(cell, 0.66)} />
-              </span>
-            </span>
-          ))}
-        </div>
+      <Frame prompt={t("act.skill.recall.look")} speakKey="look" done={0} total={total} action={<ActionButton label={t("act.ready")} onSelect={() => setQ(0)} />} fit={[Math.ceil(r.people.length / 2) * 84, Math.ceil(r.people.length / 4) * 84]}>
+        <Cards ids={r.people} max={330} ratio={0.56} gap={14}>
+          {(p, size, k) => (
+            <Order person={p} w={size}>
+              <ItemArt id={r.foods[k]} size={Math.round(size * 0.34)} />
+            </Order>
+          )}
+        </Cards>
       </Frame>
     );
-  }
   const a = r.ask[q];
-  const spec: ChoiceSpec = {
-    answer: r.foods[a.person],
-    options: a.options,
-    prompt: t("act.skill.recall.ask"),
-    size: denseSize(ctx, a.options.length, 120),
-    stage: (
-      <span
-        className="grid place-items-center fk-show leading-none"
-        style={{
-          width: "min(140px, 16dvh)",
-          height: "min(140px, 16dvh)",
-          fontSize: "min(96px, 11dvh)",
-        }}
-        aria-hidden
-      >
-        {r.people[a.person]}
-      </span>
-    ),
-  };
+  const spec: ChoiceSpec = { answer: r.foods[a.person], options: a.options, prompt: t("act.skill.recall.ask"), stage: <Asked person={r.people[a.person]} food={r.foods[a.person]} />, share: 0.44 };
   return <ChoiceEngine key={q} rounds={[spec]} offset={1 + q} total={total} onDone={() => (q + 1 < r.ask.length ? setQ(q + 1) : onDone())} />;
+}
+
+/** Somebody, and what they ask for in the bubble beside them (`w` px wide, a little more than half as high). */
+const Order = ({ person, w, children }: { person: string; w: number; children: ReactNode }) => (
+  <span className="fk-tray flex shrink-0 items-center justify-center" style={{ width: w, height: Math.round(w * 0.56), gap: w * 0.05, borderRadius: w * 0.12 }} aria-hidden>
+    <span className="leading-none" style={{ fontSize: w * 0.34 }}>
+      {person}
+    </span>
+    <span className="fk-talk grid place-items-center font-extrabold leading-none text-muted" style={{ width: w * 0.42, height: w * 0.42, fontSize: w * 0.22 }}>
+      {children}
+    </span>
+  </span>
+);
+/** The question: what did this one ask for? The food comes into the bubble once it is found. */
+function Asked({ person, food }: { person: string; food: string }) {
+  const { w, h } = useRoom();
+  const solved = useSolved();
+  const wide = Math.round(Math.min(w, h / 0.56, 380));
+  return (
+    <Order person={person} w={wide}>
+      {solved ? (
+        <span className="fk-pop">
+          <ItemArt id={food} size={Math.round(wide * 0.34)} />
+        </span>
+      ) : (
+        "?"
+      )}
+    </Order>
+  );
 }

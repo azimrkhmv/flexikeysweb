@@ -196,9 +196,10 @@ h1, h2, h3 {
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--accentText) 18%, transparent);
 }
 
-/* Dwell ("waiting") progress ring drawn with a conic gradient on ::after */
-.fk-dwell {
-  position: relative;
+/* Dwell ("waiting") progress ring drawn with a conic gradient on ::after. In a layer: a target with a place of its own on
+   a board (`absolute`) keeps it (B241). */
+@layer components {
+  .fk-dwell { position: relative; }
 }
 .fk-dwell[data-dwell]::after {
   content: "";
@@ -992,10 +993,24 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 [data-cvi] .fk-watcher { display: none; }
 /* A low phone (an older, small one): the pictures get the room, so less of a game is below the edge of the screen. */
 @media (max-width: 639px) and (max-height: 720px) and (orientation: portrait) {
-  .fk-play { min-height: 0; padding: 10px 12px; --fk-room: calc(100dvh - 460px); }
+  .fk-play { min-height: 0; padding: 10px 12px; }
   .fk-play h2 { margin-top: 2px; font-size: 1.3rem; line-height: 1.65rem; }
-  .fk-play > [data-cards] > div { padding-block: 8px; gap: 12px; }
+  .fk-play > [data-cards] > div:not(.fk-room) { padding-block: 8px; gap: 12px; }
 }
+/* B241: the room of a game (room.tsx), all that is left between its title and its button. Cloudy stands in the corner of
+   the meadow, and on a low, wide screen the button lies over the other corner: the cards keep out of both places. A
+   long picture (`wide`) gives them their height instead of their width. */
+.fk-room { position: relative; flex: 1 1 0; min-width: 0; min-height: var(--fit); margin-block: 12px 10px; --him: calc(clamp(64px, 18dvh, 168px) + 4px); }
+@media (min-width: 640px) { .fk-room:not([data-alone]) { margin-bottom: 58px; } }
+@media (max-height: 820px) and (orientation: landscape) {
+  .fk-room, .fk-room:not([data-alone]) { margin-block: 8px 78px; }
+  .fk-room:not([data-alone], [data-wide]) { margin-inline: var(--him); }
+  .fk-room[data-wide] { margin-bottom: max(78px, calc(var(--him) - 10px)); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .fk-room.fk-room { min-height: var(--fit-side, var(--fit)); margin-block: 4px 0; margin-inline: 78px 150px; }
+}
+[data-cvi] .fk-room.fk-room { margin-inline: 0; }
 /* A card to choose. */
 .fk-opt { border-radius: 24px; border: calc(2px - 0.5px * var(--sharp)) solid color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--paperSolid)); background: var(--paperSolid); box-shadow: 0 calc(5px * var(--soft)) 0 color-mix(in srgb, var(--edge) 48%, var(--paperSolid)), 0 calc(12px * var(--soft)) calc(20px * var(--soft)) rgba(var(--shadow), calc(0.16 * var(--soft))); }
 @media (hover: hover) { .fk-opt:not(:disabled):hover { background: var(--sunSoft); } }
@@ -1005,13 +1020,12 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-opt.fk-target { min-width: 60px; min-height: 60px; }
 /* The picture a question is about: a flat white card, clearly not a key to press. */
 .fk-show { border-radius: 26px; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 10px 24px rgba(var(--shadow), calc(0.1 * var(--soft))); }
-/* A box or basket things are sorted into. */
-.fk-box { border-radius: 26px; border: 3px dashed var(--edge); background: color-mix(in srgb, var(--paperSolid) 78%, transparent); }
-@media (hover: hover) { .fk-box:not(:disabled):hover { background: var(--paperSolid); } }
 /* The round's main button, and a quiet one beside it. */
 .fk-do, .fk-do2 { border-radius: 999px; font-weight: 800; }
 .fk-do { color: var(--btnText); background: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -8px rgba(var(--shadow), 0.55); }
 .fk-do2 { color: var(--accentText); background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 6px 16px rgba(var(--shadow), calc(0.14 * var(--soft))); }
+/* A word that is only heard: the big round button to hear it again. */
+.fk-listen { border-radius: 50%; color: var(--btnText); background: linear-gradient(165deg, var(--btnA), var(--btnB)); box-shadow: 0 0 0 9px color-mix(in srgb, var(--paperSolid) 62%, transparent), 0 14px 24px -8px rgba(var(--shadow), 0.55); }
 /* The back of a memory card. */
 .fk-cardback { border: 3px solid var(--paperSolid); background: radial-gradient(circle at 28% 22%, rgba(var(--shine), 0.55), transparent 42%), linear-gradient(150deg, var(--accent), var(--edge)); box-shadow: 0 6px 14px rgba(var(--shadow), 0.16); }
 /* Pictures inside a game: a sky (deeper behind white clouds), the sea, the garden of the maze. */
@@ -1019,11 +1033,108 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-sky { background: linear-gradient(180deg, var(--bSky1, var(--sky2)), var(--bSky3, var(--sky1))); }
 .fk-sky-deep { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, var(--sky2)), color-mix(in srgb, var(--accent) 34%, var(--sky2))); }
 .fk-sea { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 36%, var(--sky1)), color-mix(in srgb, var(--accent) 80%, var(--sky1))); }
-.fk-garden { border-radius: 9%; background: var(--paperSolid); }
+.fk-garden { background: color-mix(in srgb, var(--pic-grass1) 52%, var(--paperSolid)); }
+[data-cvi] .fk-garden { background: var(--paperSolid); }
 .fk-hide-line { display: none; }
 .fk-hide-soft { filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--edge) 60%, transparent)); }
 :is([data-style="sharp"], [data-cvi]) .fk-hide-line { display: block; }
 :is([data-style="sharp"], [data-cvi]) .fk-hide-soft { display: none; }
+
+/* What the games are played with (B241: things.tsx, drawings.tsx): soft round shapes without outlines, like the islands.
+   Sharp style and vision mode give each of them a clear edge; vision mode leaves the scenery (`fk-land-art`) out. */
+.fk-line { stroke: var(--gameEdge); stroke-width: calc(2.5px * var(--sharp)); }
+[data-cvi] .fk-line { stroke-width: 3px; }
+[data-cvi] .fk-land-art { display: none; }
+/* A thought bubble: two small clouds lead down to Cloudy. */
+.fk-think { position: relative; }
+.fk-think::before, .fk-think::after { content: ""; position: absolute; border-radius: 50%; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 4px 8px rgba(var(--shadow), calc(0.08 * var(--soft))); }
+.fk-think::before { left: 1%; bottom: -5px; width: 15px; height: 15px; }
+.fk-think::after { left: -7%; bottom: -13px; width: 8px; height: 8px; }
+[data-cvi] :is(.fk-think::before, .fk-think::after) { content: none; }
+/* A card that is only its picture: a balloon. */
+.fk-bare { border-radius: 40%; transition: translate 0.15s ease-out; }
+.fk-bare.fk-target { min-width: 60px; min-height: 60px; }
+@media (hover: hover) { .fk-bare:not(:disabled):hover { translate: 0 -3px; } }
+/* A light tray other things lie on; one white place on it; a place still empty (`-now`: the one that is asked about). */
+.fk-tray { border-radius: 28px; background: color-mix(in srgb, var(--paperSolid) 58%, transparent); box-shadow: inset 0 0 0 2px rgba(var(--shine), calc(0.6 * var(--soft))), 0 0 0 calc(1.5px * var(--sharp)) var(--edge); }
+.fk-cell { border-radius: 18%; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 3px 8px rgba(var(--shadow), calc(0.1 * var(--soft))); }
+.fk-gap { border-radius: 22%; border: 3px dashed var(--edge); color: var(--muted); background: color-mix(in srgb, var(--paperSolid) 78%, transparent); }
+.fk-gap-now { border-color: var(--accentText); color: var(--accentText); background: var(--paperSolid); box-shadow: 0 0 0 4px var(--accentSoft); }
+.fk-gap-ok { border: 3px solid var(--accentText); background: var(--accentSoft); }
+@media (hover: hover) { button:is(.fk-gap, .fk-cell):not(:disabled):hover { background: var(--sunSoft); } }
+[data-cvi] :is(.fk-tray, .fk-cell) { background: var(--paperSolid); box-shadow: 0 0 0 2px var(--edge); }
+/* Dots to count: a little light on each. */
+.fk-ball { background-image: radial-gradient(circle at 34% 28%, rgba(var(--shine), 0.75), transparent 48%); }
+[data-cvi] .fk-ball { background-image: none; }
+/* A landscape, and the puzzle's small country. In vision mode the country's two plain colours keep each piece different. */
+.fk-land { border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--pic-blue1) 60%, var(--pic-paper1)), var(--pic-paper1) 78%); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge); }
+.fk-land::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 calc(3px * var(--soft)) rgba(var(--shine), 0.6); }
+.fk-country { background: linear-gradient(180deg, color-mix(in srgb, var(--pic-blue1) 74%, var(--pic-paper1)), var(--pic-paper1) 62%); }
+[data-cvi] .fk-land { background: var(--paperSolid); box-shadow: inset 0 0 0 3px var(--edge); }
+[data-cvi] .fk-land::after { content: none; }
+[data-cvi] .fk-country { background: linear-gradient(90deg, color-mix(in srgb, var(--hill1) 75%, transparent), color-mix(in srgb, var(--accent) 55%, transparent)), linear-gradient(180deg, var(--paperSolid), var(--tree1)); }
+/* A word on a sign. */
+.fk-sign { border-radius: 22px; background: var(--paperSolid); box-shadow: inset 0 0 0 5px var(--sunSoft), 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 10px 22px rgba(var(--shadow), calc(0.12 * var(--soft))); }
+/* The picture book. Its leaf turns over once with each new page (without motion the page is simply there). */
+.fk-book { border-radius: 28px; background: linear-gradient(180deg, var(--pic-roof2), var(--pic-roof3)); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 16px 30px -6px rgba(var(--shadow), calc(0.3 * var(--soft))); perspective: 1800px; }
+.fk-page { background: var(--paperSolid); }
+.fk-page[data-side="left"] { border-radius: 19px 5px 5px 19px; box-shadow: inset -20px 0 24px -20px rgba(var(--shadow), 0.3); }
+.fk-page[data-side="right"] { border-radius: 5px 19px 19px 5px; box-shadow: inset 20px 0 24px -20px rgba(var(--shadow), 0.3); }
+.fk-page[data-side="top"] { border-radius: 20px 20px 0 0; }
+.fk-page[data-side="bottom"] { border-radius: 0 0 20px 20px; }
+.fk-leaf { position: absolute; z-index: 2; visibility: hidden; border-radius: 5px 19px 19px 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--pic-milk3) 70%, var(--paperSolid)), var(--paperSolid) 24%); transform-origin: 0 50%; animation: fk-leaf 0.8s cubic-bezier(0.5, 0, 0.4, 1); }
+@keyframes fk-leaf { from { visibility: visible; transform: rotateY(0deg); } to { visibility: visible; transform: rotateY(-180deg); } }
+[data-cvi] .fk-book { background: var(--edge); box-shadow: none; }
+[data-cvi] .fk-page { box-shadow: none; }
+/* Wood: a shelf, its planks, the shadow under a thing that stands on it. */
+.fk-shelf { border-radius: 26px; background: linear-gradient(180deg, color-mix(in srgb, var(--pic-bark1) 34%, var(--paperSolid)), color-mix(in srgb, var(--pic-bark1) 58%, var(--paperSolid))); box-shadow: inset 0 0 0 7px var(--pic-bark1), inset 0 16px 16px -8px rgba(var(--shadow), 0.16), 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 12px 24px -8px rgba(var(--shadow), calc(0.24 * var(--soft))); }
+.fk-plank { border-radius: 7px; background: linear-gradient(180deg, var(--pic-bark1), var(--pic-bark2) 60%, var(--pic-bark3)); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 8px 10px -5px rgba(var(--shadow), calc(0.32 * var(--soft))); }
+.fk-standing::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 1%; height: 9%; border-radius: 50%; background: rgba(var(--shadow), 0.2); }
+[data-cvi] .fk-shelf { background: var(--paperSolid); box-shadow: inset 0 0 0 3px var(--edge); }
+[data-cvi] .fk-plank { background: var(--edge); box-shadow: none; }
+[data-cvi] .fk-standing::before { content: none; }
+/* A basket to press, with its name plate; a price tag; the paper of a shopping list. */
+.fk-basket { border-radius: 14% 14% 24% 24%; transition: translate 0.15s ease-out; }
+@media (hover: hover) { .fk-basket:not(:disabled):hover { translate: 0 -4px; } }
+.fk-basket:not(:disabled):active { translate: 0 2px; }
+.fk-plate { border-radius: 14px; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 3px 8px rgba(var(--shadow), calc(0.2 * var(--soft))); }
+/* A so'm note: its colour comes from content/taskColors.ts. */
+.fk-note { background-image: radial-gradient(ellipse 34% 62% at 50% 50%, rgba(var(--shine), 0.38) 0 99%, transparent); box-shadow: inset 0 0 0 0.16em rgba(var(--shine), 0.5), inset 0 0 0 calc(0.16em + 1.5px * var(--sharp)) var(--edge); }
+.fk-tag { display: block; padding: 0.24em 0.7em 0.24em 1.35em; border-radius: 0.9em 0.45em 0.45em 0.9em; font-weight: 800; line-height: 1.3; white-space: nowrap; color: var(--pic-dark); background: radial-gradient(circle at 0.72em 50%, var(--pic-gold3) 0.19em, transparent 0.21em), var(--pic-gold1); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 3px 8px rgba(var(--shadow), calc(0.18 * var(--soft))); }
+.fk-paper { border-radius: 10px 10px 26px 10px; background: linear-gradient(315deg, var(--pic-milk3) 20px, transparent 21px), var(--paperSolid); box-shadow: inset 0 9px 0 var(--pic-roof2), 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 10px 22px -4px rgba(var(--shadow), calc(0.2 * var(--soft))); }
+[data-cvi] :is(.fk-plate, .fk-tag, .fk-paper) { box-shadow: 0 0 0 2px var(--edge); }
+/* A stall of the bazaar, behind its counter. */
+.fk-stall { border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--pic-gold1) 70%, var(--paperSolid)), color-mix(in srgb, var(--pic-gold1) 26%, var(--paperSolid))); box-shadow: inset 0 0 0 5px var(--pic-bark1), 0 0 0 calc(1.5px * var(--sharp)) var(--edge); }
+.fk-counter { border-radius: 9px 9px 16px 16px; background: linear-gradient(180deg, var(--pic-bark1) 0 9px, var(--pic-bark2) 9px, color-mix(in srgb, var(--pic-bark2) 45%, var(--pic-bark3))); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 12px 18px -8px rgba(var(--shadow), calc(0.3 * var(--soft))); }
+[data-cvi] :is(.fk-stall, .fk-counter) { background: var(--paperSolid); box-shadow: inset 0 0 0 3px var(--edge); }
+/* What somebody says, beside them. */
+.fk-talk { position: relative; border-radius: 26%; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 6px 14px rgba(var(--shadow), calc(0.14 * var(--soft))); }
+.fk-talk::before { content: ""; position: absolute; left: -9%; bottom: 20%; width: 22%; aspect-ratio: 1; border-radius: 0 0 0 100%; background: var(--paperSolid); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+/* The card that is asked about, among cards lying face down. */
+.fk-asked { box-shadow: 0 0 0 4px var(--paperSolid), 0 0 0 8px var(--accentText); }
+/* The bed the pipes lie in, the water in them, a piece that turns. */
+.fk-bed { border-radius: 22px; background: linear-gradient(180deg, var(--pic-bark1), var(--pic-bark2)); box-shadow: inset 0 5px 10px rgba(var(--shadow), 0.22), 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 12px 22px -8px rgba(var(--shadow), calc(0.28 * var(--soft))); }
+[data-cvi] .fk-bed { background: var(--edge); box-shadow: none; }
+.fk-spin { transform-box: view-box; transform-origin: 50px 50px; transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.fk-flow { animation: fk-flow 1s linear infinite; }
+@keyframes fk-flow { to { stroke-dashoffset: -25; } }
+/* The scales tip over once, to the heavier side. */
+.fk-tip { transform-box: view-box; transform-origin: 120px 18px; transform: rotate(var(--tip)); animation: fk-tip 1.3s 0.25s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.fk-tip-y { transform: translateY(var(--dy)); animation: fk-tip 1.3s 0.25s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes fk-tip { from { transform: none; } }
+/* The string the beads hang on; the road along a street; a window; the arrows and dots between two windows. */
+.fk-string { position: absolute; inset: calc(50% - 3px) 0 auto; height: 6px; border-radius: 3px; background: var(--pic-bark1); }
+[data-cvi] :is(.fk-string, .fk-road) { display: none; }
+.fk-road { position: absolute; inset: auto -14px -8px; height: 18px; border-radius: 9px; background: linear-gradient(180deg, var(--pic-grass1), var(--pic-grass2)); }
+.fk-window { border-radius: 26%; background: color-mix(in srgb, var(--pic-blue1) 46%, var(--pic-paper1)); box-shadow: inset 0 0 0 calc(2px + 0.5px * var(--sharp)) color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--pic-blue1)); }
+[data-cvi] .fk-window { background: var(--paperSolid); box-shadow: inset 0 0 0 2px var(--edge); }
+/* The little train: its wheels, the steam. */
+.fk-wheel { background: radial-gradient(circle, var(--pic-gold1) 0 24%, var(--pic-bark3) 26% 100%); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge); }
+.fk-steam { animation: fk-steam 2.6s ease-in-out infinite; }
+@keyframes fk-steam { 50% { transform: translate(-3px, -6px); opacity: 0.75; } }
+/* Berries to compare: on a plate; in vision mode plain dots in the scheme's own colour. */
+.fk-berry { fill: var(--pic-violet2); }
+[data-cvi] .fk-berry { fill: var(--accent); stroke: var(--gameEdge); stroke-width: 1.5; }
 
 /* Calm screen (per child, set by an adult): same as reduced motion, regardless of the device setting. */
 .fk-calm *, .fk-calm *::before, .fk-calm *::after {
@@ -1037,6 +1148,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* A game measures what is in it (room.tsx): there a new size counts at once, not one frame later. */
+  .fk-room * { transition: none !important; }
 }
 
 /* B214: Google Play allows no price and no way to pay inside the Android app but its own (lib/appearanceScript.ts

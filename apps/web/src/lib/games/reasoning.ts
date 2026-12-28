@@ -248,13 +248,13 @@ export interface PipesRound {
   /** The pieces of the made path (the others are spare pieces). */
   path: boolean[];
 }
-/** The cells water reaches from the tap, through openings that meet. */
-export function wet(r: Pick<PipesRound, "cols" | "rows" | "source">, cells: number[]): Set<number> {
+/** The cells water reaches from the tap, through openings that meet, each with the side it comes in at. */
+export function wet(r: Pick<PipesRound, "cols" | "rows" | "source">, cells: number[]): Map<number, number> {
   const first = r.source * r.cols;
-  const seen = new Set<number>();
+  const seen = new Map<number, number>();
   if (!(cells[first] & W)) return seen;
   const todo = [first];
-  seen.add(first);
+  seen.set(first, W);
   while (todo.length) {
     const i = todo.pop()!;
     const [row, col] = [Math.floor(i / r.cols), i % r.cols];
@@ -263,7 +263,7 @@ export function wet(r: Pick<PipesRound, "cols" | "rows" | "source">, cells: numb
       if (!(cells[i] & d) || nr < 0 || nc < 0 || nr >= r.rows || nc >= r.cols) continue;
       const j = nr * r.cols + nc;
       if (cells[j] & back && !seen.has(j)) {
-        seen.add(j);
+        seen.set(j, back);
         todo.push(j);
       }
     }

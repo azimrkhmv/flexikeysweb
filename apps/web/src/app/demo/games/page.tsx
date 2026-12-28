@@ -153,17 +153,20 @@ function Player({ back, maxTier }: { back: string | null; maxTier: number }) {
                 </div>
               </section>
             ) : (
-              <SkillPlay
-                key={`${game.id}-${stepIndex}-${run}-${lang}`}
-                game={game}
-                step={step}
-                // A new set of rounds every time a step is played again.
-                seed={daySeed("demo", String(run), game.id)}
-                onDone={() => {
-                  sfx("chime");
-                  setFinished(true);
-                }}
-              />
+              // As wide as on the child's own page (ChildMode.tsx).
+              <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+                <SkillPlay
+                  key={`${game.id}-${stepIndex}-${run}-${lang}`}
+                  game={game}
+                  step={step}
+                  // A new set of rounds every time a step is played again.
+                  seed={daySeed("demo", String(run), game.id)}
+                  onDone={() => {
+                    sfx("chime");
+                    setFinished(true);
+                  }}
+                />
+              </div>
             )}
           </PlayMotion>
         </PlayContext.Provider>

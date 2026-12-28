@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Lang } from "@/lib/i18n";
-import { ItemArt, times } from "@/components/ItemArt";
+import { ItemArt } from "@/components/ItemArt";
 import { LAYOUTS, tokenize } from "@/lib/keys";
 import { markAccept, usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
-import { ActionButton, answer, Frame, pick, shuffle, useActT, useClock, useHint, useLater } from "./kit";
+import { ActionButton, answer, Frame, Listen, pick, shuffle, useActT, useClock, useHint, useLater } from "./kit";
 import type { EngineProps } from "./registry";
+import { bestGrid, LEAST, Room, Under, useRoom } from "./room";
 
 // Adaptive keyboard (PRD §9.4) + the `type` activity (letter find, ghost-word build, listen & type).
 
@@ -43,18 +44,8 @@ const RU_BY_CODE: Record<string, string> = Object.fromEntries(
   ],
 );
 
-const narrowQuery = "(max-width: 639px)";
-function useNarrow() {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(narrowQuery);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(narrowQuery).matches,
-    () => false,
-  );
-}
+/** The edge of the tray the keys lie on. */
+const PAD = 12;
 
 export function AdaptiveKeyboard({
   lang,
@@ -84,16 +75,18 @@ export function AdaptiveKeyboard({
 }) {
   const ctx = usePlay();
   const t = useActT();
-  const narrow = useNarrow();
+  const room = useRoom();
   const p = ctx.profile;
-  // Scanning a full keyboard takes ~50 s per letter: switch users always get the reduced keys.
-  const reduced = forceReduced ?? (p.hintLevel >= 2 || narrow || ctx.access === "scan");
-  const rows = reduced ? [reducedKeys(lang, needed, total)] : LAYOUTS[lang];
-  const size = Math.max(64, Math.round(76 * p.keyScale));
-  // A row never wraps: keys shrink to fit the longest row in the keyboard's width (not below 64 px), so the whole
-  // keyboard stays in view on a laptop (B66). The +0.5 key leaves room for the lower rows' offset.
-  const most = Math.max(...rows.map((row) => row.length));
-  const key = `max(64px, min(${size}px, calc((100cqw - ${(most - 1) * p.spacing}px) / ${most + (reduced ? 0 : 0.5)})))`;
+  const [w, h] = [room.w - 2 * PAD, room.h - 2 * PAD];
+  // The whole keyboard, as big as its room allows (the +0.5 key leaves room for the lower rows' offset), when its keys
+  // can be 60 px or more. A phone is too small for that, and scanning it takes ~50 s per letter: then only some keys.
+  const all = LAYOUTS[lang];
+  const most = Math.max(...all.map((row) => row.length));
+  const whole = Math.floor(Math.min(92 * p.keyScale, (w - (most - 1) * p.spacing) / (most + 0.5), (h - (all.length - 1) * p.spacing) / all.length));
+  const reduced = forceReduced ?? (p.hintLevel >= 2 || ctx.access === "scan" || whole < LEAST);
+  const few = reduced ? reducedKeys(lang, needed, total) : [];
+  const { cols, size } = reduced ? bestGrid(few.length, w, h, 116 * p.keyScale, { gap: p.spacing }) : { cols: most, size: Math.max(LEAST, whole) };
+  const rows = reduced ? Array.from({ length: Math.ceil(few.length / cols) }, (_, r) => few.slice(r * cols, (r + 1) * cols)) : all;
   // Physical key press → same debounce rule as on-screen keys (FR-KBD-3), then onKey.
   const pressRef = useRef<(k: string) => void>(null);
   useEffect(() => {
@@ -125,9 +118,9 @@ export function AdaptiveKeyboard({
   }, [lang, expected, disabled]);
 
   return (
-    <div role="group" aria-label={t("act.keyboard")} className="flex w-full flex-col items-center rounded-fk-lg bg-surface-2 p-3 shadow-inner [container-type:inline-size]" style={{ gap: p.spacing, touchAction: "none" }}>
+    <div role="group" aria-label={t("act.keyboard")} className="fk-tray flex flex-col items-center" style={{ padding: PAD, gap: p.spacing, touchAction: "none" }}>
       {rows.map((row, r) => (
-        <div key={r} className="flex flex-wrap justify-center" style={{ gap: p.spacing, paddingLeft: reduced ? 0 : `calc(${key} * ${r * 0.25})` }}>
+        <div key={r} className="flex justify-center" style={{ gap: p.spacing, paddingLeft: reduced ? 0 : size * r * 0.25 }}>
           {row.map((k) => {
             const isHint = hint === k;
             const rest = !!only && only !== k;
@@ -140,10 +133,8 @@ export function AdaptiveKeyboard({
                 scanSkip={rest}
                 onSelect={(info) => onKey(k, info)}
                 pulse={isHint}
-                className={`grid place-items-center rounded-2xl border-b-4 text-3xl font-extrabold transition-[width,height] duration-300 ease-out ${
-                  isHint ? "border-edge bg-sun text-ink" : "border-line bg-surface text-ink hover:bg-tint"
-                } ${rest ? "opacity-25" : ""}`}
-                style={{ width: key, height: key }}
+                className={`fk-opt grid place-items-center font-extrabold leading-none text-ink ${isHint ? "bg-sun!" : ""} ${rest ? "opacity-25" : ""}`}
+                style={{ width: size, height: size, fontSize: size * 0.46, borderRadius: size * 0.26 }}
               >
                 {k}
               </Target>
@@ -234,8 +225,9 @@ export function TypeRound({
   };
 
   const ghost = mode === "word" || (mode !== "letter" && hint.show);
-  // Long words and sentences get smaller letter boxes, so they and the keyboard fit the screen.
-  const small = tokens.length > 7 || (mode === "build" && tokens.length > 3);
+  // Only heard: the word is not on the screen, so there is a button to hear it again.
+  const heard = mode === "listen" || mode === "sentence" || (mode === "build" && !picture);
+  const few = mode === "build" || ctx.profile.hintLevel >= 2 || ctx.access === "scan";
   return (
     <Frame
       prompt={prompt}
@@ -244,33 +236,92 @@ export function TypeRound({
       done={index + (solved ? 1 : 0)}
       total={total}
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[280, 170]}
+      wide={!few}
     >
-      {mode === "build" && picture && (
-        <span className="grid size-32 place-items-center fk-show short:size-24" aria-hidden>
-          <ItemArt id={picture} size={times("8rem", 0.66)} />
-        </span>
-      )}
-      {mode === "letter" ? (
-        <span className={`grid size-40 place-items-center rounded-fk-lg text-8xl font-extrabold text-ink shadow-soft short:size-28 short:text-7xl ${solved ? "bg-primary-soft" : "bg-sun-soft"}`}>{word}</span>
-      ) : (
-        <div className={`flex flex-wrap justify-center ${small ? "gap-1" : "gap-2"}`} aria-label={word}>
-          {tokens.map((ch, k) =>
-            ch === " " ? (
-              <span key={k} className={small ? "w-4" : "w-8"} aria-hidden />
-            ) : (
-              <span
-                key={k}
-                className={`grid place-items-center rounded-2xl border-b-4 font-extrabold ${
-                  small ? "h-14 min-w-11 px-1 text-4xl short:h-12 short:min-w-9 short:text-3xl" : "h-24 min-w-20 px-3 text-6xl short:h-20 short:min-w-16 short:text-5xl"
-                } ${k < pos ? "fk-pop border-primary bg-primary-soft text-ink" : k === pos ? "border-hill1 bg-surface text-ink/25" : "border-line bg-surface-2 text-ink/20"}`}
-              >
-                {k < pos || ghost ? ch : " "}
-              </span>
-            ),
-          )}
-        </div>
-      )}
-      <AdaptiveKeyboard lang={ctx.learnLang} needed={needed} expected={expected} hint={!solved && (hint.show || ctx.profile.hintLevel >= 3) ? expected : null} only={!solved && hint.fade ? expected : null} onKey={onKey} disabled={solved} reduced={mode === "build" ? true : undefined} total={keys} />
+      <Under
+        share={few ? 0.42 : 0.34}
+        picture={
+          mode === "letter" ? (
+            <BigLetter text={word} ok={solved} />
+          ) : (
+            <Word tokens={tokens} pos={pos} ghost={ghost} label={word}>
+              {picture ? (size) => <ItemArt id={picture} size={size} /> : heard ? () => <Listen text={word} /> : undefined}
+            </Word>
+          )
+        }
+      >
+        <AdaptiveKeyboard lang={ctx.learnLang} needed={needed} expected={expected} hint={!solved && (hint.show || ctx.profile.hintLevel >= 3) ? expected : null} only={!solved && hint.fade ? expected : null} onKey={onKey} disabled={solved} reduced={few || undefined} total={keys} />
+      </Under>
     </Frame>
+  );
+}
+
+/** The letter to find, on its card. */
+function BigLetter({ text, ok }: { text: string; ok: boolean }) {
+  const { w, h } = useRoom();
+  const s = Math.floor(Math.max(76, Math.min(190, w, h)));
+  return (
+    <span className={`fk-show grid place-items-center font-extrabold leading-none text-ink ${ok ? "fk-gap-ok" : ""}`} style={{ width: s, height: s, fontSize: s * 0.64, borderRadius: s * 0.24 }}>
+      {text}
+    </span>
+  );
+}
+
+/** The widest letter places with which the words stand in w × h, in as many rows as they need: `[letters in each word]`. */
+export function placeSize(words: number[], w: number, h: number): number {
+  for (let s = 88; s > 26; s -= 2) {
+    const gap = s > 50 ? 8 : 4;
+    const wide = words.map((n) => n * (s + gap) - gap);
+    let rows = 1;
+    let x = 0;
+    for (const p of wide) {
+      if (x && x + s * 0.6 + p > w) {
+        rows++;
+        x = 0;
+      }
+      x += (x ? s * 0.6 : 0) + p;
+    }
+    if (Math.max(...wide) <= w && rows * s * 1.2 + (rows - 1) * 8 <= h) return s;
+  }
+  return 26;
+}
+
+/**
+ * The word (or sentence) to type: a place for each letter, filled as the letters come; `ghost`: the others show faintly.
+ * `children`: what stands before it, a picture of the word or the button to hear it again.
+ */
+function Word({ tokens, pos, ghost, label, children }: { tokens: string[]; pos: number; ghost: boolean; label: string; children?: (size: number) => ReactNode }) {
+  const { w, h } = useRoom();
+  // The first letter of each word, and how many it has.
+  const starts = tokens.flatMap((ch, k) => (ch !== " " && (k === 0 || tokens[k - 1] === " ") ? [k] : []));
+  const lengths = starts.map((k) => (tokens.indexOf(" ", k) < 0 ? tokens.length : tokens.indexOf(" ", k)) - k);
+  const lead = children ? Math.floor(h < 150 ? 60 : Math.max(76, Math.min(150, h, w * 0.3))) : 0;
+  // On a narrow phone a long word stands under what belongs to it, else beside it. A sentence stays beside it if it can.
+  const under = lead > 0 && w < 420 && (starts.length > 1 ? placeSize(lengths, w - lead - 20, h) < 28 : Math.max(...lengths) > 3);
+  const s = placeSize(lengths, w - (lead && !under ? lead + 20 : 0), under ? Math.max(48, h - lead - 12) : h);
+  const gap = s > 50 ? 8 : 4;
+  return (
+    <div className={`flex items-center justify-center ${under ? "flex-col gap-3" : "gap-5"}`}>
+      <Room value={{ w: lead * 2, h: lead }}>{children?.(lead)}</Room>
+      <div className="flex flex-wrap items-center justify-center" style={{ columnGap: s * 0.6, rowGap: 8 }} aria-label={label}>
+        {starts.map((from, i) => (
+          <span key={from} className="flex" style={{ gap }}>
+            {tokens.slice(from, from + lengths[i]).map((ch, j) => {
+              const k = from + j;
+              return (
+                <span
+                  key={k}
+                  className={`fk-gap grid place-items-center font-extrabold leading-none ${k < pos ? "fk-gap-ok fk-pop text-ink!" : k === pos ? "fk-gap-now" : ""}`}
+                  style={{ width: s, height: Math.round(s * 1.2), fontSize: s * (ch.length > 1 ? 0.56 : 0.72) }}
+                >
+                  <span className={k < pos ? "" : "opacity-45"}>{k < pos || ghost ? ch : "\u00a0"}</span>
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

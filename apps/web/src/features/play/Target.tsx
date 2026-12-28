@@ -152,7 +152,7 @@ export function Target({
       disabled={disabled}
       data-fk-target=""
       data-scan-skip={scanSkip ? "" : undefined}
-      className={`fk-target fk-dwell relative select-none ${pulse ? "fk-pulse" : ""} ${className}`}
+      className={`fk-target fk-dwell select-none ${pulse ? "fk-pulse" : ""} ${className}`}
       style={{ touchAction: "manipulation", ...style }}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}

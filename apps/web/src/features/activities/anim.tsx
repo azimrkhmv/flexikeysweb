@@ -11,8 +11,11 @@ export function PlayMotion({ calm, children }: { calm?: boolean; children: React
   return <MotionConfig reducedMotion={calm ? "always" : "user"}>{children}</MotionConfig>;
 }
 
-/** Enter: a group whose cards and options slide and fade in one after another, about 40 ms apart. */
-export const enterGroup: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.04, delayChildren: 0.04 } } };
+/**
+ * Enter: a group whose cards and options slide and fade in one after another, about 40 ms apart. A board of many cards
+ * is there in half a second all the same.
+ */
+export const enterGroup: Variants = { hidden: {}, show: { transition: { delayChildren: (i, n) => 0.04 + i * Math.min(0.04, 0.4 / n) } } };
 /**
  * One card or option of an entering group (every `Target` carries it, so every engine gets it). Its opacity moves
  * through `--fk-enter` (globals.css), so a faded or tried option keeps its own look.

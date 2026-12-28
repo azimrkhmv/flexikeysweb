@@ -11,6 +11,7 @@ import { Bars, Button, Card, Checkbox, Chip, Field, Input, Meter, Stat, type Ton
 import { Toggle } from "@/components/overlays";
 import { LEVELS } from "@/content/levels";
 import { AdaptiveKeyboard, tokenize } from "@/features/activities/keyboard";
+import { Room } from "@/features/activities/room";
 import { ENGINES, type EngineProps } from "@/features/activities/registry";
 import { DEMO_PLAY, PlayContext, type PlayCtx } from "@/features/play/context";
 import { DEFAULT_PROFILE } from "@/lib/adaptive";
@@ -151,7 +152,9 @@ export default function DesignPage() {
             <div key={label} className="space-y-2">
               <p className="font-bold text-muted">{label}</p>
               <PlayContext.Provider value={{ ...ctx, profile: { ...DEFAULT_PROFILE, ...p } }}>
+                <Room value={{ w: 980, h: 330 }}>
                 <AdaptiveKeyboard lang={lang} needed={tokenize(lang === "ru" ? "кот" : lang === "uz" ? "koʻz" : "cat", lang)} hint={p.hintLevel ? tokenize(lang === "ru" ? "к" : "k", lang)[0] : null} onKey={() => {}} />
+                </Room>
               </PlayContext.Provider>
             </div>
           ))}

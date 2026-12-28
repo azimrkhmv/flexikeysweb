@@ -8,6 +8,7 @@ import { tellCloudy, useCloudyWatch } from "@/features/play/cloudyWatch";
 import { usePlay, type PlayCtx } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
 import { Correct, Enter, RoundDone } from "./anim";
+import { Place, Room, useRoom, type Fit } from "./room";
 
 // Shared building blocks for every activity engine: frame, hints, telemetry helpers.
 
@@ -31,26 +32,6 @@ export function optionsFor(answer: string, pool: readonly string[], optionCount:
 
 /** Base target size (px) scaled by the adaptive profile; never under 76. */
 export const sizeFor = (ctx: PlayCtx, base = 132) => Math.max(76, Math.round(base * ctx.profile.targetScale));
-
-/** The gap between the cards of a dense board (skill games). */
-export const DENSE_GAP = 10;
-/**
- * A card size of `px` that shrinks on a narrow screen so `perRow` cards fit across it (the page and card padding is
- * `reserve`). Skill games' boards use it to fit a phone without scrolling.
- */
-export const fitSize = (px: number, perRow: number, gap = DENSE_GAP, reserve = 60) => `min(${px}px, calc((100vw - ${reserve + (perRow - 1) * gap}px) / ${perRow}))`;
-/**
- * Option size on the skill games' dense boards: smaller cards as there are more of them, so 16 options still fit a
- * laptop screen without scrolling (never under 64 px there). On a phone 3 or 4 cards stand two by two and up to 9 in
- * threes, so each one is as big as the screen allows; only bigger boards go four across. All rows together take at
- * most 36% of the screen's height, and a card is never under 60 px.
- */
-export const denseSize = (ctx: PlayCtx, n: number, base = 140) => {
-  const across = n <= 4 ? Math.min(n, 2) : n <= 9 ? 3 : 4;
-  const rows = Math.ceil(n / across);
-  const px = Math.max(n > 9 ? 64 : 76, Math.round((n <= 4 ? base : n <= 6 ? base * 0.82 : n <= 9 ? base * 0.66 : n <= 12 ? base * 0.56 : base * 0.5) * ctx.profile.targetScale));
-  return `max(60px, min(${fitSize(px, across)}, ${Math.floor(36 / rows)}dvh, calc(var(--fk-room, 100dvh) / ${rows})))`;
-};
 
 export function useActT() {
   return useT(usePlay().uiLang);
@@ -182,6 +163,22 @@ export function WatchAgain({ onSelect, disabled }: { onSelect: () => void; disab
 }
 
 /**
+ * What the question is about is only heard: a big round button to hear it again, as often as the child likes. Switch
+ * scanning has the one beside the title for that.
+ */
+export function Listen({ text }: { text: string }) {
+  const ctx = usePlay();
+  const t = useActT();
+  const { w, h } = useRoom();
+  const s = Math.round(Math.max(76, Math.min(148, w * 0.5, h)));
+  return (
+    <Target label={t("act.replay")} onSelect={() => ctx.say(text, ctx.learnLang)} scanSkip className="fk-listen grid shrink-0 place-items-center" style={{ width: s, height: s }}>
+      <Volume2 size={Math.round(s * 0.5)} strokeWidth={2.4} aria-hidden />
+    </Target>
+  );
+}
+
+/**
  * The round's Next / Done button, bottom right. B150 (Update 6): the Enter key presses it, wherever the focus is
  * (except a text field, and a button beside the cards that has the keyboard's focus, like Pause or My Voice: Enter
  * presses that one, B228), as long as switch scanning is off (scanning owns Enter). `pulse` asks for it with a soft
@@ -243,6 +240,8 @@ export function Frame({
   action,
   alone,
   still,
+  fit,
+  wide,
 }: {
   prompt: string;
   speak?: [string, "learn" | "ui"][];
@@ -255,6 +254,10 @@ export function Frame({
   alone?: boolean;
   /** A game for quick eyes: Cloudy does not move while it runs. */
   still?: boolean;
+  /** B241: the game fills all the room between its title and its button (room.tsx) and needs at least so many px. */
+  fit?: Fit;
+  /** A long picture (a number line, a street): it keeps out of Cloudy's place by standing above him, not beside. */
+  wide?: boolean;
 }) {
   const ctx = usePlay();
   const t = useActT();
@@ -296,9 +299,13 @@ export function Frame({
       </div>
       {/* Enter (B81): the round's cards and options slide in one after another. */}
       <div data-cards className="contents">
-        <Enter className="flex flex-1 flex-col items-center justify-center gap-6 py-4 short:gap-3 short:py-2">
-          {children}
-        </Enter>
+        {fit === undefined ? (
+          <Enter className="flex flex-1 flex-col items-center justify-center gap-6 py-4 short:gap-3 short:py-2">{children}</Enter>
+        ) : (
+          <Place fit={fit} alone={alone} wide={wide}>
+            {children}
+          </Place>
+        )}
       </div>
       <div className="fk-play-foot flex min-h-[84px] items-center gap-2 short:pointer-events-none short:absolute short:inset-x-3 short:bottom-3 short:min-h-0 short:[&>*]:pointer-events-auto">
         {!alone && <Watcher still={still} />}
@@ -369,14 +376,22 @@ export function HowTo({ steps, onPlay }: { steps: { say: string; view: ReactNode
       done={k}
       total={steps.length}
       action={<ActionButton label={t("act.howto.play")} onSelect={onPlay} pulse />}
+      fit={260}
     >
-      <div className="flex flex-col items-center gap-4" data-howto={k}>
-        {steps[k].view}
-        <p className="max-w-xl text-center text-xl font-extrabold text-ink sm:text-2xl" aria-live="polite">
-          {steps[k].say}
-        </p>
-      </div>
+      <Shown {...steps[k]} k={k} />
     </Frame>
+  );
+}
+/** One step of the example: its picture, and under it the line that is said (up to three rows of words). */
+function Shown({ say, view, k }: { say: string; view: ReactNode; k: number }) {
+  const { w, h } = useRoom();
+  return (
+    <div className="flex flex-col items-center gap-4 short:gap-3" data-howto={k}>
+      <Room value={{ w, h: h - 112 }}>{view}</Room>
+      <p className="max-w-xl text-center text-xl font-extrabold text-ink sm:text-2xl" aria-live="polite">
+        {say}
+      </p>
+    </div>
   );
 }
 
@@ -394,6 +409,7 @@ export function OptionCard({
   disabled,
   faded,
   height,
+  bare,
 }: {
   label: string;
   size: number | string;
@@ -405,6 +421,8 @@ export function OptionCard({
   faded?: boolean;
   /** A wide card (a word, a number line mark): its height; `size` is then the width. */
   height?: number | string;
+  /** The picture alone, without a card behind it (a balloon). */
+  bare?: boolean;
 }) {
   return (
     <Target
@@ -414,7 +432,7 @@ export function OptionCard({
       disabled={disabled || faded}
       scanSkip={faded}
       selected={state === "solved"}
-      className={`fk-opt grid place-items-center transition ${state === "solved" ? "fk-opt-ok" : faded ? "opacity-25" : state === "tried" ? "opacity-70" : ""}`}
+      className={`${bare ? "fk-bare" : "fk-opt"} grid place-items-center transition ${state === "solved" ? (bare ? "" : "fk-opt-ok") : faded ? "opacity-25" : state === "tried" ? "opacity-70" : ""}`}
       style={{ width: size, height: height ?? size }}
     >
       <Correct on={state === "solved"}>{children}</Correct>

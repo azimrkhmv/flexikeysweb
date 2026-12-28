@@ -9,8 +9,10 @@ import { Target, type SelectInfo } from "@/features/play/Target";
 import { dirOf, dirRot, FISH_MS, fishGrid, type OddOneOutRound, type TrackFishRound, type WhichWayRound } from "@/lib/games/attention";
 import { glyph, glyphId } from "@/lib/games/glyph";
 import { ChoiceEngine, type ChoiceSpec } from "./choice";
-import { ActionButton, answer, denseSize, fitSize, Frame, useActT, useClock, useHint, useLater } from "./kit";
-import { Series, useBox, type PlayerProps } from "./skillKit";
+import { SeaBed, SoftFish } from "./drawings";
+import { ActionButton, answer, Frame, useActT, useClock, useHint, useLater } from "./kit";
+import { Filled, LEAST, useRoom, type Box } from "./room";
+import { Series, type PlayerProps } from "./skillKit";
 
 // Players of the new Attention games (games spec 8 Nov 2026, §6.1).
 
@@ -18,14 +20,12 @@ import { Series, useBox, type PlayerProps } from "./skillKit";
 /** Up to 16 pictures: one board of options. More (Summit has 36) do not fit a phone at a size a child can press, so
  *  the child first picks the row with the different one, then the picture in that row. */
 export function OddOneOutPlayer({ rounds, onDone }: PlayerProps<"odd_one_out">) {
-  const ctx = usePlay();
   const t = useActT();
   if (rounds[0].options.length <= 16) {
     const specs = rounds.map((r): ChoiceSpec => ({
       answer: r.odd,
       options: r.options,
       prompt: t("act.skill.odd"),
-      size: denseSize(ctx, r.options.length),
     }));
     return <ChoiceEngine rounds={specs} onDone={onDone} />;
   }
@@ -37,7 +37,6 @@ function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; 
   const t = useActT();
   const clock = useClock();
   const hint = useHint();
-  const { attach, w: boxW, h: boxH } = useBox();
   const [row, setRow] = useState<number | null>(null);
   const perRow = Math.ceil(Math.sqrt(r.options.length));
   const rows = Array.from({ length: Math.ceil(r.options.length / perRow) }, (_, k) => r.options.slice(k * perRow, (k + 1) * perRow));
@@ -51,7 +50,6 @@ function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; 
             answer: r.odd,
             options: rows[row],
             prompt: t("act.skill.odd"),
-            size: fitSize(110, 3),
           },
         ]}
         offset={index}
@@ -60,9 +58,6 @@ function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; 
       />
     );
 
-  // A row is at least 60 px high; its pictures fill it across.
-  const rowH = Math.max(60, Math.min(84, Math.floor((boxH - (rows.length - 1) * 8) / rows.length) || 60));
-  const pic = Math.max(28, Math.min(rowH - 14, Math.floor(((boxW || 600) - 24) / perRow) - 6));
   const pickRow = (k: number, info: SelectInfo) => {
     if (k === oddRow) return setRow(k); // the right row: on to the pictures (the try is the picture itself)
     answer(ctx, {
@@ -75,30 +70,37 @@ function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; 
     hint.miss();
   };
   return (
-    <Frame prompt={t("act.skill.odd.row")} speakKey={`rows${index}`} done={index} total={total}>
-      <div ref={attach} className="relative min-h-0 w-full max-w-3xl flex-1">
-        <div className="absolute inset-0 flex flex-col justify-center gap-2">
-          {rows.map((items, k) => {
-            const rest = hint.fade && k !== oddRow;
-            return (
-              <Target
-                key={k}
-                label={t("act.skill.row", { n: k + 1 })}
-                onSelect={(info) => pickRow(k, info)}
-                pulse={hint.show && k === oddRow}
-                disabled={rest}
-                scanSkip={rest}
-                className={`flex w-full items-center justify-around rounded-2xl bg-surface px-2 shadow-soft hover:bg-sun-soft ${rest ? "opacity-25" : ""}`}
-                style={{ height: rowH, minHeight: 60 }}
-              >
-                {items.map((id) => (
-                  <ItemArt key={id} id={id} size={pic} />
-                ))}
-              </Target>
-            );
-          })}
-        </div>
-      </div>
+    <Frame prompt={t("act.skill.odd.row")} speakKey={`rows${index}`} done={index} total={total} fit={rows.length * (LEAST + 8) - 8}>
+      <Filled>
+        {({ w, h }) => {
+          const wide = Math.min(w, 760);
+          const high = Math.floor(Math.max(LEAST, Math.min(104, (h - (rows.length - 1) * 8) / rows.length)));
+          const pic = Math.floor(Math.max(28, Math.min(high - 12, (wide - 28) / perRow - 6)));
+          return (
+            <div className="flex flex-col gap-2">
+              {rows.map((items, k) => {
+                const rest = hint.fade && k !== oddRow;
+                return (
+                  <Target
+                    key={k}
+                    label={t("act.skill.row", { n: k + 1 })}
+                    onSelect={(info) => pickRow(k, info)}
+                    pulse={hint.show && k === oddRow}
+                    disabled={rest}
+                    scanSkip={rest}
+                    className={`fk-opt flex items-center justify-around px-2 ${rest ? "opacity-25" : ""}`}
+                    style={{ width: wide, height: high }}
+                  >
+                    {items.map((id) => (
+                      <ItemArt key={id} id={id} size={pic} />
+                    ))}
+                  </Target>
+                );
+              })}
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }
@@ -171,10 +173,20 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
       done={index + (solved ? 1 : 0)}
       total={total}
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[rows * 80, rows * 66]}
     >
-      <div
-        className="fk-sea relative aspect-square w-[min(100%,46dvh)] overflow-hidden rounded-fk-lg [container-type:size] sm:aspect-[4/3] sm:w-[min(100%,38rem,calc(50dvh*4/3))]"
-      >
+      <Filled>{sea}</Filled>
+    </Frame>
+  );
+
+  /** The sea, as big as the room; the fish have their places in it in parts of a hundred. */
+  function sea(room: Box) {
+    const w = Math.round(Math.min(room.w, room.h * 1.9));
+    const h = Math.round(Math.min(room.h, w * 1.25));
+    const size = Math.round(Math.max(LEAST, Math.min(112, (w * 0.78) / cols, (h * 0.78) / rows)));
+    return (
+      <div className="fk-sea relative overflow-hidden rounded-fk-lg" style={{ width: w, height: h }}>
+        <SeaBed w={w} h={h} />
         {r.paths.map((path, f) => {
           const at = Math.min(stage, moves);
           const [x, y] = path[at];
@@ -202,17 +214,17 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
                 pulse={picking && hint.show && f === left[0] && !glowAgain}
                 className={`grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition-[background,box-shadow,opacity] duration-300 disabled:opacity-100 ${rest ? "opacity-25 disabled:opacity-25" : ""}`}
                 style={{
-                  width: `min(84px, ${78 / cols}cqw, ${78 / rows}cqh)`,
-                  height: `min(84px, ${78 / cols}cqw, ${78 / rows}cqh)`,
-                  minWidth: 60,
-                  minHeight: 60,
+                  width: size,
+                  height: size,
+                  minWidth: LEAST,
+                  minHeight: LEAST,
                   background: glowing ? "radial-gradient(circle, var(--pic-gold1) 40%, var(--pic-gold2))" : "transparent",
                   boxShadow: glowing ? "0 0 22px 8px color-mix(in srgb, var(--sunGlow) 60%, transparent)" : undefined,
                 }}
               >
                 <span
                   className="block"
-                  style={{ width: `max(52px, min(78px, ${70 / cols}cqw, ${74 / rows}cqh))`, transform: facingRight ? "scaleX(-1)" : undefined }}
+                  style={{ width: Math.round(size * 0.88), transform: facingRight ? "scaleX(-1)" : undefined }}
                   aria-hidden
                 >
                   <SoftFish />
@@ -222,38 +234,18 @@ function FishRound({ r, index, total, next, last }: { r: TrackFishRound; index: 
           );
         })}
       </div>
-    </Frame>
-  );
-}
-
-/** A round orange fish that swims to the left (all fish look the same: only the child's eyes can follow them). */
-function SoftFish() {
-  return (
-    <svg viewBox="0 0 100 66" width="100%" style={{ display: "block", overflow: "visible" }}>
-      <g stroke="var(--pic-roof3)" strokeWidth="3" strokeLinejoin="round">
-        <path d="M70 33C82 14 92 10 97 14C93 26 93 40 97 52C92 56 82 52 70 33Z" fill="var(--pic-roof2)" />
-        <path d="M36 12C44 0 60 0 64 12L58 20H40Z" fill="var(--pic-roof2)" />
-        <path d="M4 34C10 12 34 6 52 10C68 14 78 26 80 34C76 44 66 54 52 57C32 61 10 54 4 34Z" fill="var(--pic-gold2)" />
-      </g>
-      <path d="M12 28C20 16 36 12 50 15" fill="none" stroke="var(--pic-gold1)" strokeWidth="6" strokeLinecap="round" />
-      <path d="M48 36C56 34 62 38 63 44C56 48 50 45 48 36Z" fill="var(--pic-roof2)" />
-      <circle cx="22" cy="31" r="6" fill="var(--cloudyFace)" />
-      <circle cx="20" cy="29" r="2.2" fill="rgb(var(--shine))" />
-      <path d="M12 42Q18 47 24 43" fill="none" stroke="var(--cloudyFace)" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
+    );
+  }
 }
 
 // ---------------------------------------------------------------- which_way
 export function WhichWayPlayer({ rounds, onDone }: PlayerProps<"which_way">) {
-  const ctx = usePlay();
   const t = useActT();
   const [specs] = useState(() =>
     rounds.map((r): ChoiceSpec => ({
       answer: r.answer,
       options: r.options,
       prompt: t(r.blue ? "act.skill.way.blue" : "act.skill.way"),
-      size: denseSize(ctx, r.options.length, 120),
       label: (id) => t(`skill.dir.${dirOf(id)}`),
       stage: <Arrows r={r} />,
     })),
@@ -264,8 +256,9 @@ export function WhichWayPlayer({ rounds, onDone }: PlayerProps<"which_way">) {
 /** The arrows in a row: the middle one bigger, green, or blue when the answer is the other way; the others pink. */
 function Arrows({ r }: { r: WhichWayRound }) {
   const t = useActT();
+  const { w, h } = useRoom();
   const n = r.flank * 2 + 1;
-  const size = `min(72px, calc((100vw - 120px) / ${n}))`;
+  const size = Math.floor(Math.min(n === 1 ? 170 : 120, (w - 40) / n - 8, h - 40));
   const arrow = (k: number) => {
     const middle = k === r.flank;
     const d = middle ? r.dir : r.flankDir!;
@@ -285,7 +278,7 @@ function Arrows({ r }: { r: WhichWayRound }) {
     );
   };
   return (
-    <div className="flex items-center justify-center gap-1 rounded-fk-lg bg-surface-2 px-3 py-4 shadow-inner" role="img" aria-label={itemLabel(r.answer, "en", t)}>
+    <div className="fk-tray flex items-center justify-center gap-2 p-4" role="img" aria-label={itemLabel(r.answer, "en", t)}>
       {Array.from({ length: n }, (_, k) => (
         <span key={k} className={k === r.flank ? `rounded-xl ${r.blue ? "fk-task-ring" : ""}` : ""} style={k === r.flank && r.blue ? { ...ringStyle("arrow-blue"), boxShadow: `0 0 0 4px ${WHICH_WAY_BLUE}` } : undefined}>
           {arrow(k)}

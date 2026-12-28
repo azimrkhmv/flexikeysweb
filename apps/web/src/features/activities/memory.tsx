@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ItemArt, itemLabel, times, type Size } from "@/components/ItemArt";
-import { VOCAB } from "@/content/vocab";
+import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { sfx } from "@/lib/audio";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
-import { ChoiceEngine, type ChoiceSpec } from "./choice";
-import { ActionButton, answer, DENSE_GAP, fitSize, Frame, OptionCard, pick, shuffle, sizeFor, useActT, useClock, useHint, WatchAgain } from "./kit";
+import { ChoiceEngine, useSolved, type ChoiceSpec } from "./choice";
+import { Train } from "./drawings";
+import { ActionButton, answer, Frame, OptionCard, pick, shuffle, useActT, useClock, useHint, WatchAgain } from "./kit";
 import type { EngineProps } from "./registry";
+import { Cards, Filled, Under } from "./room";
+import { Gap, Shelf, Standing } from "./things";
 
 // Archetype B (Stage & Replay): watch something, then repeat or recall it.
 
@@ -102,8 +104,9 @@ export function Sequence({ activity, onDone }: EngineProps<"sequence">) {
 }
 
 /**
- * One sequence round. `order` (skill games): "backward" taps the pictures from the last to the first, "both" first in
- * order and then backward; the slots fill from the right when going backward.
+ * One sequence round: the pictures look out of the wagons of a little train, one after another; then the child loads the
+ * train again. `order` (skill games): "backward" taps the pictures from the last to the first, "both" first in order and
+ * then backward; the wagons fill from the right when going backward.
  */
 export function SequenceRound({
   seq,
@@ -113,7 +116,6 @@ export function SequenceRound({
   last,
   total = 3,
   order = "forward",
-  size: given,
 }: {
   seq: string[];
   options: string[];
@@ -122,16 +124,12 @@ export function SequenceRound({
   last: boolean;
   total?: number;
   order?: "forward" | "backward" | "both";
-  /** Skill games: the options' size (a CSS length that shrinks on a phone); the slots then shrink to fit a row. */
-  size?: Size;
 }) {
   const ctx = usePlay();
   const t = useActT();
   const [solved, setSolved] = useState(false);
   const [expect] = useState(() => (order === "forward" ? seq : order === "backward" ? [...seq].reverse() : [...seq, ...[...seq].reverse()]));
-  const s = useSequence(seq, () => setSolved(true), expect, (id) => VOCAB[id]?.word[ctx.learnLang] ?? itemLabel(id, ctx.learnLang, t));
-  const size = given ?? sizeFor(ctx, 104);
-  const slot: Size = given ? fitSize(64, seq.length, 12, 104) : Math.max(64, Math.round(sizeFor(ctx, 104) * 0.72));
+  const s = useSequence(seq, () => setSolved(true), expect, (id) => itemLabel(id, ctx.learnLang, t));
   const watching = s.phase === "watch";
   // Going backward: in "both" once the first pass is done.
   const back = order === "backward" || (order === "both" && s.pos >= seq.length);
@@ -143,30 +141,33 @@ export function SequenceRound({
       speakKey={`r${index}${back ? "b" : ""}`}
       done={index + (solved ? 1 : 0)}
       total={total}
-      action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      action={solved ? <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse /> : <WatchAgain onSelect={s.replay} disabled={watching} />}
+      fit={[Math.ceil(options.length / 4) * 72 + 92, Math.ceil(options.length / 4) * 72]}
     >
-      <div className="flex flex-wrap justify-center gap-3 rounded-fk-lg bg-surface-2 p-4 shadow-inner short:p-2" aria-live="polite">
-        {seq.map((id, k) => {
-          const show = watching ? s.lit === k : solved || (back ? k >= seq.length - done : k < done);
-          return (
-            <span
-              key={k}
-              className={`grid place-items-center rounded-2xl transition-all duration-300 ${show ? "scale-110 bg-surface shadow-lift" : "bg-line/40"}`}
-              style={{ width: slot, height: slot }}
-            >
-              {show && <ItemArt id={id} size={times(slot, 0.7)} />}
-            </span>
-          );
-        })}
-      </div>
-      <WatchAgain onSelect={s.replay} disabled={watching || solved} />
-      <div className="flex flex-wrap justify-center rounded-fk-lg bg-surface-2 p-4 max-sm:bg-transparent max-sm:p-0 short:p-2" style={{ gap: given ? DENSE_GAP : 12 + ctx.profile.spacing }}>
-        {options.map((id) => (
-          <OptionCard key={id} label={VOCAB[id]?.word[ctx.learnLang] ?? id} size={size} disabled={watching || solved} onSelect={(info) => s.tap(id, info)} pulse={s.hintId === id} faded={!!s.fadeExcept && s.fadeExcept !== id}>
-            <ItemArt id={id} size={times(size, 0.62)} />
-          </OptionCard>
-        ))}
-      </div>
+      <Under
+        share={0.36}
+        picture={
+          <Train n={seq.length}>
+            {(k, size) => (
+              <span className="fk-window grid place-items-center" style={{ width: size, height: size }}>
+                {(watching ? s.lit === k : solved || (back ? k >= seq.length - done : k < done)) && (
+                  <span className="fk-pop">
+                    <ItemArt id={seq[k]} size={Math.round(size * 0.76)} />
+                  </span>
+                )}
+              </span>
+            )}
+          </Train>
+        }
+      >
+        <Cards ids={options} max={Math.round(170 * ctx.profile.targetScale)} gap={options.length > 6 ? 12 : 12 + ctx.profile.spacing}>
+          {(id, size) => (
+            <OptionCard label={itemLabel(id, ctx.learnLang, t)} size={size} disabled={watching || solved} onSelect={(info) => s.tap(id, info)} pulse={s.hintId === id} faded={!!s.fadeExcept && s.fadeExcept !== id}>
+              <ItemArt id={id} size={Math.round(size * 0.74)} />
+            </OptionCard>
+          )}
+        </Cards>
+      </Under>
     </Frame>
   );
 }
@@ -218,11 +219,9 @@ export function LightPath({ activity, onDone }: EngineProps<"light_path">) {
 }
 
 function LightRound({ seq, index, next, last }: { seq: string[]; index: number; next: () => void; last: boolean }) {
-  const ctx = usePlay();
   const t = useActT();
   const [solved, setSolved] = useState(false);
   const s = useSequence(seq, () => setSolved(true));
-  const size = sizeFor(ctx, 84);
   const watching = s.phase === "watch";
   const at = (id: string) => STARS[Number(id.slice(4))];
   const done = seq.slice(0, watching ? 0 : s.pos);
@@ -233,39 +232,45 @@ function LightRound({ seq, index, next, last }: { seq: string[]; index: number; 
       speakKey={`r${index}`}
       done={index + (solved ? 1 : 0)}
       total={3}
-      action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      action={solved ? <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse /> : <WatchAgain onSelect={s.replay} disabled={watching} />}
+      fit={[230, 160]}
     >
-      {/* The sky takes the room left above "Watch again", as wide as that height allows, so the title, the whole sky
-          and the button fit a laptop screen (B66). */}
-      <div className="flex min-h-[180px] w-full flex-1 items-center justify-center [container-type:size]">
-        <div
-          className="relative aspect-[16/9] max-w-3xl overflow-hidden rounded-fk-lg shadow-inner"
-          style={{ width: "min(100cqw, 100cqh * 16 / 9)", background: "linear-gradient(180deg, var(--sky2) 0%, var(--hillFar) 100%)" }}
-        >
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
-            <polyline points={done.map((id) => at(id).join(",")).join(" ")} fill="none" stroke="var(--accentText)" strokeWidth="0.8" strokeDasharray="2 1.5" opacity="0.8" />
-          </svg>
-          {STARS.map(([x, y], k) => {
-            const id = `star${k}`;
-            const on = (watching && seq[s.lit] === id) || done.includes(id);
-            return (
-              <Target
-                key={id}
-                label={t("act.star", { n: k + 1 })}
-                disabled={watching || solved || (!!s.fadeExcept && s.fadeExcept !== id)}
-                scanSkip={!!s.fadeExcept && s.fadeExcept !== id}
-                onSelect={(info) => s.tap(id, info)}
-                pulse={s.hintId === id}
-                className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ${s.fadeExcept && s.fadeExcept !== id && !on ? "opacity-25" : "disabled:opacity-100"}`}
-                style={{ left: `${x}%`, top: `${y}%`, width: size, height: size }}
-              >
-                <SoftStar on={on} size={size * (on ? 0.72 : 0.46)} />
-              </Target>
-            );
-          })}
-        </div>
-      </div>
-      <WatchAgain onSelect={s.replay} disabled={watching || solved} />
+      <Filled>
+        {({ w, h }) => {
+          const high = Math.min(h, Math.round(w * 1.1));
+          const wide = Math.min(w, high * 2);
+          const px = (id: string) => at(id).map((v, k) => Math.round((v / 100) * (k ? high : wide)));
+          // As big as it can be without two stars touching or one leaving the sky.
+          const star = Math.floor(Math.max(60, Math.min(136, wide * 0.23, high * 0.52, Math.hypot(wide * 0.14, high * 0.28))));
+          return (
+            <div className="fk-sky relative overflow-hidden rounded-fk-lg" style={{ width: wide, height: high }}>
+              <svg viewBox={`0 0 ${wide} ${high}`} className="absolute inset-0 size-full" aria-hidden>
+                <polyline points={done.map((id) => px(id).join(",")).join(" ")} fill="none" stroke="var(--pic-gold2)" strokeWidth="6" strokeLinecap="round" strokeDasharray="1 14" />
+              </svg>
+              {STARS.map((_, k) => {
+                const id = `star${k}`;
+                const [x, y] = px(id);
+                const on = (watching && seq[s.lit] === id) || done.includes(id);
+                const rest = !!s.fadeExcept && s.fadeExcept !== id;
+                return (
+                  <Target
+                    key={id}
+                    label={t("act.star", { n: k + 1 })}
+                    disabled={watching || solved || rest}
+                    scanSkip={rest}
+                    onSelect={(info) => s.tap(id, info)}
+                    pulse={s.hintId === id}
+                    className={`absolute grid place-items-center rounded-full ${rest && !on ? "opacity-25" : "disabled:opacity-100"}`}
+                    style={{ left: x - star / 2, top: y - star / 2, width: star, height: star, minWidth: 60, minHeight: 60 }}
+                  >
+                    <SoftStar on={on} size={Math.round(star * (on ? 0.78 : 0.5))} />
+                  </Target>
+                );
+              })}
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }
@@ -285,6 +290,29 @@ export function Missing({ activity, onDone }: EngineProps<"missing">) {
   );
 }
 
+/** The least height of a shelf alone on the screen: four things to a plank on the smallest phone. */
+export const shelfFit = (n: number): [number, number] => [Math.ceil(n / 4) * 88 + 24, Math.ceil(n / 6) * 88 + 24];
+
+/** The things to remember, on their shelf. `gone`: the empty places; `asked`: the one asked about, which gets its thing back once it is found. */
+export function ThingShelf({ ids, gone = [], asked }: { ids: string[]; gone?: number[]; asked?: number }) {
+  const solved = useSolved();
+  return (
+    <Shelf n={ids.length} max={190}>
+      {(k, size) => {
+        const art = <ItemArt id={ids[k]} size={Math.round(size * 0.86)} />;
+        if (!gone.includes(k)) return <Standing size={size}>{art}</Standing>;
+        return (
+          <span className="grid place-items-center" style={{ width: size, height: size }}>
+            <Gap size={Math.round(size * 0.86)} quiet={k !== asked}>
+              {k === asked && solved && <ItemArt id={ids[k]} size={Math.round(size * 0.72)} />}
+            </Gap>
+          </span>
+        );
+      }}
+    </Shelf>
+  );
+}
+
 function MissingRound({ shown, gone, pool, index, next }: { shown: string[]; gone: string; pool: string[]; index: number; next: () => void }) {
   const ctx = usePlay();
   const t = useActT();
@@ -293,18 +321,9 @@ function MissingRound({ shown, gone, pool, index, next }: { shown: string[]; gon
     const n = Math.max(2, Math.min(ctx.profile.optionCount, pool.length));
     const others = pick(pool, n - 1, [gone, ...shown]);
     const fill = pick(shown, n - 1 - others.length, [gone]);
-    return { answer: gone, options: shuffle([gone, ...others, ...fill]), prompt: t("act.missing") };
+    const at = shown.indexOf(gone);
+    return { answer: gone, options: shuffle([gone, ...others, ...fill]), prompt: t("act.missing"), stage: <ThingShelf ids={shown} gone={[at]} asked={at} />, share: 0.44, least: 110 };
   });
-  const size = sizeFor(ctx, 96);
-  const row = (hide: boolean) => (
-    <div className="flex flex-wrap justify-center gap-3 rounded-fk-lg bg-surface-2 p-4 shadow-inner">
-      {shown.map((id) => (
-        <span key={id} className="grid place-items-center rounded-2xl bg-surface shadow-soft" style={{ width: size, height: size }}>
-          {hide && id === gone ? <span className="text-5xl font-extrabold text-muted">?</span> : <ItemArt id={id} size={Math.round(size * 0.66)} />}
-        </span>
-      ))}
-    </div>
-  );
 
   if (looking)
     return (
@@ -314,9 +333,10 @@ function MissingRound({ shown, gone, pool, index, next }: { shown: string[]; gon
         done={index}
         total={3}
         action={<ActionButton label={t("act.ready")} onSelect={() => setLooking(false)} />}
+        fit={shelfFit(shown.length)}
       >
-        {row(false)}
+        <ThingShelf ids={shown} />
       </Frame>
     );
-  return <ChoiceEngine rounds={[{ ...spec, stage: row(true) }]} onDone={next} offset={index} total={3} />;
+  return <ChoiceEngine rounds={[spec]} onDone={next} offset={index} total={3} />;
 }

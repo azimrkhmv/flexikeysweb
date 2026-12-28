@@ -2,13 +2,14 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import { ItemArt, itemLabel, times } from "@/components/ItemArt";
+import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { ringStyle, SORT_BY_COLOUR_FRAME } from "@/content/taskColors";
 import { VOCAB } from "@/content/vocab";
 import { usePlay } from "@/features/play/context";
 import { colorWord, parseCard, sortBox, type CardRule, type SortRule } from "@/lib/games/flexibility";
 import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
-import { denseSize, fitSize, HowTo, sizeFor, useActT, useHowTo } from "./kit";
+import { HowTo, useActT, useHowTo } from "./kit";
+import { bestGrid, useRoom } from "./room";
 import type { PlayerProps } from "./skillKit";
 
 // Players of the new Flexibility games (games spec 8 Nov 2026, §6.3).
@@ -20,7 +21,6 @@ import type { PlayerProps } from "./skillKit";
  * short example first says what the two frames mean, and the picture comes back after a mistake.
  */
 export function SwitchSortPlayer({ rounds, onDone }: PlayerProps<"switch_sort">) {
-  const ctx = usePlay();
   const t = useActT();
   const how = useHowTo("switch_sort");
   const r = rounds[0];
@@ -56,7 +56,6 @@ export function SwitchSortPlayer({ rounds, onDone }: PlayerProps<"switch_sort">)
       answer: sortBox(r.boxes, card, r.rules[i])!,
       options: r.boxes,
       prompt: t(r.said ? `act.skill.switch.${r.rules[i]}` : "act.skill.switch.frame"),
-      size: fitSize(Math.round(150 * ctx.profile.targetScale), r.boxes.length),
       onPick: (_, correct) => !correct && setMissed(i),
       stage: (
         <div className="flex items-center gap-7">
@@ -73,18 +72,19 @@ export function SwitchSortPlayer({ rounds, onDone }: PlayerProps<"switch_sort">)
 function RuleFrame({ card, rule }: { card: string; rule: SortRule }) {
   const ctx = usePlay();
   const t = useActT();
-  const s = `min(${sizeFor(ctx, 130)}px, 17dvh)`;
+  const { w, h } = useRoom();
+  const s = Math.round(Math.max(76, Math.min(h - 28, w * 0.48, 200 * ctx.profile.targetScale)));
   return (
     <div
-      className={`relative grid place-items-center rounded-fk-lg bg-surface ${rule === "color" ? "fk-task-ring border-[10px]" : "border-[10px] border-dotted border-hill2"}`}
+      className={`relative grid shrink-0 place-items-center rounded-fk-lg bg-surface ${rule === "color" ? "fk-task-ring border-[10px]" : "border-[10px] border-dotted border-hill2"}`}
       style={{ width: s, height: s, ...(rule === "color" ? { ...ringStyle("frame-colour"), borderColor: SORT_BY_COLOUR_FRAME } : {}) }}
       role="img"
       aria-label={`${itemLabel(card, ctx.learnLang, t)}. ${t(`act.skill.switch.${rule}`)}`}
     >
-      <ItemArt id={card} size={times(s, 0.6)} />
+      <ItemArt id={card} size={Math.round((s - 20) * 0.74)} />
       {rule === "shape" &&
-        ["-left-4 -top-4", "-right-4 -top-4", "-left-4 -bottom-4", "-right-4 -bottom-4"].map((at) => (
-          <span key={at} className={`absolute ${at} text-2xl leading-none`} aria-hidden>
+        ["-left-5 -top-5", "-right-5 -top-5", "-left-5 -bottom-5", "-right-5 -bottom-5"].map((at) => (
+          <span key={at} className={`absolute ${at} text-3xl leading-none`} aria-hidden>
             ⭐
           </span>
         ))}
@@ -98,16 +98,14 @@ export function OppositePlayer({ rounds, onDone }: PlayerProps<"opposite">) {
   const t = useActT();
   const [specs] = useState(() =>
     rounds.map((r): ChoiceSpec => {
-      const size = denseSize(ctx, r.options.length, 130);
       if (r.ink)
         return {
           answer: r.answer,
           options: r.options,
           prompt: t("act.skill.opposite.ink"),
-          size,
           stage: <InkWord word={colorWord(r.prompt, ctx.learnLang)} ink={VOCAB[r.ink].color!} ring={`word-${r.ink.replace(/^c_/, "")}`} />,
         };
-      return { answer: r.answer, options: r.options, prompt: t("act.skill.opposite"), size, stage: <PromptCard id={r.prompt} size={`min(${sizeFor(ctx, 150)}px, 18dvh)`} /> };
+      return { answer: r.answer, options: r.options, prompt: t("act.skill.opposite"), stage: <PromptCard id={r.prompt} /> };
     }),
   );
   return <ChoiceEngine rounds={specs} onDone={onDone} />;
@@ -115,10 +113,11 @@ export function OppositePlayer({ rounds, onDone }: PlayerProps<"opposite">) {
 
 /** A colour word written in another colour (a thin outline keeps light inks readable). */
 function InkWord({ word, ink, ring }: { word: string; ink: string; ring: string }) {
+  const { w, h } = useRoom();
   return (
     <p
-      className="fk-show px-8 py-5 text-center font-extrabold uppercase leading-none"
-      style={{ color: ink, fontSize: "clamp(2.5rem, 9vw, 4.5rem)", WebkitTextStroke: "1.5px color-mix(in srgb, var(--ink) 35%, transparent)" }}
+      className="fk-show px-9 py-6 text-center font-extrabold uppercase leading-none"
+      style={{ color: ink, fontSize: Math.max(32, Math.min(104, (w - 72) / (word.length * 0.78), h - 60)), WebkitTextStroke: "1.5px color-mix(in srgb, var(--ink) 35%, transparent)" }}
     >
       <span className="fk-task-ring" style={ringStyle(ring)}>
         {word}
@@ -136,19 +135,16 @@ function InkWord({ word, ink, ring }: { word: string; ink: string; ring: string 
  * fit only slides back softly.
  */
 export function SecretRulePlayer({ rounds, onDone }: PlayerProps<"secret_rule">) {
-  const ctx = usePlay();
   const t = useActT();
   const how = useHowTo("secret_rule");
   const r = rounds[0];
   const [misses, setMisses] = useState(0);
-  // Two by two on a phone, so the small shapes on the cards can be counted.
-  const size = `max(76px, min(${fitSize(Math.round(130 * ctx.profile.targetScale), 2)}, 16dvh))`;
   const fits = (card: string, rule: CardRule) => r.keys.find((k) => parseCard(k)[rule] === parseCard(card)[rule])!;
   if (!how.ready) return null;
   if (how.show) {
     // The example uses a later card of the first rule, so it does not give away the first card's place.
     const ex = Math.max(0, r.cards.findIndex((c, i) => i > 0 && r.rules[i] === r.rules[0] && fits(c, r.rules[0]) !== fits(r.cards[0], r.rules[0])));
-    return <SecretHowTo card={r.cards[ex]} keys={r.keys} rule={r.rules[ex]} answer={fits(r.cards[ex], r.rules[ex])} size={size} onPlay={how.done} />;
+    return <SecretHowTo card={r.cards[ex]} keys={r.keys} rule={r.rules[ex]} answer={fits(r.cards[ex], r.rules[ex])} onPlay={how.done} />;
   }
   const specs = r.cards.map((card, i): ChoiceSpec => {
     const rule = r.rules[i];
@@ -157,11 +153,10 @@ export function SecretRulePlayer({ rounds, onDone }: PlayerProps<"secret_rule">)
       answer: fits(card, rule),
       options: r.keys,
       prompt: fresh ? `${t("act.skill.secret.new")} ${t(`act.skill.secret.${rule}`)}` : t(`act.skill.secret.${rule}`),
-      size,
       quietMiss: true,
       onPick: (_, correct) => !correct && setMisses((m) => m + 1),
       stage: (
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-7">
           <SlideBack id={card} misses={misses} />
           <RuleBadge rule={rule} fresh={fresh} />
         </div>
@@ -175,16 +170,19 @@ const RULE_ICON: Record<CardRule, string> = { color: "🎨", shape: "🔷", coun
 /** The rule now: a picture and a word; a new rule comes in with a little bounce. */
 function RuleBadge({ rule, fresh }: { rule: CardRule; fresh?: boolean }) {
   const t = useActT();
+  const { h } = useRoom();
+  const s = Math.max(18, Math.min(26, h * 0.13));
   return (
     <motion.span
       key={rule}
-      className="flex flex-col items-center gap-1 rounded-fk-lg bg-sun-soft px-4 py-3 text-lg font-extrabold text-ink shadow-soft"
+      className="fk-sign flex shrink-0 flex-col items-center px-5 py-4 font-extrabold leading-tight text-ink"
+      style={{ fontSize: s, gap: s * 0.35 }}
       initial={fresh ? { scale: 0.7, opacity: 0 } : false}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ type: "spring", stiffness: 300, damping: 18 }}
       data-rule={rule}
     >
-      <span className="text-4xl leading-none" aria-hidden>
+      <span className="leading-none" style={{ fontSize: s * 2.4 }} aria-hidden>
         {RULE_ICON[rule]}
       </span>
       {t(`act.skill.rule.${rule}`)}
@@ -193,32 +191,9 @@ function RuleBadge({ rule, fresh }: { rule: CardRule; fresh?: boolean }) {
 }
 
 /** B157: the example: the card, the four cards, the rule, then the card under the one that fits. */
-function SecretHowTo({ card, keys, rule, answer, size, onPlay }: { card: string; keys: string[]; rule: CardRule; answer: string; size: string; onPlay: () => void }) {
-  const ctx = usePlay();
+function SecretHowTo({ card, keys, rule, answer, onPlay }: { card: string; keys: string[]; rule: CardRule; answer: string; onPlay: () => void }) {
   const t = useActT();
-  const s = `min(${sizeFor(ctx, 110)}px, 14dvh)`;
-  const view = (badge: boolean, placed: boolean) => (
-    <div className="flex flex-col items-center gap-3" aria-hidden>
-      <div className="flex items-center gap-4">
-        <span className={`grid place-items-center rounded-fk-lg border-4 border-surface bg-surface-2 shadow-soft transition-opacity duration-500 ${placed ? "opacity-30" : ""}`} style={{ width: s, height: s }}>
-          <ItemArt id={card} size={times(s, 0.8)} />
-        </span>
-        {badge && <RuleBadge rule={rule} fresh />}
-      </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        {keys.map((k) => (
-          <span key={k} className="flex flex-col items-center gap-1.5">
-            <span className={`grid place-items-center fk-opt transition ${placed && k === answer ? "fk-opt-ok" : ""}`} style={{ width: size, height: size }}>
-              <ItemArt id={k} size={times(size, 0.62)} />
-            </span>
-            <span className="grid place-items-center rounded-xl" style={{ width: size, height: `calc(${size} * 0.55)` }}>
-              {placed && k === answer && <ItemArt id={card} size={times(size, 0.45)} />}
-            </span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
+  const view = (badge: boolean, placed: boolean) => <SecretView card={card} keys={keys} rule={rule} answer={answer} badge={badge} placed={placed} />;
   return (
     <HowTo
       onPlay={onPlay}
@@ -231,21 +206,58 @@ function SecretHowTo({ card, keys, rule, answer, size, onPlay }: { card: string;
     />
   );
 }
+function SecretView({ card, keys, rule, answer, badge, placed }: { card: string; keys: string[]; rule: CardRule; answer: string; badge: boolean; placed: boolean }) {
+  const { w, h } = useRoom();
+  // The card and the rule on top, the four cards in a row, and a low place under each of them.
+  const { size } = bestGrid(keys.length, w, h * 0.42, 130, { gap: 10, maxCols: keys.length });
+  const s = Math.round(Math.max(56, Math.min(h * 0.34, 130)));
+  const under = Math.round(size * 0.44);
+  return (
+    <div className="flex flex-col items-center gap-3" aria-hidden>
+      <div className="flex items-center gap-6">
+        <span className={`fk-show grid place-items-center transition-opacity duration-500 ${placed ? "opacity-30" : ""}`} style={{ width: s, height: s }}>
+          <ItemArt id={card} size={Math.round(s * 0.8)} />
+        </span>
+        {badge && <RuleBadge rule={rule} fresh />}
+      </div>
+      <div className="flex justify-center gap-2.5">
+        {keys.map((k) => {
+          const here = placed && k === answer;
+          return (
+            <span key={k} className="flex flex-col items-center gap-1.5">
+              <span className={`fk-opt grid place-items-center ${here ? "fk-opt-ok" : ""}`} style={{ width: size, height: size }}>
+                <ItemArt id={k} size={Math.round(size * 0.72)} />
+              </span>
+              <span className="grid place-items-center" style={{ height: under }}>
+                {here && (
+                  <span className="fk-pop">
+                    <ItemArt id={card} size={under} />
+                  </span>
+                )}
+              </span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** The card to place: on each miss it slides towards the table and back. */
 function SlideBack({ id, misses }: { id: string; misses: number }) {
   const ctx = usePlay();
-  const s = `min(${sizeFor(ctx, 130)}px, 17dvh)`;
+  const { w, h } = useRoom();
+  const s = Math.round(Math.max(76, Math.min(h, w * 0.5, 200 * ctx.profile.targetScale)));
   return (
     <motion.div
       key={misses}
-      className="grid place-items-center rounded-fk-lg border-4 border-surface bg-surface-2 shadow-soft"
+      className="fk-show grid shrink-0 place-items-center"
       style={{ width: s, height: s }}
       initial={{ y: 0 }}
       animate={{ y: misses ? [0, 26, 0] : 0 }}
       transition={{ duration: 0.55, ease: "easeInOut" }}
     >
-      <ItemArt id={id} size={times(s, 0.8)} />
+      <ItemArt id={id} size={Math.round(s * 0.82)} />
     </motion.div>
   );
 }

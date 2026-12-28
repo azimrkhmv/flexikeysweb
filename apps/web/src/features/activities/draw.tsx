@@ -12,6 +12,7 @@ import { CloudySoft } from "@/components/CloudySoft";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
 import { ActionButton, answer, Frame, sizeFor, useActT, useClock } from "./kit";
 import type { EngineProps } from "./registry";
+import { Filled } from "./room";
 
 // Drawing engines (PRD §9.7): trace, connect-the-dots, coloring, maze, finger paint. Same rule as every
 // child activity: tapping always works — tracing/drawing with a finger is optional, never required —
@@ -443,8 +444,8 @@ export function Maze({ activity, onDone }: EngineProps<"maze">) {
 }
 
 /**
- * One maze. Skill games pass their own maze (`walls`: the open edges), maybe with a key and a locked door on the way;
- * from 6×6 the cells get too small to tap, so a direction pad beside the maze moves the cloud instead.
+ * One maze, a garden with hedges as big as the room. Skill games pass their own (`walls`: the open edges), maybe with a
+ * key and a locked door on the way.
  */
 export function MazeRound({
   n,
@@ -515,9 +516,7 @@ export function MazeRound({
     return () => window.removeEventListener("keydown", onKey);
   }, [at, n, move, ctx]);
 
-  const cell = 100 / n;
   const hedge = n <= 4 ? 15 : n <= 6 ? 17 : 19;
-  const pos = (c: Cell) => ({ left: `${(c % n) * cell}%`, top: `${Math.floor(c / n) * cell}%`, width: `${cell}%`, height: `${cell}%` });
   const lines: string[] = [];
   for (let c = 0; c < n * n; c++) {
     const r = Math.floor(c / n);
@@ -534,12 +533,12 @@ export function MazeRound({
     return b === a + 1 ? `M${(k + 1) * 100} ${r * 100 + 12}V${(r + 1) * 100 - 12}` : `M${k * 100 + 12} ${(r + 1) * 100}H${(k + 1) * 100 - 12}`;
   })();
   // The pad: up / left / right / down, each a full-size target; a way with a wall is left out (and out of scanning).
-  // On a phone the four sit in one row (← ↑ ↓ →); from `sm` they make a cross beside the maze.
+  // Beside the maze it stands like the arrow keys of a keyboard; under it, on a phone, the four are one row (← ↑ ↓ →).
   const dirs: [string, Cell, boolean, string, typeof ArrowUp][] = [
-    ["left", at - 1, at % n > 0, "sm:col-start-1 sm:row-start-2", ArrowLeft],
-    ["up", at - n, Math.floor(at / n) > 0, "sm:col-start-2 sm:row-start-1", ArrowUp],
-    ["down", at + n, Math.floor(at / n) < n - 1, "sm:col-start-2 sm:row-start-3", ArrowDown],
-    ["right", at + 1, at % n < n - 1, "sm:col-start-3 sm:row-start-2", ArrowRight],
+    ["left", at - 1, at % n > 0, "2 / 1", ArrowLeft],
+    ["up", at - n, Math.floor(at / n) > 0, "1 / 2", ArrowUp],
+    ["down", at + n, Math.floor(at / n) < n - 1, "2 / 2", ArrowDown],
+    ["right", at + 1, at % n < n - 1, "2 / 3", ArrowRight],
   ];
   return (
     <Frame
@@ -549,56 +548,75 @@ export function MazeRound({
       done={index + (solved ? 1 : 0)}
       total={total}
       action={solved && <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />}
+      fit={[330, 170]}
     >
-      <div className="flex flex-wrap items-center justify-center gap-6 short:gap-4">
-      <div className="fk-garden relative aspect-square" style={{ width: "min(100vw - 60px, 30rem, 46dvh)" }}>
-        <svg viewBox={`-6 -6 ${n * 100 + 12} ${n * 100 + 12}`} className="absolute inset-0 size-full" aria-hidden>
-          {/* Hedges: a dark green line with a lighter one on top. Thin in a big maze, so the way stays wide. */}
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <g stroke="var(--pic-grass3)" strokeWidth={hedge}>
-              <rect x="0" y="0" width={n * 100} height={n * 100} rx="26" />
-              <path d={lines.join("")} />
-            </g>
-            <g stroke="var(--pic-grass2)" strokeWidth={hedge * 0.38} transform={`translate(${-hedge * 0.12} ${-hedge * 0.16})`}>
-              <rect x="0" y="0" width={n * 100} height={n * 100} rx="26" />
-              <path d={lines.join("")} />
-            </g>
-          </g>
-          {doorLine && <path d={doorLine} stroke="var(--pic-bark3)" strokeWidth={hedge * 1.7} strokeLinecap="round" />}
-          {doorLine && <path d={doorLine} stroke="var(--pic-gold2)" strokeWidth={hedge * 0.6} strokeLinecap="round" strokeDasharray="1 40" />}
-        </svg>
-        <span className="absolute grid place-items-center" style={{ ...pos(goal), fontSize: `min(2.25rem, ${(30 / n) * 0.6}rem)` }} aria-hidden>⭐</span>
-        {keyCell !== undefined && !hasKey && (
-          <span className="absolute grid place-items-center" style={{ ...pos(keyCell), fontSize: `min(2.25rem, ${(30 / n) * 0.6}rem)` }} aria-hidden>🔑</span>
-        )}
-        {way[0] !== undefined && ctx.profile.hintLevel >= 1 && (
-          <span className="pointer-events-none absolute p-[1.4%]" style={pos(way[0])} aria-hidden>
-            <span className="block size-full rounded-[28%] border-[3px] border-dashed border-edge" />
-          </span>
-        )}
-        <span className="pointer-events-none absolute grid place-items-center transition-all duration-300" style={pos(at)} aria-hidden>
-          <CloudySoft face={solved ? "glad" : "calm"} width="82%" />
-        </span>
-      </div>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-3" role="group" aria-label={t("act.maze")}>
-          {dirs.map(([d, to, inside, place, Arrow]) => {
-            const ok = !solved && inside && pass(at, to);
-            return (
-              <Target
-                key={d}
-                label={t(`act.go_${d}`)}
-                disabled={!ok}
-                scanSkip={!ok}
-                onSelect={(info) => move(to, info)}
-                pulse={ok && ctx.profile.hintLevel >= 1 && way[0] === to}
-                className={`fk-opt grid size-[76px] place-items-center text-ink disabled:opacity-30 ${place}`}
-              >
-                <Arrow className="size-9" strokeWidth={3} aria-hidden />
-              </Target>
-            );
-          })}
-        </div>
-      </div>
+      <Filled>
+        {({ w, h }) => {
+          const beside = w > h * 1.15;
+          const key = Math.floor(beside ? Math.max(60, Math.min(104, h * 0.24, (w - h) / 3 - 20)) : Math.max(60, Math.min(92, (w - 36) / 4)));
+          const side = Math.floor(beside ? Math.min(h, w - 3 * key - 56) : Math.min(w, h - key - 18));
+          const cell = side / n;
+          const pos = (c: Cell) => ({ left: (c % n) * cell, top: Math.floor(c / n) * cell, width: cell, height: cell });
+          return (
+            <div className={`flex items-center justify-center ${beside ? "gap-9" : "flex-col gap-[18px]"}`}>
+              <div className="fk-garden relative shrink-0" style={{ width: side, height: side, borderRadius: cell * 0.26 }}>
+                <svg viewBox={`-6 -6 ${n * 100 + 12} ${n * 100 + 12}`} className="absolute inset-0 size-full" aria-hidden>
+                  {/* A light tile on every place, so the way to go is easy to see. */}
+                  <g className="fk-land-art" fill="rgba(var(--shine), .5)">
+                    {Array.from({ length: n * n }, (_, c) => (
+                      <rect key={c} x={(c % n) * 100 + 17} y={Math.floor(c / n) * 100 + 17} width="66" height="66" rx="22" />
+                    ))}
+                  </g>
+                  {/* Hedges: a dark green line with a lighter one on top. Thin in a big maze, so the way stays wide. */}
+                  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                    <g stroke="var(--pic-grass3)" strokeWidth={hedge}>
+                      <rect x="0" y="0" width={n * 100} height={n * 100} rx="26" />
+                      <path d={lines.join("")} />
+                    </g>
+                    <g stroke="var(--pic-grass2)" strokeWidth={hedge * 0.38} transform={`translate(${-hedge * 0.12} ${-hedge * 0.16})`}>
+                      <rect x="0" y="0" width={n * 100} height={n * 100} rx="26" />
+                      <path d={lines.join("")} />
+                    </g>
+                  </g>
+                  {doorLine && <path d={doorLine} stroke="var(--pic-bark3)" strokeWidth={hedge * 1.7} strokeLinecap="round" />}
+                  {doorLine && <path d={doorLine} stroke="var(--pic-gold2)" strokeWidth={hedge * 0.6} strokeLinecap="round" strokeDasharray="1 40" />}
+                </svg>
+                <span className="absolute grid place-items-center leading-none" style={{ ...pos(goal), fontSize: cell * 0.56 }} aria-hidden>⭐</span>
+                {keyCell !== undefined && !hasKey && (
+                  <span className="absolute grid place-items-center leading-none" style={{ ...pos(keyCell), fontSize: cell * 0.52 }} aria-hidden>🔑</span>
+                )}
+                {way[0] !== undefined && ctx.profile.hintLevel >= 1 && (
+                  <span className="pointer-events-none absolute" style={{ ...pos(way[0]), padding: cell * 0.11 }} aria-hidden>
+                    <span className="block size-full rounded-[28%] border-[3px] border-dashed border-edge" />
+                  </span>
+                )}
+                <span className="pointer-events-none absolute grid place-items-center transition-all duration-300" style={pos(at)} aria-hidden>
+                  <CloudySoft face={solved ? "glad" : "calm"} width="82%" />
+                </span>
+              </div>
+              <div className={`grid shrink-0 ${beside ? "grid-cols-3" : "grid-cols-4"} gap-2.5`} role="group" aria-label={t("act.maze")}>
+                {dirs.map(([d, to, inside, area, Arrow]) => {
+                  const ok = !solved && inside && pass(at, to);
+                  return (
+                    <Target
+                      key={d}
+                      label={t(`act.go_${d}`)}
+                      disabled={!ok}
+                      scanSkip={!ok}
+                      onSelect={(info) => move(to, info)}
+                      pulse={ok && ctx.profile.hintLevel >= 1 && way[0] === to}
+                      className="fk-opt grid place-items-center text-ink disabled:opacity-30"
+                      style={{ width: key, height: key, gridArea: beside ? area : undefined }}
+                    >
+                      <Arrow size={Math.round(key * 0.48)} strokeWidth={3} aria-hidden />
+                    </Target>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }}
+      </Filled>
     </Frame>
   );
 }
