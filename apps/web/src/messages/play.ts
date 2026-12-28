@@ -75,7 +75,7 @@ export const play = {
     "play.rest.body": "We played a lot today! The cloud wakes the games up tomorrow.",
     "play.bye": "Great effort today! See you soon.",
     "play.thatsIt": "That's it for today!", // B233
-    "play.thatsIt.home": "For grown-ups: finish",
+    "play.thatsIt.home": "Go to the home page",
     "play.offline": "Let's wait a moment…",
     "play.offline.sub": "The internet is resting. We'll continue soon.",
     "play.oops": "Let's go back to the map",
@@ -193,7 +193,7 @@ export const play = {
     "play.rest.body": "Bugun koʻp oʻynadik! Bulutcha oʻyinlarni ertaga uygʻotadi.",
     "play.bye": "Bugun zoʻr harakat qilding! Tez orada koʻrishamiz.",
     "play.thatsIt": "Bugunga shu!", // B233
-    "play.thatsIt.home": "Kattalar uchun: tugatish",
+    "play.thatsIt.home": "Bosh sahifaga oʻtish",
     "play.offline": "Biroz kutib turamiz…",
     "play.offline.sub": "Internet dam olyapti. Tez orada davom etamiz.",
     "play.oops": "Xaritaga qaytamiz",
@@ -311,7 +311,7 @@ export const play = {
     "play.rest.body": "Сегодня мы много играли! Облачко разбудит игры завтра.",
     "play.bye": "Сегодня ты очень старался! До встречи.",
     "play.thatsIt": "На сегодня всё!", // B233
-    "play.thatsIt.home": "Для взрослых: закончить",
+    "play.thatsIt.home": "На главную",
     "play.offline": "Давай немного подождём…",
     "play.offline.sub": "Интернет отдыхает. Скоро продолжим.",
     "play.oops": "Давай вернёмся к карте",

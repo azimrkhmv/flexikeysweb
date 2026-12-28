@@ -9,12 +9,24 @@ import { AREA_OF, AREAS, BEFORE_WEEKS, bestLevel, history, SHOWN_AREAS, shownLev
 import type { Answers } from "@/content/intake";
 import { isHealthQuestion, typicalFilled } from "@/content/questionnaire";
 import { rulesView } from "@/content/questionnaireBridge";
+import { onlyEmptyClips } from "@/content/exercises";
 import { FREE, TRIAL_DAYS, TRIAL_REMIND_DAYS } from "@/content/plans";
 import { PRICE_FRESH_DAYS } from "@/content/places";
 import { replaces, therapistInput, type Profession } from "@/content/therapist";
 import { LANGS, type Lang } from "../i18n";
 import { DAY, iso, localDate, type DB } from "./schema";
 import type { AdaptiveProfile, Child, ConsentScope, GameKind, InputProfile, LevelProgress, Place, PlaceNeed, Roadmap, User, VideoStatus, Wallet } from "../types";
+
+/** B236: the plan without exercises that have only an empty clip. The same plan object gives the same answer. */
+const shown = new WeakMap<Roadmap, { videos: DB["videos"]; plan: Roadmap }>();
+function withVideos(plan: Roadmap, videos: DB["videos"]): Roadmap {
+  const known = shown.get(plan);
+  if (known?.videos === videos) return known.plan;
+  const empty = new Set(videos.filter(onlyEmptyClips).map((v) => v.id));
+  const out = empty.size ? { ...plan, days: plan.days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => !empty.has(e.videoId)) })) } : plan;
+  shown.set(plan, { videos, plan: out });
+  return out;
+}
 
 // ---------------------------------------------------------------- selectors (pure)
 /** Distance on the Earth's surface in km (haversine), like the server's. */
@@ -38,7 +50,10 @@ export const sel = {
   intakeRound: (db: DB, childId: string) => db.intakeRounds.filter((r) => r.childId === childId).sort((a, b) => b.round - a.round)[0] ?? null,
   intakeAnswers: (db: DB, childId: string, round: number): Answers =>
     Object.fromEntries(db.intakeAnswers.filter((a) => a.childId === childId && a.round === round).map((a) => [a.questionId, a.value])),
-  roadmap: (db: DB, childId: string): Roadmap | null => db.roadmaps.filter((r) => r.childId === childId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null,
+  roadmap: (db: DB, childId: string): Roadmap | null => {
+    const plan = db.roadmaps.filter((r) => r.childId === childId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    return plan ? withVideos(plan, db.videos) : null;
+  },
   video: (db: DB, videoId: string) => db.videos.find((v) => v.id === videoId) ?? null,
   videos: (db: DB) => db.videos,
   /** Exercises of the child's current plan marked done, oldest first. */

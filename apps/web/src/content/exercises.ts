@@ -75,6 +75,19 @@ const NO_VIDEO: ReadonlySet<string> = new Set(SLOTS.filter((id) => id !== "sit_t
 /** Demo statuses: most exercises approved in every language, a few waiting in the physio queue. */
 const QUEUED = new Set(["tongs_sort", "pegboard_pattern", "funny_faces", "catch_soft_ball"]);
 
+/**
+ * B236: a placeholder clip has nothing in it, so no family is offered one. The browser tests switch them on
+ * (`fk_sample_videos`), to test the exercise pages without real files. Live never has them (the server refuses them).
+ */
+const PLACEHOLDERS = "/placeholder-videos/";
+export const isEmptyClip = (url: string | undefined) =>
+  !!url?.startsWith(PLACEHOLDERS) && typeof window !== "undefined" && window.localStorage?.getItem("fk_sample_videos") !== "1";
+/** Every version this exercise has is an empty clip. Not true without versions: live may not have read them yet. */
+export const onlyEmptyClips = (v: ExerciseVideo | undefined) => {
+  const all = Object.values(v?.versions ?? {});
+  return all.length > 0 && all.every((x) => isEmptyClip(x?.url));
+};
+
 export function exerciseLibrary(approvedBy: string, at: string): ExerciseVideo[] {
   return ROWS.map(([id, [en, uz, ru], bodyArea, goals, gmfcs, ages, tool, difficulty, conflicts]) => {
     const title: L10n = { en, uz, ru };

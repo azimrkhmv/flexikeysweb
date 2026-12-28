@@ -35,13 +35,21 @@ function Steps({ child }: { child: Child }) {
   const t = useT();
   const db = useDb();
   const router = useRouter();
+  const [lang] = useLang();
   const [skip, setSkip] = useState(() => skippedToday(child.id));
   const [rate, setRate] = useState<TaskDone | null>(null); // the exercise just done: how did it go?
   const day = goDay(db, child.id);
   const home = !day; // paused, finished or not begun: the home page says which
 
   const exercises = day?.d.exercises ?? [];
-  const at = exercises.findIndex((e, i) => !day!.items[i] && !skip.includes(e.videoId));
+  // B236: an exercise without a video to watch is passed over (once it is known which videos there are).
+  const known = sel.parts(db, "family", ["videos-approved"]) === "here";
+  const noVideo = (id: string) => {
+    const v = sel.video(db, id);
+    return known && !(v && isChecked(v, lang));
+  };
+  const at = exercises.findIndex((e, i) => !day!.items[i] && !skip.includes(e.videoId) && !noVideo(e.videoId));
+  const watch = exercises.filter((e) => !noVideo(e.videoId));
   const games = day ? day.d.games.map((g, index) => ({ kind: g.kind, index })).filter((g) => !day.items[exercises.length + g.index]) : [];
   const check = !!day && !rate && at < 0 && games.length > 0 && !sel.accessSettings(db, child.id) && !skip.includes("check");
   useEffect(() => {
@@ -59,8 +67,8 @@ function Steps({ child }: { child: Child }) {
         child={child}
         day={day.on}
         videoId={videoId}
-        n={at + 1}
-        all={exercises.length}
+        n={watch.indexOf(exercises[at]) + 1}
+        all={watch.length}
         onDone={setRate}
         onSkip={() => {
           skipToday(child.id, videoId);

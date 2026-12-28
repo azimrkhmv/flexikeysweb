@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Component, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { ArrowLeft, Maximize, Pause } from "lucide-react";
 import { CloudyOnIsle } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
@@ -35,6 +35,9 @@ import { StartTest } from "./StartTest";
 import { SCAN_DEFAULT, Target, useScanning, type SelectInfo } from "./Target";
 import { LevelView, WorldMap } from "./WorldMap";
 import { PlayContext, type PlayCtx, type PlayEvent } from "./context";
+
+/** How long "That's it for today!" stays before the home page opens by itself. */
+const DAY_OVER_MS = 15_000;
 
 type View =
   | { v: "start" }
@@ -498,6 +501,15 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
     router.replace(run ? "/parent" : (backToDay ?? "/parent")); // B128: back to the day page the game was opened from
   };
 
+  // B235: the day is over, so nothing is left to guard: one press goes home, and without a press it goes by itself.
+  const goHome = useEffectEvent(exit);
+  const dayOver = !!run && view.v === "bye" && !overlay;
+  useEffect(() => {
+    if (!dayOver) return;
+    const timer = setTimeout(() => void goHome(), DAY_OVER_MS);
+    return () => clearTimeout(timer);
+  }, [dayOver]);
+
   useEffect(() => {
     viewRef.current = view.v;
   }, [view.v]);
@@ -565,7 +577,7 @@ export function ChildMode({ child, planned: one, run: whole }: { child: Child; p
           <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.thatsIt")}</h1>
           <p className="text-xl text-muted">{t("play.bye")}</p>
-          <Target label={t("play.thatsIt.home")} onSelect={() => setOverlay("gate")} className={`${bigBtn} min-h-20 bg-btn text-btn-text`}>
+          <Target label={t("play.thatsIt.home")} onSelect={() => void exit()} className={`${bigBtn} min-h-20 bg-btn text-btn-text`}>
             {t("play.thatsIt.home")}
           </Target>
         </div>

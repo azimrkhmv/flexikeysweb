@@ -6,6 +6,7 @@ export async function setup(page: Page, lang: "en" | "uz" | "ru" = "en") {
   await page.clock.setFixedTime(new Date("2026-09-29T10:00:00+05:00"));
   await page.addInitScript((l) => {
     if (!localStorage.getItem("fk_lang")) localStorage.setItem("fk_lang", JSON.stringify(l));
+    if (!localStorage.getItem("fk_sample_videos")) localStorage.setItem("fk_sample_videos", "1"); // B236: "0" = as families see it
   }, lang);
 }
 

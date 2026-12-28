@@ -15,6 +15,7 @@ import { answer, PLAIN, quickStart, SEIZURES } from "./quick";
 async function start(page: Page, lang: Lang = "uz") {
   await page.clock.setFixedTime(new Date("2026-09-29T10:00:00+05:00"));
   await page.addInitScript((l) => {
+    if (!localStorage.getItem("fk_sample_videos")) localStorage.setItem("fk_sample_videos", "1"); // B236
     if (!localStorage.getItem("fk_lang")) localStorage.setItem("fk_lang", JSON.stringify(l));
   }, lang);
 }

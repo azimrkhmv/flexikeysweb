@@ -71,7 +71,7 @@ test("the first day: one button, exercises, the starting test, and that's it for
   });
   await expect(over(page)).toBeVisible();
   expect([...areas]).toEqual(["attention", "memory", "numeracy", "reasoning", "literacy", "flexibility"]);
-  await expect(page.locator("main [data-fk-target]")).toHaveCount(1); // one button, for the grown-up
+  await expect(page.locator("main [data-fk-target]")).toHaveCount(1); // one button: home
   const db = await read(page);
   const levels = db.skills!.filter((s) => s.childId === "ch_ali" && areas.has(s.area));
   expect(levels.map((s) => s.n > 0)).toEqual([...areas].map(() => true)); // every area has a level now
@@ -80,6 +80,9 @@ test("the first day: one button, exercises, the starting test, and that's it for
   await page.reload();
   await childPress(page.getByRole("button", { name: "Boshlash" }));
   await expect(over(page)).toBeVisible({ timeout: 15_000 });
+  // B235: the button goes home at once, without the grown-ups' question.
+  await childPress(page.getByRole("button", { name: "Bosh sahifaga oʻtish" }));
+  await expect(page).toHaveURL("/parent");
 });
 
 test("a later day: the games follow one another with one button between them", { tag: "@desktop" }, async ({ page }) => {
@@ -97,6 +100,25 @@ test("a later day: the games follow one another with one button between them", {
   await playOn(page, async () => (await over(page).isVisible()) || (await between()));
   await playOn(page, () => over(page).isVisible());
   await expect(over(page)).toBeVisible();
+  await expect(page).toHaveURL("/parent", { timeout: 25_000 }); // B235: nobody pressed: home by itself
+});
+
+test("only exercises with a real video are offered", async ({ page }) => {
+  await setup(page);
+  await page.addInitScript(() => localStorage.setItem("fk_sample_videos", "0")); // as families see it
+  await loginAs(page, "Parent");
+  await page.goto("/parent/exercises");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("main video")).toHaveCount(0);
+  await page.goto("/parent");
+  await page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" }).click();
+  await expect(page).toHaveURL(/\/play\/check/); // no exercise: straight to the touch check, then the games
+  await page.locator("a[href='/parent/day/ch_ali']").click();
+  await expect(page.getByRole("heading", { name: "Now Ali plays" })).toBeVisible();
+  // One exercise gets a real video: it is offered, alone.
+  await change(page, "const v = db.videos.find((x) => x.id === ali.days[3].exercises[0].videoId); for (const k in v.versions) v.versions[k].url = '/real.mp4';");
+  await page.goto("/parent/day/ch_ali");
+  await expect(page.getByText("Exercise 1 of 1")).toBeVisible();
 });
 
 test("a child without a plan: the one button finishes the questions", async ({ page }) => {
