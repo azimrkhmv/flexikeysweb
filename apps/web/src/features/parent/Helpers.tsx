@@ -9,7 +9,8 @@ import { useT } from "@/lib/i18n";
 // A8.4 / B27: one second adult (a helper) per family. The owner invites by email (B124) and can remove them; a helper does
 // daily use only (TASKS.md section 3). Invites for this person's own email show here too, to accept.
 
-export function Helpers() {
+/** `invitesOnly` (B233): on the home page, only an invite waiting for this person; the rest is on "My children". */
+export function Helpers({ invitesOnly = false }: { invitesOnly?: boolean }) {
   const t = useT();
   const db = useDb();
   const me = sel.me(db);
@@ -21,7 +22,7 @@ export function Helpers() {
   const remove = useAction(api.removeHelper);
   const cancel = useAction(api.cancelHelperInvite);
   const accept = useAction(api.acceptHelperInvite);
-  const owns = familyId !== null && sel.childrenOf(db, me!.id).some((c) => c.familyId === familyId);
+  const owns = !invitesOnly && familyId !== null && sel.childrenOf(db, me!.id).some((c) => c.familyId === familyId);
   if (!me || (!owns && !forMe.length)) return null;
 
   return (

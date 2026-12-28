@@ -76,6 +76,10 @@ async def _open_tiers(
         games = [k for k, a in skill.AREA_OF.items() if a == area]
         count = await repository.count_clean_tries(db, child_id, games, row.opened_at if row else None)
         new = skill.open_tiers(top, levels[SkillArea(area)].theta, count)
+        if area != "speed":  # its answers count only within their time (games spec §7.2)
+            recent = await repository.can_do_tries(db, child_id, games, now - timedelta(days=skill.CAN_DO_DAYS))
+            right = [tier for _, tier, _, outcome, _ in recent if outcome == Outcome.correct and tier]
+            new = max(new, skill.proven_tier(top, right))
         if new == top:
             continue
         if row:

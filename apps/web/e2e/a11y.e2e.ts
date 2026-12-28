@@ -20,7 +20,7 @@ test.describe("axe", { tag: "@desktop" }, () => {
 
   test("parent area", async ({ page }) => {
     await loginAs(page, "Parent");
-    for (const p of ["/parent", "/parent/games", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/help", "/parent/kit", "/parent/billing", "/parent/assistant", "/parent/account"]) await scan(page, p);
+    for (const p of ["/parent", "/parent/week", "/parent/games", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/help", "/parent/kit", "/parent/billing", "/parent/assistant", "/parent/account"]) await scan(page, p);
   });
 
   test("reviewer, therapist and admin areas", async ({ page }) => {
@@ -75,7 +75,7 @@ test("game replay and watch-again are full-size child targets", { tag: "@desktop
 test.describe("phone width", { tag: "@desktop" }, () => {
   test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
   const AREAS = {
-    Parent: ["/parent", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/billing", "/parent/assistant", "/parent/account"],
+    Parent: ["/parent", "/parent/week", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/billing", "/parent/assistant", "/parent/account"],
     "Video reviewer": ["/physio"],
     Therapist: ["/therapist", "/therapist/child/ch_ali"],
     Admin: ["/admin", "/admin/users", "/admin/billing", "/admin/kits", "/admin/content", "/admin/audit"],

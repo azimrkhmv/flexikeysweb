@@ -18,7 +18,8 @@ export default function PlayCheckPage() {
   const t = useT();
   const mounted = useMounted();
   const db = useDb();
-  const childId = new URLSearchParams(useSyncExternalStore(noSubscribe, () => window.location.search, () => "")).get("child");
+  const query = new URLSearchParams(useSyncExternalStore(noSubscribe, () => window.location.search, () => ""));
+  const childId = query.get("child");
   if (!mounted || sel.loading(db)) return <PageSpinner />;
   const me = sel.me(db);
   const child = me && childId ? sel.childrenOf(db, me.id).find((c) => c.id === childId) : undefined;
@@ -34,7 +35,7 @@ export default function PlayCheckPage() {
     );
   return (
     <PlayMotion calm={!!child.support?.calm || !!child.support?.cvi}>
-      <PlayCheck key={child.id} child={child} />
+      <PlayCheck key={child.id} child={child} inDay={query.has("day")} />
     </PlayMotion>
   );
 }

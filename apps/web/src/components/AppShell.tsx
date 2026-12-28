@@ -84,7 +84,7 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
   const path = usePathname();
   const router = useRouter();
   const active = (href: string, match?: string[]) => (href === `/${me.role}` ? path === href : path.startsWith(href)) || !!match?.some((m) => path.startsWith(m));
-  const inMore = !!more && (path.startsWith(more.item.href) || more.items.some((i) => path.startsWith(i.href)));
+  const inMore = !!more && (path.startsWith(more.item.href) || more.items.some((i) => active(i.href, i.match)));
   const [moreOpen, setMoreOpen] = useState(false);
   const linkCls = (on: boolean) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 font-bold transition ${on ? "fk-nav-on bg-primary-soft text-primary" : "text-muted hover:bg-surface-2"}`;
 
@@ -130,9 +130,9 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
                 </button>
                 {(moreOpen || inMore) && (
                   <ul className="mt-1 space-y-1">
-                    {more.items.map(({ href, label, icon: Icon }) => (
+                    {more.items.map(({ href, label, icon: Icon, match }) => (
                       <li key={href}>
-                        <Link href={href} aria-current={active(href) ? "page" : undefined} className={`${linkCls(active(href))} pl-6 text-[15px]`}>
+                        <Link href={href} aria-current={active(href, match) ? "page" : undefined} className={`${linkCls(active(href, match))} pl-6 text-[15px]`}>
                           <Icon className="size-[18px]" aria-hidden />
                           {label}
                         </Link>

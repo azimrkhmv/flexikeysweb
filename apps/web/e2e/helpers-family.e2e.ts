@@ -18,6 +18,7 @@ async function signInWithEmail(page: Page, phone: string) {
 test("a helper does daily use only, and removal cuts access", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
+  await page.goto("/parent/week"); // B233
   await page.getByLabel("Their email").fill(HELPER);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByText("helper@example.com · waiting to accept")).toBeVisible();
@@ -30,7 +31,7 @@ test("a helper does daily use only, and removal cuts access", { tag: "@desktop" 
   await page.getByRole("button", { name: "Continue" }).click();
   await page.goto("/parent");
   await page.getByRole("button", { name: "Accept" }).click();
-  await expect(page.getByRole("link", { name: /Ali/ }).first()).toBeVisible();
+  await expect(page.locator("[data-go='ch_ali'] a")).toBeVisible();
   await page.goto("/parent/child/ch_ali");
   await expect(page.getByRole("tab", { name: "Plan" })).toBeVisible();
   for (const owner of ["Sharing", "Settings", "Privacy"]) await expect(page.getByRole("tab", { name: owner })).toHaveCount(0);
@@ -38,6 +39,7 @@ test("a helper does daily use only, and removal cuts access", { tag: "@desktop" 
   await expect(page.getByRole("button", { name: /Pay|Upgrade/ })).toHaveCount(0);
 
   await loginAs(page, "Parent");
+  await page.goto("/parent/week"); // B233
   await page.getByRole("button", { name: "Remove" }).click();
   await signInWithEmail(page, HELPER);
   await page.goto("/parent/child/ch_ali");

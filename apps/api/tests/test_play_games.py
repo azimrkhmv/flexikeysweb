@@ -95,16 +95,31 @@ def test_tiers_open_by_success_and_seed_is_free(client: TestClient) -> None:
 
     assert set(tops().values()) == {1}
     send(client, owner, child, [a_try(game="find_same", level=0, tier=1, step=3, accessEvent=True, outcome="skipped")])
-    send(client, owner, child, [a_try(game="find_same", level=0, tier=4, step=3) for _ in range(19)])
+    send(client, owner, child, [a_try(game="find_same", level=0, tier=1, step=3) for _ in range(19)])
     assert {t for k, t in steps(client, owner, child) if k == "find_same"} == {1}  # Seed is in today's choice
     assert tops()["attention"] == 1  # 19 clean tries (the access event does not count): not yet
-    send(client, owner, child, [a_try(game="scene", level=0, tier=4, step=3)])  # the 20th clean attention try
+    send(client, owner, child, [a_try(game="scene", level=0, tier=1, step=3)])  # the 20th clean attention try
     assert (tops()["attention"], tops()["memory"]) == (2, 1)
     assert ("find_same", 2) not in steps(client, owner, child)  # Sprout is Pro
     assert client.post(f"{API}/family/trial", headers=owner).status_code == 200
     assert ("find_same", 2) in steps(client, owner, child) and ("find_same", 3) not in steps(client, owner, child)
     send(client, owner, child, [a_try(game="find_same", level=0, tier=1, step=1, outcome="wrong") for _ in range(30)])
     assert tops()["attention"] == 2  # an opened tier never closes
+
+
+def test_the_starting_test_opens_tiers_at_once(client: TestClient) -> None:
+    """B233: two right answers above the open tier open it without the 20 tries; wrong ones and one alone do not."""
+    owner = parent(client)
+    child = add_child(client, owner)
+
+    def tops() -> dict[str, int]:
+        return {s["area"]: s["topTier"] for s in client.get(f"{API}/children/{child}/skills", headers=owner).json()}
+
+    odd = {"game": "odd_one_out", "level": 0, "tier": 3, "step": 1}
+    send(client, owner, child, [a_try(**odd), a_try(**odd, outcome="wrong")])
+    assert tops()["attention"] == 1
+    send(client, owner, child, [a_try(**odd)])
+    assert (tops()["attention"], tops()["memory"]) == (3, 1)
 
 
 def test_speed_only_for_steady_touch_and_right_only_in_time(client: TestClient) -> None:

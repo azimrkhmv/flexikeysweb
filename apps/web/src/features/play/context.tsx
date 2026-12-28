@@ -6,7 +6,10 @@ import { sfx, speak } from "@/lib/audio";
 import type { Lang } from "@/lib/i18n";
 import type { AccessMode, AdaptiveProfile, ChildSupport, InteractionEvent } from "@/lib/types";
 
-export type PlayEvent = Omit<InteractionEvent, "sessionId" | "t">;
+export type PlayEvent = Omit<InteractionEvent, "sessionId" | "t"> & {
+  /** Kept as an event, but not as a try: it moves no skill level (the starting test, after a miss). */
+  practice?: boolean;
+};
 
 /** Everything an activity engine needs from the child shell. Engines only take `{activity, onDone}` as props. */
 export interface PlayCtx {

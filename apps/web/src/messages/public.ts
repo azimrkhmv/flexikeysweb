@@ -3,5 +3,6 @@
 import { registerMessages } from "@/lib/translate";
 import { launch } from "./launch";
 import { marketing } from "./marketing";
+import { simple } from "./simple";
 
-registerMessages(marketing, launch);
+registerMessages(marketing, launch, simple);

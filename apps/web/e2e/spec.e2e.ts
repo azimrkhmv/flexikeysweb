@@ -136,10 +136,11 @@ test("physio approves a queued video; the decision is recorded", async ({ page }
   await expect(page.locator("li").filter({ hasText: "Sort by colour with tongs" }).filter({ hasText: "English" })).toContainText("Approved by Rustam Yusupov");
 });
 
-test("Today is the first screen after sign-in: exercises with video and tool, and games", async ({ page }) => {
+test("one button after sign-in; the week page has today's exercises with video and tool, and games", async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
   await expect(page.getByRole("region", { name: "Today · Ali" }).getByRole("link", { name: "Start the day" })).toBeVisible(); // B173
+  await page.goto("/parent/week"); // B233
   const today = page.getByRole("region", { name: "Today", exact: true });
   await expect(today).toBeVisible();
   const ali = today.getByRole("article").filter({ hasText: "Ali" });
@@ -179,7 +180,7 @@ test("one tap marks an exercise done; two \"hard\" in a row make it easier next 
     localStorage.setItem("fk_db_v1", JSON.stringify(db));
     return { title: db.videos.find((v: { id: string }) => v.id === videoId).title.en as string, next: later.date as string };
   });
-  await page.reload();
+  await page.goto("/parent/week");
   const first = page.getByRole("region", { name: "Today" }).getByRole("listitem").filter({ hasText: title });
   await first.getByRole("button", { name: "Done" }).click();
   await expect(first.getByText("Done", { exact: true })).toBeVisible();
@@ -201,6 +202,7 @@ test("one tap marks an exercise done; two \"hard\" in a row make it easier next 
 test("pause today: the day is not missed and the plan moves forward one day", async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
+  await page.goto("/parent/week"); // B233
   const ali = page.getByRole("region", { name: "Today" }).getByRole("article").filter({ hasText: "Ali" });
   const todays = await ali.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Done" }) }).locator("p.font-extrabold").allInnerTexts();
   await ali.getByRole("button", { name: "Pause today" }).click();
@@ -219,6 +221,7 @@ test("pause today: the day is not missed and the plan moves forward one day", as
 test("one daily question a day; the answer is saved", async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
+  await page.goto("/parent/week"); // B233
   const ali = page.getByRole("region", { name: "Today" }).getByRole("article").filter({ hasText: "Ali" });
   const daily = ali.getByRole("group").filter({ hasText: "Question of the day" });
   await expect(daily).toHaveCount(1);
@@ -238,6 +241,7 @@ test("at 1 am Tashkent time the plan and the plan view use that day, like the To
   await setup(page);
   await page.clock.setFixedTime(new Date("2026-09-29T01:00:00+05:00")); // still the 28th in UTC
   await loginAs(page, "Parent");
+  await page.goto("/parent/week"); // B233
   const week = page.getByRole("region", { name: "Today" }).getByRole("list", { name: "This week" });
   await expect(week.getByRole("listitem").filter({ hasText: "Today" })).toContainText("29");
   await page.goto("/parent/child/ch_ali");
@@ -251,6 +255,7 @@ test("at 1 am Tashkent time the plan and the plan view use that day, like the To
 test("after a pause the plan view moves its dates like the Today screen", async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
+  await page.goto("/parent/week"); // B233
   await page.getByRole("region", { name: "Today" }).getByRole("button", { name: "Pause today" }).click(); // Tue 29 Sep
   await page.goto("/parent/child/ch_ali");
   await page.getByRole("tab", { name: "Plan" }).click();

@@ -13,6 +13,7 @@ import { CloudySoft, Fluff } from "@/components/CloudySoft";
 import { Mascot } from "@/components/Mascot";
 import { Pic } from "@/components/Pics";
 import { Chip, LinkButton, TONES, type Tone } from "@/components/ui";
+import { DownloadApp } from "@/features/marketing/DownloadApp";
 import { OfferLine } from "@/features/marketing/OfferLine";
 import { SectionTitle } from "@/features/marketing/chrome";
 import { useCloudyMoves } from "@/features/parent/cloudyStore";
@@ -91,6 +92,7 @@ function Hero() {
               <CirclePlay className="size-5" aria-hidden /> {t("mkt.hero.demo")}
             </Link>
           </div>
+          <DownloadApp className="mt-3" />
           <OfferLine className="fk-hero-note mt-4" />
           <ul className="fk-hero-note">
             {["mkt.hero.note1", "mkt.hero.note2", "mkt.hero.note3"].map((k) => (

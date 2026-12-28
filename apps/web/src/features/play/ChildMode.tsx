@@ -23,6 +23,7 @@ import { SkillPlay } from "@/features/activities/skill";
 import { SKILL_GAME_BY_ID, type SkillGame } from "@/content/skillGames";
 import { daySeed } from "@/lib/games/rng";
 import { levelFor, needsMet } from "@/lib/skill";
+import { PLANNED_KEY, runQuery, TEST_IS_THE_DAY, testAreas, type DayRun, type TEST_GAMES } from "@/lib/dayRun";
 import { localDate } from "@/lib/api/schema";
 import { gameTierOpen, SkillGames } from "./SkillGames";
 import { Trees } from "./Trees";
@@ -30,6 +31,7 @@ import { Aac } from "./Aac";
 import { MyColoursButton, MyColoursSheet } from "./MyColours";
 import { ParentGate } from "./ParentGate";
 import { Shop } from "./Shop";
+import { StartTest } from "./StartTest";
 import { SCAN_DEFAULT, Target, useScanning, type SelectInfo } from "./Target";
 import { LevelView, WorldMap } from "./WorldMap";
 import { PlayContext, type PlayCtx, type PlayEvent } from "./context";
@@ -46,6 +48,8 @@ type View =
   | { v: "skills" }
   | { v: "trees" }
   | { v: "skill"; gameId: string; tier: number; step: number; run: number }
+  | { v: "test"; areas: typeof TEST_GAMES }
+  | { v: "testDone" }
   | { v: "skillDone"; gameId: string; tier: number; run: number }
   | { v: "celebrate"; levelId: string; activityId: string; coins: number; stars: number; levelDone: boolean };
 
@@ -115,7 +119,7 @@ class ChildBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 }
 
 /** B128: sessionStorage key holding the day page's planned game (the /play query) until child mode closes. */
-export const PLANNED_KEY = "fk_planned_game";
+export { PLANNED_KEY };
 
 /** B128: a game of a plan day, opened from the day page with "Play". `count`: the day has come, so the tick counts. */
 export interface PlannedGame {
@@ -126,12 +130,18 @@ export interface PlannedGame {
   count: boolean;
 }
 
-export function ChildMode({ child, planned }: { child: Child; planned?: PlannedGame }) {
+/** `run` (B233): the whole day from "Start the day": the games one after another, then "That's it for today". */
+export function ChildMode({ child, planned: one, run: whole }: { child: Child; planned?: PlannedGame; run?: DayRun }) {
   const db = useDb();
   const router = useRouter();
   const lang: Lang = child.uiLang;
   const t = useT(lang);
   const [view, setView] = useState<View>({ v: "start" });
+  const [run] = useState(whole); // as it was when child mode opened; what is stored for a reload gets shorter
+  const day = run; // where `run` is taken: a skill game's own replay count
+  const [runAt, setRunAt] = useState(0);
+  const at = run?.games[runAt];
+  const planned: PlannedGame | undefined = run ? at && { ...at, day: run.day, date: run.date, count: true } : one;
   const [mood, setMood] = useState<MascotMood>("wave");
   const [overlay, setOverlay] = useState<null | "menu" | "gate" | "break" | "aac" | "look">(null);
   // The child's own colours and style on the play pages (B110); the parent's come back when child mode closes.
@@ -196,7 +206,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
   }, []);
 
   const emit = useCallback(
-    (e: PlayEvent) => {
+    ({ practice, ...e }: PlayEvent) => {
       const s = session.current;
       if (!s) return;
       const event = { ...here.current, ...e, t: Math.round(performance.now() - s.start) };
@@ -204,7 +214,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       if (tryLog.current?.sessionId !== s.id)
         tryLog.current = { sessionId: s.id, add: createTryLog({ childId: child.id, sessionId: s.id, startedAt: s.wall, access: child.access }) };
       const record = tryLog.current.add(event);
-      if (record) tries.current.push(record);
+      if (record && !practice) tries.current.push(record);
       if (buffer.current.length >= FLUSH_EVERY) flush();
     },
     [flush, child.id, child.access],
@@ -215,7 +225,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       flush();
       void outbox?.drain();
       // Game time counts towards the 20-minute daily limit; kept by the server, so reopening doesn't reset it.
-      if ((viewRef.current === "activity" || viewRef.current === "skill") && document.visibilityState === "visible") void api.addPlayTime(child.id, FLUSH_MS / 1000).catch(() => {});
+      if (["activity", "skill", "test"].includes(viewRef.current) && document.visibilityState === "visible") void api.addPlayTime(child.id, FLUSH_MS / 1000).catch(() => {});
     }, FLUSH_MS);
     const breakCheck = setInterval(() => {
       if (session.current && Date.now() - breakStart.current >= profile.breakAfterMin * 60_000) setBreakDue(true);
@@ -286,35 +296,56 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
     return next ? { v: "activity", ...next } : { v: "map" };
   };
   // B128: a planned game starts straight away (see playPlanned).
-  const plannedGame = planned ? SKILL_GAME_BY_ID[`${planned.kind}-skill`] : undefined;
+  const skillGameOf = (p?: { kind: string }): SkillGame | undefined => (p ? SKILL_GAME_BY_ID[`${p.kind}-skill`] : undefined);
+  const plannedGame = skillGameOf(planned);
   // A theme-world kind without a skill game: its first activity in the first open level that has one (or the first
   // level that has one: the plan chose it for this child).
-  const plannedActivity = planned && !plannedGame ? plannedActivityOf(db, child.id, planned.kind) : null;
+  const activityOf = (p?: { kind: string }) => (p && !skillGameOf(p) ? plannedActivityOf(db, child.id, p.kind) : null);
+  const plannedActivity = activityOf(planned);
   const backToDay = planned ? `/parent/plan/${child.id}/${planned.date}` : null;
 
   const [starting, setStarting] = useState(false);
-  const begin = async (info: SelectInfo) => {
-    if (starting) return;
-    setStarting(true);
-    unlockAudio(); // first gesture unlocks audio on every browser (FR-PLAY-4)
-    const inp = inputOf(info.pointerType);
-    setInput(inp);
-    inputRef.current = inp;
-    setMood("happy");
-    speak(t("play.hello", { name: child.name }), lang);
-    playing.current = true;
-    await ensureSession();
-    breakStart.current = Date.now();
-    setBreakDue(false);
-    // Let the greeting finish, then go straight into the next game — after a warm-up for children who use
-    // switches, hover/eye-gaze, or have severe hand or vision difficulties.
-    startTimer.current = setTimeout(() => {
-      setStarting(false);
-      setMood("calm");
-      if (warmFirst) setView({ v: "warmup" });
-      else if (!playPlanned()) setView(afterWarmUp());
-    }, 1600);
-  };
+  // ---------- the day's run (B233)
+  function firstGame() {
+    if (!run) return playPlanned() ? undefined : setView(afterWarmUp());
+    const areas = run.games.length ? testAreas(sel.skills(db, child.id)) : [];
+    if (areas.length) setView({ v: "test", areas });
+    else playFrom(0);
+  }
+  /** The run's next game that can be played, from place `i` on; none left: "That's it for today". */
+  function playFrom(i: number) {
+    setMood("calm");
+    for (let k = i; run && k < run.games.length; k++) {
+      const game = skillGameOf(run.games[k]);
+      const sleeps = game?.area === "speed" && !sel.speedOpen(db, child.id);
+      if (sleeps || (!game && !activityOf(run.games[k]))) continue;
+      setRunAt(k);
+      playPlanned(run.games[k]);
+      return;
+    }
+    endRun();
+  }
+  /** Keeps the games from place `i` on for a reload. */
+  const keepRun = (i: number) => run && sessionStorage.setItem(PLANNED_KEY, runQuery({ ...run, games: run.games.slice(i) }));
+  function endRun() {
+    keepRun(run?.games.length ?? 0);
+    playing.current = false;
+    endSession();
+    setMood("celebrate");
+    speak(t("play.bye"), lang); // recorded in Uzbek (B171)
+    setView({ v: "bye" });
+  }
+  async function finishTest(tested: number) {
+    flush();
+    sfx("chime");
+    if (run && tested >= TEST_IS_THE_DAY) {
+      for (const g of run.games) await api.markGameDone(child.id, run.day, g.index).catch(() => {});
+      return endRun();
+    }
+    setMood("celebrate");
+    speak(t("play.celebrate"), lang);
+    setView({ v: "testDone" });
+  }
 
   // Every way into a level (map, tasks) goes through the same gate — assignments never skip it (FR-CUR-4).
   const openLevel = (id: string) => {
@@ -341,24 +372,67 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
     speak(t(`skill.game.${game.kind}`), lang);
     setView({ v: "skill", gameId: game.id, tier, step: levelFor(theta, 0.75, steps).step, run });
   };
-  // B128: the planned game at the highest tier the child may play (Seed if none is open yet: the plan chose this
-  // game for the child). Speed still sleeps while it is closed (playSkill checks). False: no planned game.
-  function playPlanned() {
-    if (plannedActivity) {
-      setView({ v: "activity", ...plannedActivity });
+  // B128: the planned game, at the step of all open tiers where the child succeeds about 75% of the time (B233; it was
+  // always in the highest open tier, too hard for a child who had just opened one). Seed if none is open yet: the plan
+  // chose this game for the child. Speed still sleeps while it is closed (playSkill checks). False: no planned game.
+  function playPlanned(p: { kind: string } | undefined = planned) {
+    const activity = activityOf(p);
+    if (activity) {
+      setView({ v: "activity", ...activity });
       return true;
     }
-    if (!plannedGame) return false;
+    const game = skillGameOf(p);
+    if (!game) return false;
     const tops = sel.tiers(db, child.id);
     const pro = sel.isPro(db, child.id);
-    playSkill(plannedGame, [4, 3, 2, 1].find((k) => gameTierOpen(plannedGame, tops, k, pro)) ?? 1, true);
+    const open = game.steps.filter((s) => gameTierOpen(game, tops, s.tier, pro) && needsMet(s.needs, tops));
+    const steps = open.map((s) => ({ activityId: game.id, kind: game.kind, level: 0, area: game.area, tier: s.tier, step: s.step }));
+    playSkill(game, steps.length ? levelFor(sel.skills(db, child.id)[game.area].theta, 0.75, steps).tier : 1, true);
     return true;
   }
+
+  const begin = async (info: SelectInfo) => {
+    if (starting) return;
+    setStarting(true);
+    unlockAudio(); // first gesture unlocks audio on every browser (FR-PLAY-4)
+    const inp = inputOf(info.pointerType);
+    setInput(inp);
+    inputRef.current = inp;
+    setMood("happy");
+    speak(t("play.hello", { name: child.name }), lang);
+    playing.current = true;
+    await ensureSession();
+    breakStart.current = Date.now();
+    setBreakDue(false);
+    // Let the greeting finish, then go straight into the next game — after a warm-up for children who use
+    // switches, hover/eye-gaze, or have severe hand or vision difficulties.
+    startTimer.current = setTimeout(() => {
+      setStarting(false);
+      setMood("calm");
+      if (warmFirst) setView({ v: "warmup" });
+      else firstGame();
+    }, 1600);
+  };
+  // B233: the parent has just pressed "Play" on the day page, so sound is allowed and the greeting goes by itself.
+  // After a reload nobody has pressed anything yet: then the child's own Start button waits.
+  const greet = useRef(begin);
+  useEffect(() => {
+    greet.current = begin;
+  });
+  useEffect(() => {
+    if (!run || !navigator.userActivation?.hasBeenActive) return;
+    const go = setTimeout(() => void greet.current({ pointerType: "touch" }), 400);
+    return () => clearTimeout(go);
+  }, [run]);
   const finishSkill = (gameId: string, tier: number, run: number) => {
     flush();
     // B128: the planned game played to its end ticks its item on the day page (only once its day has come).
     if (planned?.count && plannedGame?.id === gameId) void api.markGameDone(child.id, planned.day, planned.index).catch(() => {});
     sfx("chime");
+    if (day) {
+      if (runAt + 1 >= day.games.length) return endRun();
+      keepRun(runAt + 1);
+    }
     setMood("celebrate");
     speak(t("play.celebrate"), lang);
     setView({ v: "skillDone", gameId, tier, run });
@@ -367,6 +441,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
   const finishActivity = async (lvl: string, act: string) => {
     flush();
     if (planned?.count && plannedActivity?.activityId === act) void api.markGameDone(child.id, planned.day, planned.index).catch(() => {});
+    if (run) keepRun(runAt + 1);
     sfx("chime");
     setMood("celebrate");
     const s = await ensureSession();
@@ -402,6 +477,10 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
   };
 
   const finishForToday = () => {
+    if (run) {
+      setOverlay(null);
+      return endRun();
+    }
     playing.current = false;
     endSession();
     setOverlay(null);
@@ -416,7 +495,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
     endSession();
     sessionStorage.removeItem(PLANNED_KEY);
     await api.exitChildMode();
-    router.replace(backToDay ?? "/parent"); // B128: back to the day page the game was opened from
+    router.replace(run ? "/parent" : (backToDay ?? "/parent")); // B128: back to the day page the game was opened from
   };
 
   useEffect(() => {
@@ -424,9 +503,9 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
   }, [view.v]);
   // The day's 20 minutes are played: the games sleep until tomorrow. A game already open is never cut short, and
   // My Voice stays (a communication aid).
-  const restDay = sel.playedToday(db, child.id) >= GAME_LIMIT_MIN * 60 && !["activity", "skill", "aac", "bye"].includes(view.v) && overlay !== "aac";
+  const restDay = sel.playedToday(db, child.id) >= GAME_LIMIT_MIN * 60 && !["activity", "skill", "test", "aac", "bye"].includes(view.v) && overlay !== "aac";
   // My Voice is a communication aid: no break or offline screen ever covers it.
-  const showBreak = !restDay && (overlay === "break" || (breakDue && !overlay && !["activity", "skill", "warmup", "start", "bye", "aac"].includes(view.v)));
+  const showBreak = !restDay && (overlay === "break" || (breakDue && !overlay && !["activity", "skill", "test", "warmup", "start", "bye", "aac"].includes(view.v)));
   const offlineBlock = !online && view.v !== "aac" && overlay !== "aac";
   // Switch scanning covers the whole shell (nav included), or only the open overlay.
   const scan = child.support?.scan ?? SCAN_DEFAULT;
@@ -471,11 +550,26 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
   const withNav = ["map", "skills", "trees", "aac", "shop", "level"].includes(view.v);
   const bigBtn = "rounded-full px-8 text-xl font-extrabold shadow-soft";
 
+  /** B233: between two games of the day there is one button: the next game. */
+  const nextInRun = (i: number) => (
+    <Target label={t("play.next")} onSelect={() => playFrom(i)} className={`${bigBtn} min-h-24 min-w-56 bg-btn text-3xl text-btn-text`}>
+      {t("play.next")} ▶
+    </Target>
+  );
   let body: ReactNode;
   switch (view.v) {
     case "start":
     case "bye":
-      body = (
+      body = run && view.v === "bye" ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" data-day-over>
+          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
+          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.thatsIt")}</h1>
+          <p className="text-xl text-muted">{t("play.bye")}</p>
+          <Target label={t("play.thatsIt.home")} onSelect={() => setOverlay("gate")} className={`${bigBtn} min-h-20 bg-btn text-btn-text`}>
+            {t("play.thatsIt.home")}
+          </Target>
+        </div>
+      ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <CloudyOnIsle child={child} mood={view.v === "bye" ? "sleepy" : starting ? "happy" : "wave"} hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{view.v === "bye" ? t("play.bye") : t("play.hello", { name: child.name })}</h1>
@@ -512,6 +606,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
             {view.stars > 0 && <span className="fk-pop rounded-full bg-sun-soft px-5 py-2">⭐ +{view.stars}</span>}
             {view.coins > 0 && <span className="fk-pop rounded-full bg-surface px-5 py-2">🟡 +{view.coins}</span>}
           </div>
+          {run ? nextInRun(runAt + 1) : (
           <div className="flex flex-wrap justify-center gap-4">
             {backToDay && plannedActivity?.activityId === act ? (
               // B128: back to the day page, through the grown-ups' gate like every way out of child mode.
@@ -527,6 +622,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
               {t("play.next")} ▶
             </Target>
           </div>
+          )}
         </div>
       );
       break;
@@ -556,6 +652,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
         <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
           <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
+          {day ? nextInRun(runAt + 1) : (
           <div className="flex flex-wrap justify-center gap-4">
             {backToDay && plannedGame?.id === view.gameId ? (
               // B128: back to the day page, through the grown-ups' gate like every way out of child mode.
@@ -573,10 +670,36 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
               </Target>
             )}
           </div>
+          )}
         </div>
       );
       break;
     }
+    case "test": {
+      const { areas } = view;
+      body = (
+        <StartTest
+          child={child}
+          areas={areas}
+          onArea={() => {
+            flush();
+            sfx("chime");
+            setMoodFor("happy");
+          }}
+          onDone={() => void finishTest(areas.length)}
+        />
+      );
+      break;
+    }
+    case "testDone":
+      body = (
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+          <CloudyOnIsle child={child} mood="celebrate" hat={hat} tint={tint} />
+          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("play.celebrate")}</h1>
+          {nextInRun(0)}
+        </div>
+      );
+      break;
     case "aac":
       body = <Aac child={child} />;
       break;
@@ -587,7 +710,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
             onDone={() => {
               sfx("chime");
               setMoodFor("happy");
-              if (!playPlanned()) setView(afterWarmUp());
+              firstGame();
             }}
           />
         </div>
@@ -601,7 +724,7 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
   const fallback = (
     <div className="flex flex-1 flex-col items-center justify-center gap-6">
       <Mascot mood="calm" size={200} hat={hat} tint={tint} />
-      <Target label={t("play.oops")} onSelect={() => setView({ v: "map" })} className={`${bigBtn} bg-btn text-btn-text`}>
+      <Target label={t("play.oops")} onSelect={() => (run ? playFrom(view.v === "test" ? 0 : runAt + 1) : setView({ v: "map" }))} className={`${bigBtn} bg-btn text-btn-text`}>
         🗺️ {t("play.oops")}
       </Target>
     </div>
@@ -617,18 +740,19 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
       >
         {/* top bar */}
         <header className="flex items-center gap-2 px-3 py-2">
-          {!["start", "bye", "map", "celebrate", "skillDone"].includes(view.v) && (
+          {/* In the day's run there is nowhere to go back to: Pause is the way out. */}
+          {!run && !["start", "bye", "map", "celebrate", "skillDone"].includes(view.v) && (
             <Target label={t("play.back")} onSelect={back} className="grid place-items-center rounded-full bg-surface/90 text-ink shadow-soft">
               <ArrowLeft className="size-8" aria-hidden />
             </Target>
           )}
           {/* In a game and on the skill games the phone header is full of buttons: the name gives way so Pause (the way out) stays on screen. */}
-          <span className={`ml-1 flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["activity", "skill", "celebrate", "skillDone", "warmup", "skills"].includes(view.v) ? "max-sm:hidden" : ""}`}>
+          <span className={`ml-1 flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-lg font-extrabold ${["activity", "skill", "test", "celebrate", "skillDone", "warmup", "skills"].includes(view.v) ? "max-sm:hidden" : ""}`}>
             <span aria-hidden>{child.avatar}</span> {child.name}
           </span>
           <div className="ml-auto flex items-center gap-2">
             {(view.v === "map" || view.v === "skills") && <MyColoursButton child={child} onOpen={() => setOverlay("look")} />}
-            {["activity", "skill", "celebrate", "skillDone", "warmup"].includes(view.v) && (
+            {["activity", "skill", "test", "celebrate", "skillDone", "warmup"].includes(view.v) && (
               <Target label={t("play.nav.aac")} onSelect={() => setOverlay("aac")} className="grid place-items-center rounded-full bg-surface/90 px-3 text-3xl shadow-soft">
                 <span aria-hidden>💬</span>
               </Target>
@@ -655,9 +779,9 @@ export function ChildMode({ child, planned }: { child: Child; planned?: PlannedG
         </main>
 
         {/* mascot companion */}
-        {!cvi && !["start", "bye", "celebrate", "skillDone", "shop"].includes(view.v) && (
+        {!cvi && !["start", "bye", "celebrate", "skillDone", "testDone", "shop"].includes(view.v) && (
           <div className="pointer-events-none fixed bottom-24 left-2 z-10 hidden sm:block" aria-hidden>
-            <Mascot mood={mood} size={view.v === "activity" || view.v === "skill" ? 96 : 120} hat={hat} tint={tint} />
+            <Mascot mood={mood} size={["activity", "skill", "test"].includes(view.v) ? 96 : 120} hat={hat} tint={tint} />
           </div>
         )}
 

@@ -6,6 +6,7 @@ import { loginAs, setup } from "./helpers";
 const PAGES: Record<"Parent" | "Video reviewer" | "Therapist" | "Admin", string[]> = {
   Parent: [
     "/parent",
+    "/parent/week",
     "/parent/child/ch_ali#plan",
     "/parent/child/ch_ali#progress",
     "/parent/child/ch_ali#changes",

@@ -18,27 +18,14 @@ const changeAli = (page: Page, fn: string) =>
     localStorage.setItem("fk_db_v1", JSON.stringify(db));
   }, fn);
 
-// B217: the offer of the tour covered "Start the day" on a small phone until it was answered.
-test("Cloudy's offer of the tour is never on the page of a day; it waits for the next page", async ({ page }) => {
+// B233: home has one button; Cloudy's tour is no longer offered by itself (B217: it covered "Start the day").
+test("Cloudy never offers his tour by himself", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await setup(page);
   await loginAs(page, "Parent");
-  const offer = page.locator(".fk-bubble button");
-  const day = `/parent/plan/ch_ali/${tashkent()}`;
-  // Offered on the home page and not answered: it goes away on the day, also without a reload.
-  await expect(offer).toHaveCount(2);
-  await page.locator("[data-go='ch_ali'] a").click();
-  await expect(page).toHaveURL(day);
-  await expect(page.getByRole("button", { name: "Start the day" })).toBeVisible();
-  await expect(offer).toHaveCount(0);
-  // The day is the first page this phone opens: no offer there, then on the next page.
-  await page.evaluate(() => localStorage.removeItem("fk-tour"));
-  await page.goto(day);
-  await expect(page.getByRole("button", { name: "Start the day" })).toBeVisible();
-  await page.waitForTimeout(1500); // the offer comes after 0.9 s
-  await expect(offer).toHaveCount(0);
-  await page.goto("/parent/plan");
-  await expect(offer).toHaveCount(2);
+  await expect(page.locator("[data-go='ch_ali'] a")).toBeVisible();
+  await page.waitForTimeout(1500); // the offer came after 0.9 s
+  await expect(page.locator(".fk-bubble button")).toHaveCount(0);
 });
 
 test("today's card opens the day; an exercise plays here and its tick stays after a reload", async ({ page }) => {

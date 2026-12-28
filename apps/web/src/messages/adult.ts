@@ -10,5 +10,6 @@ import { parent } from "./parent";
 import { planGames } from "./planGames";
 import { pro } from "./pro";
 import { progress } from "./progress";
+import { simple } from "./simple";
 
-registerMessages(auth, parent, pro, intake, planGames, progress, hills, look, launch, founders);
+registerMessages(auth, parent, pro, intake, planGames, progress, hills, look, launch, founders, simple);

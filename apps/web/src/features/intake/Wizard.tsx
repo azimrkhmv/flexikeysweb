@@ -174,9 +174,9 @@ export function Ready({ name, plan, minutes, childId }: { name: string; plan: Ro
     <div className="mx-auto max-w-2xl text-center">
       <h1 className="text-3xl font-extrabold text-ink">{t("intake.ready.title", { name })}</h1>
       <p className="mt-3 text-lg text-muted">{plan.exercisesAllowed ? t("intake.ready.lead", { min: minutes }) : t(gamesOnly)}</p>
-      <p className="mt-4 rounded-2xl bg-tint px-4 py-3 text-sm font-semibold text-ink">{t("intake.ready.playcheck")}</p>
+      <p className="mt-4 rounded-2xl bg-tint px-4 py-3 text-sm font-semibold text-ink">{t("intake.ready.playcheck", { name })}</p>
       <div className="mt-6 flex justify-center gap-3">
-        <LinkButton href={`/parent/child/${childId}`} size="lg">{t("intake.ready.open")}</LinkButton>
+        <LinkButton href={`/parent/day/${childId}`} size="lg">{t("intake.ready.open")}</LinkButton>
       </div>
     </div>
   );

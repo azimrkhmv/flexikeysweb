@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
+import { DownloadApp } from "@/features/marketing/DownloadApp";
 import { useMoreNav } from "@/features/parent/nav";
 import { useTitleIsle } from "@/components/islandsLook";
 import { useT } from "@/lib/i18n";
 
-/** "More" (B100): the pages that are not one of the four main entries. On a phone this is how they are reached. */
+/** "More" (B100): every page but the home page. On a phone this is how they are reached. */
 export default function More() {
   const isle = useTitleIsle();
   const t = useT();
@@ -33,6 +34,7 @@ export default function More() {
           </li>
         ))}
       </ul>
+      <DownloadApp className="mt-8" />
     </>
   );
 }

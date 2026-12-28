@@ -93,7 +93,7 @@ describe("skill levels from tries", () => {
   // B83 (games spec §3.2): Sprout opens after 20 clean tries with 85% success on Seed's last step; never closes.
   it("opens the next tier by success, as the server does", async () => {
     const add = createTryLog({ childId: "ch_ali", sessionId: "s1", startedAt: Date.now(), access: "touch" });
-    const at = { activityId: "find_same-skill", tier: 4, step: 3 };
+    const at = { activityId: "find_same-skill", tier: 1, step: 3 };
     expect(sel.tiers(dbStore.get(), "ch_ali").attention).toBe(1);
     await api.saveTries("ch_ali", [add({ ...at, t: 0, type: "accidental_tap" })!, ...Array.from({ length: 19 }, (_, i) => add({ ...at, t: i + 1, type: "select", correct: true })!)]);
     expect(sel.tiers(dbStore.get(), "ch_ali").attention).toBe(1);
@@ -101,6 +101,15 @@ describe("skill levels from tries", () => {
     expect(sel.tiers(dbStore.get(), "ch_ali")).toMatchObject({ attention: 2, memory: 1 });
     await api.saveTries("ch_ali", Array.from({ length: 30 }, (_, i) => add({ ...at, tier: 1, step: 1, t: 40 + i, type: "select", correct: false })!));
     expect(sel.tiers(dbStore.get(), "ch_ali").attention).toBe(2);
+  });
+
+  it("opens a tier at once after two right answers above the open one (the starting test, B233)", async () => {
+    const add = createTryLog({ childId: "ch_ali", sessionId: "s1", startedAt: Date.now(), access: "touch" });
+    const at = { activityId: "odd_one_out-skill", tier: 3, step: 1 };
+    await api.saveTries("ch_ali", [add({ ...at, t: 1, type: "select", correct: true })!]);
+    expect(sel.tiers(dbStore.get(), "ch_ali").attention).toBe(1);
+    await api.saveTries("ch_ali", [add({ ...at, t: 2, type: "select", correct: true })!]);
+    expect(sel.tiers(dbStore.get(), "ch_ali").attention).toBe(3);
   });
 
   // B89 (games spec §8): this week's snapshot after each batch; a level from 10 clean tries; access never, speed closed.

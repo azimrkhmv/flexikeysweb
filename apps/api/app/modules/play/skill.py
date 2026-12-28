@@ -124,6 +124,7 @@ def _level_for(theta: float, p: float, games: list[dict[str, Any]]) -> dict[str,
 
 TIER_P = 0.85  # a tier opens at this chance of success on the last step of the tier below (games spec §3.2) ...
 TIER_TRIES = 20  # ... after this many clean tries in the area since that tier opened
+TIER_PROOF = 2  # B233: right answers above the top tier that open it without the 20 tries (the starting test)
 FREE_TIER = 1  # Seed is free in every area; Sprout, Tree and Summit are Pro (decision 8 Nov 2026)
 
 
@@ -134,6 +135,13 @@ def open_tiers(top: int, theta: float, clean_since: int) -> int:
     if top < 4 and clean_since >= TIER_TRIES and p_correct(theta, difficulty(top, 3)) >= TIER_P:
         return top + 1
     return top
+
+
+def proven_tier(top: int, right: Sequence[int]) -> int:
+    """The starting test asks above the open tiers. `right`: the tier of each right skill-game try of the area. Two
+    right at a tier or above it open that tier. Never lower than `top`."""
+    above = sorted((tier for tier in right if tier > top), reverse=True)
+    return above[TIER_PROOF - 1] if len(above) >= TIER_PROOF else top
 
 
 def open_skill_steps(steps: list[dict[str, Any]], top: Mapping[str, int], pro: bool) -> list[dict[str, Any]]:

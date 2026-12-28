@@ -260,7 +260,8 @@ test("quick start: one question a screen, a first plan, then \"Answer more\" ope
   await next();
 
   await expect(page.getByRole("heading", { name: "Malika's plan is ready" })).toBeVisible();
-  await page.getByRole("link", { name: "See the plan" }).click();
+  await expect(page.getByRole("link", { name: "Start the day" })).toHaveAttribute("href", /^\/parent\/day\//); // B233
+  await page.goto("/parent/plan");
   await expect(page.getByText("This is a first plan from your short answers. Answer a few more questions about Talking and understanding and Everyday life and it gets more exact.")).toBeVisible();
   await expect(page.getByRole("button", { name: /new round|questions again/i })).toHaveCount(0); // no repeat while the round is open
   await page.getByRole("link", { name: "Answer more" }).click();

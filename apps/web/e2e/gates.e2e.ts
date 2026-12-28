@@ -25,6 +25,7 @@ test.describe("assignments vs level gates", { tag: "@desktop" }, () => {
 
   test("parent and therapist see why the level is still closed", async ({ page }) => {
     await loginAs(page, "Parent");
+    await page.goto("/parent/week"); // B233
     await expect(page.getByText("Opens after “Transport” is finished")).toBeVisible();
 
     await loginAs(page, "Therapist");

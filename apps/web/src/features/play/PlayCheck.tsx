@@ -24,6 +24,7 @@ import {
   type Touch,
 } from "@/lib/playcheck";
 import type { Child } from "@/lib/types";
+import { skipToday } from "@/lib/dayRun";
 
 // Play check, stage 1 — hands and touch (spec §7, about 2 minutes). The child touches or holds one big ball; the
 // screen only watches how. No timer, no red, no X, no failure sound (product rule 7): every touch gets a soft sound,
@@ -48,7 +49,8 @@ const SPOTS = [
 const DWELL_TRY_MS = 1000; // the hold used while trying hold-to-choose
 const BALL_MM = 40;
 
-export function PlayCheck({ child }: { child: Child }) {
+/** `inDay` (B233): part of "Start the day": one button at the end, then on to the games. */
+export function PlayCheck({ child, inDay = false }: { child: Child; inDay?: boolean }) {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ p: "intro" });
   const [n, setN] = useState(0); // which spot
@@ -169,10 +171,15 @@ export function PlayCheck({ child }: { child: Child }) {
         >
           {t("check.start")}
         </Button>
+        {inDay && (
+          <Link href={`/parent/day/${child.id}`} onClick={() => skipToday(child.id, "check")} className="p-4 text-center text-sm font-bold text-muted underline">
+            {t("check.later")}
+          </Link>
+        )}
       </Panel>
     );
 
-  if (phase.p === "done") return <Done child={child} settings={phase.settings} />;
+  if (phase.p === "done") return <Done child={child} settings={phase.settings} inDay={inDay} />;
 
   const mm = phase.p === "sizes" ? SIZES_MM[phase.i] : BALL_MM;
   const [x, y] = SPOTS[n % SPOTS.length];
@@ -199,7 +206,7 @@ export function PlayCheck({ child }: { child: Child }) {
           )}
         </div>
       </div>
-      <Link href={`/parent/child/${child.id}`} className="p-4 text-center text-sm font-bold text-muted underline">
+      <Link href={inDay ? `/parent/day/${child.id}` : `/parent/child/${child.id}`} onClick={() => inDay && skipToday(child.id, "check")} className="p-4 text-center text-sm font-bold text-muted underline">
         {t("check.stop")}
       </Link>
     </div>
@@ -211,7 +218,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 }
 
 /** For the parent: what the check found, in plain words, never as a score. Saved with one tap. */
-function Done({ child, settings: found }: { child: Child; settings: AccessSettings }) {
+function Done({ child, settings: found, inDay }: { child: Child; settings: AccessSettings; inDay: boolean }) {
   const t = useT();
   // Holding was easier than touching: the parent decides. Without their tick one touch chooses (Bekzod, 24 Dec 2026).
   const [hold, setHold] = useState(false);
@@ -224,18 +231,21 @@ function Done({ child, settings: found }: { child: Child; settings: AccessSettin
   const store = async () => {
     if ((await save.run(child.id, settings, helped)) === undefined) return;
     setSaved(true);
-    router.push(`/parent/plan#plan-${child.id}`);
+    if (inDay) skipToday(child.id, "check"); // done: the day page may still hold the answer from before it
+    router.push(inDay ? `/parent/day/${child.id}` : `/parent/plan#plan-${child.id}`);
   };
   return (
     <Panel>
       <Mascot mood="celebrate" size={160} />
       <h1 className="text-2xl font-extrabold text-ink">{t("check.done.title", { name: child.name })}</h1>
+      {!inDay && (
       <ul className="max-w-md space-y-1 text-left text-muted">
         <li>{t(`check.mode.${settings.inputMode}`)}</li>
         {(settings.inputMode === "touch" || settings.inputMode === "dwell") && <li>{t("check.size", { mm: settings.minTargetMm })}</li>}
         {settings.repeatLock && <li>{t("check.repeat")}</li>}
         {!settings.releaseOk && <li>{t("check.release")}</li>}
       </ul>
+      )}
       {saved ? (
         <Link href={`/parent/child/${child.id}`} className="font-extrabold text-primary underline">
           {t("check.back", { name: child.name })}
@@ -245,7 +255,7 @@ function Done({ child, settings: found }: { child: Child; settings: AccessSettin
           {found.inputMode === "dwell" && <Checkbox checked={hold} onChange={setHold} label={t("check.useHold", { s: (found.dwellMs / 1000).toFixed(1) })} />}
           <Checkbox checked={helped} onChange={setHelped} label={t("check.helped")} />
           <Button size="lg" pending={save.pending} onClick={store}>
-            {t("check.save")}
+            {t(inDay ? "play.next" : "check.save")}
           </Button>
           {save.error && <p role="alert" className="text-sm font-semibold text-primary">{save.error}</p>}
         </>

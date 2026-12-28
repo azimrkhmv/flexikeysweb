@@ -105,6 +105,8 @@ def _key(g: dict[str, Any]) -> str:
 def test_tiers_open_by_success_and_seed_is_free() -> None:
     for c in CASES["open_tiers"]:
         assert skill.open_tiers(c["top"], c["theta"], c["clean"]) == c["out"], c
+    for c in CASES["proven_tier"]:
+        assert skill.proven_tier(c["top"], c["right"]) == c["out"], c
     for c in CASES["open_steps"]:
         assert [_key(g) for g in skill.open_skill_steps(skill.SKILL_STEPS, c["top"], c["pro"])] == c["out"]
     for c in CASES["choose_skill"]:

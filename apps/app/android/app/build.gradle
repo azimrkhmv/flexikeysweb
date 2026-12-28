@@ -23,8 +23,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The signing key never goes into git: its file and passwords come from the computer that builds (README.md).
+    // Without them the release build is not signed.
+    def keyFile = System.getenv('FK_KEY_FILE')
+    if (keyFile) {
+        signingConfigs {
+            release {
+                storeFile file(keyFile)
+                storePassword System.getenv('FK_KEY_PASSWORD')
+                keyAlias System.getenv('FK_KEY_ALIAS') ?: 'flexikeys'
+                keyPassword System.getenv('FK_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keyFile) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -38,7 +38,11 @@ export function needsOf(path: string, playing: string | null = null): Needs {
   switch (page) {
     case undefined:
     case "":
-      // Today first: its plan and today's question. The rest of the page comes after it.
+      // B233: the button, and why there is none.
+      return { now: PLAN, familyNow: ["family-plan"], familyLater: ["helper-invites", "videos-approved"] };
+    case "day":
+      return { child: a, now: [...PLAN, "access"], familyNow: ["family-plan", "videos-approved"] };
+    case "week":
       return { now: [...PLAN, "daily"], later: ["consents", "clips"], familyLater: ["family-plan", "family-helpers", "helper-invites", "videos-approved"] };
     case "plan":
       return a

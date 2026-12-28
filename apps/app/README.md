@@ -33,6 +33,14 @@ The app is `android/app/build/outputs/apk/debug/app-debug.apk`. Install it with 
 file to the phone and open it. Another website for a test: set `FK_APP_URL` (https) before `npm run sync`, and run the
 sync again without it afterwards.
 
+## The file behind "Download the app"
+
+The website's button (B234, `features/marketing/DownloadApp.tsx`) gives `apps/web/public/download/FlexiKeys.apk`: the
+release build, signed with our own key. Set `FK_KEY_FILE` (the key file, kept outside this repository) and
+`FK_KEY_PASSWORD`, run `./gradlew assembleRelease`, and copy
+`android/app/build/outputs/apk/release/app-release.apk` there. Always the same key: a phone refuses an update that is
+signed with another one. Never publish the debug build.
+
 ## A new version
 
 1. Raise `version` in `package.json` (1.0.0 → 1.0.1), run `npm install --package-lock-only`, sync, build.

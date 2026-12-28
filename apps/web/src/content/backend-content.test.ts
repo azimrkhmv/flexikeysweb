@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildRoadmap, type PlanInput } from "@/lib/roadmap";
-import { AREA_OF, AREA_QUESTIONS, AREAS, bestLevel, chooseGames, corrected, difficulty, elo, history, levelDifficulty, levelFor, openSkillSteps, openTiers, pCorrect, shownLevel, skillLevel, speedCorrect, speedOpen, speedWindow, START_FROM, startingTheta, topStep, weekStart, weeklyNew, type Area, type Bucket, type Game, type Snapshot, type StepRef } from "@/lib/skill";
+import { AREA_OF, AREA_QUESTIONS, AREAS, bestLevel, chooseGames, corrected, difficulty, elo, history, levelDifficulty, levelFor, openSkillSteps, openTiers, pCorrect, provenTier, shownLevel, skillLevel, speedCorrect, speedOpen, speedWindow, START_FROM, startingTheta, topStep, weekStart, weeklyNew, type Area, type Bucket, type Game, type Snapshot, type StepRef } from "@/lib/skill";
 import { LEVELS } from "./levels";
 import { SKILL_GAMES } from "./skillGames";
 import type { TherapistInput } from "@/lib/types";
@@ -212,6 +212,7 @@ describe("backend content", () => {
       })),
       // Games spec §3.2-3.3 (B83): tiers open by success, Seed is free, today's choice takes the open skill steps.
       open_tiers: [1, 2, 3, 4].flatMap((top) => [-1, 1, 1.1, 2.3, 3.5, 6].flatMap((theta) => [19, 20].map((clean) => ({ top, theta, clean, out: openTiers(top, theta, clean) })))),
+      proven_tier: [[1, []], [1, [2]], [1, [2, 2]], [1, [1, 1, 3]], [1, [2, 3, 4, 4]], [1, [2, 3]], [2, [2, 2, 3]], [2, [3, 3, 1]], [4, [4, 4]]].map(([top, right]) => ({ top, right, out: provenTier(top as number, right as number[]) })),
       open_steps: TIER_CASES.map(({ top, pro }) => ({ top, pro, out: openSkillSteps(SKILL_STEPS, top, pro).map(stepKey) })),
       choose_skill: TIER_CASES.map(({ top, pro }, k) => {
         const theta = k % 2 ? { access: 0, attention: 2.5, memory: -1, flexibility: 0.3, reasoning: 1, literacy: 0, numeracy: 1.8, speed: 0 } : { access: 1, attention: -0.5, memory: 0.2, flexibility: -1, reasoning: -1, literacy: 0, numeracy: -3, speed: -0.5 };

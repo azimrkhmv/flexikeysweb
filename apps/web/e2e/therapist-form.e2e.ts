@@ -128,7 +128,7 @@ test("a feedback clip from Today reaches the therapist", { tag: "@desktop" }, as
   await page.goto("/parent/child/ch_ali#privacy");
   await page.reload();
   await page.getByRole("switch", { name: /^Movement videos/ }).click();
-  await page.goto("/parent");
+  await page.goto("/parent/week"); // B233
   const item = page.locator("li").filter({ has: page.getByRole("button", { name: "Done", exact: true }) }).first();
   const title = (await item.locator("p.font-extrabold").innerText()).trim();
   await item.getByRole("button", { name: "Done", exact: true }).click();

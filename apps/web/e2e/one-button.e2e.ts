@@ -1,0 +1,125 @@
+import { expect, test, type Page } from "@playwright/test";
+import { childPress, expectNoA11yIssues, loginAs, setup } from "./helpers";
+
+// B233 (28 Dec 2026): one big button. "Start the day" leads through the exercises, the touch check once, and the games
+// one after another to "That's it for today"; on the first day a starting test finds the child's level. B234: the app.
+
+type Db = {
+  roadmaps: { childId: string; days: { exercises: { videoId: string }[]; games: { kind: string; minutes: number }[] }[] }[];
+  tries: { childId: string; tier: number; step: number; outcome: string }[];
+  skills?: { childId: string; area: string; n: number }[];
+};
+const change = (page: Page, code: string) =>
+  page.evaluate((c) => {
+    const db = JSON.parse(localStorage.getItem("fk_db_v1")!) as Db;
+    new Function("db", "ali", c)(db, db.roadmaps.find((r) => r.childId === "ch_ali"));
+    localStorage.setItem("fk_db_v1", JSON.stringify(db));
+  }, code);
+const read = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("fk_db_v1")!) as Db);
+const over = (page: Page) => page.getByRole("heading", { name: "Bugunga shu!" }); // Ali plays in Uzbek
+
+/** Presses the answers in turn, as a child who tries everything, until `until` shows. */
+async function playOn(page: Page, until: () => Promise<boolean>) {
+  for (let k = 0; k < 500 && !(await until()); k++) {
+    const targets = page.locator("main [data-fk-target]:not([disabled])");
+    const n = await targets.count();
+    if (n) await targets.nth(k % n).press("Enter", { timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(220);
+  }
+}
+/** From the home page through the exercises to "Now Ali plays". */
+async function toTheGames(page: Page) {
+  await page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" }).click();
+  await expect(page).toHaveURL("/parent/day/ch_ali");
+  await expect(page.getByRole("navigation")).toHaveCount(0); // no menu, one thing at a time
+  await expect(page.getByText(/^Exercise 1 of \d/)).toBeVisible();
+  await expectNoA11yIssues(page, "an exercise of the day");
+  await page.getByRole("button", { name: "We did it" }).click();
+  await page.getByRole("button", { name: "Easy" }).click();
+  const skip = page.getByRole("button", { name: "Not today" });
+  const check = page.locator("a[href='/parent/day/ch_ali']"); // the touch check's way out
+  const phone = page.getByRole("heading", { name: "Now Ali plays" });
+  for (let k = 0; k < 8 && !(await phone.isVisible()); k++) {
+    await expect(skip.or(check).or(phone).first()).toBeVisible();
+    if (await skip.isVisible()) await skip.click();
+    else if (await check.isVisible()) await check.click();
+    await page.waitForTimeout(400);
+  }
+  await expect(phone).toBeVisible();
+  await expectNoA11yIssues(page, "give the phone");
+}
+
+test("the first day: one button, exercises, the starting test, and that's it for today", { tag: "@desktop" }, async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page);
+  await loginAs(page, "Parent");
+  await change(page, "db.tries = []; db.skills = []; db.skillSnapshots = []; db.areaTiers = [];"); // a child nobody knows yet
+  await page.goto("/parent");
+  await expect(page.locator("main [data-go]")).toHaveCount(1);
+  await toTheGames(page);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page).toHaveURL(/\/play/);
+  // No other press: the greeting, then the test begins by itself.
+  await expect(page.locator("[data-start-test=attention] section h2").first()).toBeVisible({ timeout: 15_000 });
+  expect(await page.locator("main").innerText()).not.toMatch(/\d\s*\/\s*\d|%/); // no score
+  const areas = new Set<string | null>();
+  await playOn(page, async () => {
+    const test = page.locator("[data-start-test]");
+    if (await test.count()) areas.add(await test.getAttribute("data-start-test", { timeout: 1000 }).catch(() => "attention"));
+    return over(page).isVisible();
+  });
+  await expect(over(page)).toBeVisible();
+  expect([...areas]).toEqual(["attention", "memory", "numeracy", "reasoning", "literacy", "flexibility"]);
+  await expect(page.locator("main [data-fk-target]")).toHaveCount(1); // one button, for the grown-up
+  const db = await read(page);
+  const levels = db.skills!.filter((s) => s.childId === "ch_ali" && areas.has(s.area));
+  expect(levels.map((s) => s.n > 0)).toEqual([...areas].map(() => true)); // every area has a level now
+  expect(new Set(db.tries.map((t) => `${t.tier}.${t.step}`)).size).toBeGreaterThan(2); // the questions moved up and down
+  // After a reload nothing is played again.
+  await page.reload();
+  await childPress(page.getByRole("button", { name: "Boshlash" }));
+  await expect(over(page)).toBeVisible({ timeout: 15_000 });
+});
+
+test("a later day: the games follow one another with one button between them", { tag: "@desktop" }, async ({ page }) => {
+  test.setTimeout(240_000);
+  await setup(page);
+  await loginAs(page, "Parent");
+  await change(page, "ali.days[3].games = [{ kind: 'find_same', minutes: 5 }, { kind: 'odd_one_out', minutes: 5 }];");
+  await page.goto("/parent");
+  await toTheGames(page);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page).toHaveURL(/\/play/);
+  const next = page.locator("main").getByRole("button", { name: "Keyingi" });
+  const between = async () => (await next.isVisible()) && (await page.getByRole("heading", { name: /^(Zoʻr|Ajoyib|Barakalla)/ }).isVisible());
+  // The starting test may still have areas to ask (fewer than three: the games follow it); all ends the same way.
+  await playOn(page, async () => (await over(page).isVisible()) || (await between()));
+  await playOn(page, () => over(page).isVisible());
+  await expect(over(page)).toBeVisible();
+});
+
+test("a child without a plan: the one button finishes the questions", async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  await change(page, "db.roadmaps = db.roadmaps.filter((r) => r.childId !== 'ch_ali');");
+  await page.goto("/parent");
+  await expect(page.locator("[data-no-day='ch_ali'] a")).toHaveCount(1);
+  await page.goto("/parent/day/ch_ali"); // nothing to do there: home again
+  await expect(page).toHaveURL("/parent");
+});
+
+test("Download the app: on the landing page and behind More, not on an iPhone", async ({ page, browser }) => {
+  await setup(page);
+  await page.goto("/en");
+  await expect(page.getByRole("link", { name: "Download the app" })).toHaveAttribute("href", "/download/FlexiKeys.apk");
+  await loginAs(page, "Parent");
+  await page.goto("/parent/more");
+  await expect(page.getByRole("link", { name: "Download the app" })).toBeVisible();
+  const iphone = await browser.newContext({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1" });
+  const p = await iphone.newPage();
+  await p.goto("/en");
+  await expect(p.locator("h1")).toBeVisible();
+  await expect(p.locator("[data-download-app]")).toHaveCount(0);
+  await iphone.close();
+});

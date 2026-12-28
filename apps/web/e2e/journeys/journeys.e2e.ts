@@ -31,7 +31,7 @@ async function parent(page: Page) {
 const day = (offset = 0) => new Date(Date.UTC(2026, 8, 29 + offset)).toISOString().slice(0, 10);
 
 /** The touch check (B15) at a child's pace: eleven taps on the ball, then three holds; Save. */
-async function touchCheck(page: Page) {
+async function touchCheck(page: Page, end = "check.save") {
   const ball = page.locator("[data-ball]");
   const centre = async () => {
     const b = (await ball.boundingBox())!;
@@ -51,7 +51,7 @@ async function touchCheck(page: Page) {
     await page.waitForTimeout(1500);
     await page.mouse.up();
   }
-  await page.getByRole("button", { name: T("check.save") }).click();
+  await page.getByRole("button", { name: T(end) }).click();
 }
 
 /** The child's id in the demo database, by name. */
@@ -141,14 +141,22 @@ test("2. a new child: the quick questions to the end, the touch check, Save, a p
   await look(page);
   await page.getByRole("link", { name: T("intake.ready.open") }).click();
   const id = await childId(page, "Laylo");
-  await expect(page).toHaveURL(`/parent/child/${id}`);
+  // B233: "Start the day": the exercises one by one, then the touch check once, then the phone goes to the child.
+  await expect(page).toHaveURL(`/parent/day/${id}`);
   await look(page);
-  // A plan but no touch check yet: the card leads there (B127).
-  await expect(page.getByText(T("child.finish.check"), { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: T("child.finish.continue"), exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/play/check\\?child=${id}`));
-  await touchCheck(page);
-  await expect(page).toHaveURL(/\/parent\/plan/);
+  const skip = page.getByRole("button", { name: T("day.step.skip") });
+  const start = page.getByRole("button", { name: T("check.start") });
+  for (let k = 0; k < 8 && !(await start.isVisible()); k++) {
+    await expect(skip.or(start).first()).toBeVisible();
+    if (await skip.isVisible()) await skip.click();
+    await page.waitForTimeout(400);
+  }
+  await expect(page).toHaveURL(new RegExp(`/play/check\\?child=${id}&day=1`));
+  await touchCheck(page, "play.next");
+  await expect(page).toHaveURL(`/parent/day/${id}`);
+  await expect(page.getByRole("heading", { name: T("day.games", { name: "Laylo" }) })).toBeVisible();
+  await look(page);
+  await visit(page, "/parent/plan");
   await look(page);
   // Today's card has games.
   // B140: today's card has a tile per item, each a link into today's day page.
@@ -333,6 +341,10 @@ test("8. the child page: every tab opens, also for a child with no tries yet", a
 test("9. the More menu opens every page; Account's colour, style and Cloudy switches are remembered", async ({ page }) => {
   await parent(page);
   for (const [href, key] of [
+    ["/parent/week", "parent.nav.week"],
+    ["/parent/plan", "nav.plan"],
+    ["/parent/games", "parent.nav.games"],
+    ["/parent/exercises", "nav.exercises"],
     ["/parent/reports", "parent.nav.reports"],
     ["/parent/help", "parent.nav.help"],
     ["/parent/kit", "parent.nav.kit"],

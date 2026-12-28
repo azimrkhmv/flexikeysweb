@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cloud, CloudOff } from "lucide-react";
 import { Cloudy, CloudShape, CLOUDY_FACES, Twinkles, type CloudyFace, type CloudyForm } from "@/components/Cloudy";
 import { useT } from "@/lib/i18n";
-import { markTourOffered, setCloudyMoves, tourNotOffered, useCloudyMoves, useTourAsked } from "./cloudyStore";
+import { setCloudyMoves, useCloudyMoves, useTourAsked } from "./cloudyStore";
 
 /**
  * Cloudy on the parent pages (B102, spec 5.2–5.4), after the approved demo (docs/demo-2026-11-15, `Cloudy`).
@@ -124,24 +124,8 @@ export function CloudyRoam() {
     live.current.tap = tap;
   });
 
-  // The tour is offered once, on a parent's first visit; Account's "Show me around" starts it again. Never on the page
-  // of one day: on a small phone the offer covered its "Play" button until it was answered (B217); it waits for the next page.
-  const noOffer = absent || still || /^\/parent\/plan\/[^/]+\/[^/]+/.test(path);
-  const shown = !!bubble && !(bubble.offer && noOffer); // an offer still open waits too
-  useEffect(() => {
-    if (noOffer || !tourNotOffered()) return;
-    const id = window.setTimeout(() => {
-      markTourOffered();
-      const buttons = [
-        { label: t("cloudy.tour.yes"), run: () => step(0) },
-        { label: t("cloudy.tour.no"), run: () => endTour(t("cloudy.tour.stopped")), quiet: true },
-      ];
-      setBubble({ text: t("cloudy.tour.offer"), buttons, offer: true });
-    }, 900);
-    return () => clearTimeout(id);
-    // once, on the first page this device opens (that is not a day)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noOffer]);
+  // B233: the tour is not offered by itself any more: the home page has one button. Account's "Show me around" starts it.
+  const shown = !!bubble;
   const lastAsked = useRef(asked);
   useEffect(() => {
     if (asked === lastAsked.current) return;

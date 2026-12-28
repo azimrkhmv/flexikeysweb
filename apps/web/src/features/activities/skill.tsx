@@ -33,10 +33,10 @@ import { GROUP_DOT_COLOURS, ringStyle } from "@/content/taskColors";
 // parts (ChoiceEngine, the sequence, maze and typing rounds), so hints, input modes and telemetry stay the same.
 
 /** Plays one step of a skill game. Every event carries the step, so the try counts at that step's difficulty. */
-export function SkillPlay({ game, step, seed, onDone }: { game: SkillGame; step: ActivityStep; seed: string; onDone: () => void }) {
+export function SkillPlay({ game, step, seed, count, onDone }: { game: SkillGame; step: ActivityStep; seed: string; /** Rounds, when not the kind's usual number (the starting test asks one at a time). */ count?: number; onDone: () => void }) {
   const ctx = usePlay();
   const kind = game.kind;
-  const [rounds] = useState(() => makeRounds(kind, step.settings as unknown as SettingsOf<typeof kind>, seed, ctx.learnLang));
+  const [rounds] = useState(() => makeRounds(kind, step.settings as unknown as SettingsOf<typeof kind>, seed, ctx.learnLang, count));
   const inner: PlayCtx = useMemo(() => ({ ...ctx, activityId: game.id, emit: (e) => ctx.emit({ ...e, tier: step.tier, step: step.step }) }), [ctx, game.id, step.tier, step.step]);
   const Player = PLAYERS[kind] as ComponentType<PlayerProps<SkillKind>>;
   return (

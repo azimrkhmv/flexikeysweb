@@ -140,6 +140,17 @@ export function openTiers(top: number, theta: number, cleanSince: number): numbe
   return top < 4 && cleanSince >= TIER_TRIES && pCorrect(theta, difficulty(top, 3)) >= TIER_P ? top + 1 : top;
 }
 
+/** B233: right answers above the top tier that open it without the 20 tries. */
+export const TIER_PROOF = 2;
+/**
+ * The starting test asks above the open tiers. `right`: the tier of each right skill-game try of the area. Two right at
+ * a tier or above it open that tier, so a strong child does not play 20 games that are too easy. Never lower than `top`.
+ */
+export function provenTier(top: number, right: number[]): number {
+  const above = right.filter((tier) => tier > top).sort((a, b) => b - a);
+  return above[TIER_PROOF - 1] ?? top;
+}
+
 /** A step that needs another area's tier (Opposite Day's colour words need Language tier 3): is that tier open? */
 export const needsMet = (needs: { area: Area; tier: number } | undefined, top: Partial<Record<Area, number>>) => !needs || (top[needs.area] ?? 1) >= needs.tier;
 

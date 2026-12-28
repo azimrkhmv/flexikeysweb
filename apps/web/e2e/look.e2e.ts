@@ -68,6 +68,8 @@ test("B138: the sky scene is behind the landing and parent pages, never on the c
 test("B139: Cloudy is the white cloud (no outline), floats with three stars; the plan page bubble counts today; Off and reduced motion stop it", { tag: "@desktop" }, async ({ page }) => {
   await setup(page);
   await parent(page);
+  // In Cloud Islands he stays away while the title has its own Cloudy (B233: no tour offer brings him out).
+  await page.evaluate(() => localStorage.setItem("fk-look", JSON.stringify({ scheme: "lilac", mode: "light", style: "soft" })));
   await page.goto("/parent/plan");
   const roam = page.locator(".fk-cloudy");
   await expect(roam.locator(".fk-puff")).toHaveAttribute("data-form", "cloud");
@@ -117,8 +119,6 @@ test("every press on Cloudy counts, on every parent page and for a parent withou
     }
     expect(seen.map((f, i) => (i ? f !== seen[i - 1] : true)), `${where}: ${seen}`).toEqual(seen.map(() => true));
   };
-  // The tour offer would send the title's Cloudy away: it is answered already.
-  await page.evaluate(() => localStorage.setItem("fk-tour", "1"));
   for (const where of ["/parent", "/parent/games", "/parent/exercises", "/parent/more"]) {
     await page.goto(where);
     await page.waitForTimeout(1200);

@@ -2,7 +2,7 @@
 
 // Child-token endpoints: child mode entry, sessions & events, rewards, AAC.
 
-import { AREA_OF, AREAS, CAN_DO_DAYS, elo, openTiers, speedCorrect, START_FROM, topStep, tryDifficulty, weekStart } from "../skill";
+import { AREA_OF, AREAS, CAN_DO_DAYS, elo, openTiers, provenTier, speedCorrect, START_FROM, topStep, tryDifficulty, weekStart } from "../skill";
 import type { TryRecord } from "../tries";
 import { LEVEL_BY_ID, levelComplete } from "@/content/levels";
 import { SHOP_BY_ID } from "@/content/shop";
@@ -96,7 +96,9 @@ export const playApi = {
         const row = (db.areaTiers ?? []).find((r) => r.childId === childId && r.area === area);
         const top = row?.topTier ?? 1;
         const since = db.tries.filter((t) => clean(t) && AREA_OF[t.game as ActivityKind] === area && (!row || t.ts >= row.openedAt)).length;
-        const next = openTiers(top, skills[area].theta, since);
+        const from = new Date(Date.parse(now) - CAN_DO_DAYS * 86_400_000).toISOString();
+        const right = db.tries.filter((t) => clean(t) && t.level === 0 && t.tier && t.outcome === "correct" && AREA_OF[t.game as ActivityKind] === area && t.ts >= from).map((t) => t.tier!);
+        const next = Math.max(openTiers(top, skills[area].theta, since), area === "speed" ? 1 : provenTier(top, right));
         if (next === top) continue;
         if (row) Object.assign(row, { topTier: next, openedAt: now });
         else db.areaTiers = [...(db.areaTiers ?? []), { childId, area, topTier: next, openedAt: now }];

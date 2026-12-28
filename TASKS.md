@@ -28,7 +28,8 @@ Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2
 
 1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games)
 2. `B215` Google Play, as soon as `B213` and `Q26` are done
-3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app
+3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app; `B234`: the file behind
+   "Download the app"
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -652,6 +653,10 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B232` "Continue with Google" in the Android app. The button is hidden there (B231), because Google refuses to sign people in inside a web view
   - Done when: a person signs in with Google inside the app on a real phone, through Android's own Google sign-in or a browser tab that comes back to the app
   - Needs: B231, B213, and Bekzod's yes to a new package if one is needed
+- [ ] **Bekzod** — `B234` "Download the app": the Android app's file (APK) from the landing page and from "More", for Android only (Bekzod, 28 Dec 2026)
+  - Done when: the button on flexikeys.org gives a release build signed with our own key, and it installs on a real phone
+  - Needs: the signing key (the same one as for B215; it is made once and kept outside git)
+  - Note (28 Dec 2026): the button, the signed-build settings (`build.gradle`, `apps/app/README.md`) and a test are done. Left: the key, the file `apps/web/public/download/FlexiKeys.apk`, a try on a phone
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173

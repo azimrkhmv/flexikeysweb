@@ -12,6 +12,7 @@ import { ChildMode, PLANNED_KEY, type PlannedGame } from "@/features/play/ChildM
 import { localDate } from "@/lib/api/schema";
 import { Target } from "@/features/play/Target";
 import { api, sel, useDb } from "@/lib/api";
+import { parseRun } from "@/lib/dayRun";
 import { useT } from "@/lib/i18n";
 import { useMounted } from "@/lib/store";
 import { useSearchParams } from "next/navigation";
@@ -36,7 +37,7 @@ function PlayPage() {
   if (ready && child && opened !== child.id) setOpened(child.id);
   if (!ready && !(child && opened === child.id)) return <PageSpinner />;
 
-  if (auth && child) return <ChildMode key={child.id} child={child} planned={plannedFrom(params)} />;
+  if (auth && child) return <ChildMode key={child.id} child={child} planned={plannedFrom(params)} run={params.get("game") ? undefined : parseRun(stored())} />;
 
   const me = sel.me(db);
   const kids = me?.role === "parent" ? sel.childrenOf(db, me.id) : [];
@@ -107,12 +108,15 @@ function PlayPage() {
   );
 }
 
+/** What the day page left for this tab: one planned game, or the whole day's run (B233). */
+const stored = () => (typeof window === "undefined" ? "" : (sessionStorage.getItem(PLANNED_KEY) ?? ""));
+
 /** B128: `/play?game=<kind>&day=<n>&i=<n>&date=<YYYY-MM-DD>` — a game of a plan day, opened from the day page.
  * useSearchParams, not window.location: right after router.push the browser's address may still be the old one.
  * Without it in the address, this tab's PLANNED_KEY: starting child mode makes the parent page's shell send the
  * browser to a bare /play, which can win the race with the day page's own address (live mode). */
 function plannedFrom(params: { get: (key: string) => string | null }): PlannedGame | undefined {
-  const q = params.get("game") ? params : new URLSearchParams(typeof window === "undefined" ? "" : (sessionStorage.getItem(PLANNED_KEY) ?? ""));
+  const q = params.get("game") ? params : new URLSearchParams(stored());
   const kind = q.get("game");
   const date = q.get("date") ?? "";
   const day = Number(q.get("day"));

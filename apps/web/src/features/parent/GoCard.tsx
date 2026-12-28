@@ -13,15 +13,15 @@ import { dayMinutes, useDayCount } from "./PlanTiles";
 
 /**
  * B173 (Buddy): the day at a glance on the home page, with Cloudy leaning over the edge of the card. How many of
- * today's tasks are done, what they are, and one button to the day page. Nothing on a paused day, past Free's first
- * week, or before / after the plan: the Today cards under it say why. No scores, no percentages (rule 1).
+ * today's tasks are done, what they are, and one button that leads through the day (B233). Nothing on a paused day, past
+ * Free's first week, or before / after the plan: NoDay under it says why. No scores, no percentages (rule 1).
  */
 export function GoCards({ kids }: { kids: Child[] }) {
   return kids.map((c) => <GoCard key={c.id} child={c} />);
 }
 
 /** Today's plan day with a tick for every task (exercises first, then games, as on the day page); null: no day to show. */
-function goDay(db: DB, childId: string) {
+export function goDay(db: DB, childId: string) {
   if (sel.parts(db, childId, ["plan"]) !== "here") return null;
   const plan = sel.roadmap(db, childId);
   const today = localDate();
@@ -36,7 +36,7 @@ function goDay(db: DB, childId: string) {
     ...d.games.map((_, i) => games.some((x) => x.day === on && x.index === i)),
   ];
   if (items.length === 0) return null;
-  return { d, today, items, done: items.filter(Boolean).length };
+  return { d, on, today, items, done: items.filter(Boolean).length };
 }
 
 function Beads({ items, done }: { items: boolean[]; done: number }) {
@@ -53,7 +53,7 @@ function Beads({ items, done }: { items: boolean[]; done: number }) {
   );
 }
 
-const startKey = (done: number, all: number) => (done === all ? "day.allDone" : done > 0 ? "day.continue" : "day.start");
+const startKey = (done: number) => (done > 0 ? "day.continue" : "day.start");
 
 function GoCard({ child }: { child: Child }) {
   const t = useT();
@@ -61,7 +61,7 @@ function GoCard({ child }: { child: Child }) {
   const count = useDayCount();
   const day = goDay(db, child.id);
   if (!day) return null;
-  const { d, today, items, done } = day;
+  const { d, items, done } = day;
   return (
     <section className="fk-go" aria-labelledby={`go-${child.id}`} data-go={child.id}>
       <div className="fk-go-lean" aria-hidden>
@@ -70,7 +70,7 @@ function GoCard({ child }: { child: Child }) {
       </div>
       <div className="min-w-0">
         <h2 id={`go-${child.id}`} className="text-xl font-extrabold">
-          {t("plan.today")} · {child.name}
+          {done === items.length ? t("day.over") : t("plan.today")} · {child.name}
         </h2>
         <Beads items={items} done={done} />
         <p className="fk-go-chips">
@@ -78,12 +78,18 @@ function GoCard({ child }: { child: Child }) {
           <span>{t("plan.minutes", { n: dayMinutes(d).total })}</span>
         </p>
       </div>
-      <Link href={`/parent/plan/${child.id}/${today}`} className="fk-go-btn">
-        <span>{t(startKey(done, items.length))}</span>
-        <i aria-hidden>
-          <ArrowRight className="size-5" strokeWidth={2.6} />
-        </i>
-      </Link>
+      {done === items.length ? (
+        <Link href="/play" className="fk-go-btn" data-over>
+          <span>{t("day.over.more")}</span>
+        </Link>
+      ) : (
+        <Link href={`/parent/day/${child.id}`} className="fk-go-btn">
+          <span>{t(startKey(done))}</span>
+          <i aria-hidden>
+            <ArrowRight className="size-5" strokeWidth={2.6} />
+          </i>
+        </Link>
+      )}
     </section>
   );
 }
@@ -92,7 +98,7 @@ function GoCard({ child }: { child: Child }) {
  * Cloud Islands (chosen 23 Dec 2026): each child's own island, and under it the next task of today with one button. A
  * flower or a mushroom grows for every task finished today; trees and a house stay for good, one more after 1, 2, 4,
  * 8 and 12 days with something done. A day that was not done takes nothing away. On a paused day Cloudy rests and only
- * the island shows: the Today card under it says why.
+ * the island shows: NoDay under it says why.
  */
 export function IslandDays({ kids }: { kids: Child[] }) {
   return kids.map((c) => <IslandDay key={c.id} child={c} />);
@@ -127,7 +133,7 @@ function IslandDay({ child }: { child: Child }) {
             {t("plan.today")} · {child.name} · {t("plan.minutes", { n: dayMinutes(day.d).total })}
           </h2>
           <p className="mt-1 break-words text-2xl font-extrabold leading-tight text-ink">
-            {game ? t(`game.${game.kind}`) : (video?.title[lang] ?? count(day.d))}
+            {allDone ? t("day.over") : game ? t(`game.${game.kind}`) : (video?.title[lang] ?? count(day.d))}
           </p>
           {(game || video) && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-muted">
@@ -138,9 +144,15 @@ function IslandDay({ child }: { child: Child }) {
             </div>
           )}
           <Beads items={day.items} done={day.done} />
-          <Link href={`/parent/plan/${child.id}/${day.today}`} className="fk-pill" data-kind="main">
-            {t(startKey(day.done, day.items.length))}
-          </Link>
+          {allDone ? (
+            <Link href="/play" className="fk-pill" data-kind="second" data-over>
+              {t("day.over.more")}
+            </Link>
+          ) : (
+            <Link href={`/parent/day/${child.id}`} className="fk-pill" data-kind="main">
+              {t(startKey(day.done))}
+            </Link>
+          )}
         </div>
       )}
     </section>
