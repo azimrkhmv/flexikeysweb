@@ -3,8 +3,8 @@
 `B242`, 29 Dec 2026. Cloudy (in Uzbek **Bulutcha**) gets a voice of his own: 40 short Uzbek lines to greet, cheer and
 encourage. The games' instructions keep the voice they have now. Nothing is recorded yet: the voice comes first.
 
-1. Ask ElevenLabs for its written yes · 2. Choose the voice · 3. Read the lines · 4. Record them · 5. Put them into the
-app (`B244`)
+In this order: ask ElevenLabs for its written yes, choose the voice, read the lines, record them, put them into the app
+(`B244`).
 
 ---
 

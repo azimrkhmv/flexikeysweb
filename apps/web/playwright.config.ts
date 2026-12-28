@@ -9,6 +9,8 @@ export default defineConfig({
   // Text snapshots are platform-independent: one file for macOS dev machines and Linux CI.
   snapshotPathTemplate: "{testDir}/__snapshots__/{testFilePath}/{arg}{ext}",
   fullyParallel: true,
+  // Two browsers at a time on a laptop: with four it overheated (Bekzod, 29 Dec 2026).
+  workers: process.env.CI ? "50%" : 2,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   // Tashkent time everywhere: GitHub runs in UTC, which moved demo dates near midnight by a day.
