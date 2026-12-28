@@ -656,7 +656,7 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B234` "Download the app": the Android app's file (APK) from the landing page and from "More", for Android only (Bekzod, 28 Dec 2026)
   - Done when: the button on flexikeys.org gives a release build signed with our own key, and it installs on a real phone
   - Needs: the signing key (the same one as for B215; it is made once and kept outside git)
-  - Note (28 Dec 2026): the button, the signed-build settings (`build.gradle`, `apps/app/README.md`) and a test are done. Left: the key, the file `apps/web/public/download/FlexiKeys.apk`, a try on a phone
+  - Note (28 Dec 2026): the button, the signed-build settings (`build.gradle`, `apps/app/README.md`) and a test are done; the key is made (Bekzod has it, outside git) and the signed file 1.0.0 is in `apps/web/public/download/`; it installs and opens on an emulated phone. Left: the deploy, a try on a real phone
 - [ ] **Bekzod** — `B175` Say who does the plan (parent: exercises; child: games) on the plan-ready screen (Part 3; was B169 Step 3)
   - Done when: see Part 3 "Done when (B175)"
   - Needs: B173
