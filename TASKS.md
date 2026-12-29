@@ -23,8 +23,8 @@ Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2
 1. `B173` The new look, option F, "Buddy", with `B217`: built and tested on the branch `redesign` (23 Dec 2026). It waits
    for Bekzod's yes on localhost, then: merge, deploy
 2. A deploy of the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), together with the new look
-3. The simple day (`B233` to `B243`): built on the branch `simple-day` (28 Dec 2026). It waits for Bekzod's yes, then:
-   merge, deploy (database 0053), and a try on a real phone
+3. The simple day (`B233` to `B243`, `B245`): built on the branch `simple-day` (28 Dec 2026). It waits for Bekzod's yes,
+   then: merge, deploy (database 0053), and a try on a real phone
 
 ## Next
 

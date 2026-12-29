@@ -15,11 +15,12 @@ import { ProLock } from "./ProLock";
 // age groups or averages anywhere (product rule 1). Parents see it in the Progress tab; a therapist the same cards with
 // the tries, access events and open tier of each area.
 
-/** The "can do" sentence of a skill-game step, starting small so it reads on after "Now:". */
+/** The "can do" sentence of a skill-game step, starting small so it reads on after "Now:" (but "AAB qatorini…" stays). */
 export function canDoText(ref: StepRef | null, lang: Lang): string | null {
   if (!ref) return null;
   const text = SKILL_GAMES.find((g) => g.id === ref.activityId)?.steps.find((s) => s.tier === ref.tier && s.step === ref.step)?.can_do?.[lang];
-  return text ? text.charAt(0).toLowerCase() + text.slice(1) : null;
+  if (!text) return null;
+  return /^\p{Lu}{2}/u.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 const W = 168;
