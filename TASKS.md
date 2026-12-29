@@ -29,7 +29,8 @@ with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys
 1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games), `B244` (Cloudy's own voice)
 2. `B215` Google Play, as soon as `B213` and `Q26` are done
 3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app; `B234`: the file behind
-   "Download the app"; `B251`: the games in a low laptop window
+   "Download the app"; `B251`: the games in a low laptop window; `B252`: a therapist's page that scrolls by itself;
+   `B253`: a language chosen too early
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -674,6 +675,10 @@ B175, B170, B171. B172 (the games' look) is part of B173.
   - Needs: the chosen voice, the lines read by Bekzod and ElevenLabs' written yes (`docs/cloudy-voice.md`; its part 5 says where each line belongs)
 - [ ] **Bekzod** — `B251` Every game fits a low laptop window (found 29 Dec 2026 while fitting the home page, B250): the games were made to fit 1366 × 768, but the browser's bars leave less, 1263 × 580 on Bekzod's laptop. There 8 of the 45 games scroll by 5 to 41 px, and the hardest step of 7 more by 47 to 185 px (`pipes`, `card_pairs`, `puzzle`, `odd_one_out`, `find_same`, `scene`, `pairs_recall`). Measured at steps 1 and 12 on the "Try a game" page
   - Done when: every step of every skill game fits 1263 × 580 and 1366 × 625 on the "Try a game" page and in child mode
+- [ ] **Bekzod** — `B252` A child's page of a therapist opens at its top (found 29 Dec 2026 while testing B250): it scrolls itself down to the assistant's chat at its end, because the chat rolls into view when it is drawn, not only when a message comes (`features/assistant/Chat.tsx`, the effect with `scrollIntoView`)
+  - Done when: `/therapist/child/<id>` stays at its top when it opens, on a phone and on a computer; a new question and its answer still roll into view, there and on `/parent/assistant`
+- [ ] **Bekzod** — `B253` A language chosen before the page is ready is not lost (found 29 Dec 2026 while testing B250): with the page's scripts 1.5 seconds late, as on a slow phone, the box jumps back to the old language and the page stays as it was (`LangSwitch` in `components/brand.tsx`). The test "language switcher moves to the same page in the other language" (`seo.e2e.ts`) presses that early too and failed once in 21 runs
+  - Done when: a test holds the scripts back, chooses Russian on `/en/pricing` and lands on `/ru/pricing`; the same in the app, where the language is only a setting
 
 ---
 

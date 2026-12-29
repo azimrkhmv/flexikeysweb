@@ -33,6 +33,10 @@ describe("Soft and Sharp", () => {
     expect(css).toMatch(/\[data-style="sharp"\] \.fk-header \{/);
   });
 
+  it("a button's outline is a border: Firefox drops a side of a thin inner shadow on half a pixel (B250)", () => {
+    expect(css).not.toMatch(/inset 0 0 0 1\.5px/);
+  });
+
   it("blur only on the header, the page background clouds and the scenery", () => {
     const bad: string[] = [];
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

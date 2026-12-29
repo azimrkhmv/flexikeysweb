@@ -28,7 +28,8 @@ function uzDate(d: Date, o: Intl.DateTimeFormatOptions) {
 export function fmtDate(iso: string | undefined, lang: string, style: DateStyle = "date") {
   if (!iso) return "—";
   const d = new Date(iso);
-  return lang === "uz" ? uzDate(d, DATE_OPTIONS[style]) : d.toLocaleString(lang, DATE_OPTIONS[style]);
+  // Russian browsers end a date with "г.", and a sentence that ends with a date had two full stops (B250).
+  return lang === "uz" ? uzDate(d, DATE_OPTIONS[style]) : d.toLocaleString(lang, DATE_OPTIONS[style]).replace(/\s*г\.$/, "");
 }
 
 /** A day (YYYY-MM-DD) of the week strip: "28, Dush" · "пн, 28" · "28 Mon". */

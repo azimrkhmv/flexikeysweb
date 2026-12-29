@@ -774,7 +774,7 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-links a { color: var(--onSky); }
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-links a:hover { background: color-mix(in srgb, var(--onSky) 18%, transparent); }
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn { background: var(--paperSolid); color: var(--accentText); box-shadow: none; }
-:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn-2 { background: transparent; color: var(--onSky); box-shadow: inset 0 0 0 1.5px var(--onSky); }
+:is([data-scheme="buddy"], [data-scheme="islands"]) .fk-bar-do .fk-btn-2 { background: transparent; color: var(--onSky); border: 1.5px solid var(--onSky); box-shadow: none; }
 @media (min-width: 1024px) {
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-header.fk-header-lg-flat { background: transparent; }
   /* The menu: a white panel that floats over the sky; the page beside it. */
@@ -801,8 +801,9 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 :is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn { border: 0; font-weight: 800; background-image: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 12px 22px -10px rgba(var(--shadow), 0.7), inset 0 1px 0 rgba(var(--shine), 0.3); }
 :is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] :is(.fk-top, .fk-bar-do) .fk-btn { background-image: none; }
 :is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn:disabled { box-shadow: none; }
-:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--edge); }
-:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-bar-do .fk-btn-2 { box-shadow: inset 0 0 0 1.5px var(--onSky); }
+/* Outlines are real borders: a thin inner shadow loses a side in Firefox when a button sits on half a pixel (B250). */
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-btn-2 { border: 1.5px solid var(--edge); box-shadow: none; }
+:is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-bar-do .fk-btn-2 { border-color: var(--onSky); }
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-chip-today { background: var(--chipBg); color: var(--chipInk); }
 
 /* ---------- Cloud Islands (chosen 23 Dec 2026) ----------
@@ -1035,7 +1036,7 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-pill:has(i) { width: 100%; justify-content: space-between; padding: 6px 6px 6px 26px; }
 .fk-pill i, .fk-go-btn i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--cloudyFace); background: linear-gradient(150deg, var(--sunGlow), var(--sun)); }
 .fk-pill[data-kind="main"] { color: var(--btnText); background: linear-gradient(170deg, var(--btnA), var(--btnB)); box-shadow: 0 14px 24px -10px rgba(var(--shadow), 0.7); }
-.fk-pill[data-kind="second"] { color: var(--accentText); background: var(--paperSolid); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.fk-pill[data-kind="second"] { padding: 4.5px 24.5px; color: var(--accentText); background: var(--paperSolid); border: 1.5px solid var(--edge); }
 
 /* Today on the home page (features/parent/GoCard.tsx): Cloudy leans over the edge of the card. */
 .fk-go { position: relative; z-index: 1; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; margin-bottom: 24px; padding: 18px 14px 14px; border-radius: 28px; color: var(--btnText); background: linear-gradient(150deg, var(--btnA), var(--btnB)); box-shadow: 0 20px 34px -16px rgba(var(--shadow), 0.7); }
@@ -1098,11 +1099,12 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-hero-do { display: flex; gap: 14px; margin-top: clamp(14px, 3.2dvh, 28px); }
   .fk-hero-do .fk-pill { min-height: clamp(54px, 8dvh, 64px); }
   .fk-hero-do .fk-pill:has(i) { gap: 22px; padding: 4px 9px 4px 30px; }
+  @media (max-width: 1099px) { .fk-hero-do .fk-pill { font-size: 1rem; } }
   .fk-hero-copy [data-download-app] { display: flex; align-items: center; gap: 16px; }
   .fk-hero-copy [data-download-app] .fk-pill { flex: none; min-height: clamp(48px, 7.4dvh, 58px); }
   .fk-hero-copy [data-download-app] p { max-width: 38ch; margin: 0; font-size: 0.8125rem; line-height: 1.4; }
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="main"] { color: var(--accentText); background: var(--paperSolid); }
-  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="second"] { color: var(--onSky); background: transparent; box-shadow: inset 0 0 0 1.5px var(--onSky); }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="second"] { color: var(--onSky); background: transparent; border-color: var(--onSky); }
   .fk-hero-note { justify-content: flex-start; margin-top: clamp(8px, 2dvh, 18px); }
   .fk-hero-scene { height: 420px; width: 100%; max-width: 560px; }
   .fk-hero-him { width: 310px; margin-left: -155px; bottom: 34px; }

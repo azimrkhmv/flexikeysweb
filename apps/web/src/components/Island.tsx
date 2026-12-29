@@ -269,7 +269,7 @@ export function Island({ days, today, face = "calm", form, turn = 0, him = true,
       ) : (
         // Two far ones, clear of the first tree and of Cloudy.
         <g className="fk-isle-far">
-          {land(f, 38, 28, 0.24, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
+          {land(f, 36, 40, 0.24, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
           {land(f, 346, 48, 0.23, <g transform="translate(0 -6) scale(1.4)">{tree(f, "bloom")}</g>)}
         </g>
       )}

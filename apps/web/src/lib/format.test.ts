@@ -38,7 +38,7 @@ describe("Uzbek dates and lists, in Chrome too", () => {
   });
 
   it("English and Russian still come from the browser", () => {
-    expect(fmtDate("2026-12-31T09:05:00Z", "ru")).toBe("31 дек. 2026 г.");
+    expect(fmtDate("2026-12-31T09:05:00Z", "ru")).toBe("31 дек. 2026");
     expect(fmtDate("2026-12-31T09:05:00Z", "en")).toBe("Dec 31, 2026");
     expect(fmtList(["внимание", "память", "логика"], "ru")).toBe("внимание, память и логика");
   });
