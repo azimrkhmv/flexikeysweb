@@ -20,9 +20,10 @@ test.describe("security headers", { tag: "@desktop" }, () => {
   });
 
   test("the site cannot be framed (clickjacking)", async ({ page, baseURL }) => {
+    // The browser's own refusal. The address of the empty frame does not tell: Chrome and Edge 159 give none.
+    const refused = page.waitForEvent("requestfailed", (r) => r.url() === `${baseURL}/en`);
     await page.setContent(`<iframe src="${baseURL}/en" width="400" height="300"></iframe>`);
-    const frame = page.frames()[1];
-    await expect.poll(() => frame.url()).toMatch(/^chrome-error:/);
+    expect((await refused).failure()?.errorText).toBe("net::ERR_BLOCKED_BY_RESPONSE");
   });
 
   test("third-party scripts and network calls are blocked", async ({ page }) => {
