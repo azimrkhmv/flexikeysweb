@@ -113,21 +113,50 @@ test("a later day: the games follow one another with one button between them", {
   await expect(page).toHaveURL("/parent", { timeout: 25_000 }); // B235: nobody pressed: home by itself
 });
 
-test("on a low phone the whole button is in reach: nothing lies on it (B248)", async ({ page }) => {
+// B248: on a low phone the feedback tab lay on the end of the button. B257: in a small window of another shape (half a
+// screen, a pane beside a chat: 493 x 537) the button was under the menu. Every kind of home page, with long names too.
+const HOMES: Record<string, string> = {
+  "one child": "db.children = db.children.filter((c) => c.id === 'ch_ali');",
+  "the plan's last day": "ali.days = ali.days.slice(0, 4);", // no islands of the next days
+  "long names": "db.users.find((u) => u.role === 'parent').name = 'Muhammadjonbek'; db.videos.find((v) => v.id === ali.days[3].exercises[0].videoId).title.ru = 'Открываем и закрываем ладонь';",
+  "no child": "db.children = [];",
+};
+test("in a small window of any shape the big button is whole and nothing lies on it (B248, B257)", async ({ page }) => {
+  test.setTimeout(90_000);
   await setup(page);
   await loginAs(page, "Parent");
-  for (const [width, height] of [[360, 640], [390, 664], [360, 780]]) {
-    await page.setViewportSize({ width, height });
+  await page.evaluate(() => localStorage.setItem("fk_lang", JSON.stringify("ru"))); // the longest words
+  const seed = await page.evaluate(() => localStorage.getItem("fk_db_v1")!);
+  for (const [home, code] of Object.entries(HOMES)) {
+    await page.evaluate((raw) => localStorage.setItem("fk_db_v1", raw), seed);
+    await change(page, code);
     await page.goto("/parent");
-    const button = page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" });
-    await expect(button).toBeInViewport({ ratio: 1 });
-    // The feedback button covered its right end. Asked of the browser: what would a finger touch here?
-    const free = await button.evaluate((e) => {
-      const at = e.getBoundingClientRect();
-      const spots = [[0.1, 0.2], [0.9, 0.2], [0.5, 0.5], [0.1, 0.8], [0.9, 0.8], [0.98, 0.5]];
-      return spots.map(([x, y]) => e.contains(document.elementFromPoint(at.left + at.width * x, at.top + at.height * y)));
-    });
-    expect(free, `${width} x ${height}`).toEqual(free.map(() => true));
+    const button = page.locator("main").locator(".fk-pill, .fk-btn").first();
+    for (const [width, height] of [[360, 640], [390, 664], [360, 780], [320, 570], [360, 480], [493, 537], [640, 580], [600, 700], [500, 770], [960, 540]]) {
+      await page.setViewportSize({ width, height });
+      const where = `${home}, ${width} x ${height}`;
+      await expect(button, where).toBeInViewport({ ratio: 1 });
+      // Asked of the browser: what would a finger touch here?
+      const free = () =>
+        button.evaluate((e) => {
+          const at = e.getBoundingClientRect();
+          const spots = [[0.02, 0.5], [0.1, 0.2], [0.9, 0.2], [0.5, 0.5], [0.1, 0.8], [0.9, 0.8], [0.98, 0.5]];
+          return spots.filter(([x, y]) => !e.contains(document.elementFromPoint(at.left + at.width * x, at.top + at.height * y))).length;
+        });
+      await expect.poll(free, where).toBe(0);
+      if (width >= 768 || home === "no child" || home === "long names") continue;
+      // And Cloudy is seen: the card stands before his island, not before him.
+      const hidden = await page.evaluate(() => {
+        const [him, card] = [".fk-isle-him", ".fk-isle-sheet"].map((s) => document.querySelector(`main ${s}`)!.getBoundingClientRect());
+        return (him.bottom - card.top) / him.height;
+      });
+      expect(hidden, `${where}: how much of Cloudy is behind the card`).toBeLessThan(0.25);
+      // Pressed, he says what he is now: above the card, not behind its edge.
+      await page.locator("main .fk-isle-tap").first().click();
+      const word = page.locator("main .fk-isle-say").first();
+      await expect(word, where).not.toBeEmpty();
+      await expect.poll(async () => (await word.boundingBox())!.y + (await word.boundingBox())!.height - (await page.locator("main .fk-isle-sheet").first().boundingBox())!.y, `${where}: his word and the card`).toBeLessThanOrEqual(0);
+    }
   }
 });
 

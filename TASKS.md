@@ -21,8 +21,8 @@ name of the developer who does it. Finished tasks and answered questions are in 
 Phase 4 of the plan of 22 Dec 2026: the new look (`B173`, `B217`). It is on `main` since 24 Dec 2026 (6c4a314), together
 with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys.org shows it (seen on 29 Dec 2026).
 
-1. The simple day (`B233` to `B243`, `B245` to `B251`, `B254`, `B256`): built on the branch `simple-day` (29 Dec 2026). It waits for
-   Bekzod's yes, then: merge, deploy (database 0053), and a try on a real phone
+1. The simple day (`B233` to `B243`, `B245` to `B251`, `B254`, `B256`, `B257`): built on the branch `simple-day`
+   (29 Dec 2026). It waits for Bekzod's yes, then: merge, deploy (database 0053), and a try on a real phone
 
 ## Next
 
