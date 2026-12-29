@@ -2,7 +2,8 @@
 
 import "@/messages/child";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { buttonClass, Empty } from "@/components/ui";
 import { PageSpinner } from "@/components/Waiting";
 import { PlayMotion } from "@/features/activities/anim";
@@ -11,14 +12,13 @@ import { sel, useDb } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useMounted } from "@/lib/store";
 
-const noSubscribe = () => () => {};
-
 /** /play/check?child=<id> — the play check, started by the parent from the child's page (spec §7). */
-export default function PlayCheckPage() {
+function PlayCheckPage() {
   const t = useT();
   const mounted = useMounted();
   const db = useDb();
-  const query = new URLSearchParams(useSyncExternalStore(noSubscribe, () => window.location.search, () => ""));
+  // B256: not window.location, as in /play: when the day leads here, the browser's address is still the old one at first.
+  const query = useSearchParams();
   const childId = query.get("child");
   if (!mounted || sel.loading(db)) return <PageSpinner />;
   const me = sel.me(db);
@@ -37,5 +37,13 @@ export default function PlayCheckPage() {
     <PlayMotion calm={!!child.support?.calm || !!child.support?.cvi}>
       <PlayCheck key={child.id} child={child} inDay={query.has("day")} />
     </PlayMotion>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<PageSpinner />}>
+      <PlayCheckPage />
+    </Suspense>
   );
 }

@@ -33,6 +33,11 @@ async function playOn(page: Page, until: () => Promise<boolean>) {
 }
 /** From the home page through the exercises to "Now Ali plays". */
 async function toTheGames(page: Page) {
+  // B256: on the way to the touch check the page said "Not found" for a moment. So every change of the page is looked at.
+  await page.evaluate(() => {
+    const look = () => document.body.innerText.includes("Not found") && document.body.setAttribute("data-lost", "");
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+  });
   await page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" }).click();
   await expect(page).toHaveURL("/parent/day/ch_ali");
   await expect(page.getByRole("navigation")).toHaveCount(0); // no menu, one thing at a time
@@ -50,6 +55,7 @@ async function toTheGames(page: Page) {
     await page.waitForTimeout(400);
   }
   await expect(phone).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-lost");
   await expectNoA11yIssues(page, "give the phone");
 }
 
