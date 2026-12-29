@@ -32,6 +32,20 @@ export function OddOneOutPlayer({ rounds, onDone }: PlayerProps<"odd_one_out">) 
   return <Series rounds={rounds} onDone={onDone} render={(r, i, next, last) => <OddRows key={i} r={r} index={i} total={rounds.length} next={next} last={last} />} />;
 }
 
+/**
+ * How the rows of a big board stand in its room: under each other, or in two columns where a low, wide room has bigger
+ * pictures that way. `high`: a row's height; `pic`: a picture.
+ */
+export function rowsIn(rows: number, perRow: number, { w, h }: Box) {
+  const [one, two] = [1, 2].map((cols) => {
+    const lines = Math.ceil(rows / cols);
+    const wide = Math.floor((Math.min(w, cols * 760) - (cols - 1) * 12) / cols);
+    const high = Math.floor(Math.max(LEAST, Math.min(104, (h - (lines - 1) * 8) / lines)));
+    return { cols, wide, high, pic: Math.floor(Math.max(28, Math.min(high - 12, (wide - 28) / perRow - 6))), fits: lines * (high + 8) - 8 <= h };
+  });
+  return two.pic > 36 && (!one.fits || two.pic > one.pic) ? two : one;
+}
+
 function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; total: number; next: () => void; last: boolean }) {
   const ctx = usePlay();
   const t = useActT();
@@ -70,14 +84,12 @@ function OddRows({ r, index, total, next }: { r: OddOneOutRound; index: number; 
     hint.miss();
   };
   return (
-    <Frame prompt={t("act.skill.odd.row")} speakKey={`rows${index}`} done={index} total={total} fit={rows.length * (LEAST + 8) - 8}>
+    <Frame prompt={t("act.skill.odd.row")} speakKey={`rows${index}`} done={index} total={total} fit={[rows.length * (LEAST + 8) - 8, Math.ceil(rows.length / 2) * (LEAST + 8) - 8]}>
       <Filled>
-        {({ w, h }) => {
-          const wide = Math.min(w, 760);
-          const high = Math.floor(Math.max(LEAST, Math.min(104, (h - (rows.length - 1) * 8) / rows.length)));
-          const pic = Math.floor(Math.max(28, Math.min(high - 12, (wide - 28) / perRow - 6)));
+        {(room) => {
+          const { cols, wide, high, pic } = rowsIn(rows.length, perRow, room);
           return (
-            <div className="flex flex-col gap-2">
+            <div className="grid gap-x-3 gap-y-2" style={{ gridTemplateColumns: `repeat(${cols}, ${wide}px)` }}>
               {rows.map((items, k) => {
                 const rest = hint.fade && k !== oddRow;
                 return (

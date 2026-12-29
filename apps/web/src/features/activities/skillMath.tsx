@@ -162,7 +162,7 @@ function Note({ v, w }: { v: number; w: number }) {
 function Shop({ r, money }: { r: BazaarRound; money?: number[] }) {
   const { w } = useRoom();
   const t = useActT();
-  const som = (v: number) => t("skill.som", { n: groupDigits(v) });
+  const som = (v: number) => t("skill.som", { n: groupDigits(v) }).replace(/ /g, "\u00a0"); // a sum never breaks in two
   const text = Math.round(Math.max(16, Math.min(26, w * 0.05)));
   return (
     <Stall

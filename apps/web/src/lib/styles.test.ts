@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
+import { THEME_CSS } from "./theme";
 
 // B108, Update 3 spec 3: Soft and Sharp. Soft is the default; both styles are defined; blur only on the header, the
 // page background clouds and the scenery (never cards, text, buttons or game targets).
@@ -17,6 +18,20 @@ function files(dir: string): string[] {
     return /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) ? [p] : [];
   });
 }
+
+// B251: a distance once took the name `--edge` inside the games, and every line drawn in the colour of that name was
+// gone there: the places of the puzzle, the edge of the cards, the dots of the steps.
+describe("the look's names", () => {
+  it("only the look sets one of its colours, or a rule that puts another of its colours there", () => {
+    const names = new Set([...THEME_CSS.matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
+    expect(names.has("--edge")).toBe(true);
+    const set = (text: string, where: string) =>
+      [...text.matchAll(/(--[\w-]+)["']?\]?\s*:\s*["'`]?(?:var\((--[\w-]+)\))?/g)].filter((m) => names.has(m[1]) && !names.has(m[2])).map((m) => `${where} ${m[1]}`);
+    expect(set(css, "globals.css")).toEqual([]);
+    const code = files(SRC).filter((p) => !p.endsWith(`lib${sep}theme.ts`));
+    expect(code.flatMap((p) => set(readFileSync(p, "utf8"), relative(SRC, p)))).toEqual([]);
+  });
+});
 
 describe("Soft and Sharp", () => {
   it("the page starts in Soft", () => {

@@ -261,7 +261,7 @@ export function Stall({ cols, children, front }: { cols: number; children: (room
         {children({ w: Math.floor(inside.w / cols), h: inside.h })}
       </div>
       <div className="fk-counter absolute inset-x-0 bottom-0" style={{ height: counter }}>
-        <div className="absolute inset-y-0 grid items-center justify-items-center pt-2" style={rows > 1 ? { ...places, gridTemplateColumns: "1fr" } : places}>
+        <div className="absolute inset-y-0 grid content-center items-center justify-items-center pt-2" style={rows > 1 ? { ...places, gridTemplateColumns: "1fr" } : places}>
           {front}
         </div>
       </div>

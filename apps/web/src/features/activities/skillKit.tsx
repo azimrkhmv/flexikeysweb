@@ -59,6 +59,28 @@ function BoxIcon({ group, size }: { group: string; size: number }) {
   return <ItemArt id={glyphId(g)} size={size} />;
 }
 
+/** The picture on the sign of a basket `size` px wide. */
+const signIcon = (size: number) => Math.max(24, Math.min(40, size * 0.15));
+/** The letters in the longer row of a name that stands in two, as even as its words allow (one word: all of them). */
+const inTwo = (name: string) => {
+  const words = name.split(" ");
+  return Math.min(...words.map((_, k) => Math.max(words.slice(0, k).join(" ").length, words.slice(k).join(" ").length)));
+};
+/**
+ * Where baskets have their names, and how big the letters are: on the sign on the front, beside its picture; on a small
+ * basket, or when a name is too long for the sign, under it (`foot` px high), a long one in two rows. `wide`: how wide
+ * the baskets are with that foot.
+ */
+export function basketNames(names: string[], wide: (foot: number) => number) {
+  const [all, half] = [(n: string) => n.length, inTwo].map((letters) => Math.max(...names.map(letters)) * 0.62); // the width of a row for each px of its letters
+  const size = wide(0);
+  const sign = Math.min(22, Math.max(14, size * 0.085), (size * 0.82 - 30 - signIcon(size)) / half);
+  if (size >= 150 && sign >= 14) return { foot: 0, text: sign };
+  const under = (foot: number, row: number) => ({ foot, text: Math.max(11, Math.min(14, (wide(foot) + 6) / row)) });
+  const one = under(24, all);
+  return one.text >= 13 || half === all ? one : under(34, half);
+}
+
 /**
  * The baskets things are sorted into, as big as the room allows; a press on one puts the thing in it. `inside`: what
  * lies in each. `right`: the basket to point at (the hint); `only`: the others fade and rest.
@@ -68,10 +90,10 @@ export function Baskets({ baskets, inside, onDrop, disabled, right, only }: { ba
   const { w, h } = useRoom();
   const max = Math.round(330 * ctx.profile.targetScale);
   const grid = { ratio: BASKET, gap: 12 + ctx.profile.spacing, near: 0.95 };
-  // On a small basket there is only room for the picture: its name stands under it.
-  const foot = bestGrid(baskets.length, w, h, max, grid).size < 150 ? 24 : 0;
+  const names = baskets.map((b) => b.name);
+  const { foot, text } = basketNames(names, (under) => bestGrid(names.length, w, h, max, { ...grid, foot: under }).size);
   return (
-    <Cards ids={baskets.map((b) => b.name)} max={max} foot={foot} {...grid}>
+    <Cards ids={names} max={max} foot={foot} {...grid}>
       {(name, size, k) => {
         const rest = only !== undefined && only !== k;
         return (
@@ -84,11 +106,11 @@ export function Baskets({ baskets, inside, onDrop, disabled, right, only }: { ba
             className={`fk-basket ${rest ? "opacity-25" : "disabled:opacity-100"}`}
             style={{ width: size, height: Math.round(size * BASKET) + foot }}
           >
-            <Basket size={size} icon={baskets[k].icon(foot ? size * 0.24 : Math.max(24, Math.min(40, size * 0.15)))} name={foot ? "" : name}>
+            <Basket size={size} icon={baskets[k].icon(foot ? size * 0.24 : signIcon(size))} name={foot ? "" : name} text={text}>
               <InBasket ids={inside(k)} size={size} />
             </Basket>
             {foot > 0 && (
-              <span className="flex justify-center whitespace-nowrap font-extrabold text-ink" style={{ lineHeight: `${foot}px`, fontSize: Math.max(11, Math.min(14, (size + 12) / (name.length * 0.54))) }} aria-hidden>
+              <span className="-mx-[3px] grid place-items-center text-balance text-center font-extrabold leading-[1.1] text-ink" style={{ height: foot, fontSize: text }} aria-hidden>
                 {name}
               </span>
             )}

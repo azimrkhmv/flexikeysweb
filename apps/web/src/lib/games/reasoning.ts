@@ -1,6 +1,6 @@
 import { CHIRAL, EXTRA_SHAPES, glyph, glyphId, GLYPH_COLORS, GLYPH_SHAPES, parseGlyph, TURNABLE, type Glyph, type GlyphColor, type GlyphShape } from "./glyph";
 import { CATEGORIES, lookOf, numId, numOf } from "./pools";
-import { int, one, sample, shuffled } from "./rng";
+import { int, one, rngOf, sample, shuffled } from "./rng";
 import type { Generator } from "./index";
 
 // Round generators of the new Reasoning games (games spec 8 Nov 2026, §6.4): next_pattern, balance, pipes,
@@ -349,6 +349,9 @@ export const pipes: Generator<PipesSettings, PipesRound> = {
   // The made path is a working answer, and the start is not one yet.
   answers: (r) => [watered(r, r.solution) && !watered(r, r.start) && r.start.every((m, i) => [0, 1, 2, 3].some((k) => turns(m, k) === r.solution[i])) ? 1 : 0],
 };
+
+/** The same round on a board of another shape (B251): always the same new board for the same round. */
+export const pipesOn = (r: PipesRound, cols: number, rows: number) => pipes.make({ cols, rows, flowers: r.flowers.length === 2 ? 2 : 1 }, rngOf(pipes.key(r)), "en");
 
 // ---------------------------------------------------------------- logic_houses
 export const HOUSE_ANIMALS = ["cat", "dog", "cow", "horse", "sheep", "rabbit", "frog", "bird"];

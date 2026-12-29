@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { usePlay } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
-import { CIRCLE, E, S, turns, watered, wet, type BalanceRound, type Clue, type LogicHousesRound, type NextPatternRound, type PipesRound } from "@/lib/games/reasoning";
+import { CIRCLE, E, pipesOn, S, turns, watered, wet, type BalanceRound, type Clue, type LogicHousesRound, type NextPatternRound, type PipesRound } from "@/lib/games/reasoning";
 import { ChoiceEngine, PromptCard, useSolved, type ChoiceSpec } from "./choice";
 import { HOUSE, HouseArt, HouseSign, PipeArt, SCALES, ScalesArt, TapArt, WaterFlower } from "./drawings";
 import { ActionButton, answer, Frame, useActT, useClock, useHint } from "./kit";
@@ -101,20 +101,39 @@ const PAD = 8; // the edge of the bed round them
 /** The place beside the bed for the tap and a flower (and under it, for a flower there). */
 const sideOf = (cell: number) => Math.max(40, Math.round(cell * 0.6));
 const underOf = (cell: number) => Math.max(34, Math.round(cell * 0.56));
+/** A board of so many rows or columns with tiles of `cell` px: how high, how wide. */
+const highOf = (rows: number, cell: number, under: boolean) => PAD + rows * (cell + GAP) - GAP + (under ? underOf(cell) : PAD);
+const wideOf = (cols: number, cell: number) => 2 * sideOf(cell) + cols * (cell + GAP) - GAP;
+/**
+ * B251: the board for this room. One that is too high for a low, wide window has fewer rows and more columns there, with
+ * about as many pieces. (On a phone held sideways that would be a much smaller board: it stays, and the page scrolls.)
+ */
+export function boardFor(r: PipesRound, { w, h }: Box): PipesRound {
+  const under = r.flowers.length > 1;
+  if (highOf(r.rows, LEAST, under) <= h) return r;
+  const rows = Math.floor((h - highOf(0, LEAST, under)) / (LEAST + GAP));
+  const cols = Math.min(Math.round((r.cols * r.rows) / rows), Math.floor((w - wideOf(0, LEAST)) / (LEAST + GAP)));
+  return rows > 2 && cols * rows > 0.8 * r.cols * r.rows ? pipesOn(r, cols, rows) : r;
+}
 /**
  * Turn pieces until water runs from the tap to every flower. A tap (or a switch select) turns a piece a quarter.
  * Turning a piece of the made path the right way is a step forward; turning a spare piece, or one that was already
  * right, is a wrong turn: after 2 a wrong piece pulses, after 4 the pieces that need no turn fade. On a phone a big
  * board shows some columns at a time, with "Look left / right" (no scrolling).
  */
-function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: boolean }) {
+function PipesBoard({ r: given, next, last }: { r: PipesRound; next: () => void; last: boolean }) {
   const ctx = usePlay();
   const t = useActT();
   const clock = useClock();
   const hint = useHint();
   const [room, setRoom] = useState<Box>({ w: 0, h: 0 });
+  // The board is chosen when the room is known, and then stays, also when the screen is turned.
+  const [board, setBoard] = useState<PipesRound>();
+  if (room.w && !board) setBoard(boardFor(given, room));
+  const r = board ?? given;
   /** The quarter turns the child has made with each piece. */
-  const [spins, setSpins] = useState(() => r.start.map(() => 0));
+  const [turned, setTurned] = useState<Record<number, number>>({});
+  const spins = r.start.map((_, i) => turned[i] ?? 0);
   const [from, setFrom] = useState(0);
   const cells = r.start.map((m, i) => turns(m, spins[i] % 4));
   const solved = watered(r, cells);
@@ -123,17 +142,15 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
   const under = r.flowers.some((f) => f.dir === S);
 
   // The biggest tiles that fit; under 60 px on a phone, fewer columns at a time.
-  const high = (c: number) => PAD + r.rows * (c + GAP) - GAP + (under ? underOf(c) : PAD);
-  const across = (c: number, cols: number) => 2 * sideOf(c) + cols * (c + GAP) - GAP;
   const biggest = (cols: number) => {
     let c = 110;
-    while (c > LEAST && (high(c) > room.h || across(c, cols) > room.w)) c--;
+    while (c > LEAST && (highOf(r.rows, c, under) > room.h || wideOf(cols, c) > room.w)) c--;
     return c;
   };
   const all = biggest(r.cols);
-  const whole = across(all, r.cols) <= room.w;
+  const whole = wideOf(r.cols, all) <= room.w;
   const cell = whole ? all : biggest(4);
-  const shown = whole ? r.cols : across(cell, 4) <= room.w ? 4 : 3;
+  const shown = whole ? r.cols : wideOf(4, cell) <= room.w ? 4 : 3;
   const start = Math.min(from, r.cols - shown);
   const side = sideOf(cell);
   const x = (col: number) => side + (col - start) * (cell + GAP);
@@ -143,7 +160,7 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
   const tap = (i: number, info: SelectInfo) => {
     if (solved) return;
     const now = cells.map((m, k) => (k === i ? turns(m, 1) : m));
-    setSpins(spins.map((s, k) => (k === i ? s + 1 : s)));
+    setTurned({ ...turned, [i]: spins[i] + 1 });
     const done = watered(r, now);
     const wasRight = cells[i] === r.solution[i];
     const nowRight = now[i] === r.solution[i];
@@ -164,7 +181,7 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
       speakKey="pipes"
       done={solved ? 1 : 0}
       total={1}
-      fit={high(LEAST)}
+      fit={[highOf(given.rows, LEAST, given.flowers.length > 1), highOf(Math.min(given.rows, 3), LEAST, given.flowers.length > 1)]}
       action={
         solved ? (
           <ActionButton label={t(last ? "act.done" : "act.next")} onSelect={next} pulse />
@@ -183,7 +200,7 @@ function PipesBoard({ r, next, last }: { r: PipesRound; next: () => void; last: 
       }
     >
       <RoomSize set={setRoom} />
-      <div className="relative" style={{ width: across(cell, shown), height: high(cell) }}>
+      <div className="relative" style={{ width: wideOf(shown, cell), height: highOf(r.rows, cell, under) }}>
         <span className="fk-bed absolute" style={{ left: side - PAD, top: 0, width: shown * (cell + GAP) - GAP + 2 * PAD, height: r.rows * (cell + GAP) - GAP + 2 * PAD }} aria-hidden />
         {start === 0 && (
           <span className="absolute" style={{ left: 0, top: y(r.source) }}>

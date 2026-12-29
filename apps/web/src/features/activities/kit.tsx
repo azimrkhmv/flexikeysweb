@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { tellCloudy, useCloudyWatch } from "@/features/play/cloudyWatch";
 import { usePlay, type PlayCtx } from "@/features/play/context";
 import { Target, type SelectInfo } from "@/features/play/Target";
-import { Correct, Enter, RoundDone } from "./anim";
+import { Correct, RoundDone } from "./anim";
 import { Place, Room, useRoom, type Fit } from "./room";
 
 // Shared building blocks for every activity engine: frame, hints, telemetry helpers.
@@ -158,8 +158,8 @@ export const CornerWords = ({ children }: { children: ReactNode }) => <span clas
 /** Shows or says something once more: a quiet full-size child target in the action corner, reachable by switch scanning. */
 export function AgainButton({ label, onSelect, disabled }: { label: string; onSelect: () => void; disabled?: boolean }) {
   return (
-    <Target label={label} onSelect={onSelect} disabled={disabled} className="fk-do2 flex items-center justify-center gap-2 px-7 text-lg disabled:opacity-40 low:px-0">
-      <RotateCcw className="size-6 shrink-0 low:size-8" aria-hidden /> <CornerWords>{label}</CornerWords>
+    <Target label={label} onSelect={onSelect} disabled={disabled} className="fk-do2 flex items-center justify-center gap-2 px-7 text-lg disabled:opacity-40">
+      <RotateCcw className="size-6 shrink-0" aria-hidden /> <CornerWords>{label}</CornerWords>
     </Target>
   );
 }
@@ -214,8 +214,8 @@ export function ActionButton({ label, onSelect, pulse }: { label: string; onSele
   }, [scanning]);
   return (
     <span ref={wrap} className="contents">
-      <Target label={label} onSelect={onSelect} className={`fk-act fk-do flex items-center justify-center gap-3 pl-9 pr-6 text-xl low:px-0 ${pulse ? "fk-nudge" : ""}`}>
-        <CornerWords>{label}</CornerWords> <ArrowRight className="size-6 low:size-9" aria-hidden />
+      <Target label={label} onSelect={onSelect} className={`fk-act fk-do flex items-center justify-center gap-3 pl-9 pr-6 text-xl ${pulse ? "fk-nudge" : ""}`}>
+        <CornerWords>{label}</CornerWords> <ArrowRight className="size-6" aria-hidden />
       </Target>
     </span>
   );
@@ -262,8 +262,8 @@ export function Frame({
   /** A game for quick eyes: Cloudy does not move while it runs. */
   still?: boolean;
   /** B241: the game fills all the room between its title and its button (room.tsx) and needs at least so many px. */
-  fit?: Fit;
-  /** A long picture (a number line, a street): it keeps out of Cloudy's place by standing above him, not beside. */
+  fit: Fit;
+  /** A long thing (a keyboard, a sheet with its paints): it needs the width of Cloudy's place too. */
   wide?: boolean;
 }) {
   const ctx = usePlay();
@@ -292,30 +292,24 @@ export function Frame({
   }, [over]);
 
   return (
-    // On a short, wide screen (`short`, B66) the prompt sits beside the speaker button and the action button floats
-    // over the bottom corner instead of keeping an empty row, so the whole game fits without scrolling.
-    // On a phone held sideways (`low`) dots and prompt share one row, and the speaker stands at the side, above that button.
-    <section className="fk-play relative flex h-full min-h-[480px] w-full flex-1 flex-col fk-card p-4 sm:p-6 short:min-h-0 short:p-3 low:p-2">
+    // On a low, wide screen (`short`, B66, B251) the speaker and the action button stand in a column at the right
+    // instead of keeping rows of their own, so the whole game fits without scrolling (globals.css).
+    // On a phone held sideways (`low`) dots and prompt share one row too.
+    <section data-alone={alone || undefined} data-wide={wide || undefined} className="fk-play relative flex h-full min-h-[480px] w-full flex-1 flex-col fk-card p-4 sm:p-6 short:min-h-0 short:p-3 low:p-2">
       <span className="fk-meadow" aria-hidden />
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 low:flex low:min-h-10 low:flex-wrap low:justify-center low:pl-16 low:pr-24">
-        <span className="w-[76px] short:row-span-2 low:hidden" />
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 short:block short:px-[calc(var(--key)/2+42px)] low:flex low:min-h-10 low:flex-wrap low:justify-center low:pl-16 low:pr-24">
+        <span className="w-[76px] short:hidden" />
         <div className="flex min-w-0 justify-center"><Dots total={total} done={done} /></div>
-        <Target label={t("act.replay")} onSelect={sayAll} className="fk-do2 grid place-items-center short:row-span-2 low:absolute low:right-2 low:top-2">
+        <Target label={t("act.replay")} onSelect={sayAll} className="fk-do2 grid place-items-center short:absolute short:right-[calc(var(--inset)+(var(--key)-76px)/2)] short:top-(--inset)">
           <Volume2 className="size-8" aria-hidden />
         </Target>
-        <h2 className="col-span-3 mt-2 text-balance text-center text-2xl font-extrabold text-ink sm:text-3xl short:col-span-1 short:col-start-2 short:mt-1 short:text-2xl low:mt-0 low:text-xl">{prompt}</h2>
+        <h2 className="col-span-3 mt-2 text-balance text-center text-2xl font-extrabold text-ink sm:text-3xl short:mt-1 short:text-2xl low:mt-0 low:text-xl">{prompt}</h2>
       </div>
       {/* Enter (B81): the round's cards and options slide in one after another. */}
       <div data-cards className="contents">
-        {fit === undefined ? (
-          <Enter className="flex flex-1 flex-col items-center justify-center gap-6 py-4 short:gap-3 short:py-2">{children}</Enter>
-        ) : (
-          <Place fit={fit} alone={alone} wide={wide}>
-            {children}
-          </Place>
-        )}
+        <Place fit={fit}>{children}</Place>
       </div>
-      <div className="fk-play-foot flex min-h-[84px] items-center gap-2 short:pointer-events-none short:absolute short:inset-x-3 short:bottom-3 short:min-h-0 short:[&>*]:pointer-events-auto">
+      <div className="fk-play-foot flex min-h-[84px] items-center gap-2">
         {!alone && <Watcher still={still} />}
         <span className="pointer-events-none! flex-1" />
         {action}

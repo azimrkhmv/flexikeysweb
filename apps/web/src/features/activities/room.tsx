@@ -20,24 +20,35 @@ export const Filled = ({ children }: { children: (room: Box) => ReactNode }) => 
  */
 export function useBox<E extends HTMLElement = HTMLDivElement>(guess: Box = { w: 0, h: 0 }) {
   const [box, setBox] = useState(guess);
+  const element = useRef<E>(null);
+  const read = useCallback(() => {
+    const el = element.current;
+    if (!el) return;
+    const s = getComputedStyle(el);
+    const w = Math.floor(el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight));
+    const h = Math.floor(el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
+    setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
+  }, []);
   const attach = useCallback((el: E | null) => {
     if (!el) return;
-    const read = () => {
-      const s = getComputedStyle(el);
-      const w = Math.floor(el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight));
-      const h = Math.floor(el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
-      setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
-    };
-    read();
+    element.current = el;
     const watch = new ResizeObserver(read);
     watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
+    return () => {
+      watch.disconnect();
+      element.current = null;
+    };
+  }, [read]);
+  // After every render: a new room changes the size at once, and what is beside it must not follow one frame later.
+  useLayoutEffect(read);
   return [attach, box] as const;
 }
 
-/** The least height of a game's place: [upright, on a phone held sideways, where a picture stands beside its cards]. */
+/** The least height of a game's place: [upright, on a low, wide screen (a laptop, a phone held sideways)]. */
 export type Fit = number | [number, number];
+
+/** The height a game needs upright: `Under` in a wide room lower than that puts the picture beside its cards. */
+const Upright = createContext(0);
 
 /**
  * All the screen has left between the title and the button, and at least `fit` px. When the words of a language still
@@ -45,12 +56,13 @@ export type Fit = number | [number, number];
  * size it has: it is not told about the px won, or it would fill those too. (A `Room` around it is the first guess: a
  * test without a screen.)
  */
-export function Place({ fit, alone, wide, children }: { fit: Fit; alone?: boolean; wide?: boolean; children: ReactNode }) {
+export function Place({ fit, children }: { fit: Fit; children: ReactNode }) {
   const [room, setRoom] = useState(useRoom());
   const [, again] = useReducer((k: number) => k + 1, 0);
   const place = useRef<HTMLDivElement>(null);
   const inside = useRef<HTMLDivElement>(null);
   const last = useRef({ w: 0, h: 0, screen: 0 });
+  const looks = useRef(0);
   const drawn = room.w > 0;
   // After every render on purpose: any of them can change what is inside. It settles, an equal room is no new one.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,8 +76,13 @@ export function Place({ fit, alone, wide, children }: { fit: Fit; alone?: boolea
     }
     const { w, h } = last.current;
     const need = inside.current?.clientHeight ?? 0;
-    el.style.minHeight = need > h + 1 ? `${need}px` : "";
+    const high = need > h + 1;
     setRoom((r) => (r.w === w && r.h === h ? r : { w, h }));
+    // Too high: what is inside has perhaps only now learned its own sizes (useBox) or its new room, and wants less in the
+    // next pass, before anything is painted. So it grows only when it is still too high then.
+    if (high && !el.style.minHeight && looks.current++ < 2) return again();
+    looks.current = 0;
+    el.style.minHeight = high ? `${need}px` : "";
   });
   useEffect(() => {
     const watch = new ResizeObserver(again);
@@ -75,14 +92,16 @@ export function Place({ fit, alone, wide, children }: { fit: Fit; alone?: boolea
   }, [drawn]);
   const [up, side] = typeof fit === "number" ? [fit, fit] : fit;
   return (
-    <div ref={place} className="fk-room" data-alone={alone || undefined} data-wide={wide || undefined} style={{ "--fit": `${up}px`, "--fit-side": `${side}px` } as CSSProperties}>
+    <div ref={place} className="fk-room" style={{ "--fit": `${up}px`, "--fit-side": `${side}px` } as CSSProperties}>
       {drawn && (
         <Room value={room}>
-          <Enter className="absolute inset-0 flex flex-col items-center justify-center">
-            <div ref={inside} className="flex w-full flex-col items-center gap-4 short:gap-3">
-              {children}
-            </div>
-          </Enter>
+          <Upright value={up}>
+            <Enter className="absolute inset-0 flex flex-col items-center justify-center">
+              <div ref={inside} className="flex w-full flex-col items-center gap-4 short:gap-3">
+                {children}
+              </div>
+            </Enter>
+          </Upright>
         </Room>
       )}
     </div>
@@ -139,12 +158,13 @@ export function Cards<T extends string | number>({ ids, max, gap: most = 12, chi
 }
 
 /**
- * A picture above what belongs to it; beside it when the room is low and wide (a phone held sideways). `share`: how much
- * of the room the picture may take; the rest is for `children`.
+ * A picture above what belongs to it; beside it when the room is wide and too low for that (a phone held sideways, a low
+ * window). `share`: how much of the room the picture may take; the rest is for `children`.
  */
 export function Under({ picture, share = 0.4, children }: { picture: ReactNode; share?: number; children: ReactNode }) {
   const room = useRoom();
-  const side = room.h < 330 && room.w > room.h * 1.5;
+  const upright = useContext(Upright);
+  const side = room.w > room.h * 1.5 && room.h < Math.max(330, upright);
   // (Beside it the cards keep 200 px.)
   const most = side ? { w: Math.round(Math.min(room.w * Math.max(0.36, share), room.w - 220)), h: room.h } : { w: room.w, h: Math.round(room.h * share) };
   const [picRef, pic] = useBox(most);

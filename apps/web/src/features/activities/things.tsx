@@ -222,8 +222,8 @@ export const Standing = ({ size, children }: { size: number; children: ReactNode
 // ---------------------------------------------------------------- baskets
 /** The height of a basket for each px of its width. */
 export const BASKET = 0.78;
-/** A woven basket, on its front a sign (a picture, and a name); `children`, what lies in it, looks out over the rim. */
-export function Basket({ size, icon, name, children }: { size: number; icon?: ReactNode; name?: string; children?: ReactNode }) {
+/** A woven basket, on its front a sign (a picture, and a name in `text` px); `children`, what lies in it, looks out over the rim. */
+export function Basket({ size, icon, name, text, children }: { size: number; icon?: ReactNode; name?: string; text?: number; children?: ReactNode }) {
   const [f, defs] = useFills(["bark"]);
   const h = Math.round(size * BASKET);
   return (
@@ -247,7 +247,7 @@ export function Basket({ size, icon, name, children }: { size: number; icon?: Re
       </svg>
       {(icon || name) && (
         <span className="absolute inset-x-0 bottom-[9%] flex h-[36%] items-center justify-center px-[9%]">
-          <span className="fk-plate flex max-w-full items-center gap-1.5 px-3 py-1 font-extrabold leading-tight text-ink" style={{ fontSize: Math.max(14, Math.min(22, size * 0.085)) }}>
+          <span className="fk-plate flex max-w-full items-center gap-1.5 px-3 py-1 font-extrabold leading-tight text-ink" style={{ fontSize: text }}>
             {icon}
             {name && <span className="min-w-0 text-balance text-center">{name}</span>}
           </span>

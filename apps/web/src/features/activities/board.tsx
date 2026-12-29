@@ -148,9 +148,9 @@ export function PuzzleBoard({ r, onDone }: { r: PuzzleSkillRound; onDone: () => 
       label={t("act.skill.turn")}
       onSelect={() => setRot((x) => x.map((v, k) => (k === current ? (v + 90) % 360 : v)))}
       pulse={hint.show && turned}
-      className="fk-do2 flex items-center justify-center gap-2 px-7 text-xl low:px-0"
+      className="fk-do2 flex items-center justify-center gap-2 px-7 text-xl"
     >
-      <span className="text-3xl low:text-4xl" aria-hidden>↻</span>
+      <span className="text-3xl short:text-4xl short:leading-none" aria-hidden>↻</span>
       <CornerWords>{t("act.skill.turn")}</CornerWords>
     </Target>
   );
@@ -162,8 +162,8 @@ export function PuzzleBoard({ r, onDone }: { r: PuzzleSkillRound; onDone: () => 
         <>
           {/* B155 (Update 6): "Help me" shows the hint at once: the right place glows (or Turn, if the piece lies
               turned). Without it the hint came only after 2 wrong places. */}
-          <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="fk-do2 flex flex-col items-center justify-center gap-0.5 px-4 text-sm disabled:opacity-50 low:px-0">
-            <span className="text-2xl leading-none low:text-4xl" aria-hidden>💡</span>
+          <Target label={t("act.skill.help")} onSelect={hint.ask} disabled={hint.show} className="fk-do2 flex flex-col items-center justify-center gap-0.5 px-4 text-sm disabled:opacity-50">
+            <span className="text-2xl leading-none short:text-3xl short:leading-none low:text-4xl" aria-hidden>💡</span>
             <CornerWords>{t("act.skill.help")}</CornerWords>
           </Target>
           {turn}

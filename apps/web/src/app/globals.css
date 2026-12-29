@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* A short, wide screen (a laptop, a phone on its side): the game screens drop their spare room so the whole game
-   fits without scrolling (B66). */
+/* A low, wide screen (a laptop, a tablet or a phone on its side): the game screens drop their spare room so the whole
+   game fits without scrolling (B66, B251). */
 @custom-variant short (@media (max-height: 820px) and (orientation: landscape));
 /* A phone held sideways: the child's buttons stand in a column at the side, and the game gets the whole height. */
 @custom-variant low (@media (max-height: 480px) and (orientation: landscape));
@@ -1132,10 +1132,6 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 /* Cloudy beside the game stands on the meadow, behind the cards: on a phone in the row of the button, else in the corner. */
 .fk-watcher { position: relative; z-index: -1; flex: 0 1 88px; min-width: 0; container-type: inline-size; pointer-events: none !important; }
 @media (min-width: 640px), (orientation: landscape) { .fk-watcher { position: absolute; left: 14px; bottom: 12px; width: clamp(64px, 18dvh, 168px); } }
-@media (max-height: 820px) and (orientation: landscape) { .fk-watcher { left: 0; bottom: 0; } }
-/* A phone held sideways: the cards need the meadow. He floats in the corner of the sky, like any cloud, and the round
-   buttons stand under each other at the right. */
-@media (max-height: 480px) and (orientation: landscape) { .fk-play-foot { top: 8px; right: 8px; bottom: 8px; left: 8px; flex-direction: column; align-items: flex-end; } .fk-watcher { top: 0; bottom: auto; width: 56px; } }
 [data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-play { border-color: transparent; background: linear-gradient(180deg, var(--bSky2), var(--bSky3) 52%, var(--bRose)); }
 [data-scheme="islands"][data-style="soft"]:not([data-cvi]) .fk-meadow { display: block; }
 [data-cvi] .fk-watcher { display: none; }
@@ -1143,21 +1139,39 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 @media (max-width: 639px) and (max-height: 720px) and (orientation: portrait) {
   .fk-play { min-height: 0; padding: 10px 12px; }
   .fk-play h2 { margin-top: 2px; font-size: 1.3rem; line-height: 1.65rem; }
-  .fk-play > [data-cards] > div:not(.fk-room) { padding-block: 8px; gap: 12px; }
 }
-/* B241: the room of a game (room.tsx), all that is left between its title and its button. Cloudy stands in the corner of
-   the meadow, and on a low, wide screen the button lies over the other corner: the cards keep out of both places. A
-   long picture (`wide`) gives them their height instead of their width. */
-.fk-room { position: relative; flex: 1 1 0; min-width: 0; min-height: var(--fit); margin-block: 12px 10px; --him: calc(clamp(64px, 18dvh, 168px) + 4px); }
-@media (min-width: 640px) { .fk-room:not([data-alone]) { margin-bottom: 58px; } }
+/* B241: the room of a game (room.tsx), all that is left between its title and its button; it keeps out of Cloudy's corner
+   of the meadow. */
+.fk-room { position: relative; flex: 1 1 0; min-width: 0; min-height: var(--fit); margin-block: 12px 10px; }
+@media (min-width: 640px) { .fk-room { margin-bottom: 58px; } .fk-play[data-alone] .fk-room { margin-bottom: 10px; } }
+/* B251: on a low, wide screen (a laptop, a tablet on its side) height is what a game lacks. Only its title stands above
+   it, nothing below: the speaker and the round's buttons make a column at the right (`--key` wide), each button a
+   picture with its words under it, and Cloudy has the same place at the left. */
 @media (max-height: 820px) and (orientation: landscape) {
-  .fk-room, .fk-room:not([data-alone]) { margin-block: 8px 78px; }
-  .fk-room:not([data-alone], [data-wide]) { margin-inline: var(--him); }
-  .fk-room[data-wide] { margin-bottom: max(78px, calc(var(--him) - 10px)); }
+  .fk-play { --inset: 12px; --key: clamp(96px, 18dvh, 124px); --beside: calc(var(--key) + 10px); }
+  .fk-play-foot { position: absolute; inset: var(--inset); flex-direction: column; align-items: flex-end; gap: 10px; min-height: 0; pointer-events: none; }
+  .fk-play-foot > * { pointer-events: auto; }
+  .fk-play-foot .fk-target { flex-direction: column; gap: 3px; width: var(--key); min-height: 84px; padding: 10px 6px; border-radius: 28px; font-size: 0.95rem; line-height: 1.15; text-align: center; }
+  .fk-play-foot .fk-act { flex-direction: column-reverse; }
+  .fk-play-foot .fk-target svg { width: 34px; height: 34px; }
+  .fk-watcher { left: 0; bottom: 0; width: var(--key); }
+  .fk-room { min-height: var(--fit-side); margin: 8px var(--beside) 0; }
+  /* No Cloudy at the left: a narrower screen gives his place to the game. */
+  .fk-play[data-alone] .fk-room, [data-cvi] .fk-play .fk-room { margin: 8px var(--beside) 0 clamp(0px, 50vw - 520px, var(--beside)); }
+  /* A keyboard or a sheet with its paints needs the width: it ends above him and the button… */
+  .fk-play[data-wide] .fk-room { margin: 24px 0 max(100px, calc(var(--key) * 0.9)); }
 }
-[data-cvi] .fk-room.fk-room { margin-inline: 0; }
+/* …unless the screen is so wide that only he has to go: into the corner of the sky, like any cloud. */
+@media (max-height: 820px) and (min-width: 1100px) {
+  .fk-play[data-wide] .fk-room { margin: 8px var(--beside) 0 0; }
+  .fk-play[data-wide] .fk-watcher { top: 0; bottom: auto; width: 64px; }
+}
+/* A phone held sideways: he floats there in every game, and the buttons are their pictures alone. */
 @media (max-height: 480px) and (orientation: landscape) {
-  .fk-room.fk-room.fk-room { min-height: var(--fit-side, var(--fit)); margin-block: 6px 0; margin-inline: clamp(0px, 50vw - 350px, 84px) 84px; }
+  .fk-play { --inset: 8px; --key: 76px; --beside: 84px; }
+  .fk-play-foot .fk-target { min-height: 76px; padding: 0; border-radius: 999px; }
+  .fk-play.fk-play .fk-watcher { top: 0; bottom: auto; width: 56px; }
+  .fk-play.fk-play .fk-room { margin: 6px var(--beside) 0 clamp(0px, 50vw - 350px, var(--beside)); }
 }
 /* A card to choose. */
 .fk-opt { border-radius: 24px; border: calc(2px - 0.5px * var(--sharp)) solid color-mix(in srgb, var(--edge) calc(100% * var(--sharp)), var(--paperSolid)); background: var(--paperSolid); box-shadow: 0 calc(5px * var(--soft)) 0 color-mix(in srgb, var(--edge) 48%, var(--paperSolid)), 0 calc(12px * var(--soft)) calc(20px * var(--soft)) rgba(var(--shadow), calc(0.16 * var(--soft))); }
@@ -1257,6 +1271,7 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-basket.fk-target { min-width: 60px; min-height: 60px; }
 @media (hover: hover) { .fk-basket:not(:disabled):hover { translate: 0 -4px; } }
 .fk-basket:not(:disabled):active { translate: 0 2px; }
+[data-cvi] .fk-basket { border-radius: 14px; } /* its ring keeps off the ends of the name under it */
 .fk-plate { border-radius: 14px; background: var(--paperSolid); box-shadow: 0 0 0 calc(1.5px * var(--sharp)) var(--edge), 0 3px 8px rgba(var(--shadow), calc(0.2 * var(--soft))); }
 /* A so'm note: its colour comes from content/taskColors.ts. */
 .fk-note { background-image: radial-gradient(ellipse 34% 62% at 50% 50%, rgba(var(--shine), 0.38) 0 99%, transparent); box-shadow: inset 0 0 0 0.16em rgba(var(--shine), 0.5), inset 0 0 0 calc(0.16em + 1.5px * var(--sharp)) var(--edge); }
@@ -1310,8 +1325,8 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  /* A game measures what is in it (room.tsx): there a new size counts at once, not one frame later. */
-  .fk-room * { transition: none !important; }
+  /* A game measures its room and what is in it (room.tsx): there a new size counts at once, not one frame later. */
+  .fk-room, .fk-room * { transition: none !important; }
 }
 
 /* B214: Google Play allows no price and no way to pay inside the Android app but its own (lib/appearanceScript.ts

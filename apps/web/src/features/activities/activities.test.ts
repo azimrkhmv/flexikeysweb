@@ -60,6 +60,7 @@ describe("engines render all content", () => {
 describe("every step of every skill game is drawn in every room", () => {
   const ROOMS: [string, "uz" | "ru" | "en", Box][] = [
     ["laptop", "uz", { w: 714, h: 477 }],
+    ["low laptop window", "ru", { w: 769, h: 386 }], // B251
     ["large screen", "en", { w: 976, h: 650 }],
     ["phone", "ru", { w: 332, h: 480 }],
     ["small phone", "uz", { w: 310, h: 300 }],
