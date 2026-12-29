@@ -1,5 +1,56 @@
-import { describe, expect, it } from "vitest";
-import { fmtPlanDay } from "./format";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fmtDate, fmtList, fmtPlanDay, fmtWeekday } from "./format";
+
+// B246: Chrome has no Uzbek words. It shows "2026 M12 31", "31, Thu" and lists without "va"; Edge and Node do not.
+describe("Uzbek dates and lists, in Chrome too", () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const chrome = () => {
+    for (const f of ["toLocaleString", "toLocaleDateString"] as const) vi.spyOn(Date.prototype, f).mockReturnValue("2026 M12 31");
+    vi.spyOn(Intl, "ListFormat").mockImplementation(() => {
+      throw new Error("asked the browser for an Uzbek list");
+    });
+  };
+
+  it("a date in its four styles", () => {
+    chrome();
+    const here = new Date(2026, 11, 31, 14, 5).toISOString();
+    expect(fmtDate(here, "uz")).toBe("31-dek, 2026");
+    expect(fmtDate(here, "uz", "dayMonth")).toBe("31-dek");
+    expect(fmtDate(here, "uz", "dateTime")).toBe("31-dek, 14:05");
+    expect(fmtDate("2026-12-31T09:05:00Z", "uz", "visit")).toBe("Pay, 31-dek, 14:05"); // Tashkent time
+    expect(fmtDate("2026-12-30T19:00:00Z", "uz", "visit")).toBe("Pay, 31-dek, 00:00"); // already the next day there
+    expect(fmtDate(undefined, "uz")).toBe("—");
+  });
+
+  it("every month and every day of the week", () => {
+    chrome();
+    const months = Array.from({ length: 12 }, (_, m) => fmtDate(new Date(2026, m, 5, 12).toISOString(), "uz", "dayMonth"));
+    expect(months).toEqual(["5-yan", "5-fev", "5-mar", "5-apr", "5-may", "5-iyn", "5-iyl", "5-avg", "5-sen", "5-okt", "5-noy", "5-dek"]);
+    const week = ["28", "29", "30", "31"].map((d) => fmtWeekday(`2026-12-${d}`, "uz")).concat(["01", "02", "03"].map((d) => fmtWeekday(`2027-01-${d}`, "uz")));
+    expect(week).toEqual(["28, Dush", "29, Sesh", "30, Chor", "31, Pay", "1, Jum", "2, Shan", "3, Yak"]);
+  });
+
+  it("a list ends in \"va\"", () => {
+    chrome();
+    expect([[], ["diqqat"], ["diqqat", "xotira"], ["diqqat", "xotira", "mantiq"]].map((x) => fmtList(x, "uz"))).toEqual(["", "diqqat", "diqqat va xotira", "diqqat, xotira va mantiq"]);
+  });
+
+  it("English and Russian still come from the browser", () => {
+    expect(fmtDate("2026-12-31T09:05:00Z", "ru")).toBe("31 дек. 2026 г.");
+    expect(fmtDate("2026-12-31T09:05:00Z", "en")).toBe("Dec 31, 2026");
+    expect(fmtList(["внимание", "память", "логика"], "ru")).toBe("внимание, память и логика");
+  });
+
+  it("no screen asks the browser for a date or a list by itself", () => {
+    const src = resolve(__dirname, "..");
+    const own = readdirSync(src, { recursive: true, encoding: "utf-8" }).filter(
+      (f) => /\.tsx?$/.test(f) && !/format\.ts$|\.test\.tsx?$/.test(f) && /toLocale(Date|Time)String\((?!"en-CA")|\)\.toLocaleString\(\)|(DateTime|List)Format\(/.test(readFileSync(join(src, f), "utf-8")),
+    );
+    expect(own).toEqual([]);
+  });
+});
 
 // B128: plan days in words in all three languages, the same on every browser (founders saw "M11 29, Sun").
 describe("fmtPlanDay", () => {

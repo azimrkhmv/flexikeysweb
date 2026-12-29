@@ -3,7 +3,7 @@
 import { Check, Gamepad2, Pause, Play, Video } from "lucide-react";
 import { CheckedBySpecialist, isChecked } from "@/features/parent/Checked";
 import { Avatar, Button, Card, Chip, LinkButton, useAction } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, fmtWeekday } from "@/lib/format";
 import { api, sel, useDb } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { dailyQuestionOn } from "@/content/daily";
@@ -160,7 +160,6 @@ function Week({ child, today }: { child: Child; today: string }) {
   const [lang] = useLang();
   const monday = addDays(today, -((new Date(Date.parse(today)).getUTCDay() + 6) % 7));
   const done = new Set(sel.tasksDone(db, child.id).map((d) => d.day));
-  const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(lang === "uz" ? "uz-Latn" : lang, { weekday: "short", day: "numeric" });
   return (
     <ol aria-label={t("today.week")} className="grid grid-cols-7 gap-1.5">
       {Array.from({ length: 7 }, (_, k) => {
@@ -173,7 +172,7 @@ function Week({ child, today }: { child: Child; today: string }) {
             key={date}
             className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center text-xs ${date === today ? "border-primary ring-2 ring-primary" : "border-line"} ${status === "done" ? "bg-primary-soft" : status === "paused" ? "bg-tint" : ""}`}
           >
-            <span className="font-bold text-ink">{fmt(date)}</span>
+            <span className="font-bold text-ink">{fmtWeekday(date, lang)}</span>
             <span className="text-muted">
               {status === "done" && <Check className="mx-auto size-4 text-ink" aria-hidden />}
               {status && t(`today.week.${status}`)}

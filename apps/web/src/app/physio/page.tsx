@@ -5,6 +5,7 @@ import { Button, Card, Chip, Empty, Field, PageHeader, Select, Textarea, useActi
 import { FormError } from "@/features/auth/parts";
 import { VideoRegister } from "@/features/pro/VideoRegister";
 import { api, sel, useDb } from "@/lib/api";
+import { fmtDate } from "@/lib/format";
 import { LANG_NAMES, useLang, useT, type Lang } from "@/lib/i18n";
 import type { ExerciseVideo, VideoStatus } from "@/lib/types";
 
@@ -74,7 +75,7 @@ function Item({ video, lang }: { video: ExerciseVideo; lang: Lang }) {
         {video.tool && <Chip tone="teal">{t(`tool.${video.tool}`)}</Chip>}
         {video.conflicts.length > 0 && <Chip tone="peach">{t("review.conflicts", { list: video.conflicts.map((c) => t(`restr.${c}`)).join(", ") })}</Chip>}
       </div>
-      {ver.status === "approved" && ver.approvedAt && <p className="text-sm text-muted">{t("review.approvedBy", { name: name(ver.approvedBy), date: new Date(ver.approvedAt).toLocaleDateString() })}</p>}
+      {ver.status === "approved" && ver.approvedAt && <p className="text-sm text-muted">{t("review.approvedBy", { name: name(ver.approvedBy), date: fmtDate(ver.approvedAt, uiLang) })}</p>}
       {ver.notes.length > 0 && (
         <div>
           <p className="text-sm font-bold text-ink">{t("review.history")}</p>

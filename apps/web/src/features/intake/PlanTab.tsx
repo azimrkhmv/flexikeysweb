@@ -11,6 +11,7 @@ import { Button, Card, Empty, LinkButton, useAction } from "@/components/ui";
 import { inLang, Q_BY_ID, QUESTIONNAIRE, quickCheckDefaults, upgrade, visible } from "@/content/questionnaire";
 import { api, sel, useDb } from "@/lib/api";
 import { localDate, type DB } from "@/lib/api/schema";
+import { fmtList } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import type { Child, Roadmap } from "@/lib/types";
 
@@ -199,7 +200,7 @@ function MoreExact({ child }: { child: Child }) {
   const open = visible(answers, localDate()).filter((id) => Q_BY_ID[id].required && (health || !Q_BY_ID[id].health) && answers[id] === undefined);
   // The areas of the Quick check still to answer ("A little" or "A lot"); more than three: the general line.
   const areas = QUESTIONNAIRE.questions.filter((q) => q.controls && open.some((id) => Q_BY_ID[id].step === q.controls)).map((q) => inLang(QUESTIONNAIRE.step_text, lang, q.controls!));
-  const names = areas.length && areas.length <= 3 ? new Intl.ListFormat(lang, { type: "conjunction" }).format(areas) : "";
+  const names = areas.length && areas.length <= 3 ? fmtList(areas, lang) : "";
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
       <div className="min-w-0 flex-1">

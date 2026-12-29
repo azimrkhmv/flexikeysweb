@@ -10,6 +10,7 @@ import { Bell, ChevronDown, LogOut, type LucideIcon } from "lucide-react";
 import { HelpButton } from "@/features/parent/Offer";
 import { Toasts } from "@/components/Toasts";
 import { api, sel, useDb } from "@/lib/api";
+import { fmtDate } from "@/lib/format";
 import { useT, useLang } from "@/lib/i18n";
 import { gateRedirect } from "@/lib/gate";
 import { useMounted } from "@/lib/store";
@@ -221,6 +222,7 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
 function Notifications({ userId }: { userId: string }) {
   // B118: Base UI's popover (focus, Escape, outside click and the labels); the look stays the same.
   const t = useT();
+  const [lang] = useLang();
   const db = useDb();
   const list = sel.notifications(db, userId);
   const unread = list.filter((n) => !n.read).length;
@@ -252,7 +254,7 @@ function Notifications({ userId }: { userId: string }) {
                     <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? "bg-line" : "bg-primary"}`} />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-ink">{t(n.titleKey, n.vars)}</span>
-                      <span className="block text-xs text-muted">{new Date(n.at).toLocaleString()}</span>
+                      <span className="block text-xs text-muted">{fmtDate(n.at, lang, "dateTime")}</span>
                     </span>
                   </button>
                 </li>

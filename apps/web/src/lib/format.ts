@@ -11,10 +11,36 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   visit: { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tashkent" },
 };
 
+// B246: Chrome says it knows Uzbek but has no words for it: "2026 M12 31", "31, Thu", lists without "va". So Uzbek comes
+// from our own words here, as Edge and Node write it, and no screen asks the browser for an Uzbek date.
+const UZ = {
+  months: ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"],
+  days: ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"],
+};
+const EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "31-dek, 2026" · "31-dek" · "31-dek, 14:05" · "Pay, 31-dek, 14:05": the parts that `o` asks for, in its time zone. */
+function uzDate(d: Date, o: Intl.DateTimeFormatOptions) {
+  const at = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { ...o, month: "numeric", hourCycle: "h23" }).formatToParts(d).map((p) => [p.type, p.value]));
+  return [at.weekday && UZ.days[EN_DAYS.indexOf(at.weekday)], `${+at.day}-${UZ.months[+at.month - 1]}`, at.year, at.hour && `${at.hour}:${at.minute}`].filter(Boolean).join(", ");
+}
+
 export function fmtDate(iso: string | undefined, lang: string, style: DateStyle = "date") {
   if (!iso) return "—";
   const d = new Date(iso);
-  return style === "dateTime" || style === "visit" ? d.toLocaleString(lang, DATE_OPTIONS[style]) : d.toLocaleDateString(lang, DATE_OPTIONS[style]);
+  return lang === "uz" ? uzDate(d, DATE_OPTIONS[style]) : d.toLocaleString(lang, DATE_OPTIONS[style]);
+}
+
+/** A day (YYYY-MM-DD) of the week strip: "28, Dush" · "пн, 28" · "28 Mon". */
+export function fmtWeekday(date: string, lang: string) {
+  const d = new Date(`${date}T00:00:00`);
+  return lang === "uz" ? `${d.getDate()}, ${UZ.days[d.getDay()]}` : d.toLocaleDateString(lang, { weekday: "short", day: "numeric" });
+}
+
+/** "diqqat, xotira va mantiq" · "внимание, память и логика" · "attention, memory, and reasoning". */
+export function fmtList(items: string[], lang: string) {
+  if (lang !== "uz") return new Intl.ListFormat(lang, { type: "conjunction" }).format(items);
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} va ${items[items.length - 1]}` : items.join("");
 }
 
 // B128: plan days in words from our own table: browsers have no Uzbek month names ("M11 29, Sun") and some give
