@@ -129,12 +129,16 @@ export function PageHeader({ title, subtitle, actions, art }: { title: string; s
 }
 
 export function Stat({ label, value, icon, tone = "sky" }: { label: string; value: ReactNode; icon?: ReactNode; tone?: Tone }) {
+  // B247: in a narrow card (two side by side on a phone) the label runs under the icon, over the whole width: beside it
+  // "mashgʻulotlar" was cut off.
   return (
-    <Card className="flex items-center gap-4 p-4">
-      {icon && <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${TONES[tone]}`}>{icon}</span>}
-      <div className="min-w-0">
-        <div className="text-2xl font-extrabold text-ink">{value}</div>
-        <div className="line-clamp-2 text-sm leading-snug text-muted">{label}</div>
+    <Card className="@container p-4">
+      <div className="flex h-full flex-wrap content-start items-center gap-x-3 gap-y-2 @[10.5rem]:flex-nowrap @[10.5rem]:gap-x-4">
+        {icon && <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${TONES[tone]}`}>{icon}</span>}
+        <div className="contents @[10.5rem]:block @[10.5rem]:min-w-0">
+          <div className="text-2xl font-extrabold text-ink">{value}</div>
+          <div className="basis-full text-sm leading-snug text-muted [overflow-wrap:anywhere]">{label}</div>
+        </div>
       </div>
     </Card>
   );
