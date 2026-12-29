@@ -267,15 +267,17 @@ export function Island({ days, today, face = "calm", form, turn = 0, him = true,
           })
           .reverse()
       ) : (
-        <>
-          {land(f, 48, 74, 0.27, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
+        // Two far ones, clear of the first tree and of Cloudy.
+        <g className="fk-isle-far">
+          {land(f, 38, 28, 0.24, <g transform="translate(0 -6) scale(1.3)">{pine(f)}</g>)}
           {land(f, 346, 48, 0.23, <g transform="translate(0 -6) scale(1.4)">{tree(f, "bloom")}</g>)}
-        </>
+        </g>
       )}
       {ahead && (
         <>
           <g className="fk-path-cloud" data-near>{cloudShape(f, 36, 74, 0.42)}</g>
-          <g className="fk-path-cloud" data-near style={{ animationDelay: "-5s" }}>{cloudShape(f, 372, -36, 0.36)}</g>
+          {/* It sways to the left: what stands beside the drawing is text. */}
+          <g className="fk-path-cloud" data-near style={{ animationDelay: "-5s", "--sway": "-26px" } as CSSProperties}>{cloudShape(f, 366, -36, 0.36)}</g>
         </>
       )}
       <g className="fk-isle-now">

@@ -56,7 +56,7 @@ const PAWS: Record<Hands, Pair> = {
 
 /**
  * `tint`: the colour a child bought in the shop, in place of his shade. `form`: the animal he has turned into, drawn
- * in the same soft way (`Animal` below) with the same face, so he is always the same Cloudy. `hands`: without them
+ * in the same soft way (`AnimalBody` and `AnimalHead` below) with the same face, so he is always the same Cloudy. `hands`: without them
  * they are up when he is glad.
  */
 export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true, tint, width, height, className = "", style }: { face?: SoftFace; form?: CloudyForm; hands?: Hands; shadow?: boolean; tint?: string; width?: number | string; height?: number | string; className?: string; style?: CSSProperties }) {
@@ -65,6 +65,7 @@ export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true
   const cloud = form === "cloud";
   const pair: Pair = (cloud ? HANDS : PAWS)[hands ?? (glad ? "up" : "down")];
   const line = { fill: "none", stroke: FACE, strokeWidth: 7, strokeLinecap: "round" } as const;
+  const [down, wide = 1] = cloud ? [0] : MOUTH[face];
   const eye = (x: number, left: boolean) => {
     if (glad || (face === "wink" && left)) return <path key={x} d={`M${x - 13} 141 Q${x} 121 ${x + 13} 141`} {...line} />;
     if (face === "sleepy") return <path key={x} d={`M${x - 13} 136 Q${x} 149 ${x + 13} 136`} {...line} />;
@@ -106,7 +107,7 @@ export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true
       {/* As big as the cloud: an animal's head is narrower, so all but the long-eared bunny are drawn a little larger. */}
       <g transform={cloud || form === "bunny" ? undefined : "translate(141 248) scale(1.12) translate(-141 -248)"}>
       {!cloud ? (
-        <Animal form={form} url={url} />
+        <AnimalBody form={form} url={url} />
       ) : (
         <>
           <ellipse className="fk-soft-foot" cx="112" cy="227" rx="20" ry="13" fill={url("puff")} />
@@ -120,27 +121,33 @@ export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true
           </g>
         </>
       )}
-      <g transform={`translate(141 ${form === "cloud" ? 148 : ANIMAL_FACE[form]}) scale(${form === "cloud" ? 1.2 : 1.08}) ${face === "curious" ? "rotate(-6)" : ""} translate(-141 -151)`}>
-        <ellipse cx="82" cy="163" rx="20" ry="14" fill={url("cheek")} />
-        <ellipse cx="200" cy="163" rx="20" ry="14" fill={url("cheek")} />
-        <g className={face === "glad" || face === "sleepy" || face === "wink" ? undefined : "fk-him-eyes"}>
-          {eye(109, true)}
-          {eye(173, false)}
+      {/* A curious animal leans his head (globals.css). The face never turns alone: then his eyes stand crooked (B249). */}
+      <g className={cloud ? undefined : "fk-him-head"}>
+        {!cloud && <AnimalHead form={form} url={url} />}
+        <g transform={`translate(141 ${cloud ? 148 : ANIMAL_FACE[form]}) scale(${cloud ? 1.2 : 1.08}) translate(-141 -151)`}>
+          <ellipse cx="82" cy="163" rx="20" ry="14" fill={url("cheek")} />
+          <ellipse cx="200" cy="163" rx="20" ry="14" fill={url("cheek")} />
+          <g className={face === "glad" || face === "sleepy" || face === "wink" ? undefined : "fk-him-eyes"}>
+            {eye(109, true)}
+            {eye(173, false)}
+          </g>
+          <g transform={cloud ? undefined : `translate(141 ${155 + down}) scale(${wide}) translate(-141 -155)`}>
+            {glad ? (
+              <>
+                <path d="M120 155 Q141 161 162 155 Q161 185 141 185 Q121 185 120 155Z" fill={FACE} stroke={FACE} strokeWidth="4" strokeLinejoin="round" />
+                <path d="M127 177 Q141 163 155 177 Q150 185 141 185 Q132 185 127 177Z" fill={COLOURS.cheek} />
+              </>
+            ) : face === "wow" || face === "curious" ? (
+              <ellipse cx="141" cy="166" rx="6" ry="7" fill={FACE} />
+            ) : face === "sleepy" ? (
+              <path d="M133 164 Q141 169 149 164" {...line} strokeWidth={5} />
+            ) : face === "thinking" ? (
+              <path d="M132 167 Q142 162 151 165" {...line} strokeWidth={5.5} />
+            ) : (
+              <path d="M128 161 Q141 174 154 161" {...line} strokeWidth={6} />
+            )}
+          </g>
         </g>
-        {glad ? (
-          <>
-            <path d="M120 155 Q141 161 162 155 Q161 185 141 185 Q121 185 120 155Z" fill={FACE} stroke={FACE} strokeWidth="4" strokeLinejoin="round" />
-            <path d="M127 177 Q141 163 155 177 Q150 185 141 185 Q132 185 127 177Z" fill={COLOURS.cheek} />
-          </>
-        ) : face === "wow" || face === "curious" ? (
-          <ellipse cx="141" cy="166" rx="6" ry="7" fill={FACE} />
-        ) : face === "sleepy" ? (
-          <path d="M133 164 Q141 169 149 164" {...line} strokeWidth={5} />
-        ) : face === "thinking" ? (
-          <path d="M132 167 Q142 162 151 165" {...line} strokeWidth={5.5} />
-        ) : (
-          <path d="M128 161 Q141 174 154 161" {...line} strokeWidth={6} />
-        )}
       </g>
       {pair.map(([x, y, turn, size = 1], i) => (
         <g key={i} className="fk-hand" style={{ transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${size})` }}>
@@ -158,6 +165,8 @@ export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true
 type Animals = Exclude<CloudyForm, "cloud">;
 /** How low the face sits on each animal. */
 const ANIMAL_FACE: Record<Animals, number> = { bunny: 146, cat: 132, fox: 134, bear: 130, tiger: 130 };
+/** An animal has a nose, so his mouth starts under it: this much lower than on the cloud, and a wide open one smaller. */
+const MOUTH: Record<SoftFace, readonly [down: number, size?: number]> = { calm: [2], wink: [2], sleepy: [4], thinking: [6], wow: [8], curious: [8], glad: [9, 0.84] };
 const EAR = "var(--cheek)";
 const MILK = "milk";
 
@@ -179,23 +188,24 @@ function AnimalFills({ form, id }: { form: Animals; id: (k: string) => string })
   );
 }
 
+/** The same thing on both sides of an animal. */
+const both = (one: ReactNode) => (
+  <>
+    <g>{one}</g>
+    <g transform="translate(282 0) scale(-1 1)">{one}</g>
+  </>
+);
+const stripe = { fill: "none", stroke: FACE, strokeWidth: 9, strokeLinecap: "round", opacity: 0.72 } as const;
+
 /**
  * Cloudy as an animal: a big round head on a small round body, soft all over, no outlines and no points (even the
  * cat's and the fox's ears end round). The face and the arms are drawn over it by `CloudySoft`.
  */
-function Animal({ form, url }: { form: Animals; url: (k: string) => string }) {
+function AnimalBody({ form, url }: { form: Animals; url: (k: string) => string }) {
   const coat = url("coat");
   const milk = url(MILK);
   const dark = `var(--cl-${form}-s)`;
-  const both = (one: ReactNode) => (
-    <>
-      <g>{one}</g>
-      <g transform="translate(282 0) scale(-1 1)">{one}</g>
-    </>
-  );
-  const stripe = { fill: "none", stroke: FACE, strokeWidth: 9, strokeLinecap: "round", opacity: 0.72 } as const;
   const tail = (d: string, width: number) => <path d={d} fill="none" stroke={dark} strokeWidth={width} strokeLinecap="round" />;
-  const y = ANIMAL_FACE[form] - 8; // the middle of the head
   return (
     <>
       {form === "bunny" && <circle cx="208" cy="206" r="21" fill={milk} />}
@@ -217,6 +227,15 @@ function Animal({ form, url }: { form: Animals; url: (k: string) => string }) {
       <ellipse className="fk-soft-foot" cx="170" cy="234" rx="25" ry="15" fill={coat} />
       <ellipse cx="141" cy="200" rx="58" ry="42" fill={coat} />
       <ellipse cx="141" cy="210" rx="36" ry="30" fill={milk} />
+    </>
+  );
+}
+function AnimalHead({ form, url }: { form: Animals; url: (k: string) => string }) {
+  const coat = url("coat");
+  const milk = url(MILK);
+  const y = ANIMAL_FACE[form] - 8; // the middle of the head
+  return (
+    <>
       {form === "bunny" &&
         both(
           <g transform="rotate(-9 104 70)">
@@ -255,7 +274,7 @@ function Animal({ form, url }: { form: Animals; url: (k: string) => string }) {
         </>
       )}
       {form === "cat" && both(<path d={`M44 ${y + 24}L20 ${y + 18}M46 ${y + 38}L24 ${y + 42}`} {...stripe} strokeWidth={4} opacity={0.45} />)}
-      <ellipse cx="141" cy={y + 17} rx={form === "bunny" || form === "cat" ? 7.5 : 10} ry={form === "bunny" || form === "cat" ? 5.5 : 7} fill={form === "bunny" || form === "cat" ? "var(--pic-bloom3)" : FACE} />
+      <ellipse cx="141" cy={y + 13} rx={form === "bunny" || form === "cat" ? 7.5 : 10} ry={form === "bunny" || form === "cat" ? 5.5 : 7} fill={form === "bunny" || form === "cat" ? "var(--pic-bloom3)" : FACE} />
     </>
   );
 }

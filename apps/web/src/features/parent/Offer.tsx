@@ -66,7 +66,7 @@ export function PayReminder() {
   if (!remind) return null;
   return (
     <div role="status" className="fk-web-only mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hill2 bg-tint-2/60 p-4">
-      <PayReminderText />
+      <PayReminderText />{" "}
       <Link href="/parent/billing" className="text-sm font-extrabold text-ink underline">
         {t("plans.lock.see")}
       </Link>

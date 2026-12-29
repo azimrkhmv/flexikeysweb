@@ -8,7 +8,7 @@ import { localDate } from "@/lib/api/schema";
 import { fmtDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import type { Child } from "@/lib/types";
-import { goDay } from "./GoCard";
+import { goDay } from "./goDay";
 import { ProLock } from "./ProLock";
 
 /** B233: a child without a "Start the day" button today: why, and the one button that helps. */

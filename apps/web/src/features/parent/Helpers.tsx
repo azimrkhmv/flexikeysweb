@@ -27,7 +27,7 @@ export function Helpers({ invitesOnly = false }: { invitesOnly?: boolean }) {
 
   return (
     <Card className="mt-6 space-y-4">
-      <h2 className="text-lg font-extrabold text-ink">{t("parent.helpers.title")}</h2>
+      <h2 className={invitesOnly ? "sr-only" : "text-lg font-extrabold text-ink"}>{t("parent.helpers.title")}</h2>
       {forMe.map((i) => (
         <div key={i.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft/50 p-3">
           <p className="min-w-0 flex-1 text-sm text-ink">{t("parent.helpers.invitedYou", { name: i.ownerName })}</p>

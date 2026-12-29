@@ -21,7 +21,7 @@ name of the developer who does it. Finished tasks and answered questions are in 
 Phase 4 of the plan of 22 Dec 2026: the new look (`B173`, `B217`). It is on `main` since 24 Dec 2026 (6c4a314), together
 with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys.org shows it (seen on 29 Dec 2026).
 
-1. The simple day (`B233` to `B243`, `B245` to `B248`): built on the branch `simple-day` (29 Dec 2026). It waits for
+1. The simple day (`B233` to `B243`, `B245` to `B250`): built on the branch `simple-day` (29 Dec 2026). It waits for
    Bekzod's yes, then: merge, deploy (database 0053), and a try on a real phone
 
 ## Next
@@ -29,7 +29,7 @@ with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys
 1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games), `B244` (Cloudy's own voice)
 2. `B215` Google Play, as soon as `B213` and `Q26` are done
 3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app; `B234`: the file behind
-   "Download the app"
+   "Download the app"; `B251`: the games in a low laptop window
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
@@ -672,6 +672,8 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B244` Cloudy's own voice: his 40 Uzbek lines recorded and played in the games (29 Dec 2026)
   - Done when: in Uzbek Cloudy greets, cheers and encourages with his own voice, never the same line twice in a row; his greeting is heard to its end (today it is cut off after 1.6 seconds); a test lists a line without a recording; tried on a real phone
   - Needs: the chosen voice, the lines read by Bekzod and ElevenLabs' written yes (`docs/cloudy-voice.md`; its part 5 says where each line belongs)
+- [ ] **Bekzod** — `B251` Every game fits a low laptop window (found 29 Dec 2026 while fitting the home page, B250): the games were made to fit 1366 × 768, but the browser's bars leave less, 1263 × 580 on Bekzod's laptop. There 8 of the 45 games scroll by 5 to 41 px, and the hardest step of 7 more by 47 to 185 px (`pipes`, `card_pairs`, `puzzle`, `odd_one_out`, `find_same`, `scene`, `pairs_recall`). Measured at steps 1 and 12 on the "Try a game" page
+  - Done when: every step of every skill game fits 1263 × 580 and 1366 × 625 on the "Try a game" page and in child mode
 
 ---
 

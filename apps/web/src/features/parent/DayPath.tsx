@@ -14,7 +14,7 @@ import { useLang, useT } from "@/lib/i18n";
 import { SHOP_BY_ID } from "@/content/shop";
 import type { Child } from "@/lib/types";
 import { useCloudyMoves } from "./cloudyStore";
-import { dayTicks } from "./GoCard";
+import { dayTicks } from "./goDay";
 
 /** What drifts beside the path in each week (and clouds everywhere): the meadow, the forest, the village, the festival. */
 const BESIDE: ("wood" | "village" | "balloon" | "kite" | null)[][] = [

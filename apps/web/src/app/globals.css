@@ -292,7 +292,19 @@ h1, h2, h3 {
 .fk-ground .fk-hill-b { bottom: -230px; height: 360px; right: -12%; width: 85%; }
 @media (max-width: 820px) { .fk-vista { height: 280px; } }
 
-/* Numbered chips on the first screen. */
+/* The first screen of a parent without a child (features/parent/FirstScreen.tsx). */
+.fk-first h2 { font-size: clamp(1.6rem, 7.8vw, 2rem); font-weight: 600; line-height: 1.15; text-wrap: balance; color: var(--ink); }
+.fk-first li { font-size: 1.125rem; line-height: 1.5; text-wrap: balance; }
+@media (min-width: 640px) { .fk-first h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); } }
+/* On a wide screen its button is on the first screen, however low the window is (B250). */
+@media (min-width: 1024px) {
+  .fk-first h2 { font-size: clamp(2rem, min(2.8vw, 6.1dvh), 3.25rem); }
+  .fk-first li { font-size: clamp(1rem, 1.35vw, 1.25rem); }
+  .fk-first ol { gap: clamp(6px, 1.7dvh, 14px); margin-top: clamp(14px, 3.6dvh, 28px); }
+  .fk-first a { margin-top: clamp(16px, 4dvh, 32px); }
+  .fk-first .fk-vista { height: min(370px, 100dvh - 250px); }
+}
+/* Numbered chips on it. */
 .fk-steps { counter-reset: s; }
 .fk-steps li { counter-increment: s; }
 .fk-steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--btnB); color: var(--btnText); display: grid; place-items: center; font-size: 0.8rem; }
@@ -334,6 +346,10 @@ g.fk-him { transform-box: fill-box; transform-origin: 50% 100%; }
 .fk-him-floor { position: absolute; left: 12%; bottom: -3%; width: 76%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cloudyLine) 60%, transparent), transparent); }
 [data-act="idle"] .fk-him { animation: fk-him-breathe 4.2s ease-in-out infinite; }
 @keyframes fk-him-breathe { 50% { transform: scale(1.018, 1.035); } }
+/* A curious animal leans his whole head, ears and all (CloudySoft.tsx). While he peeks out his whole body leans already. */
+.fk-him-head { transform-origin: 141px 196px; transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.fk-soft-cloudy[data-face="curious"] .fk-him-head { transform: rotate(-8deg); }
+[data-act="peek"] .fk-soft-cloudy .fk-him-head { transform: none; }
 /* His hands glide from one pose to the next (CloudySoft.tsx, HANDS). */
 .fk-hand { transition: transform 0.3s cubic-bezier(0.3, 1.35, 0.5, 1); }
 .fk-him-eyes { transform-box: fill-box; transform-origin: 50% 55%; }
@@ -446,7 +462,7 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 @keyframes fk-path-float { 50% { transform: translateY(-6px); } }
 .fk-path-cloud { position: absolute; opacity: 0.85; pointer-events: none; }
 .fk-path-cloud[data-near] { animation: fk-path-sway 13s ease-in-out infinite; }
-@keyframes fk-path-sway { 50% { transform: translateX(26px); } }
+@keyframes fk-path-sway { 50% { transform: translateX(var(--sway, 26px)); } }
 .fk-path-veil { position: absolute; left: 50%; z-index: 1; width: 96%; transform: translateX(-50%); pointer-events: none; }
 .fk-path-sign { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: center; transform: translateY(-50%); }
 .fk-path-him { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
@@ -470,7 +486,7 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 [data-still] :is(.fk-him, .fk-him *, .fk-him-floor, .fk-acts *, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none; }
 @media (prefers-reduced-motion: reduce) { :is(.fk-him, .fk-him *, .fk-him-floor, .fk-acts *, .fk-path-float, .fk-path-cloud, .fk-stone-next, .fk-path-him, .fk-path-arc, .fk-path-light, .fk-path-star, .fk-isle-now, .fk-ahead) { animation: none !important; } }
 /* The home page's way to the whole path: over the islands of the next days, above Cloudy. */
-.fk-isle-way { position: absolute; inset: 0 0 auto; height: 33%; max-width: 430px; margin: 0 auto; border-radius: 28px; }
+.fk-isle-way { position: absolute; inset: 0 0 auto; height: 33%; border-radius: 28px; }
 .fk-isle-next { position: absolute; left: 81%; top: 34.5%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; color: var(--ink); background: var(--paperSolid); box-shadow: 0 3px 10px var(--glow); pointer-events: none; }
 .fk-go-chips a { padding: 4px 10px; border-radius: 99px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 /* The 28 days (features/parent/DayPath.tsx): from the meadow through a warm evening up into the open sky. */
@@ -500,7 +516,8 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 /* Between today's games (features/play/TodayPath.tsx). A game's picture makes room when Cloudy lands on its island. */
 .fk-run { max-width: 100%; margin: 0; flex: none; }
 .fk-run-pic { transition: transform 0.5s 0.9s cubic-bezier(0.3, 1.3, 0.5, 1); }
-[data-still] .fk-hand { transition: none; }
+[data-still] :is(.fk-hand, .fk-him-head) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .fk-him-head { transition: none; } }
 
 .fk-puff.walk .fk-soft-foot { animation: fk-step 0.36s infinite; }
 .fk-puff.walk .fk-soft-foot + .fk-soft-foot { animation-delay: -0.18s; }
@@ -740,10 +757,10 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top h1 { font-size: 2.125rem; line-height: 2.5rem; letter-spacing: -0.02em; }
   /* The text stays left of the place where Cloudy rides his cloud (CloudyRoam.tsx), so he is not misty there. */
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top :is(h1, .fk-top-text p) { max-width: 43vw; }
-  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him { min-height: 270px; padding-right: 260px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him { min-height: clamp(122px, 44dvh - 133px, 270px); padding-right: 260px; }
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him .fk-top-actions { margin-right: 0; }
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-him :is(.fk-top-text, .fk-top-actions) { width: 100%; }
-  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-art { width: 210px; right: 8px; top: 6px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-top-art { width: clamp(124px, 34dvh - 72px, 210px); right: 8px; top: 6px; }
 }
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-skycloud path { stroke: transparent; }
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-crumb { padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--paperSolid); color: var(--accentText); box-shadow: var(--lift); }
@@ -763,6 +780,9 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   /* The menu: a white panel that floats over the sky; the page beside it. */
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-side { left: 20px; top: 20px; bottom: 20px; border: 0; border-radius: 36px; background: var(--paper); box-shadow: var(--lift); }
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-main { padding-left: calc(16rem + 20px); padding-bottom: 32px; }
+  :is([data-scheme="buddy"], [data-scheme="islands"])[data-style="soft"] .fk-side .fk-card { background: var(--paperSolid); }
+  /* In a low window the open menu scrolls inside the panel: a thin bar in its colours, not the wide grey one of Windows. */
+  .fk-side nav { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accentText) 45%, transparent) transparent; }
 }
 :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-nav-on { background: linear-gradient(170deg, var(--btnA), var(--btnB)); color: var(--btnText); box-shadow: 0 10px 18px -8px var(--glow); }
 
@@ -790,10 +810,12 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
    (features/parent/GoCard.tsx, components/Island.tsx), and the card with today's next task lies over its foot. */
 [data-scheme="islands"][data-style="soft"] { --r-card: 32px; --r-fk: 28px; }
 @media screen {
-  [data-scheme="islands"] .fk-main:has(.fk-isle) .fk-top { padding-bottom: 28px; }
-  [data-scheme="islands"] .fk-main:has(.fk-isle) .fk-top::before { bottom: -440px; background: radial-gradient(260px 260px at calc(50% + 120px) 560px, var(--bGlow), transparent), linear-gradient(180deg, var(--bSky1) 460px, var(--bSky2) 640px, var(--bSky3) 800px, var(--bWarm)); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); }
+  [data-scheme="islands"] .fk-top:has(+ .fk-isle[data-go]) { padding-bottom: 28px; }
+  [data-scheme="islands"] .fk-top:has(+ .fk-isle[data-go])::before { bottom: -440px; background: radial-gradient(260px 260px at calc(50% + 120px) 560px, var(--bGlow), transparent), linear-gradient(180deg, var(--bSky1) 460px, var(--bSky2) 640px, var(--bSky3) 800px, var(--bWarm)); -webkit-mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); mask: linear-gradient(0deg, transparent 0, var(--ink) 160px); }
 }
 .fk-isle { position: relative; margin-bottom: 20px; }
+.fk-isle-room { position: relative; }
+.fk-isle-room[data-empty] { display: none; } /* no plan yet: on a wide screen only, below */
 .fk-isle-art { display: block; width: 100%; max-width: 430px; margin: 0 auto; overflow: visible; }
 .fk-isle-sheet { position: relative; margin-top: -76px; padding: 20px 20px 18px; border-radius: 36px; background: var(--paperSolid); box-shadow: 0 20px 40px -18px rgba(var(--shadow), 0.45); }
 .fk-isle-sheet .fk-pill { width: 100%; }
@@ -803,12 +825,13 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 @keyframes fk-grow { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { .fk-grow { animation: none; } }
 @media (min-width: 768px) {
-  .fk-isle:has(.fk-isle-sheet) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
+  .fk-isle[data-go] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; }
   .fk-isle-sheet { margin-top: 0; padding: 28px; }
 }
 /* A phone: the islands of the next days reach up beside the greeting, so "Start the day" stays on the first screen. A low
    phone (many browsers leave only 640 px): a smaller drawing and no second line under the greeting. */
 @media screen and (max-width: 767px) {
+  .fk-isle[data-go] > [data-no-day] { position: relative; margin: -76px 0 0; border-radius: 36px; background: var(--paperSolid); }
   .fk-isle-pal[data-ahead] { margin-top: -36px; }
   .fk-main:has([data-ahead]) .fk-top-text p { max-width: 62%; }
 }
@@ -816,6 +839,16 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-isle-pal[data-ahead] { width: 84%; margin-top: -52px; }
   .fk-ahead[data-n="3"] { display: none; } /* a long greeting needs its place */
   .fk-main:has([data-ahead]) .fk-top-text p { display: none; }
+}
+/* No child yet: "Start" stays above the menu. */
+@media screen and (max-width: 767px) and (max-height: 820px) {
+  .fk-top:has(+ .fk-first) { --pal-top: 6px; --pal-end: 46px; }
+  [data-scheme="islands"] .fk-top:has(+ .fk-first) .fk-top-pal { width: 84px; }
+  .fk-first h2 { font-size: clamp(1.375rem, 6.6vw, 1.75rem); }
+  .fk-first p { margin-top: 8px; line-height: 1.4; }
+  .fk-first li { font-size: 1.0625rem; line-height: 1.35; }
+  .fk-first ol { gap: 8px; margin-top: 14px; }
+  .fk-first a { margin-top: 16px; }
 }
 /* Beside a page title: a small island with Cloudy. */
 @media screen {
@@ -836,7 +869,7 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-top-pal .fk-isle-say { left: auto; right: 0; top: 96%; transform: none; }
 /* No child yet (24 Dec 2026): Cloudy says the greeting himself, in a bubble beside him, and the page starts right under them. */
 @media screen {
-  [data-scheme="islands"] .fk-top:has(.fk-top-pal) { min-height: 0; padding: 24px 0 72px; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 12px; }
+  [data-scheme="islands"] .fk-top:has(.fk-top-pal) { min-height: 0; padding: var(--pal-top, 24px) 0 var(--pal-end, 72px); flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 12px; }
   [data-scheme="islands"] .fk-top-pal { position: relative; right: auto; top: auto; flex: none; width: 100px; }
   [data-scheme="islands"] .fk-top-pal + .fk-top-text { width: auto; min-width: 0; background: var(--paperSolid); border-radius: 24px 24px 24px 6px; padding: 12px 16px; box-shadow: 0 8px 22px var(--glow); }
   [data-scheme="islands"] .fk-top-pal + .fk-top-text h1 { max-width: none; color: var(--ink); overflow-wrap: anywhere; }
@@ -847,11 +880,108 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 }
 @media screen and (max-width: 400px) { [data-scheme="islands"] .fk-top-pal + .fk-top-text h1 { font-size: 1.375rem; } }
 @media screen and (min-width: 1024px) { [data-scheme="islands"] .fk-top-pal { width: 150px; } [data-scheme="islands"] .fk-top-pal + .fk-top-text { padding: 16px 24px; } }
+.fk-hello { position: relative; display: block; }
+.fk-hello > .fk-isle-art { display: none; }
 .fk-isle-tap:focus-visible { outline: 3px solid var(--accentText); outline-offset: 4px; }
-.fk-isle-say { position: absolute; left: 50%; top: 61%; z-index: 7; transform: translateX(-50%); white-space: nowrap; border-radius: 999px; padding: 8px 16px; background: var(--paperSolid); color: var(--ink); font-weight: 800; box-shadow: var(--lift, 0 8px 22px var(--glow)); }
+.fk-isle-say { position: absolute; left: 50%; top: 61%; z-index: 7; transform: translateX(-50%); pointer-events: none; white-space: nowrap; border-radius: 999px; padding: 8px 16px; background: var(--paperSolid); color: var(--ink); font-weight: 800; box-shadow: var(--lift, 0 8px 22px var(--glow)); }
 .fk-isle-say:not(:empty) { animation: fk-pop-in 0.18s ease-out both; }
 .fk-isle-say:empty { display: none; }
 .fk-top-isle .fk-isle-say { display: none; }
+/* The home page on a wide screen (B250; Bekzod, 29 Dec 2026, had to scroll to its button): all of it fits the window,
+   however low that is. The sky fills the window. The island takes the height that is left (container units: it never makes
+   the page longer), and the greeting, today's card and the notices stand beside it. Two or three children: a column
+   for each, the island above its card. */
+@media screen and (min-width: 1024px) {
+  [data-scheme] .fk-main:has(.fk-home) { padding-bottom: 0; }
+  [data-scheme="islands"] .fk-main > div:has(.fk-home) { display: flex; flex-direction: column; padding-bottom: 20px; }
+  [data-scheme="islands"] .fk-main:has(.fk-home) header { z-index: auto; }
+  [data-scheme="islands"] .fk-main:has(.fk-home) main { flex: 1; display: flex; flex-direction: column; padding-top: 8px; }
+  [data-scheme="islands"] .fk-home { flex: 1; display: grid; grid-template: 1fr auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1.08fr); column-gap: 32px; }
+  [data-scheme="islands"] .fk-home::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(46vh 46vh at var(--glow-x, 42%) 46%, var(--bGlow), transparent), linear-gradient(180deg, var(--bSky1) 4%, var(--bSky2) 40%, var(--bSky3) 72%, var(--bWarm)); }
+  [data-scheme="islands"] .fk-home .fk-top::before { display: none; }
+  [data-scheme="islands"] .fk-home > .fk-isle { display: contents; }
+  [data-scheme="islands"] :is(.fk-home, .fk-home > .fk-isle) > * { grid-column: 2; min-width: 0; margin: 0; }
+  [data-scheme="islands"] .fk-home > .fk-top { grid-row: 2; min-height: 0; padding: 0 0 12px; }
+  [data-scheme="islands"] .fk-home > .fk-top :is(h1, .fk-top-text p) { max-width: none; }
+  [data-scheme="islands"] .fk-home > .fk-isle > *, [data-scheme="islands"] .fk-home > .fk-first { position: relative; grid-row: 3; }
+  [data-scheme="islands"] .fk-home > .fk-home-more { grid-row: 4; display: grid; gap: 6px; margin-top: 10px; }
+  [data-scheme="islands"] .fk-home > .fk-home-more:empty { display: none; }
+  [data-scheme="islands"] .fk-home-more > * { margin: 0; }
+  /* The notices are quiet here: small text on white, a form in one row (its label for a screen reader only). */
+  [data-scheme="islands"] .fk-home-more > * { display: grid; gap: 4px; padding: 8px 18px; border: 0; border-radius: 20px; background: var(--paper); font-size: 0.8125rem; line-height: 1.45; text-wrap: pretty; }
+  [data-scheme="islands"] .fk-home-more > [role="status"] { display: block; }
+  [data-scheme="islands"] .fk-home-more > [role="status"] > * { display: inline; font-size: inherit; }
+  [data-scheme="islands"] .fk-home-more > [role="status"] > a { white-space: nowrap; }
+  [data-scheme="islands"] .fk-home-more > .fk-card > * { margin: 0; padding: 0; background: none; }
+  [data-scheme="islands"] .fk-home-more h2 { font-size: 0.9375rem; }
+  [data-scheme="islands"] .fk-home-more p { font-size: inherit; }
+  [data-scheme="islands"] .fk-home-more form { flex-wrap: nowrap; gap: 6px; }
+  [data-scheme="islands"] .fk-home-more label { flex: 0 1 260px; min-width: 0; }
+  [data-scheme="islands"] .fk-home-more label > span { position: absolute; clip-path: inset(50%); }
+  [data-scheme="islands"] .fk-home-more label > select { height: 40px; }
+  [data-scheme="islands"] .fk-home-more button { min-height: 0; height: 40px; margin: 0; padding: 0 14px; font-size: 0.875rem; white-space: nowrap; }
+  [data-scheme="islands"] .fk-isle-sheet, [data-scheme="islands"] [data-no-day] > .fk-card { display: flex; flex-direction: column; padding: clamp(20px, 4dvh, 36px); border-radius: 36px; background: var(--paperSolid); }
+  /* Its room begins beside the bar on top, which is empty on that side, and never reaches below the window. */
+  [data-scheme="islands"] .fk-home > .fk-isle > .fk-isle-room { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; grid-area: 1 / 1 / -1; max-height: calc(100dvh - 28px); margin-top: -64px; container: isle-room / size; }
+  /* `--h`: how high the drawing is; `--dip`: how much of it stands behind the card below. */
+  [data-scheme="islands"] .fk-home .fk-isle-pal { --h: 330; --dip: 0; width: min(100cqw, 100cqh * 390 / (var(--h) - var(--dip)), 580px); max-width: none; }
+  [data-scheme="islands"] .fk-home .fk-isle-pal[data-ahead] { --h: 452; }
+  [data-scheme="islands"] .fk-home .fk-isle-art { max-width: none; }
+  /* A tall window: larger words. */
+  [data-scheme="islands"] .fk-home[data-kids="1"] h1 { font-size: clamp(2.125rem, 5dvh, 3rem); line-height: 1.2; }
+  [data-scheme="islands"] .fk-home[data-kids="1"] .fk-isle-sheet > p { font-size: clamp(1.5rem, 3.3dvh, 2rem); }
+  [data-scheme="islands"] .fk-home[data-kids="1"] .fk-pill { min-height: clamp(58px, 7.4dvh, 72px); font-size: clamp(1.1rem, 2.1dvh, 1.35rem); }
+  /* No child yet: he stands on an island too, and the greeting is what he says. */
+  [data-scheme="islands"] .fk-home[data-kids="0"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  [data-scheme="islands"] .fk-home[data-kids="0"] > .fk-top { grid-area: 1 / 1 / -1; max-height: calc(100dvh - 28px); flex-flow: column-reverse; justify-content: center; gap: 0; margin-top: -64px; padding: 0; container-type: inline-size; }
+  [data-scheme="islands"] .fk-home[data-kids="0"] .fk-top-pal { flex: 0 1 min(100cqw * 330 / 390, 440px); width: 100%; container-type: size; }
+  [data-scheme="islands"] .fk-home .fk-hello { width: min(100cqw, 100cqh * 390 / 330); margin: 0 auto; }
+  [data-scheme="islands"] .fk-home[data-kids="0"] .fk-top-pal + .fk-top-text { position: relative; z-index: 1; max-width: 100%; margin-bottom: -14px; padding: 12px 20px; border-radius: 28px; text-align: center; }
+  [data-scheme="islands"] .fk-home[data-kids="0"] .fk-top-pal + .fk-top-text h1 { font-size: clamp(1.5rem, 8cqw, 2.125rem); }
+  [data-scheme="islands"] .fk-home[data-kids="0"] .fk-top-text::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 22px; height: 22px; margin-left: -11px; border-radius: 6px; background: inherit; transform: rotate(45deg); }
+  [data-scheme="islands"] .fk-home .fk-hello > .fk-isle-art { display: block; }
+  [data-scheme="islands"] .fk-home .fk-hello > .fk-cloudy-bob { position: absolute; left: 29.4%; top: 16.1%; width: 41.2%; animation: none; }
+  [data-scheme="islands"] .fk-home .fk-hello > .fk-isle-tap { inset: 10% auto auto 25%; width: 50%; height: 53%; }
+  [data-scheme="islands"] .fk-home .fk-hello > .fk-isle-say { left: 50%; top: 61%; transform: translateX(-50%); }
+  [data-scheme="islands"] .fk-first p { color: var(--onSky); }
+  /* "My children" without a child: the same words beside its small island. */
+  [data-scheme="islands"] .fk-main:has(.fk-first) { padding-bottom: 0; }
+  [data-scheme="islands"] .fk-top:has(.fk-top-isle):has(+ .fk-first) { min-height: 0; padding-bottom: 64px; }
+  [data-scheme="islands"] .fk-top + .fk-first { max-width: 640px; }
+  [data-scheme="islands"] .fk-home > .fk-top + .fk-first { max-width: none; }
+  /* Two or three children: the greeting beside the bar on top, then a row of islands and a row of cards. */
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) { grid-template: auto minmax(110px, 1fr) auto auto max(0px, 50dvh - 480px) / repeat(2, minmax(0, 1fr)); column-gap: 24px; --glow-x: 61%; }
+  [data-scheme="islands"] .fk-home[data-kids="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) > .fk-top { grid-area: 1 / 1 / auto / -1; justify-self: start; max-width: calc(100% - 400px); margin-top: -60px; padding: 0; }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) > .fk-top h1 { font-size: clamp(1.625rem, 4.9dvh, 2.125rem); line-height: 1.2; }
+  [data-scheme="islands"] .fk-home > .fk-isle:nth-of-type(2) { --col: 2; }
+  [data-scheme="islands"] .fk-home > .fk-isle:nth-of-type(3) { --col: 3; }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) > .fk-isle > * { grid-area: 3 / var(--col, 1); }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) > .fk-isle > .fk-isle-room { grid-area: 2 / var(--col, 1); place-items: end center; margin: 0; }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) .fk-isle-pal { --dip: 99; translate: 0 calc(100% * var(--dip) / var(--h)); }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) .fk-isle-say { top: 67%; translate: 0 -100%; }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) [data-ahead] > .fk-isle-say { top: 76%; }
+  [data-scheme="islands"] .fk-home:is([data-kids="2"], [data-kids="3"]) > .fk-home-more { grid-area: 4 / 1 / auto / -1; }
+  /* "See Pro" inside the child's card: no card in a card. */
+  [data-scheme="islands"] .fk-home [data-no-day] .fk-card > .fk-card { padding: 0; border: 0; background: none; box-shadow: none; }
+  [data-scheme="islands"] .fk-home [data-no-day] .fk-card > .fk-card p { flex-basis: 11rem; }
+  /* The cards are equally high, with their buttons in one line; a narrow one leaves the minutes of the day out. */
+  [data-scheme="islands"] .fk-home[data-kids="3"] .fk-isle-sheet { container-type: inline-size; }
+  [data-scheme="islands"] .fk-home[data-kids="3"] :is(.fk-pill, .fk-btn) { padding-inline: 10px; text-align: center; line-height: 1.2; }
+  [data-scheme="islands"] .fk-home [data-no-day] { display: grid; }
+  [data-scheme="islands"] .fk-home > .fk-isle :is(.fk-pill, .fk-btn) { margin-top: auto; }
+  /* The tour's message stands over the island, not over the button. */
+  [data-scheme="islands"] body:has(.fk-home) .fk-bubble { left: calc(16rem + 40px); transform: none; width: min(400px, 33vw); }
+  /* There is a Cloudy on this page already. */
+  [data-scheme="islands"] body:has(.fk-home) :is(.fk-cloudy:not([data-talk]), .fk-trail) { visibility: hidden; }
+}
+@container (max-width: 300px) { .fk-isle-mins { display: none; } }
+/* A room too low for the next days above him: only his island, with or without a plan. */
+@container isle-room (max-height: 280px) {
+  .fk-isle-far { display: none; }
+  [data-scheme="islands"] .fk-home .fk-isle-pal[data-ahead] { --h: 330; align-self: end; translate: 0 calc(100% * var(--dip) / 452); }
+  .fk-isle-pal[data-ahead] :is(.fk-ahead, .fk-path-cloud, .fk-isle-next, .fk-isle-way) { display: none; }
+}
 /* A skill area: its island stands on the edge of a white sheet with the games. */
 .fk-area { position: relative; margin-top: 104px; padding: 58px 14px 12px; border-radius: 36px; background: var(--paperSolid); box-shadow: var(--lift); }
 .fk-area-isle { position: absolute; left: 50%; top: -92px; width: 176px; margin-left: -88px; }
@@ -958,18 +1088,22 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
     radial-gradient(34% 56% at 78% 66%, color-mix(in srgb, var(--bGlow, var(--sky2)) 60%, transparent), transparent),
     radial-gradient(40% 80% at 0% 0%, color-mix(in srgb, var(--bHaze, var(--sky1)) 70%, transparent), transparent),
     linear-gradient(150deg, var(--bSky1, var(--sky1)), var(--bSky2, var(--sky2)) 62%, var(--bSky3, var(--sky2)) 130%); }
-  .fk-hero-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 32px; min-height: min(620px, calc(100dvh - 64px)); padding: 32px 16px 64px; }
+  .fk-hero-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 32px; min-height: min(620px, calc(100dvh - 64px)); padding: clamp(14px, 3.4dvh, 32px) 16px clamp(26px, 6dvh, 64px); }
   .fk-hero-copy { grid-row: 1; padding: 0; text-align: left; }
-  .fk-hero-copy :is(h1, .fk-hero-about, .fk-hero-lead, .fk-hero-note) { color: var(--onSky, var(--ink)); }
+  .fk-hero-copy :is(h1, .fk-hero-about, .fk-hero-lead, .fk-hero-note, [data-download-app] p) { color: var(--onSky, var(--ink)); }
   .fk-hero-about { font-size: 1.05rem; }
-  .fk-hero-copy h1 { margin: 14px 0 18px; font-size: clamp(2.6rem, 3.9vw, 3.3rem); line-height: 1.12; }
-  .fk-hero-lead { max-width: 34rem; font-size: 1.15rem; line-height: 1.75rem; }
-  .fk-hero-do { display: flex; gap: 14px; margin-top: 28px; }
-  .fk-hero-do .fk-pill { min-height: 64px; }
-  .fk-hero-do .fk-pill:has(i) { gap: 22px; padding: 9px 9px 9px 30px; }
+  /* The sizes follow the height of the window (B250), so that all of it is on the first screen. */
+  .fk-hero-copy h1 { margin: clamp(6px, 1.6dvh, 14px) 0 clamp(8px, 2dvh, 18px); font-size: clamp(2.2rem, min(3.9vw, 6.5dvh), 3.3rem); line-height: 1.12; }
+  .fk-hero-lead { max-width: 34rem; font-size: clamp(1rem, 2.4dvh, 1.15rem); line-height: 1.5; }
+  .fk-hero-do { display: flex; gap: 14px; margin-top: clamp(14px, 3.2dvh, 28px); }
+  .fk-hero-do .fk-pill { min-height: clamp(54px, 8dvh, 64px); }
+  .fk-hero-do .fk-pill:has(i) { gap: 22px; padding: 4px 9px 4px 30px; }
+  .fk-hero-copy [data-download-app] { display: flex; align-items: center; gap: 16px; }
+  .fk-hero-copy [data-download-app] .fk-pill { flex: none; min-height: clamp(48px, 7.4dvh, 58px); }
+  .fk-hero-copy [data-download-app] p { max-width: 38ch; margin: 0; font-size: 0.8125rem; line-height: 1.4; }
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="main"] { color: var(--accentText); background: var(--paperSolid); }
   :is([data-scheme="buddy"], [data-scheme="islands"]) .fk-hero .fk-pill[data-kind="second"] { color: var(--onSky); background: transparent; box-shadow: inset 0 0 0 1.5px var(--onSky); }
-  .fk-hero-note { justify-content: flex-start; margin-top: 18px; }
+  .fk-hero-note { justify-content: flex-start; margin-top: clamp(8px, 2dvh, 18px); }
   .fk-hero-scene { height: 420px; width: 100%; max-width: 560px; }
   .fk-hero-him { width: 310px; margin-left: -155px; bottom: 34px; }
   .fk-hero-deal span { width: 116px; height: 106px; padding: 20px; border-radius: 30px; }

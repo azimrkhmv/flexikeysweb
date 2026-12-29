@@ -16,7 +16,7 @@ import { useLang, useT } from "@/lib/i18n";
 import type { Child, Feeling, TaskDone } from "@/lib/types";
 import { isChecked } from "./Checked";
 import { ExercisePlayer } from "./ExercisePlayer";
-import { goDay } from "./GoCard";
+import { goDay } from "./goDay";
 
 /**
  * B233 (parents found the pages hard): "Start the day" opens this and nothing else is needed. One thing on the screen
@@ -88,6 +88,9 @@ function Steps({ child }: { child: Child }) {
   );
 }
 
+/** Not higher than the window leaves (B250): "We did it" stays in sight. A video plays in full screen anyway. */
+const PICTURE = "mx-auto w-full max-w-[clamp(15rem,calc((100dvh-24rem)*16/9),36rem)] rounded-fk";
+
 function Exercise({ child, day, videoId, n, all, onDone, onSkip }: { child: Child; day: number; videoId: string; n: number; all: number; onDone: (d: TaskDone) => void; onSkip: () => void }) {
   const t = useT();
   const db = useDb();
@@ -102,9 +105,9 @@ function Exercise({ child, day, videoId, n, all, onDone, onSkip }: { child: Chil
       <p className="text-center text-sm font-bold text-muted">{t("day.step.exercise", { n, all })}</p>
       <h1 className="text-center text-2xl font-extrabold text-ink [text-wrap:balance] sm:text-3xl">{video?.title[lang]}</h1>
       {approved ? (
-        <ExercisePlayer key={lang} video={video} className="rounded-fk" />
+        <ExercisePlayer key={lang} video={video} className={PICTURE} />
       ) : (
-        <p className="grid aspect-video place-items-center rounded-fk bg-surface-2 p-4 text-center font-bold text-muted">{asking ? "" : t("today.videoSoon")}</p>
+        <p className={`grid aspect-video place-items-center bg-surface-2 p-4 text-center font-bold text-muted ${PICTURE}`}>{asking ? "" : t("today.videoSoon")}</p>
       )}
       <p className="text-center text-muted">
         {t("day.step.watch")} {video?.tool && t("plan.tool", { tool: t(`tool.${video.tool}`) })}
@@ -204,7 +207,7 @@ export function DayFrame({ children }: { children: ReactNode }) {
         <Logo href="/parent" small />
         <HomeLink />
       </header>
-      <main className="flex flex-1 flex-col px-4 pb-10">{children}</main>
+      <main className="flex flex-1 flex-col px-4 pb-10 short:pb-4">{children}</main>
     </div>
   );
 }

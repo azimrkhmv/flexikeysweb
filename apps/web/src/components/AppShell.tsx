@@ -87,7 +87,8 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
   const active = (href: string, match?: string[]) => (href === `/${me.role}` ? path === href : path.startsWith(href)) || !!match?.some((m) => path.startsWith(m));
   const inMore = !!more && (path.startsWith(more.item.href) || more.items.some((i) => active(i.href, i.match)));
   const [moreOpen, setMoreOpen] = useState(false);
-  const linkCls = (on: boolean) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 font-bold transition ${on ? "fk-nav-on bg-primary-soft text-primary" : "text-muted hover:bg-surface-2"}`;
+  // A low window: the entries stand closer, for a mouse (B250). A finger keeps its 44 px.
+  const linkCls = (on: boolean) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 short:pointer-fine:py-1.5 font-bold transition ${on ? "fk-nav-on bg-primary-soft text-primary" : "text-muted hover:bg-surface-2"}`;
 
   const logout = async () => {
     await api.logout();
@@ -106,13 +107,13 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
       <div className="fk-panel" aria-hidden />
       {/* Desktop: the menu is a full-height panel fixed to the left edge — brand on top, the signed-in person at the bottom. */}
       <aside className="fk-side fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-line bg-surface p-4 print:!hidden lg:flex">
-          <div className="flex items-center gap-2 px-2 pb-6 pt-2">
+          <div className="flex items-center gap-2 px-2 pb-6 pt-2 short:pb-4">
             <Logo href={`/${me.role}`} small />
             <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted">{t(`role.${me.role}`)}</span>
           </div>
           {/* A scroll container clips what's outside it: -m/p-1.5 leaves room for the 3px + 3px focus ring. */}
           <nav aria-label={t("nav.menu")} className="-m-1.5 min-h-0 flex-1 overflow-y-auto p-1.5">
-            <ul className="space-y-1">
+            <ul className="space-y-1 short:pointer-fine:space-y-0">
               {nav.map(({ href, label, icon: Icon, match }) => (
                 <li key={href}>
                   <Link href={href} aria-current={active(href, match) ? "page" : undefined} className={linkCls(active(href, match))}>
@@ -130,7 +131,7 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
                   <ChevronDown className={`ml-auto size-4 transition ${moreOpen || inMore ? "rotate-180" : ""}`} aria-hidden />
                 </button>
                 {(moreOpen || inMore) && (
-                  <ul className="mt-1 space-y-1">
+                  <ul className="mt-1 space-y-1 short:pointer-fine:space-y-0">
                     {more.items.map(({ href, label, icon: Icon, match }) => (
                       <li key={href}>
                         <Link href={href} aria-current={active(href, match) ? "page" : undefined} className={`${linkCls(active(href, match))} pl-6 text-[15px]`}>
@@ -144,7 +145,12 @@ function Shell({ me, nav, more, foot, backdrop, headerExtra, children }: { me: U
               </div>
             )}
           </nav>
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+          {me.role !== "admin" && (
+            <div className="mt-3">
+              <FeedbackBox side />
+            </div>
+          )}
+          <div className={`flex items-center gap-3 rounded-2xl bg-surface-2 p-3 ${me.role === "admin" ? "mt-4" : "mt-2"}`}>
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-btn text-sm font-extrabold text-btn-text" aria-hidden>
               {initial}
             </span>

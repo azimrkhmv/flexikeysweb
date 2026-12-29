@@ -125,6 +125,70 @@ test("on a low phone the whole button is in reach: nothing lies on it (B248)", a
   }
 });
 
+// Bekzod, 29 Dec 2026: "i don't like how i have to scroll by quite a bit to get the whole picture". His window: 1263 x 580
+// (a 1920 x 1080 screen at 150 %, less the browser's own bars).
+const FAMILIES: Record<string, string> = {
+  "no child": "db.children = [];",
+  "one child": "db.children = db.children.filter((c) => c.id === 'ch_ali');",
+  "a child without a plan": "db.children = db.children.filter((c) => c.id !== 'ch_ali');",
+  "two children": "",
+};
+test("on a wide screen the whole home page fits the window (B250)", { tag: "@desktop" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await setup(page);
+  await loginAs(page, "Parent");
+  const seed = await page.evaluate(() => localStorage.getItem("fk_db_v1")!);
+  for (const [family, code] of Object.entries(FAMILIES)) {
+    await page.evaluate((raw) => localStorage.setItem("fk_db_v1", raw), seed);
+    await change(page, code);
+    for (const lang of ["en", "ru", "uz"]) {
+      await page.evaluate((l) => localStorage.setItem("fk_lang", JSON.stringify(l)), lang);
+      await page.setViewportSize({ width: 1263, height: 580 });
+      await page.goto("/parent");
+      const button = page.locator("main").locator(".fk-pill, .fk-btn").first();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      for (const [width, height] of [[1263, 580], [1024, 768], [1366, 625], [1536, 730], [1920, 950]]) {
+        await page.setViewportSize({ width, height });
+        const where = `${family}, ${lang}, ${width} x ${height}`;
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight), where).toBeLessThanOrEqual(0);
+        await expect(button, where).toBeInViewport({ ratio: 1 });
+      }
+    }
+  }
+});
+
+test("the next page, the day's exercise, fits a low, wide window too: the picture leaves room for the button (B250)", { tag: "@desktop" }, async ({ page }) => {
+  await page.setViewportSize({ width: 1263, height: 580 });
+  await setup(page);
+  await loginAs(page, "Parent");
+  for (const [lang, didIt] of [["en", "We did it"], ["ru", "Сделали"], ["uz", "Bajardik"]]) {
+    await page.evaluate((l) => localStorage.setItem("fk_lang", JSON.stringify(l)), lang);
+    await page.goto("/parent/day/ch_ali");
+    await expect(page.getByRole("button", { name: didIt })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), lang).toBeLessThanOrEqual(0);
+  }
+});
+
+test("four children: a row for each, and no card hides another (B250)", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  await change(page, "const kid = db.children.find((c) => c.id === 'ch_ali'); db.children.push({ ...kid, id: 'ch_3', name: 'Zuhra' }, { ...kid, id: 'ch_4', name: 'Umar' }); db.roadmaps.push({ ...ali, id: 'r4', childId: 'ch_4' });");
+  await page.setViewportSize({ width: 1263, height: 580 });
+  await page.goto("/parent");
+  const cards = page.locator("main .fk-isle-sheet, main [data-no-day]");
+  await expect(cards).toHaveCount(4);
+  const at = await cards.evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })));
+  for (let i = 1; i < at.length; i++) expect(at[i].top).toBeGreaterThanOrEqual(at[i - 1].bottom);
+});
+
+test("the landing page's first screen is whole on a wide screen (B250)", { tag: "@desktop" }, async ({ page }) => {
+  await page.setViewportSize({ width: 1263, height: 580 });
+  for (const lang of ["en", "ru", "uz"]) {
+    await page.goto(`/${lang}`);
+    for (const part of [".fk-hero-copy", ".fk-hero-scene"]) await expect(page.locator(part), `${lang} ${part}`).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("only exercises with a real video are offered", async ({ page }) => {
   await setup(page);
   await page.addInitScript(() => localStorage.setItem("fk_sample_videos", "0")); // as families see it

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCloudyMoves } from "@/features/parent/cloudyStore";
 import { useT } from "@/lib/i18n";
 import { useAntics } from "./antics";
@@ -59,37 +59,44 @@ function usePress(face: SoftFace, moves: boolean) {
   return { form, turn, face: trick.act === "idle" ? face : trick.face, act: trick.act, tap, word };
 }
 
-/** On his island. `ahead`, `next`, `arrive`: the home page's path (B238): the next days above, the word under the first of them, and a new day since the last visit. */
-export function IslandCloudy({ days, today, face = "calm", ahead, next, arrive }: { days: number; today: number; face?: SoftFace; ahead?: number[]; next?: string; arrive?: boolean }) {
+/** On his island. `ahead`, `next`, `arrive`: the home page's path (B238): the next days above, the word under the first of them, and a new day since the last visit. `children` lie over the drawing. */
+export function IslandCloudy({ days, today, face = "calm", ahead, next, arrive, children }: { days: number; today: number; face?: SoftFace; ahead?: number[]; next?: string; arrive?: boolean; children?: ReactNode }) {
   const moves = useCloudyMoves();
   const him = usePress(face, moves);
   return (
     <span className="fk-isle-pal" data-still={moves ? undefined : ""} data-ahead={ahead ? "" : undefined} data-arrive={arrive ? "" : undefined}>
       <Island days={days} today={today} face={him.face} form={him.form} turn={him.turn} act={him.act} ahead={ahead} />
       {ahead && next && <span className="fk-isle-next">{next}</span>}
+      {children}
       {him.tap}
       {him.word}
     </span>
   );
 }
 
-/** Without an island, beside the greeting of the home page (no child yet, or another colour set). */
-export function HelloCloudy() {
+/**
+ * Beside the greeting of the home page (no child yet, or another colour set). `isle`: on a wide screen he stands on an
+ * island, on a phone without it (globals.css); it is the richer one, as it will be after some days.
+ */
+export function HelloCloudy({ isle }: { isle?: boolean }) {
   const moves = useCloudyMoves();
   const him = usePress("calm", moves);
   return (
     <span className="fk-top-art fk-top-pal" data-buddy-hello>
-      <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
-        <span key={him.turn} className={`relative block ${him.turn ? "fk-puff-in" : ""}`} data-act={him.act}>
-          <ActLayer act={him.act} back />
-          <span className="fk-him block">
-            <CloudySoft hands={HANDS_OF[him.act]} face={him.face} form={him.form} shadow={false} />
+      <span className="fk-hello" data-still={moves ? undefined : ""}>
+        {isle && <Island days={4} today={4} him={false} />}
+        <span className="fk-cloudy-bob" data-still={moves ? undefined : ""}>
+          <span key={him.turn} className={`relative block ${him.turn ? "fk-puff-in" : ""}`} data-act={him.act}>
+            <ActLayer act={him.act} back />
+            <span className="fk-him block">
+              <CloudySoft hands={HANDS_OF[him.act]} face={him.face} form={him.form} shadow={false} />
+            </span>
+            <ActLayer act={him.act} />
           </span>
-          <ActLayer act={him.act} />
         </span>
+        {him.tap}
+        {him.word}
       </span>
-      {him.tap}
-      {him.word}
     </span>
   );
 }
