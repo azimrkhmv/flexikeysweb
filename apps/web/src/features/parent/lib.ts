@@ -9,6 +9,11 @@ export const AVATARS = ["🦊", "🐰", "🐻", "🐼", "🐯", "🦁", "🐨", 
 export const BIRTH_YEARS = Array.from({ length: 11 }, (_, i) => 2024 - i);
 
 export const age = (birthYear: number) => new Date().getFullYear() - birthYear;
+/** "learns Uzbek" under a child's name. Russian writes a language with a small letter inside a sentence. */
+export function learns(learning: Lang, lang: Lang, t: (k: string, v?: Record<string, string | number>) => string) {
+  const name = t(`lang.${learning}`);
+  return t("parent.home.learns", { lang: lang === "ru" ? name.toLowerCase() : name });
+}
 export const sinceIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 export function aacLabel(custom: readonly AacCustomCard[], cardId: string, lang: Lang) {

@@ -20,7 +20,7 @@ const Cell = ({ v }: { v: string }) => {
   const t = useT();
   if (v === "yes") return <Check className="mx-auto size-5 text-primary" aria-label={t("plans.yes")} />;
   if (v === "no") return <Minus className="mx-auto size-5 text-muted" aria-label={t("plans.no")} />;
-  return <span className="text-sm">{t(v)}</span>;
+  return <span className="text-[13px] sm:text-sm">{t(v)}</span>;
 };
 
 export default function Page() {
@@ -73,30 +73,30 @@ function Billing() {
       </Card>
 
       <Card className="mb-6 overflow-x-auto">
-        <table className="w-full min-w-[28rem] text-left">
+        <table className="w-full text-left sm:min-w-[28rem]">
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="py-3 pr-3" />
-              <th scope="col" className="w-36 py-3 text-center">
+              <th scope="col" />
+              <th scope="col" className="px-1 py-3 text-center align-top sm:w-36">
                 <span className="block text-lg font-extrabold">{t("plans.col.free")}</span>
-                <span className="fk-web-only block text-sm font-semibold text-muted">{t("plans.price.free")}</span>
+                <span className="fk-web-only block text-[13px] font-semibold text-muted sm:text-sm">{t("plans.price.free")}</span>
               </th>
-              <th scope="col" className="w-36 py-3 text-center">
+              <th scope="col" className="px-1 py-3 text-center align-top sm:w-36">
                 <span className="block text-lg font-extrabold text-primary">{t("plans.col.pro")}</span>
-                <span className="fk-web-only block text-sm font-semibold text-muted">{t("plans.price.pro", { amount: fmtUzs(OFFER.priceUzs), months: OFFER.periodMonths })}</span>
+                <span className="fk-web-only block text-[13px] font-semibold text-muted sm:text-sm">{t("plans.price.pro", { amount: fmtUzs(OFFER.priceUzs), months: OFFER.periodMonths })}</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {PLAN_ROWS.map(([key, free, pro]) => (
               <tr key={key} className="border-b border-line last:border-0">
-                <th scope="row" className="py-3 pr-3 text-sm font-semibold text-ink">
+                <th scope="row" className="py-3 pr-1 text-[13px] font-semibold text-ink sm:pr-3 sm:text-sm">
                   {t(`plans.row.${key}`)}
                 </th>
-                <td className="py-3 text-center text-muted">
+                <td className="px-1 py-3 text-center text-muted">
                   <Cell v={free} />
                 </td>
-                <td className="py-3 text-center text-ink">
+                <td className="px-1 py-3 text-center text-ink">
                   <Cell v={pro} />
                 </td>
               </tr>

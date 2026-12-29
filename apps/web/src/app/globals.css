@@ -892,9 +892,10 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
 .fk-map-dream { opacity: 0.45; filter: saturate(0.6); }
 /* Beside Cloudy on the island of now. */
 .fk-map-side { transform: translate(62%, 2%); }
-/* Phones: "Send feedback" is a small round button here, so it covers no text. */
+/* Phones: "Send feedback" is a slim tab on the right edge, narrower than the margin and a card's padding together, so it
+   covers no text and no button (B248: it lay on the end of "Start the day"). */
 @media (max-width: 1023px) {
-  [data-scheme="islands"] .fk-feedback { padding: 0; width: 48px; height: 48px; justify-content: center; }
+  [data-scheme="islands"] .fk-feedback { right: env(safe-area-inset-right, 0px); width: 32px; height: 56px; padding: 0; justify-content: center; border-radius: 18px 0 0 18px; color: var(--accentText); background: var(--accentSoft); }
   [data-scheme="islands"] .fk-feedback span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 

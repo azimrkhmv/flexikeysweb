@@ -72,7 +72,7 @@ function WeeklyReport({ db, child, onPrint }: { db: DB; child: Child; onPrint: (
     <Card as="article" className="space-y-5 print:border-0 print:shadow-none">
       <header className="flex flex-wrap items-center gap-4">
         <Avatar emoji={child.avatar} size={56} tone="lavender" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <h2 className="text-xl font-extrabold">{t("parent.reports.week", { name: child.name })}</h2>
           <p className="text-sm text-muted">
             {fmtDate(from, lang)} — {t("common.today")}

@@ -170,13 +170,22 @@ function Week({ child, today }: { child: Child; today: string }) {
         return (
           <li
             key={date}
-            className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center text-xs ${date === today ? "border-primary ring-2 ring-primary" : "border-line"} ${status === "done" ? "bg-primary-soft" : status === "paused" ? "bg-tint" : ""}`}
+            className={`flex flex-col items-center gap-1 rounded-xl border px-0.5 py-2 text-center text-xs sm:p-2 ${date === today ? "border-primary ring-2 ring-primary" : "border-line"} ${status === "done" ? "bg-primary-soft" : status === "paused" ? "bg-tint" : ""}`}
           >
-            <span className="font-bold text-ink">{fmtWeekday(date, lang)}</span>
-            <span className="text-muted">
-              {status === "done" && <Check className="mx-auto size-4 text-ink" aria-hidden />}
-              {status && t(`today.week.${status}`)}
-            </span>
+            <span className="font-bold text-ink max-sm:w-min">{fmtWeekday(date, lang)}</span>
+            {/* B248: a phone has room for a sign only ("Впереди" ran over the next days); the word is for a screen reader. */}
+            {status && (
+              <span className="text-muted">
+                {status === "done" ? (
+                  <Check className="mx-auto size-4 text-ink" aria-hidden />
+                ) : status === "paused" ? (
+                  <Pause className="mx-auto size-4 text-ink sm:hidden" aria-hidden />
+                ) : (
+                  <span aria-hidden className={`mx-auto my-1 block size-2 rounded-full sm:hidden ${status === "today" ? "bg-primary" : "border border-current"}`} />
+                )}
+                <span className="sr-only sm:not-sr-only">{t(`today.week.${status}`)}</span>
+              </span>
+            )}
           </li>
         );
       })}

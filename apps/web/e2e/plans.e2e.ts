@@ -43,6 +43,22 @@ test("on Free: the first week of the plan, no therapist sharing; the trial opens
   await expect(page.getByLabel("Specialist's email")).toBeVisible();
 });
 
+test("on a phone Free and Pro stand side by side, in all three languages (B248)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const lang of ["uz", "ru", "en"]) {
+    await page.evaluate((l) => localStorage.setItem("fk_lang", JSON.stringify(l)), lang);
+    for (const path of ["/parent/billing", `/${lang}/pricing`]) {
+      await page.goto(path);
+      const pro = page.getByRole("columnheader", { name: /^Pro/ });
+      await expect(pro).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      // Without a sideways swipe: the column ends inside its card.
+      const out = await pro.evaluate((e) => e.getBoundingClientRect().right - e.closest("table")!.parentElement!.getBoundingClientRect().right);
+      expect(out, `${path} in ${lang}`).toBeLessThan(0);
+    }
+  }
+});
+
 test("a helper sees the plan but no buttons", async ({ page }) => {
   await page.evaluate(() => {
     const db = JSON.parse(localStorage.getItem("fk_db_v1")!);

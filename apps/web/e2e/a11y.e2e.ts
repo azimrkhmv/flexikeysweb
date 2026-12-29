@@ -71,6 +71,29 @@ test("game replay and watch-again are full-size child targets", { tag: "@desktop
   }
 });
 
+/** The words that end in "…" or reach out of the thing they stand in (a card, a day, a label). */
+function squeezed() {
+  const bad: string[] = [];
+  const texts = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+  for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+    const e = n.parentElement!;
+    if (!n.textContent!.trim() || e.closest(".sr-only, [aria-hidden=true], svg, option, style")) continue;
+    if (getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) bad.push(`cut: ${n.textContent}`);
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const word = range.getBoundingClientRect();
+    for (let box: HTMLElement | null = e; box; box = box.parentElement) {
+      const s = getComputedStyle(box);
+      if (s.overflowX === "auto" || s.overflowX === "scroll") break; // a row that slides
+      if (s.borderTopWidth === "0px" && s.backgroundColor === "rgba(0, 0, 0, 0)" && s.backgroundImage === "none") continue;
+      const edge = box.getBoundingClientRect();
+      if (word.left < edge.left - 1 || word.right > edge.right + 1) bad.push(`out of its box: ${n.textContent}`);
+      break;
+    }
+  }
+  return bad;
+}
+
 // Phones (PRD §36.5): every role's pages fit a 375 px screen with no sideways scrolling.
 test.describe("phone width", { tag: "@desktop" }, () => {
   test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
@@ -92,6 +115,17 @@ test.describe("phone width", { tag: "@desktop" }, () => {
   });
   test("public pages", async ({ page }) => {
     for (const p of ["/", "/pricing", "/privacy", "/login", "/signup", "/demo"]) await fits(page, p);
+  });
+  test("in Uzbek and Russian no word is cut or leaves its box (B248)", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loginAs(page, "Parent"); // the buttons of the demo are in English
+    for (const lang of ["uz", "ru"]) {
+      await page.evaluate((l) => localStorage.setItem("fk_lang", JSON.stringify(l)), lang);
+      for (const path of ["/parent/week", "/parent/reports", "/parent/levels", "/parent/child/ch_ali#sharing"]) {
+        await fits(page, path);
+        expect(await page.evaluate(squeezed), `${path} in ${lang}`).toEqual([]);
+      }
+    }
   });
   for (const [role, paths] of Object.entries(AREAS) as [keyof typeof AREAS, readonly string[]][])
     test(`${role} area`, async ({ page }) => {

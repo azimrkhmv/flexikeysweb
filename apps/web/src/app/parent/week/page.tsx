@@ -6,7 +6,7 @@ import { ChevronRight, Clock, Flame, Play, Plus, School, Stethoscope } from "luc
 import { Pic } from "@/components/Pics";
 import { Avatar, Card, Chip, LinkButton, Meter, PageHeader, Stat } from "@/components/ui";
 import { LEVEL_BY_ID } from "@/content/levels";
-import { age } from "@/features/parent/lib";
+import { age, learns } from "@/features/parent/lib";
 import { fmtDate } from "@/lib/format";
 import { Helpers } from "@/features/parent/Helpers";
 import { FirstScreen } from "@/features/parent/FirstScreen";
@@ -74,7 +74,7 @@ export default function Week() {
                           <div className="min-w-0 flex-1">
                             <h3 className="truncate text-xl font-extrabold">{c.name}</h3>
                             <p className="text-sm text-muted">
-                              {t("common.years", { n: age(c.birthYear) })} · {t("parent.home.learns", { lang: t(`lang.${c.learningLang}`) })}
+                              {t("common.years", { n: age(c.birthYear) })} · {learns(c.learningLang, lang, t)}
                             </p>
                           </div>
                           <ChevronRight className="size-5 text-muted transition group-hover:translate-x-1" aria-hidden />

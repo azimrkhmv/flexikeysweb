@@ -76,7 +76,7 @@ export function ProgressTab({ childId }: { childId: string }) {
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-bold">
+                    <span className="font-bold">
                       {l.n}. {l.title[lang]}
                     </span>
                     <Chip tone={state === "done" ? "leaf" : state === "open" ? "sky" : "gray"}>{t(`parent.level.${state}`)}</Chip>
@@ -391,8 +391,8 @@ export function SharingTab({ childId, goTab }: { childId: string; goTab: (t: Tab
         <ul className="space-y-2">
           {links.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{l.therapistName || (l.professionalId && user(l.professionalId)) || l.email || l.phone}</p>
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="font-bold [overflow-wrap:anywhere]">{l.therapistName || (l.professionalId && user(l.professionalId)) || l.email || l.phone}</p>
                 <p className="text-xs text-muted">
                   {(l.email || l.phone) && `${l.email ?? l.phone} · `}{fmtDate(l.createdAt, lang)}
                   {l.status === "invited" && ` · ${t("parent.sharing.code")}: `}

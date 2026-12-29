@@ -98,7 +98,7 @@ function HomeKit() {
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-xl font-extrabold">
-            {t("kit.box")} · {fmtSum(KIT.priceSom * 100)}
+            {t("kit.box", { price: fmtSum(KIT.priceSom * 100) })}
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {KIT.items.map((i) => (

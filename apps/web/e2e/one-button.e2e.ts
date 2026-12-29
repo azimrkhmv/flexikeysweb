@@ -107,6 +107,24 @@ test("a later day: the games follow one another with one button between them", {
   await expect(page).toHaveURL("/parent", { timeout: 25_000 }); // B235: nobody pressed: home by itself
 });
 
+test("on a low phone the whole button is in reach: nothing lies on it (B248)", async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  for (const [width, height] of [[360, 640], [390, 664], [360, 780]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/parent");
+    const button = page.locator("[data-go='ch_ali']").getByRole("link", { name: "Start the day" });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    // The feedback button covered its right end. Asked of the browser: what would a finger touch here?
+    const free = await button.evaluate((e) => {
+      const at = e.getBoundingClientRect();
+      const spots = [[0.1, 0.2], [0.9, 0.2], [0.5, 0.5], [0.1, 0.8], [0.9, 0.8], [0.98, 0.5]];
+      return spots.map(([x, y]) => e.contains(document.elementFromPoint(at.left + at.width * x, at.top + at.height * y)));
+    });
+    expect(free, `${width} x ${height}`).toEqual(free.map(() => true));
+  }
+});
+
 test("only exercises with a real video are offered", async ({ page }) => {
   await setup(page);
   await page.addInitScript(() => localStorage.setItem("fk_sample_videos", "0")); // as families see it

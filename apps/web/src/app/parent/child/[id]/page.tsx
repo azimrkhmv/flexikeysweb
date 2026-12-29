@@ -11,14 +11,15 @@ import { Avatar, Button, Empty, useAction } from "@/components/ui";
 import { PlanTab } from "@/features/intake/PlanTab";
 import { PLANNED_KEY } from "@/features/play/ChildMode";
 import { AacTab, ChangesTab, PrivacyTab, ProgressTab, SettingsTab, SharingTab, OWNER_TABS, TABS, type Tab } from "@/features/parent/ChildTabs";
-import { age } from "@/features/parent/lib";
+import { age, learns } from "@/features/parent/lib";
 import { api, sel, useDb } from "@/lib/api";
 import { useTitleIsle } from "@/components/islandsLook";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 
 export default function ChildPage() {
   const isle = useTitleIsle();
   const t = useT();
+  const [lang] = useLang();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const db = useDb();
@@ -62,11 +63,12 @@ export default function ChildPage() {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">{child.name}</h1>
           <p className="text-muted">
-            {t("common.years", { n: age(child.birthYear) })} · {t("parent.home.learns", { lang: t(`lang.${child.learningLang}`) })}
+            {t("common.years", { n: age(child.birthYear) })} · {learns(child.learningLang, lang, t)}
           </p>
         </div>
         <Button
           size="lg"
+          className={isle ? "max-lg:-mr-16" : ""}
           pending={start.pending}
           onClick={async () => {
             sessionStorage.removeItem(PLANNED_KEY); // B128: free play, not a day's game

@@ -18,13 +18,11 @@ name of the developer who does it. Finished tasks and answered questions are in 
 
 ## Now
 
-Phase 4 of the plan of 22 Dec 2026: the new look. Phase 3 is LIVE since 23 Dec 2026 (a424ef2, database 0051).
+Phase 4 of the plan of 22 Dec 2026: the new look (`B173`, `B217`). It is on `main` since 24 Dec 2026 (6c4a314), together
+with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys.org shows it (seen on 29 Dec 2026).
 
-1. `B173` The new look, option F, "Buddy", with `B217`: built and tested on the branch `redesign` (23 Dec 2026). It waits
-   for Bekzod's yes on localhost, then: merge, deploy
-2. A deploy of the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), together with the new look
-3. The simple day (`B233` to `B243`, `B245`): built on the branch `simple-day` (28 Dec 2026). It waits for Bekzod's yes,
-   then: merge, deploy (database 0053), and a try on a real phone
+1. The simple day (`B233` to `B243`, `B245` to `B248`): built on the branch `simple-day` (29 Dec 2026). It waits for
+   Bekzod's yes, then: merge, deploy (database 0053), and a try on a real phone
 
 ## Next
 

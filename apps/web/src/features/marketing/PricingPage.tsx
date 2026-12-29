@@ -20,7 +20,7 @@ const Cell = ({ v }: { v: string }) => {
   const t = useT();
   if (v === "yes") return <Check className="mx-auto size-5 text-primary" aria-label={t("plans.yes")} />;
   if (v === "no") return <Minus className="mx-auto size-5 text-muted" aria-label={t("plans.no")} />;
-  return <span className="text-sm">{t(v)}</span>;
+  return <span className="text-[13px] sm:text-sm">{t(v)}</span>;
 };
 
 export function PricingPage() {
@@ -73,20 +73,20 @@ export function PricingPage() {
 
       <section className={`${card} mt-6 overflow-x-auto border-line`} aria-labelledby="compare">
         <h2 id="compare" className="text-xl font-extrabold text-ink">{t("mkt.pricing.compare")}</h2>
-        <table className="mt-4 w-full min-w-[28rem] text-left">
+        <table className="mt-4 w-full text-left sm:min-w-[28rem]">
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="py-3 pr-3" />
-              <th scope="col" className="w-36 py-3 text-center text-lg font-extrabold">{t("plans.col.free")}</th>
-              <th scope="col" className="w-36 py-3 text-center text-lg font-extrabold text-primary">{t("plans.col.pro")}</th>
+              <th scope="col" />
+              <th scope="col" className="px-1 py-3 text-center text-lg font-extrabold sm:w-36">{t("plans.col.free")}</th>
+              <th scope="col" className="px-1 py-3 text-center text-lg font-extrabold text-primary sm:w-36">{t("plans.col.pro")}</th>
             </tr>
           </thead>
           <tbody>
             {PLAN_ROWS.map(([key, free, pro]) => (
               <tr key={key} className="border-b border-line last:border-0">
-                <th scope="row" className="py-3 pr-3 text-sm font-semibold text-ink">{t(`plans.row.${key}`)}</th>
-                <td className="py-3 text-center text-muted"><Cell v={free} /></td>
-                <td className="py-3 text-center text-ink"><Cell v={pro} /></td>
+                <th scope="row" className="py-3 pr-1 text-[13px] font-semibold text-ink sm:pr-3 sm:text-sm">{t(`plans.row.${key}`)}</th>
+                <td className="px-1 py-3 text-center text-muted"><Cell v={free} /></td>
+                <td className="px-1 py-3 text-center text-ink"><Cell v={pro} /></td>
               </tr>
             ))}
           </tbody>

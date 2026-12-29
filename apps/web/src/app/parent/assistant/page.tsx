@@ -24,7 +24,7 @@ function Assistant() {
         <Empty />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-          <div className="flex gap-2 overflow-x-auto lg:flex-col" role="radiogroup" aria-label={t("parent.ai.child")}>
+          <div className="flex gap-2 overflow-x-auto p-1 lg:flex-col" role="radiogroup" aria-label={t("parent.ai.child")}>
             {kids.map((c) => (
               <button
                 key={c.id}
