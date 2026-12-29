@@ -109,3 +109,21 @@ test("the games fit a low laptop window in child mode too (B251)", { tag: "@desk
     }
   }
 });
+
+test("the public \"Try it\" page shows a whole game at once on a laptop (B254)", { tag: "@desktop" }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => localStorage.setItem("fk_lang", JSON.stringify("ru"))); // the longest names
+  await page.goto("/demo");
+  const games = page.getByRole("navigation").getByRole("button");
+  await expect(games).toHaveCount(6);
+  for (const size of [...WINDOWS, { width: 1024, height: 700 }, { width: 1920, height: 950 }]) {
+    await page.setViewportSize(size);
+    for (const game of await games.all()) {
+      await game.click();
+      await expect(page.locator("main .fk-room > *").first()).toBeVisible();
+      const what = `${await game.innerText()}, ${size.width} x ${size.height}`;
+      expect(await wrong(page), what).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), what).toBeLessThanOrEqual(0);
+    }
+  }
+});

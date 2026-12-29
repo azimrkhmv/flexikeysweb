@@ -87,10 +87,12 @@ export default function DemoPage() {
     setRun((r) => r + 1);
   };
 
+  // B254: on a laptop the games stand in a list at the left and the game fills the rest of the window, so all of it is
+  // seen without scrolling.
   return (
-    <div className="min-h-dvh bg-bg" onPointerDownCapture={unlockAudio}>
-      <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4">
-        <Logo />
+    <div className="flex min-h-dvh flex-col bg-bg" onPointerDownCapture={unlockAudio}>
+      <header className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-4 short:py-2">
+        <Logo compact />
         <div className="ml-auto flex items-center gap-2">
           <LangSwitch compact />
           <LinkButton href="/signup" size="sm">
@@ -99,29 +101,29 @@ export default function DemoPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-16">
-        <div className="mb-5 text-center">
-          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{t("act.demo.title")}</h1>
-          <p className="mt-2 text-muted">{t("act.demo.subtitle")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-6 lg:pb-5">
+        <div className="mb-5 text-center lg:mb-4 lg:text-left">
+          <h1 className="text-2xl font-extrabold text-ink sm:text-4xl lg:text-3xl lg:short:text-2xl">{t("act.demo.title")}</h1>
+          <p className="mt-2 text-muted lg:mt-1 lg:text-sm">{t("act.demo.subtitle")}</p>
         </div>
 
-        <nav aria-label={t("act.demo.pick")} className="mb-5 flex gap-3 overflow-x-auto pb-2">
+        <nav aria-label={t("act.demo.pick")} className="mb-5 flex gap-3 overflow-x-auto pb-2 lg:mb-0 lg:flex-col lg:gap-1.5 lg:overflow-visible lg:pb-0">
           {GAMES.map((x, i) => (
             <button
               key={x.activity}
               type="button"
               onClick={() => choose(i)}
               aria-pressed={i === game}
-              className={`flex min-h-20 min-w-44 shrink-0 items-center gap-3 rounded-fk border-2 px-4 py-3 text-left transition ${
+              className={`flex min-h-14 min-w-44 shrink-0 items-center gap-3 rounded-fk border-2 px-4 py-1.5 text-left transition sm:min-h-20 lg:min-h-12 lg:px-3 short:min-h-12 ${
                 i === game ? "border-primary bg-surface shadow-soft" : "border-transparent bg-surface/60 hover:bg-surface"
               }`}
             >
-              <span className="text-3xl" aria-hidden>
+              <span className="text-3xl lg:w-8 lg:text-center lg:text-2xl" aria-hidden>
                 {LEVEL_BY_ID[x.level].emoji}
               </span>
               <span>
                 <span className="block font-extrabold text-ink">{t(`act.demo.${x.key}`)}</span>
-                <span className="block text-xs font-bold text-muted">
+                <span className="block text-xs font-bold text-muted max-sm:hidden short:hidden">
                   {x.arch} · {t(`act.arch.${x.arch}`)}
                 </span>
               </span>
@@ -129,11 +131,11 @@ export default function DemoPage() {
           ))}
         </nav>
 
-        <div className="relative flex min-h-[min(580px,86dvh)] flex-col" ref={engineRoot}>
+        <div className="relative flex min-h-[min(580px,86dvh)] flex-col lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0" ref={engineRoot}>
           <PlayContext.Provider value={ctx}>
             <PlayMotion>
             {finished ? (
-              <section className="flex min-h-[480px] flex-col items-center justify-center gap-4 rounded-fk-lg border border-line bg-surface p-8 text-center shadow-soft">
+              <section className="flex min-h-[480px] flex-1 flex-col items-center justify-center gap-4 rounded-fk-lg border border-line bg-surface p-8 text-center shadow-soft">
                 <Mascot mood="celebrate" size={200} />
                 <h2 className="text-3xl font-extrabold text-ink">{t("act.demo.finished")}</h2>
                 <p className="max-w-md text-muted">{t("act.demo.finished_sub")}</p>
@@ -147,7 +149,7 @@ export default function DemoPage() {
                 </div>
               </section>
             ) : !mounted ? (
-              <div className="min-h-[480px] rounded-fk-lg border border-line bg-surface shadow-soft" />
+              <div className="min-h-[480px] flex-1 rounded-fk-lg border border-line bg-surface shadow-soft" />
             ) : (
               <Engine
                 key={`${game}-${run}-${lang}`}
@@ -162,7 +164,7 @@ export default function DemoPage() {
           </PlayContext.Provider>
         </div>
 
-        <div className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-muted">
+        <div className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-muted lg:mt-5 lg:items-start lg:self-start lg:text-left lg:short:hidden">
           <Chip tone="teal">✦</Chip>
           {t("act.demo.adapts")}
         </div>
