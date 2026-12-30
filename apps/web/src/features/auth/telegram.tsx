@@ -65,10 +65,10 @@ export function TelegramSignIn({ href }: { href: string }) {
       <a
         href={href}
         onClick={open}
-        className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-7 text-xl font-extrabold transition hover:brightness-95 focus-visible:outline-offset-4"
+        className="inline-flex h-14 w-full items-center justify-center gap-3 rounded-full px-4 text-center text-lg leading-tight max-[350px]:gap-2 max-[350px]:px-2 max-[350px]:text-base font-extrabold transition hover:brightness-95 focus-visible:outline-offset-4"
         style={TELEGRAM_BUTTON}
       >
-        <Send className="size-5" aria-hidden /> {t("auth.tg.button")}
+        <Send className="size-5 shrink-0" aria-hidden /> {t("auth.tg.button")}
       </a>
       <p className="text-center text-xs text-muted" aria-live="polite">
         {t(waiting ? "auth.tg.waiting" : "auth.tg.hint")}

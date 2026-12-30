@@ -26,7 +26,7 @@ export function GoogleSignIn({ href }: { href: string }) {
   return (
     <a
       href={href}
-      className="inline-flex h-14 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface px-7 text-lg font-extrabold text-ink transition hover:brightness-95 focus-visible:outline-offset-4"
+      className="inline-flex h-14 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface px-4 text-center text-lg leading-tight max-[350px]:gap-2 max-[350px]:px-2 max-[350px]:text-base font-extrabold text-ink transition hover:brightness-95 focus-visible:outline-offset-4"
     >
       <GoogleMark /> {t("auth.google.button")}
     </a>
