@@ -63,7 +63,7 @@ export async function childStep(page: Page, name: string) {
 export async function childWithPlan(page: Page, name: string, answers: QuickAnswers = {}) {
   await page.goto("/parent/children/new?quick=1");
   await quickStart(page, { ...PLAIN, A1: name, ...answers }, "en");
-  await expect(page.getByRole("link", { name: "See the plan" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start the day" })).toBeVisible();
   return new URL(page.url()).searchParams.get("child")!;
 }
 /** Calls the server from the page, with the page's session cookies. */

@@ -18,21 +18,24 @@ test.describe("axe", { tag: "@desktop" }, () => {
   for (const path of ["/", "/pricing", "/privacy", "/login", "/demo"])
     test(`public ${path}`, async ({ page }) => scan(page, path));
 
-  test("parent area", async ({ page }) => {
-    await loginAs(page, "Parent");
-    for (const p of ["/parent", "/parent/week", "/parent/path/ch_ali", "/parent/games", "/parent/levels", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/help", "/parent/kit", "/parent/billing", "/parent/assistant", "/parent/account"]) await scan(page, p);
-  });
+  // One test for each page: all 14 in one took almost the whole 30 s, and more on GitHub.
+  for (const path of ["/parent", "/parent/week", "/parent/path/ch_ali", "/parent/games", "/parent/levels", "/parent/child/ch_ali", "/parent/child/ch_ali#aac", "/parent/children/new", "/parent/reports", "/parent/help", "/parent/kit", "/parent/billing", "/parent/assistant", "/parent/account"])
+    test(`parent area ${path}`, async ({ page }) => {
+      await loginAs(page, "Parent");
+      await scan(page, path);
+    });
 
-  test("reviewer, therapist and admin areas", async ({ page }) => {
-    await loginAs(page, "Video reviewer");
-    await scan(page, "/physio");
-    await loginAs(page, "Therapist");
-    for (const p of ["/therapist", "/therapist/child/ch_ali"]) await scan(page, p);
-    await loginAs(page, "Clinic");
-    await scan(page, "/clinic");
-    await loginAs(page, "Admin");
-    for (const p of ["/admin", "/admin/users", "/admin/billing", "/admin/kits", "/admin/content", "/admin/audit"]) await scan(page, p);
-  });
+  const STAFF = {
+    "Video reviewer": ["/physio"],
+    Therapist: ["/therapist", "/therapist/child/ch_ali"],
+    Clinic: ["/clinic"],
+    Admin: ["/admin", "/admin/users", "/admin/billing", "/admin/kits", "/admin/content", "/admin/audit"],
+  } as const;
+  for (const [role, paths] of Object.entries(STAFF) as [keyof typeof STAFF, readonly string[]][])
+    test(`${role} area`, async ({ page }) => {
+      await loginAs(page, role);
+      for (const p of paths) await scan(page, p);
+    });
 
   test("child mode start screen", async ({ page }) => {
     await loginAs(page, "Parent");

@@ -11,8 +11,8 @@ test("Today against the server: Done, how it went, the daily question, pause and
   await signUp(page, newPhone("97"));
   await childWithPlan(page, "Aziz");
 
-  await expect(page.getByRole("link", { name: "See the plan" })).toBeVisible();
-  await page.goto("/parent");
+  await expect(page.getByRole("link", { name: "Start the day" })).toBeVisible();
+  await page.goto("/parent/week"); // B233: "My children"
 
   const aziz = page.getByRole("region", { name: "Today" }).getByRole("article").filter({ hasText: "Aziz" });
   const exercise = aziz.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Done" }) }).first();

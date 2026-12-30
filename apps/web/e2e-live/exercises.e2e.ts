@@ -12,7 +12,7 @@ test("Mashqlar shows only approved videos; an approved video plays there and is 
   await signUp(page, newPhone("96"));
   await childWithPlan(page, "Laylo"); // no safety answer: no doctor's hold
   // B129: the "plan ready" screen stays (a background load had swapped the page for a spinner and lost it).
-  await expect(page.getByRole("link", { name: "See the plan" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("link", { name: "Start the day" })).toBeVisible({ timeout: 15_000 });
 
   await page.goto("/parent/exercises");
   const main = page.locator("main").last();

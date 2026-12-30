@@ -9,9 +9,9 @@ test("a parent sees the real 4-week plan from the server", async ({ page }) => {
 
   await signUp(page, newPhone("98"));
   await onFreePro(page); // all 4 weeks (Free has the first, A7.2)
-  await childWithPlan(page, "Aziz");
+  const child = await childWithPlan(page, "Aziz");
 
-  await page.getByRole("link", { name: "See the plan" }).click();
+  await page.goto(`/parent/child/${child}`); // B233: the ready screen starts the day; the 4 weeks are on the child's page
 
   await expect(page.getByRole("heading", { name: "Why this plan" })).toBeVisible();
   for (let w = 1; w <= 4; w++) {

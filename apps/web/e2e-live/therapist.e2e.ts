@@ -11,7 +11,7 @@ test("a therapist's change in the browser changes the parent's plan", async ({ p
   await signUp(page, newPhone("98"));
   await onFreePro(page); // sharing is Pro (A7.2)
   const child = await childWithPlan(page, "Aziz");
-  await page.getByRole("link", { name: "See the plan" }).click();
+  await page.goto(`/parent/child/${child}`); // B233: the ready screen starts the day
   await expect(page.getByRole("heading", { name: "Why this plan" })).toBeVisible();
   const planPage = page.url();
   // The parent invites the therapist (B30: the invite code / link from the child's Sharing tab).
