@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The turquoise sky of the "islands" look. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="270" android:startColor="#9CCBF3" android:endColor="#5B9BE0" />
+    <gradient android:angle="270" android:startColor="#BFE9EC" android:endColor="#6FBFC9" />
 </shape>

@@ -1,6 +1,6 @@
 {
   "name": "flexikeys-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The Android app: a Capacitor shell that opens flexikeys.org",
   "engines": { "node": ">=24" },
