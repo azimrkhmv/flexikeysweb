@@ -19,10 +19,6 @@ import { dayMinutes, useDayCount } from "./PlanTiles";
  * today's tasks are done, what they are, and one button that leads through the day (B233). Nothing on a paused day, past
  * Free's first week, or before / after the plan: NoDay under it says why. No scores, no percentages (rule 1).
  */
-export function GoCards({ kids }: { kids: Child[] }) {
-  return kids.map((c) => <GoCard key={c.id} child={c} />);
-}
-
 function Beads({ items, done }: { items: boolean[]; done: number }) {
   const t = useT();
   return (
@@ -39,7 +35,7 @@ function Beads({ items, done }: { items: boolean[]; done: number }) {
 
 const startKey = (done: number) => (done > 0 ? "day.continue" : "day.start");
 
-function GoCard({ child }: { child: Child }) {
+export function GoCard({ child }: { child: Child }) {
   const t = useT();
   const db = useDb();
   const count = useDayCount();
@@ -53,7 +49,7 @@ function GoCard({ child }: { child: Child }) {
         <Fluff />
       </div>
       <div className="min-w-0">
-        <h2 id={`go-${child.id}`} className="text-xl font-extrabold">
+        <h2 id={`go-${child.id}`} tabIndex={-1} className="text-xl font-extrabold outline-none">
           {done === items.length ? t("day.over") : t("plan.today")} · {child.name}
         </h2>
         <Beads items={items} done={done} />
@@ -86,12 +82,11 @@ function GoCard({ child }: { child: Child }) {
  * card says why (NoDay).
  * B238 (Bekzod, 28 Dec 2026: as in Duolingo, on an island with Cloudy and what is to come above): the islands of the
  * next three days wait in the clouds and lead to the whole path (DayPath.tsx). On the first visit of a new day today's
- * island comes down from there. Children who have a plan come first.
+ * island comes down from there.
  */
-export function IslandDays({ kids }: { kids: Child[] }) {
+export function IslandHome({ child }: { child: Child }) {
   const db = useDb();
-  const planned = (c: Child) => sel.parts(db, c.id, ["plan"]) === "here" && !!sel.roadmap(db, c.id);
-  return [...kids.filter(planned), ...kids.filter((c) => !planned(c))].map((c) => (planned(c) ? <IslandDay key={c.id} child={c} /> : <EmptyIsland key={c.id} child={c} />));
+  return sel.parts(db, child.id, ["plan"]) === "here" && sel.roadmap(db, child.id) ? <IslandDay child={child} /> : <EmptyIsland child={child} />;
 }
 
 /** No plan yet: the card says what is missing. On a wide screen the island is there already, still empty. */
@@ -163,9 +158,9 @@ function IslandDay({ child }: { child: Child }) {
       ) : (
         <div className="fk-isle-sheet">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <h2 id={`go-${child.id}`} className="text-sm font-bold text-muted">
+            <h2 id={`go-${child.id}`} tabIndex={-1} className="text-sm font-bold text-muted outline-none">
               {t("plan.today")} · {child.name}
-              <span className="fk-isle-mins"> · {t("plan.minutes", { n: dayMinutes(day.d).total })}</span>
+              {" · "}{t("plan.minutes", { n: dayMinutes(day.d).total })}
             </h2>
             <Link href={`/parent/path/${child.id}`} className="-my-2 inline-flex min-h-11 items-center gap-1 text-sm font-extrabold text-primary">
               {t("path.day", { n: day.on + 1 })} <ChevronRight className="size-4" aria-hidden />

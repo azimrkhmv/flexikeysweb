@@ -167,8 +167,9 @@ const FAMILIES: Record<string, string> = {
   "one child": "db.children = db.children.filter((c) => c.id === 'ch_ali');",
   "a child without a plan": "db.children = db.children.filter((c) => c.id !== 'ch_ali');",
   "two children": "",
+  "two plans": "db.children = db.children.filter((c) => c.id === 'ch_ali'); db.children.push({ ...db.children[0], id: 'ch_3', name: 'Zuhra' }); db.roadmaps.push({ ...ali, id: 'r3', childId: 'ch_3' });",
 };
-test("on a wide screen the whole home page fits the window (B250)", { tag: "@desktop" }, async ({ page }) => {
+for (const lang of ["en", "ru", "uz"]) test(`on a wide screen the whole home page fits the window (B250, ${lang})`, { tag: "@desktop" }, async ({ page }) => {
   test.setTimeout(90_000);
   await setup(page);
   await loginAs(page, "Parent");
@@ -176,18 +177,16 @@ test("on a wide screen the whole home page fits the window (B250)", { tag: "@des
   for (const [family, code] of Object.entries(FAMILIES)) {
     await page.evaluate((raw) => localStorage.setItem("fk_db_v1", raw), seed);
     await change(page, code);
-    for (const lang of ["en", "ru", "uz"]) {
-      await page.evaluate((l) => localStorage.setItem("fk_lang", JSON.stringify(l)), lang);
-      await page.setViewportSize({ width: 1263, height: 580 });
-      await page.goto("/parent");
-      const button = page.locator("main").locator(".fk-pill, .fk-btn").first();
-      await expect(button).toBeInViewport({ ratio: 1 });
-      for (const [width, height] of [[1263, 580], [1024, 768], [1366, 625], [1536, 730], [1920, 950]]) {
-        await page.setViewportSize({ width, height });
-        const where = `${family}, ${lang}, ${width} x ${height}`;
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight), where).toBeLessThanOrEqual(0);
-        await expect(button, where).toBeInViewport({ ratio: 1 });
-      }
+    await page.evaluate((l) => localStorage.setItem("fk_lang", JSON.stringify(l)), lang);
+    await page.setViewportSize({ width: 1263, height: 580 });
+    await page.goto("/parent");
+    const button = page.locator("main").locator(".fk-pill, .fk-btn").first();
+    await expect(button).toBeInViewport({ ratio: 1 });
+    for (const [width, height] of [[1263, 580], [1024, 768], [1366, 625], [1536, 730], [1920, 950]]) {
+      await page.setViewportSize({ width, height });
+      const where = `${family}, ${width} x ${height}`;
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight), where).toBeLessThanOrEqual(0);
+      await expect(button, where).toBeInViewport({ ratio: 1 });
     }
   }
 });
@@ -204,13 +203,49 @@ test("the next page, the day's exercise, fits a low, wide window too: the pictur
   }
 });
 
-test("four children: a row for each, and no card hides another (B250)", { tag: "@desktop" }, async ({ page }) => {
+// B258 (Bekzod, 30 Dec 2026): "there shouldn't be two identical Cloudys on one page".
+const ZUHRA = "const kid = db.children.find((c) => c.id === 'ch_ali'); db.children.push({ ...kid, id: 'ch_3', name: 'Zuhra' }); db.roadmaps.push({ ...ali, id: 'r3', childId: 'ch_3' });";
+const ALI_DONE = "ali.days[3].exercises.forEach((e) => db.tasksDone.push({ roadmapId: ali.id, childId: 'ch_ali', day: 3, videoId: e.videoId, at: new Date().toISOString() })); ali.days[3].games.forEach((g, index) => (db.gamesDone ??= []).push({ roadmapId: ali.id, childId: 'ch_ali', day: 3, index, at: new Date().toISOString() }));";
+
+test("one Cloudy: another child's plan is a line that opens it, a child without a plan is an invitation (B258)", async ({ page }) => {
   await setup(page);
   await loginAs(page, "Parent");
-  await change(page, "const kid = db.children.find((c) => c.id === 'ch_ali'); db.children.push({ ...kid, id: 'ch_3', name: 'Zuhra' }, { ...kid, id: 'ch_4', name: 'Umar' }); db.roadmaps.push({ ...ali, id: 'r4', childId: 'ch_4' });");
+  await change(page, ZUHRA);
+  await page.goto("/parent");
+  const cloudy = page.locator("main .fk-isle-tap");
+  await expect(cloudy).toHaveCount(1);
+  await expect(page.locator("main .fk-pill, main .fk-btn")).toHaveCount(1); // one big button
+  await expect(page.locator("main [data-go='ch_ali']")).toHaveCount(1);
+  const invite = page.locator("[data-kid='ch_madina'][data-invite]");
+  await expect(invite.getByRole("link", { name: "Finish the questions" })).toHaveAttribute("href", "/parent/children/new?child=ch_madina");
+  await expectNoA11yIssues(page, "home with three children");
+  await page.locator("button[data-kid='ch_3']").press("Enter");
+  await expect(page.locator("main [data-go='ch_3']")).toHaveCount(1);
+  await expect(page.locator("button[data-kid='ch_ali']")).toBeVisible();
+  await expect(cloudy).toHaveCount(1);
+  await expect(page.locator("#go-ch_3")).toBeFocused();
+});
+
+test("today's tasks are done: the next child comes first, then the invitation has the big button (B258)", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  await change(page, ALI_DONE);
+  await page.goto("/parent");
+  await expect(page.locator("main [data-over]")).toBeVisible();
+  await expect(page.locator("[data-kid='ch_madina'] a.fk-btn")).toHaveText("Finish the questions");
+  await change(page, ZUHRA);
+  await page.goto("/parent");
+  await expect(page.locator("main [data-go='ch_3']")).toHaveCount(1);
+  await expect(page.locator("[data-kid='ch_madina'] a.fk-btn")).toHaveCount(0);
+});
+
+test("four children: nothing hides anything else (B250, B258)", { tag: "@desktop" }, async ({ page }) => {
+  await setup(page);
+  await loginAs(page, "Parent");
+  await change(page, ZUHRA + "db.children.push({ ...kid, id: 'ch_4', name: 'Umar' });");
   await page.setViewportSize({ width: 1263, height: 580 });
   await page.goto("/parent");
-  const cards = page.locator("main .fk-isle-sheet, main [data-no-day]");
+  const cards = page.locator("main .fk-isle-sheet, main [data-kid]");
   await expect(cards).toHaveCount(4);
   const at = await cards.evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })));
   for (let i = 1; i < at.length; i++) expect(at[i].top).toBeGreaterThanOrEqual(at[i - 1].bottom);

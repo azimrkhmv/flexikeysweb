@@ -80,4 +80,10 @@ test("B136: Finish the questions goes back into the quick start where the parent
   await page.getByRole("link", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`child=${id}&quick=1`));
   await expect(page.getByText(inLang(Q_BY_ID.B6.text, "en"))).toBeVisible(); // the screen it stopped at
+  // B258: the invitation on the home page counts the same screens and leads to the same place.
+  const [, n, total] = (await page.getByText(/^Question \d+ of \d+$/).innerText()).match(/(\d+) of (\d+)/)!;
+  await page.goto("/parent");
+  const invite = page.locator(`[data-kid='${id}']`);
+  await expect(invite).toContainText(`Questions left: ${Number(total) - Number(n) + 1}.`);
+  await expect(invite.getByRole("link", { name: "Finish the questions" })).toHaveAttribute("href", `/parent/children/new?child=${id}&quick=1`);
 });

@@ -95,6 +95,7 @@ test("a child for whom touching and holding are hard gets switch scanning", asyn
 });
 
 test("a child for whom holding is easier: one touch still chooses, unless the parent ticks holding", async ({ page }) => {
+  test.setTimeout(60_000); // fourteen holds at a child's pace take almost 30 seconds by themselves
   const area = (await page.getByTestId("check-area").boundingBox())!;
   for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(200);

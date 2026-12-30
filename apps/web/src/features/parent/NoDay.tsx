@@ -3,13 +3,20 @@
 import { BlockError } from "@/components/BlockError";
 import { Avatar, Button, Card, LinkButton, useAction } from "@/components/ui";
 import { BlockSkeleton } from "@/components/Waiting";
-import { api, sel, useDb } from "@/lib/api";
+import { api, sel, useDb, type DB } from "@/lib/api";
 import { localDate } from "@/lib/api/schema";
 import { fmtDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import type { Child } from "@/lib/types";
 import { goDay } from "./goDay";
 import { ProLock } from "./ProLock";
+
+/** The questions of a child without a plan, back to where they stopped (B136). */
+export function questionsHref(db: DB, childId: string) {
+  const round = sel.intakeRound(db, childId);
+  const quick = !!round && !round.completedAt && (round.questionnaire ?? "p41") !== "p41";
+  return `/parent/children/new?child=${childId}${quick ? "&quick=1" : ""}`;
+}
 
 /** B233: a child without a "Start the day" button today: why, and the one button that helps. */
 export function NoDay({ child }: { child: Child }) {
@@ -24,21 +31,19 @@ export function NoDay({ child }: { child: Child }) {
   if (goDay(db, child.id)) return null;
 
   const plan = sel.roadmap(db, child.id);
-  const round = sel.intakeRound(db, child.id);
   const today = localDate();
   const on = plan ? sel.planDayOn(db, child.id, today) : null;
   const free = sel.freeDays(db, child.id);
-  const quick = !!round && !round.completedAt && (round.questionnaire ?? "p41") !== "p41"; // back to where it stopped (B136)
   return (
     <div className="mb-6" data-no-day={child.id}>
     <Card className="space-y-4">
-      <h2 className="flex items-center gap-3 text-xl font-extrabold text-ink">
+      <h2 tabIndex={-1} className="flex items-center gap-3 text-xl font-extrabold text-ink outline-none">
         <Avatar emoji={child.avatar} size={40} tone="lavender" /> {child.name}
       </h2>
       {!plan ? (
         <>
           <p className="text-muted">{t("child.finish.questions.d", { name: child.name })}</p>
-          <LinkButton href={`/parent/children/new?child=${child.id}${quick ? "&quick=1" : ""}`} size="lg">
+          <LinkButton href={questionsHref(db, child.id)} size="lg">
             {t("child.finish.questions")}
           </LinkButton>
         </>

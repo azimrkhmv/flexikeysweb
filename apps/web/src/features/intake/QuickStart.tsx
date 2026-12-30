@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Button, Card, useAction } from "@/components/ui";
-import { Q_BY_ID, quickCheckDefaults, quickVisible, typedProblem, upgrade, type QAnswer, type QAnswers } from "@/content/questionnaire";
+import { Q_BY_ID, quickCheckDefaults, typedProblem, upgrade, type QAnswer, type QAnswers } from "@/content/questionnaire";
 import { pView } from "@/content/questionnaireBridge";
 import { FormError } from "@/features/auth/parts";
 import { api, sel, useDb } from "@/lib/api";
@@ -13,16 +13,13 @@ import type { IntakeValue } from "@/lib/types";
 import { notify } from "@/components/Toasts";
 import { FinishPanel, useFinish } from "./Finish";
 import { Question, QuickCheck, startDraft, writeDraft } from "./Questionnaire";
+import { CONSENT, firstOpen, quickScreens, today, unanswered } from "./quickScreens";
 import { Ready } from "./Wizard";
 import { PrivacyLink } from "@/components/PrivacyLink";
 
 // Quick start (B103, spec 4): "Start, 2 minutes" asks the quick questions (questionnaire.ts quickVisible) one per
 // screen, the six Quick check rows as one screen, with short dashes for progress and Back and Next. After the last
 // one the first plan is built from these answers and marked quick; the round stays open for the full questionnaire.
-
-const today = () => new Date().toISOString().slice(0, 10);
-const unanswered = (v: QAnswer) => v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
-const CONSENT = "health_consent";
 
 export function QuickStart({ childId: initialChild, version }: { childId?: string; version: string }) {
   const t = useT();
@@ -44,24 +41,12 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   const [marked, setMarked] = useState(false);
   const act = useAction(async (fn: () => Promise<unknown>) => fn());
 
-  // The screens: one per question, the Quick check as one, and the health consent before the first health question
-  // (it is required, so nothing after it opens before the parent agrees; the count stays the same).
-  const ids = quickVisible(answers, today());
-  const screens: string[][] = [];
-  for (const id of ids) {
-    if (Q_BY_ID[id].controls) {
-      const qc = screens.find((s) => Q_BY_ID[s[0]]?.controls);
-      if (qc) qc.push(id);
-      else screens.push([id]);
-    } else screens.push([id]);
-  }
-  if (!health) screens.splice(screens.findIndex((s) => Q_BY_ID[s[0]].health), 0, [CONSENT]);
+  const screens = quickScreens(answers, health);
   const key = (s: string[]) => s[0];
-  const firstOpen = () => screens.find((s) => s[0] === CONSENT || s.some((id) => unanswered(answers[id]))) ?? screens.at(-1)!;
   // The screen shown: the first one still open when the page opens (to come back where the parent stopped), then
   // only Next and Back move it, never an answer typed on it.
-  const [at, setAt] = useState(() => key(firstOpen()));
-  const screen = screens.find((s) => key(s) === at) ?? firstOpen();
+  const [at, setAt] = useState(() => key(firstOpen(screens, answers)));
+  const screen = screens.find((s) => key(s) === at) ?? firstOpen(screens, answers);
   const pos = screens.indexOf(screen);
   const last = pos === screens.length - 1;
 
