@@ -21,7 +21,9 @@ name of the developer who does it. Finished tasks and answered questions are in 
 Phase 4 of the plan of 22 Dec 2026: the new look (`B173`, `B217`). It is on `main` since 24 Dec 2026 (6c4a314), together
 with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys.org shows it (seen on 29 Dec 2026).
 
-1. The simple day (`B233` to `B243`, `B245` to `B251`, `B254`, `B256` to `B258`): on `main` and live since 30 Dec 2026
+1. `B259` (the sign-in page in Russian), `B260` (skip the questions) and `B261` (the app's icon, app 1.0.1): built on 30 Dec
+   2026, not live yet
+2. The simple day (`B233` to `B243`, `B245` to `B251`, `B254`, `B256` to `B258`): on `main` and live since 30 Dec 2026
    (database 0053). Left: a try on a real phone
 
 ## Next
@@ -177,6 +179,7 @@ Every task must keep these. They come from the spec.
 | Videos and voice | Higgsfield (videos) and ElevenLabs (voice), bought after Azim tests them; ElevenLabs' Uzbek is checked by native speakers first (V1, V2). Until then every video and audio spot holds a placeholder (C7) |
 | Research library | Open research about cerebral palsy, free to use. The assistant answers from it and names the source (A9.8) |
 | Health consent is required (Bekzod, founders' feedback, 1 Nov 2026) | The "Not now" button on the health consent screen is removed: a parent must agree to continue past step A. This replaces the 5 Oct brief's "health data is optional". The lawyer's check before the pilot (G7) now includes whether a required health consent is allowed |
+| The questions can be skipped (Bekzod, 30 Dec 2026, B260) | A quiet line under the quick start: "Skip the questions". The parent gives the child's name, date of birth, boy or girl, and languages, and gets four weeks of games for that age. No health consent is asked and no exercise is given, because nobody knows yet which are safe (rule 2). The home page keeps inviting the parent to answer. The health consent stays required for the health questions and for exercises |
 | Step-by-step skill questions: tick everything (Bekzod, founders' feedback, 1 Nov 2026) | The step-by-step skill questions (C2, C3, C4, C5, C6, C14, C17, C19) are answered by ticking everything the child can do; the app keeps the hardest one ticked as the answer. This replaces "choose the hardest one" from B62 |
 | Questionnaire in 10 minutes (Bekzod, 5 Nov 2026) | The questionnaire must take a parent 10 minutes or less when the child has only mild problems. This replaces the open-ended length of the current questionnaire. It follows the 5 Oct founders' brief ("a question that changes nothing is not asked") |
 | Quick check (Bekzod, 5 Nov 2026) | A "Quick check" step decides which sections a parent sees. An area marked "No difficulty" is skipped, and its questions are filled with typical answers worked out on read; the parent's saved answers are never overwritten |

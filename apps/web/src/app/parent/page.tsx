@@ -53,7 +53,7 @@ export default function ParentHome() {
       {!child ? <FirstScreen /> : islands ? <IslandHome key={child.id} child={child} /> : <GoCard child={child} />}
       {child && !islands && <NoDay child={child} />}
       <div className="fk-home-more">
-        {child && <OtherKids kids={kids.filter((c) => c !== child)} free={!!goDay(db, child.id) && left(child.id) === 0} onPick={pick} />}
+        {child && <OtherKids child={child} kids={kids.filter((c) => c !== child)} free={!!goDay(db, child.id) && left(child.id) === 0} onPick={pick} />}
         <Helpers invitesOnly />
         <PayReminder />
         {trialEnds && (

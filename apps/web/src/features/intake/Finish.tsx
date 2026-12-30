@@ -17,6 +17,8 @@ interface Job {
   childId: string;
   round: number;
   quick: boolean;
+  /** B260: the questions were skipped, so games only. */
+  skip?: boolean;
 }
 
 export function useFinish() {
@@ -32,7 +34,7 @@ export function useFinish() {
     setBusy(true);
     setError(null);
     try {
-      setPlan(await api.finishIntake(j.childId, j.round, j.quick));
+      setPlan(await api.finishIntake(j.childId, j.round, j.quick, j.skip));
       return true;
     } catch (e) {
       setError(errText(e));
@@ -45,6 +47,7 @@ export function useFinish() {
 
   return {
     plan,
+    skipped: !!job?.skip,
     /** The panel instead of the questions. */
     open: busy || !!job,
     busy,

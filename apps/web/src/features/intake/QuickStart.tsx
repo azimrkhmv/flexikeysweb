@@ -39,6 +39,7 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   const finish = useFinish();
   const plan = finish.plan;
   const [marked, setMarked] = useState(false);
+  const [skipping, setSkipping] = useState(false); // B260
   const act = useAction(async (fn: () => Promise<unknown>) => fn());
 
   const screens = quickScreens(answers, health);
@@ -61,7 +62,8 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   }, [shownNow]);
 
   const set = (id: string, v: QAnswer) => setAnswers((a) => ({ ...a, [id]: v }));
-  const open = screen.filter((id) => id !== CONSENT && ((Q_BY_ID[id].required && unanswered(answers[id])) || typedProblem(Q_BY_ID[id], answers[id], answers, today())));
+  const openIn = (ids: string[]) => ids.filter((id) => id !== CONSENT && ((Q_BY_ID[id].required && unanswered(answers[id])) || typedProblem(Q_BY_ID[id], answers[id], answers, today())));
+  const open = openIn(screen);
   const valid = (ids: string[]) =>
     Object.fromEntries(ids.filter((id) => !unanswered(answers[id]) && !typedProblem(Q_BY_ID[id], answers[id], answers, today())).map((id) => [id, answers[id]])) as Record<string, IntakeValue>;
 
@@ -133,18 +135,94 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
     go(screens[pos + 1]); // the first health question
   };
 
+  // B260 (Bekzod, 30 Dec 2026: "ideally parents should be answering all of the questions first, but if they don't want
+  // to, they can just skip"): step A's four answers, then a standard plan of games for the child's age. No exercises:
+  // without the answers nobody knows which are safe (product rule 2). The home page keeps asking, quietly.
+  const basics = screens.filter((s) => Q_BY_ID[s[0]]?.step === "A").flat();
+  const skipNow = () =>
+    act.run(async () => {
+      if (!navigator.onLine) return void notify.offline(t("net.offline"));
+      let id = childId;
+      const ready = await finish.run(async () => {
+        if (id) await api.saveAnswers(id, round, { ...valid(basics), ...(screen[0] === CONSENT ? {} : valid(screen)) });
+        else {
+          id = (await api.createChildFromIntake(valid(basics), uiLang, version)).id;
+          setChildId(id);
+          writeDraft("fk-q-draft:new", null);
+          router.replace(`/parent/children/new?child=${id}&quick=1`);
+        }
+        // All answered (the parent went back and pressed it there): the usual first plan.
+        return { childId: id, round, quick: true, skip: !health || openIn(screens.flat()).length > 0 };
+      });
+      if (ready && id) forget(id);
+    });
+  const skip = () => {
+    if (childId && !openIn(basics).length) return void skipNow();
+    setMarked(false);
+    setSkipping(true);
+    window.scrollTo({ top: 0 });
+  };
+  // The page of the basics takes the focus, and the questions take it back.
+  const wasSkipping = useRef(false);
+  useEffect(() => {
+    if (wasSkipping.current !== skipping) top.current?.focus({ preventScroll: true });
+    wasSkipping.current = skipping;
+  }, [skipping]);
+
   if (plan && child) {
     const p34 = pView(answers, today()).P34;
     return (
       <div>
         <Ready name={child.name} plan={plan} minutes={p34 === "30" ? 30 : p34 === "20" ? 20 : 10} childId={child.id} />
-        <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-muted">{t("quick.ready")}</p>
+        <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-muted">{finish.skipped ? t("quick.skip.ready", { name: child.name }) : t("quick.ready")}</p>
       </div>
     );
   }
 
   if (finish.open)
     return <FinishPanel name={child?.name ?? String(answers.A1 ?? "")} finish={finish} onRetry={() => void finish.retry().then((ready) => ready && childId && forget(childId))} />;
+
+  if (skipping) {
+    const missing = openIn(basics);
+    return (
+      <div className="mx-auto max-w-2xl" data-skip>
+        <h1 ref={top} tabIndex={-1} className="font-display text-3xl font-bold text-ink outline-none">
+          {t("quick.skip.title")}
+        </h1>
+        <p className="mt-1 text-muted">{t("quick.skip.lead")}</p>
+        <form
+          className="fk-slide mt-4 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (missing.length) setMarked(true);
+            else void skipNow();
+          }}
+        >
+          {basics.map((id) => (
+            <Card key={id} className={`p-5 ${marked && missing.includes(id) ? "ring-4 ring-sun" : ""}`}>
+              <Question q={Q_BY_ID[id]} answers={answers} set={set} childId={childId} />
+              {marked && missing.includes(id) && <p className="mt-3 text-sm font-bold text-ink">{t("intake.answerThis")}</p>}
+            </Card>
+          ))}
+          <FormError>{act.error}</FormError>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="lg" pending={act.pending} variant={missing.length ? "soft" : "primary"}>
+              {t("quick.skip.go")}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setMarked(false);
+                setSkipping(false);
+              }}
+            >
+              {t("quick.skip.back")}
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -209,6 +287,15 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
             )}
           </div>
         </form>
+      )}
+      {!(childId && sel.roadmap(db, childId)) && (
+        // On a phone the link alone: with the words before it, it was behind the menu on the smallest ones.
+        <p className="mt-2 text-center text-sm text-muted sm:mt-6">
+          <span className="max-sm:hidden">{t("quick.skip.d")} </span>
+          <button type="button" className="min-h-11 px-1 font-bold text-primary underline underline-offset-4 disabled:opacity-60" disabled={act.pending} onClick={skip}>
+            {t("quick.skip")}
+          </button>
+        </p>
       )}
     </div>
   );

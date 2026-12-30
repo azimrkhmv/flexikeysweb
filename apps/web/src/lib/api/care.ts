@@ -86,7 +86,7 @@ export const careApi = {
     const done = sel.planRound(read(), childId);
     if (!done || !REBUILDS.some((k) => k in answers)) return net({ planRebuilt: false });
     const quick = !done.completedAt || undefined;
-    const plan = { ...buildRoadmap(planInput(read(), childId, done.round), read().videos), quick, id: id(), createdAt: iso() };
+    const plan = { ...buildRoadmap(planInput(read(), childId, done.round, sel.questionsSkipped(read(), childId) ? false : undefined), read().videos), quick, id: id(), createdAt: iso() };
     write((db) => {
       db.roadmaps.push(plan);
       mixPlan(db, childId, true); // B239

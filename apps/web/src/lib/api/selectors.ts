@@ -7,7 +7,7 @@ import { computeMetrics, startingProfile, withFloors } from "../adaptive";
 import { levelAfter } from "../roadmap";
 import { AREA_OF, AREAS, BEFORE_WEEKS, bestLevel, history, playedLevel, setterOf, SHOWN_AREAS, shownLevel, snapshotAt, SPEED_TRIES, speedOpen, START_FROM, startingTheta, weekStart, type Area, type AreaProgress, type LevelAim } from "../skill";
 import type { Answers } from "@/content/intake";
-import { isHealthQuestion, typicalFilled } from "@/content/questionnaire";
+import { isHealthQuestion, quickMissing, typicalFilled, upgrade } from "@/content/questionnaire";
 import { rulesView } from "@/content/questionnaireBridge";
 import { onlyEmptyClips } from "@/content/exercises";
 import { FREE, TRIAL_DAYS, TRIAL_REMIND_DAYS } from "@/content/plans";
@@ -337,6 +337,15 @@ export const sel = {
     if (!used) return false;
     if (!Object.keys(sel.intakeAnswers(db, childId, used.round)).some(isHealthQuestion)) return true;
     return !used.completedAt && (!plan.quick || !sel.holds(db, childId).length);
+  },
+  /** B260: the plan has games only because the parent skipped the questions: some are still open, so nobody knows yet
+   *  which exercises are safe. False for games only on a doctor's word (those questions are all answered). */
+  questionsSkipped(db: DB, childId: string): boolean {
+    const plan = sel.roadmap(db, childId);
+    const round = sel.intakeRound(db, childId);
+    if (!plan?.quick || plan.exercisesAllowed || !round || round.completedAt || (round.questionnaire ?? "p41") === "p41") return false;
+    if (sel.parts(db, childId, ["answers", "consents"]) !== "here") return false;
+    return !sel.hasConsent(db, childId, "health") || quickMissing(upgrade(sel.intakeAnswers(db, childId, round.round)), localDate(), true).length > 0;
   },
   /** Why the last finished round gives games only (IQ3, A4.8): "autism_only", or answers that need a doctor first. */
   holds: (db: DB, childId: string): string[] => {

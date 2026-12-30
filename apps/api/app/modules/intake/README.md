@@ -7,7 +7,8 @@ every 3 months.
 - A round keeps its question set for good: P1-P41 (rules.py) or the CEO's questionnaire of 16 Oct 2026 (questionnaire.py).
   bridge.py reads the new answers as P answers for the plan, the games and the assistant.
 - Finishing a round and making the plan are one commit: no round is finished without a plan. The quick start
-  (`?quick=true`) makes a first plan and leaves the round open. With AI_PLAN on, the worker looks at the plan afterwards
+  (`?quick=true`) makes a first plan and leaves the round open. `?skip=true` (B260: the parent skipped the questions)
+   needs step A's answers only and makes a quick plan of games, never an exercise. With AI_PLAN on, the worker looks at the plan afterwards
   (plans/refine.py).
 - An answer's `updated_at` is the moment it was written, not the start of its request, and a plan locks the round before it
   reads the answers. So "no answer since this plan" (service.py `_has_this_quick_plan`) is true also for two things at

@@ -124,6 +124,38 @@ describe("sel.healthAgain (B186)", () => {
   });
 });
 
+describe("sel.questionsSkipped (B260)", () => {
+  const skipped = () => {
+    const db = seed();
+    const round = sel.intakeRound(db, "ch_ali")!;
+    Object.assign(round, { questionnaire: "2026-10-16", completedAt: undefined });
+    db.intakeAnswers = db.intakeAnswers.filter((a) => a.childId !== "ch_ali");
+    db.consents = db.consents.filter((c) => !(c.childId === "ch_ali" && c.scope === "health"));
+    const plan = sel.roadmap(db, "ch_ali")!;
+    Object.assign(plan, { quick: true, exercisesAllowed: false });
+    return { db, round, plan };
+  };
+  it("a games plan with questions still open, with or without the health consent", () => {
+    const { db } = skipped();
+    expect(sel.questionsSkipped(db, "ch_ali")).toBe(true);
+    db.consents.push({ id: "h", childId: "ch_ali", scope: "health", version: "v", grantedBy: "u_parent", grantedAt: "2026-12-01T00:00:00Z" });
+    expect(sel.questionsSkipped(db, "ch_ali")).toBe(true);
+  });
+  it("not for a plan with exercises, a finished round, the older questions, or answers that are not here yet", () => {
+    const full = skipped();
+    full.plan.exercisesAllowed = true;
+    expect(sel.questionsSkipped(full.db, "ch_ali")).toBe(false);
+    const done = skipped();
+    done.round.completedAt = "2026-12-02T00:00:00Z";
+    expect(sel.questionsSkipped(done.db, "ch_ali")).toBe(false);
+    const old = skipped();
+    old.round.questionnaire = "p41";
+    expect(sel.questionsSkipped(old.db, "ch_ali")).toBe(false);
+    const { db } = skipped();
+    expect(sel.questionsSkipped({ ...db, pending: { ch_ali: ["answers"] } }, "ch_ali")).toBe(false);
+  });
+});
+
 describe("sel.planDayOn", () => {
   it("a paused day is not missed: the plan moves forward one day", () => {
     const db = seed();

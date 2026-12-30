@@ -53,9 +53,10 @@ function WithChild() {
   useEffect(() => {
     if (over) router.replace(`/parent/child/${child}`);
   }, [over, child, router]);
-  // "Start, 2 minutes" (B103): the quick start, unless the child has a plan already; decided on opening, so its
+  // "Start, 2 minutes" (B103): the quick start, unless the child has a plan already (one of games only,
+  // because the questions were skipped, does not count: B260); decided on opening, so its
   // "plan ready" screen stays when the plan arrives. "Answer more" opens the full questionnaire (no ?quick).
-  const [quick] = useState(() => params.get("quick") === "1" && !(child && sel.roadmap(db, child)));
+  const [quick] = useState(() => params.get("quick") === "1" && !(child && sel.roadmap(db, child) && !sel.questionsSkipped(db, child)));
   const set = round ? round.questionnaire ?? "p41" : active;
   if (over) return <PageSpinner />;
   if (set === null) return lost ? <BlockError onRetry={() => setLost(false)} /> : <PageSpinner />;

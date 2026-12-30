@@ -91,3 +91,63 @@ def test_a_quick_plan_needs_the_health_consent(client: TestClient) -> None:
         == 200
     )
     assert quick(client, owner, child).status_code == 403  # child_consent_required, as for the full questionnaire
+
+
+BASICS = {"A1": "Ali", "A2": "2019-05-01", "A3": "boy", "A7_langs": ["uzbek"]}
+
+
+def skip(client: TestClient, auth: dict[str, str], child: str) -> Any:
+    return client.post(f"{API}/children/{child}/intake/1/finish?skip=true", headers=auth)
+
+
+def test_skipped_questions_give_games_only_and_the_quick_start_can_follow(client: TestClient) -> None:
+    """B260: no health consent and no answers but the basics: four weeks of games by age, never an exercise."""
+    owner = parent(client)
+    child = add_child(client, owner)
+    assert save(client, owner, child, {"A1": "Ali"}).status_code == 200
+    r = skip(client, owner, child)
+    assert r.status_code == 422 and set(r.json()["missing"]) == {"A2", "A3", "A7_langs"}
+
+    assert save(client, owner, child, BASICS).status_code == 200
+    r = skip(client, owner, child)
+    assert r.status_code == 200, r.text
+    assert r.json()["completedAt"] is None  # the questions wait
+    plan = client.get(f"{API}/children/{child}/plan", headers=owner).json()
+    assert plan["quick"] is True and plan["exercisesAllowed"] is False and len(plan["days"]) == 28
+    assert all(d["games"] and not d["exercises"] for d in plan["days"])
+    assert skip(client, owner, child).status_code == 200  # the same press again: the same plan
+    assert client.get(f"{API}/children/{child}/plan", headers=owner).json()["id"] == plan["id"]
+
+    # Later the parent answers after all: a plan that may have exercises, and a late "skip" does not take it away.
+    health_consent(client, owner, child)
+    assert quick(client, owner, child).status_code == 422
+    assert save(client, owner, child, quick_answers(SEED)).status_code == 200
+    assert quick(client, owner, child).status_code == 200
+    better = client.get(f"{API}/children/{child}/plan", headers=owner).json()
+    assert better["id"] != plan["id"] and better["exercisesAllowed"] is True
+    assert skip(client, owner, child).status_code == 200
+    assert client.get(f"{API}/children/{child}/plan", headers=owner).json()["id"] == better["id"]
+
+
+def test_skipping_half_way_gives_no_exercises_in_spite_of_the_consent(client: TestClient) -> None:
+    """The parent agreed and answered a few questions, then skipped the rest: the safety answers are not all there."""
+    owner = parent(client)
+    child = add_child(client, owner)
+    health_consent(client, owner, child)
+    assert save(client, owner, child, BASICS | {"B1": ["cp"], "B6": "no"}).status_code == 200
+    assert skip(client, owner, child).status_code == 200
+    plan = client.get(f"{API}/children/{child}/plan", headers=owner).json()
+    assert plan["exercisesAllowed"] is False and not any(d["exercises"] for d in plan["days"])
+
+
+def test_a_p41_round_cannot_be_skipped(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "intake_questionnaire", "p41")
+    owner = parent(client)
+    child = add_child(client, owner)
+    assert save(client, owner, child, {"P1": "Ali"}).status_code == 200
+    assert skip(client, owner, child).status_code == 409
+
+
+def test_another_family_cannot_skip_for_this_child(client: TestClient) -> None:
+    child = add_child(client, parent(client))
+    assert skip(client, parent(client), child).status_code == 404

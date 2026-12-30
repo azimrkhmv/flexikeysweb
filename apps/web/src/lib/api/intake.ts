@@ -20,13 +20,13 @@ import type { Child, Feeling, GameDone, IntakeValue, Respondent, TaskDone, Video
 const today = () => localDate();
 
 /** The plan engine's input for one round: the answers in use (therapists' answers win) and what the therapists set. */
-export function planInput(db: DB, childId: string, round: number) {
+export function planInput(db: DB, childId: string, round: number, health = sel.hasConsent(db, childId, "health")) {
   const child = sel.child(db, childId)!;
   const r = db.intakeRounds.find((x) => x.childId === childId && x.round === round);
   return {
     childId, round, birthDate: child.birthDate ?? `${child.birthYear}-01-01`, startDate: today(), lang: child.learningLang,
     answers: sel.answersInUse(db, childId, rulesView(r?.questionnaire, sel.intakeAnswers(db, childId, round), today())),
-    healthConsent: sel.hasConsent(db, childId, "health"),
+    healthConsent: health,
     therapist: sel.therapistInput(db, childId),
   };
 }
@@ -139,16 +139,20 @@ export const intakeApi = {
   },
 
   /** POST /children/{id}/intake/{round}/finish — builds the 4-week roadmap from the answers. `quick` (B103): a first
-   *  plan from the quick start's questions; the round stays open and the plan is marked quick. */
-  async finishIntake(childId: string, round: number, quick = false) {
+   *  plan from the quick start's questions; the round stays open and the plan is marked quick. `skip` (B260): the
+   *  questions were skipped, so a quick plan of games only, from step A's answers; a child with a plan keeps it. */
+  async finishIntake(childId: string, round: number, quick = false, skip = false) {
     const { user } = requireChildAccess(childId, FAMILY);
     const db = read();
     // The CEO's questionnaire needs the health consent, as on the server (B67, TASKS.md section 3, 1 Nov 2026).
     const questionnaire = db.intakeRounds.find((x) => x.childId === childId && x.round === round)?.questionnaire ?? "p41";
     if (quick && questionnaire === "p41") throw new ApiError("quick_not_offered");
-    if (questionnaire !== "p41" && !sel.hasConsent(db, childId, "health")) throw new ApiError("consent_required");
-    if (quick && quickMissing(upgrade(sel.intakeAnswers(db, childId, round)), today(), true).length) throw new ApiError("round_incomplete");
-    const plan = { ...buildRoadmap(planInput(db, childId, round), db.videos), ...(quick ? { quick: true } : {}), id: id(), createdAt: iso() };
+    if (questionnaire !== "p41" && !skip && !sel.hasConsent(db, childId, "health")) throw new ApiError("consent_required");
+    const missing = quick ? quickMissing(upgrade(sel.intakeAnswers(db, childId, round)), today(), !skip) : [];
+    if (missing.some((q) => !skip || Q_BY_ID[q].step === "A")) throw new ApiError("round_incomplete");
+    const known = skip && sel.roadmap(db, childId);
+    if (known) return net(known);
+    const plan = { ...buildRoadmap(planInput(db, childId, round, skip ? false : undefined), db.videos), ...(quick ? { quick: true } : {}), id: id(), createdAt: iso() };
     write((d) => {
       d.roadmaps.push(plan);
       mixPlan(d, childId, true); // B239: a child whose levels are known

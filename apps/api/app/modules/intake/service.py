@@ -171,8 +171,11 @@ def _missing(r: IntakeRound, answers: dict[str, Any], health: bool, quick: bool,
     return questionnaire.missing_answers(answers, health, today)
 
 
-async def finish_round(db: AsyncSession, user: User, child_id: uuid.UUID, number: int, quick: bool) -> RoundOut:
-    """The round and its plan are saved in one commit, so that no round is finished without a plan."""
+async def finish_round(
+    db: AsyncSession, user: User, child_id: uuid.UUID, number: int, quick: bool, skip: bool = False
+) -> RoundOut:
+    """The round and its plan are saved in one commit, so that no round is finished without a plan. `skip` (B260): games
+    only, whatever was answered so far. Nobody knows yet what is dangerous for this child (product rule 2)."""
     child = await get_visible_child(db, user, child_id)
     # The plan is made from the round, the consent and the therapists' answers: none of them changes until the commit.
     # A second press waits here until the first one is saved. The child before the round, like everywhere.
@@ -183,13 +186,18 @@ async def finish_round(db: AsyncSession, user: User, child_id: uuid.UUID, number
             return await _out(db, r)
         raise AppError(409, "round_finished")
     answers = (await _out(db, r)).answers
-    if r.questionnaire != "p41":  # the health consent is required (TASKS.md section 3, 1 Nov 2026; B67)
+    # The health consent is required (TASKS.md section 3, 1 Nov 2026; B67), but not for a plan of games only (B260).
+    if r.questionnaire != "p41" and not skip:
         await require_consent(db, child_id, ConsentKind.health)
-    health = await has_consent(db, child_id, ConsentKind.health)
+    health = not skip and await has_consent(db, child_id, ConsentKind.health)
     today = datetime.now(TASHKENT).date()
     missing = _missing(r, answers, health, quick, today)
+    if skip:
+        missing = [qid for qid in missing if questionnaire.QUESTIONS[qid]["step"] == "A"]
     if missing:
         raise AppError(422, "round_incomplete", missing=missing)
+    if skip and await repository.newest_plan(db, child_id) is not None:
+        return await _out(db, r)  # sent again, or a better plan is there already
     if quick and await _has_this_quick_plan(db, r, today):
         return await _out(db, r)
     if not quick:

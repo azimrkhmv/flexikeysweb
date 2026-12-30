@@ -303,8 +303,9 @@ export const liveApi = {
   },
   /** POST /children/{id}/intake/{round}/finish — the server closes the round and builds the plan. Pressing again after a
    *  lost answer gives the same plan (B169). */
-  async finishIntake(childId: string, round: number, quick = false): Promise<Roadmap> {
-    if (quick) await http("POST", `/children/${childId}/intake/${round}/finish?quick=true`, {});
+  async finishIntake(childId: string, round: number, quick = false, skip = false): Promise<Roadmap> {
+    if (skip) await http("POST", `/children/${childId}/intake/${round}/finish?skip=true`, {});
+    else if (quick) await http("POST", `/children/${childId}/intake/${round}/finish?quick=true`, {});
     else await http("POST", `/children/${childId}/intake/${round}/finish`, {});
     const plan = await http<PlanOut>("GET", `/children/${childId}/plan`);
     // B169: what the server just said goes into the cache, so "Open the plan" has it at once and the parent does not

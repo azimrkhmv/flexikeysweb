@@ -61,7 +61,11 @@ export function PlanTab({ child }: { child: Child }) {
       {sel.parts(db, child.id, ["access"]) === "here" && !sel.accessSettings(db, child.id) && (
         <FinishCard title={t("child.finish.check")} text={t("child.finish.check.d", { name: child.name })} href={`/play/check?child=${child.id}`} />
       )}
-      {plan.quick && sel.parts(db, child.id, ["answers", "consents"]) === "here" && <MoreExact child={child} />}
+      {sel.questionsSkipped(db, child.id) ? (
+        <FinishCard title={t("home.skipped", { name: child.name })} text={t("quick.skip.card")} href={`/parent/children/new?child=${child.id}&quick=1`} />
+      ) : (
+        plan.quick && sel.parts(db, child.id, ["answers", "consents"]) === "here" && <MoreExact child={child} />
+      )}
       {/* B140: today's card with a tile per item. */}
       <TodayCard child={child} plan={plan} />
       <Why plan={plan} />
@@ -108,7 +112,7 @@ function FinishCard({ title, text, href }: { title: string; text: string; href: 
 export function HealthAgain({ child }: { child: Child }) {
   const t = useT();
   const db = useDb();
-  if (sel.parts(db, child.id, ["plan", "rounds", "answers", "consents"]) !== "here" || !sel.healthAgain(db, child.id)) return null;
+  if (sel.parts(db, child.id, ["plan", "rounds", "answers", "consents"]) !== "here" || !sel.healthAgain(db, child.id) || sel.questionsSkipped(db, child.id)) return null;
   return <FinishCard title={t("child.finish.health")} text={t("child.finish.health.d")} href={`/parent/children/new?child=${child.id}&at=health`} />;
 }
 
@@ -144,6 +148,7 @@ function Why({ plan }: { plan: Roadmap }) {
 /** The message for a games-only plan: `<prefix>.gamesOnly` (no health consent), `plan.why.again` (the health answers were
  * deleted and are asked again, B186), `.autism` or `.held` (see a doctor). */
 export function gamesOnlyKey(db: DB, childId: string, prefix: "plan.why" | "intake.ready") {
+  if (sel.questionsSkipped(db, childId)) return prefix === "plan.why" ? "quick.skip.card" : "intake.ready.gamesOnly"; // B260
   if (!sel.hasConsent(db, childId, "health")) return `${prefix}.gamesOnly`;
   if (prefix === "plan.why" && sel.healthAgain(db, childId)) return "plan.why.again";
   const holds = sel.holds(db, childId);

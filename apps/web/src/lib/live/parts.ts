@@ -38,8 +38,8 @@ export function needsOf(path: string, playing: string | null = null): Needs {
   switch (page) {
     case undefined:
     case "":
-      // B233: the button, and why there is none.
-      return { now: PLAN, familyNow: ["family-plan"], familyLater: ["helper-invites", "videos-approved"] };
+      // B233: the button, and why there is none. Then how many questions are left (B258, B260).
+      return { now: PLAN, later: WHY, familyNow: ["family-plan"], familyLater: ["helper-invites", "videos-approved"] };
     case "day":
       return { child: a, now: [...PLAN, "access"], familyNow: ["family-plan", "videos-approved"] };
     case "week":

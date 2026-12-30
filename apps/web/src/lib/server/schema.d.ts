@@ -1587,6 +1587,8 @@ export interface paths {
          *     A round of the CEO's questionnaire also needs the health consent: 403 child_consent_required (B67).
          *     ?quick=true (B103): a first plan from the quick start's questions (questionnaire.quick_visible). The round stays
          *     open for the rest of the questions and the plan is marked quick; 409 quick_not_offered for a P1-P41 round.
+         *     ?skip=true (B260): the parent skipped the questions. A quick plan with games only, from the child's age: no health
+         *     consent and no answers but step A's (name, date of birth, boy or girl, languages). A child with a plan keeps it.
          *     The plan comes from the rules alone, at once; with AI_PLAN on, the AI looks at it afterwards in the background
          *     worker (plans/refine.py, B169). Safe to send again when the answer got lost: 200 and no second plan.
          *     409 round_finished only for a finished round without a plan.
@@ -7794,6 +7796,7 @@ export interface operations {
         parameters: {
             query?: {
                 quick?: boolean;
+                skip?: boolean;
             };
             header?: never;
             path: {
