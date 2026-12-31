@@ -22,8 +22,8 @@ Phase 4 of the plan of 22 Dec 2026: the new look (`B173`, `B217`). It is on `mai
 with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys.org shows it (seen on 29 Dec 2026).
 
 1. `B259` (the sign-in page in Russian), `B260` (skip the questions), `B261` (the app's icon), `B232` (Google sign-in in the
-   app, app 1.1.0) and `B262` (the winter hat and snow): built on 30 and 31 Dec 2026, not live yet. Left for `B232`: a try with
-   a real Google account on a real phone
+   app, app 1.1.0) and `B262` (the winter hat and snow): on `main` and live since 31 Dec 2026. Left for `B232`: a try with a
+   real Google account on a real phone
 2. The simple day (`B233` to `B243`, `B245` to `B251`, `B254`, `B256` to `B258`): on `main` and live since 30 Dec 2026
    (database 0053). Left: a try on a real phone
 
