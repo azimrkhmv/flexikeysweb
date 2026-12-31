@@ -205,8 +205,8 @@ and back, no Google script on our pages. While `GOOGLE_PROVIDER=off` (the defaul
 
 How it decides the account: the email. The same address opens the same account by Google and by the emailed code. Only
 Gmail and Google Workspace addresses are accepted, because Google is in charge of those; anyone else is asked to use
-the emailed code. The button is hidden in the Android app: Google refuses to sign people in inside an app's web view
-(`B232`).
+the emailed code. In the Android app (1.1.0 and newer) Google's page opens in a browser tab and comes back to the app
+(`B232`): the same client and the same redirect address, nothing to add in the console. Older apps hide the button.
 
 ## SMS (Eskiz)
 

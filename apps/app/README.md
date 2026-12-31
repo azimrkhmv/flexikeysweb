@@ -9,6 +9,7 @@ change there is in the app at once, with no new version in the store. Only these
 | Version (app, version code and "FlexiKeysApp/1.0.0" in the browser's name) | `package.json` → `version` |
 | Start screen, back button, space for the phone's bars and keyboard | `MainActivity.java` |
 | What stays in the app, what happens when a page does not open | `PageClient.java` |
+| "Continue with Google": its page in a browser tab, and the way back | `GoogleLogin.java`, `AndroidManifest.xml` |
 | Links with `target="_blank"`: the phone's browser or app | `WindowClient.java` |
 | "Download my child's data" | `SaveFile.java` |
 | The "no internet" page (uz, ru, en) | `www/offline.html` |

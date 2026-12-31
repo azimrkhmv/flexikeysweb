@@ -9,7 +9,7 @@ name of the developer who does it. Finished tasks and answered questions are in 
 - **What we are building** is described in the founders' spec: `docs/product-spec-2026-10-06.pdf`. Where this file
   and the spec disagree, the spec wins — except for the three points listed in section 3.
 - `PRD.md` is the older product document. The spec replaced the parts where they disagree.
-- **Last updated:** 2026-12-30.
+- **Last updated:** 2026-12-31.
 
 **Contents:** Now · Next · Waiting for a person · 1. How we work · 2. Rules of the product · 3. Decisions already made ·
 4. Who does what · 5. Tasks (the open ones) · 6. Ask and collect · 7. Accounts
@@ -21,8 +21,9 @@ name of the developer who does it. Finished tasks and answered questions are in 
 Phase 4 of the plan of 22 Dec 2026: the new look (`B173`, `B217`). It is on `main` since 24 Dec 2026 (6c4a314), together
 with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys.org shows it (seen on 29 Dec 2026).
 
-1. `B259` (the sign-in page in Russian), `B260` (skip the questions) and `B261` (the app's icon, app 1.0.1): built on 30 Dec
-   2026, not live yet
+1. `B259` (the sign-in page in Russian), `B260` (skip the questions), `B261` (the app's icon), `B232` (Google sign-in in the
+   app, app 1.1.0) and `B262` (the winter hat and snow): built on 30 and 31 Dec 2026, not live yet. Left for `B232`: a try with
+   a real Google account on a real phone
 2. The simple day (`B233` to `B243`, `B245` to `B251`, `B254`, `B256` to `B258`): on `main` and live since 30 Dec 2026
    (database 0053). Left: a try on a real phone
 
@@ -30,7 +31,7 @@ with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys
 
 1. `B175` (who does the plan), `B170` (lag), `B171` (Uzbek voice in the games), `B244` (Cloudy's own voice)
 2. `B215` Google Play, as soon as `B213` and `Q26` are done
-3. `B229`: a small thing found on 23 Dec; `B232`: Google sign-in inside the Android app; `B234`: the file behind
+3. `B229`: a small thing found on 23 Dec; `B234`: the file behind
    "Download the app"; `B252`: a therapist's page that scrolls by itself; `B253`: a language chosen too early;
    `B255`: the games on a phone held sideways
 
@@ -180,6 +181,7 @@ Every task must keep these. They come from the spec.
 | Research library | Open research about cerebral palsy, free to use. The assistant answers from it and names the source (A9.8) |
 | Health consent is required (Bekzod, founders' feedback, 1 Nov 2026) | The "Not now" button on the health consent screen is removed: a parent must agree to continue past step A. This replaces the 5 Oct brief's "health data is optional". The lawyer's check before the pilot (G7) now includes whether a required health consent is allowed |
 | The questions can be skipped (Bekzod, 30 Dec 2026, B260) | A quiet line under the quick start: "Skip the questions". The parent gives the child's name, date of birth, boy or girl, and languages, and gets four weeks of games for that age. No health consent is asked and no exercise is given, because nobody knows yet which are safe (rule 2). The home page keeps inviting the parent to answer. The health consent stays required for the health questions and for exercises |
+| The winter holidays (Bekzod, 31 Dec 2026, B262) | From 15 December to 14 January, by the date of the device, Cloudy wears a red hat and light snow falls behind the landing page, the sign-in and the parent's pages. No snow on the child's screens and no hat inside a game. The app's icon stays as it is: an icon changes only with a new version of the app |
 | Step-by-step skill questions: tick everything (Bekzod, founders' feedback, 1 Nov 2026) | The step-by-step skill questions (C2, C3, C4, C5, C6, C14, C17, C19) are answered by ticking everything the child can do; the app keeps the hardest one ticked as the answer. This replaces "choose the hardest one" from B62 |
 | Questionnaire in 10 minutes (Bekzod, 5 Nov 2026) | The questionnaire must take a parent 10 minutes or less when the child has only mild problems. This replaces the open-ended length of the current questionnaire. It follows the 5 Oct founders' brief ("a question that changes nothing is not asked") |
 | Quick check (Bekzod, 5 Nov 2026) | A "Quick check" step decides which sections a parent sees. An area marked "No difficulty" is skipped, and its questions are filled with typical answers worked out on read; the parent's saved answers are never overwritten |
@@ -656,9 +658,6 @@ B175, B170, B171. B172 (the games' look) is part of B173.
 - [ ] **Bekzod** — `B230` The privacy policy names the phone number but not the email address, which people sign in with since B124. And Google Play wants a web address that explains how to delete the account (found 23 Dec 2026)
   - Done when: `/privacy` names the email in uz, ru and en and has a part about deleting the account with its own link
   - Needs: —
-- [ ] **Bekzod** — `B232` "Continue with Google" in the Android app. The button is hidden there (B231), because Google refuses to sign people in inside a web view
-  - Done when: a person signs in with Google inside the app on a real phone, through Android's own Google sign-in or a browser tab that comes back to the app
-  - Needs: B231, B213, and Bekzod's yes to a new package if one is needed
 - [ ] **Bekzod** — `B234` "Download the app": the Android app's file (APK) from the landing page and from "More", for Android only (Bekzod, 28 Dec 2026)
   - Done when: the button on flexikeys.org gives a release build signed with our own key, and it installs on a real phone
   - Needs: the signing key (the same one as for B215; it is made once and kept outside git)

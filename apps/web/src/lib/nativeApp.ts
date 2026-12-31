@@ -16,6 +16,9 @@ function older(a: string, b: string): boolean {
   return i >= 0 && x[i] < y[i];
 }
 
+/** "Continue with Google" works in this app (B232): before 1.1.0 it could not open Google's page outside its web view. */
+export const appHasGoogle = (version: string) => !older(version, "1.1.0");
+
 /** GET /app/config (B180): "must" = this version no longer works, "can" = a newer one is in the store. */
 export function updateState(version: string | null, c: { minAppVersion: string; latestAppVersion: string }): "must" | "can" | null {
   if (!version) return null;

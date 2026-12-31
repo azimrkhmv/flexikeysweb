@@ -23,6 +23,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Back from "Continue with Google" in the phone's browser (GoogleLogin.java). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="org.flexikeys.app" android:host="google" />
+            </intent-filter>
+
         </activity>
 
         <!-- The photo of a new card: the camera app writes it here (Capacitor's file chooser). -->

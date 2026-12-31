@@ -28,6 +28,9 @@ class PageClient extends BridgeWebViewClient {
 
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        if (request.isForMainFrame() && GoogleLogin.isPage(request.getUrl())) {
+            return GoogleLogin.open(bridge.getActivity(), request.getUrl());
+        }
         return !staysInApp(request.getUrl()) && super.shouldOverrideUrlLoading(view, request);
     }
 

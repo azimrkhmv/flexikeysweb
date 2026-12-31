@@ -312,12 +312,14 @@ async def google_start(
     lang: Lang = Lang.uz,
     next: Annotated[str | None, Query(max_length=512)] = None,
     invite: Annotated[str | None, Query(max_length=64)] = None,
+    app: int = 0,
 ) -> RedirectResponse:
     """The "Continue with Google" button (a plain link) → 302 to Google's page. Sets the fk_google_state cookie that
-    ties Google's answer to this browser. 429 too_many_codes past 60 starts per IP per hour."""
+    ties Google's answer to this browser. `app=1`: the Android app, which opens Google's page in the phone's browser
+    (B232). 429 too_many_codes past 60 starts per IP per hour."""
     if settings.google_provider == "off":
         return _site("/login", google="unavailable")
-    url, state = await google_login.google_start(redis, _ip(request), lang, next, invite)
+    url, state = await google_login.google_start(redis, _ip(request), lang, next, invite, app == 1)
     response = RedirectResponse(url, status_code=302)
     _set_state_cookie(response, state, GOOGLE_STATE_COOKIE, GOOGLE_COOKIE_PATH)
     return response
@@ -329,18 +331,24 @@ async def google_fake(state: str = "") -> HTMLResponse:
     return HTMLResponse(google_login.google_fake(state))
 
 
-@router.get("/google/callback", response_class=RedirectResponse, status_code=302)
+@router.get("/google/callback", response_class=RedirectResponse, status_code=302, response_model=None)
 async def google_callback(
     request: Request,
     redis: Annotated[Redis, Depends(get_redis)],
     code: Annotated[str | None, Query(max_length=4096)] = None,
     state: Annotated[str | None, Query(max_length=128)] = None,
     error: Annotated[str | None, Query(max_length=256)] = None,
-) -> RedirectResponse:
-    """Google sends the browser here. Always a 302 to the website: /login?google=failed|cancelled|unavailable|use_email,
-    or /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is
-    SameSite=Strict)."""
+    app: int = 0,
+) -> Response:
+    """Google sends the browser here. A 302 to the website: /login?google=failed|cancelled|unavailable|use_email, or
+    /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is
+    SameSite=Strict). When the sign-in began in the Android app, the phone's browser gets a small page instead that
+    opens the app with the same answer; the app then comes here itself with `app=1` (B232)."""
     cookie = request.cookies.get(GOOGLE_STATE_COOKIE, "")
+    if app != 1:
+        page = await google_login.app_page(redis, cookie, state, {"code": code, "state": state, "error": error})
+        if page:
+            return HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
     to = await google_login.google_callback(redis, cookie, code, state, error)
     response = _site(to.path, **to.query)
     if to.keep_state:

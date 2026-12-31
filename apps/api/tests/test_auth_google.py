@@ -1,6 +1,7 @@
 """B231: continue with Google (OpenID Connect + PKCE). GOOGLE_PROVIDER=fake: no network; the code is the claims."""
 
 import asyncio
+import html
 import json
 import time
 from collections.abc import Iterator
@@ -127,6 +128,38 @@ def test_the_state_and_the_ticket_work_once_and_only_in_this_browser(client: Tes
         assert finish(other, ticket).json()["title"] == "google_expired"
     client.cookies.clear()
     assert callback(client, state, who).endswith("/login?google=failed")
+
+
+def test_the_android_app(client: TestClient) -> None:
+    """B232: Google's page is in the phone's browser, which has no cookie of ours. It hands the answer to the app."""
+    state = start(client, app=1, lang="ru", next="/parent/child/1")["state"][0]
+    answer = {"code": json.dumps(person("g-app@gmail.com")), "state": state}
+    with TestClient(app) as browser:
+        page = browser.get(f"{API}/auth/google/callback", params=answer, follow_redirects=False)
+        assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
+        assert "Вернуться в приложение" in page.text
+        link = html.unescape(page.text.split('<a href="')[1].split('"')[0])
+        assert link.startswith("org.flexikeys.app://google?")
+        assert {k: v[0] for k, v in parse_qs(urlsplit(link).query).items()} == answer
+        # Whoever takes the link has no cookie of the app: no sign-in, and no page that sends them round again.
+        stolen = browser.get(f"{API}/auth/google/callback", params={**answer, "app": 1}, follow_redirects=False)
+        assert stolen.headers["location"].endswith("/login?google=failed")
+    location = callback(client, state, app="1", code=answer["code"])
+    query = parse_qs(urlsplit(location).query)
+    assert query["next"] == ["/parent/child/1"]
+    assert finish(client, query["ticket"][0]).json()["user"]["email"] == "g-app@gmail.com"
+
+
+def test_the_android_app_cancelled_and_escaped(client: TestClient) -> None:
+    state, website = start(client, app=1)["state"][0], start(client)["state"][0]
+    with TestClient(app) as browser:
+        params = {"state": state, "error": 'x"><script>'}
+        page = browser.get(f"{API}/auth/google/callback", params=params, follow_redirects=False).text
+        assert "<script" not in page and "error=x%22" in page
+        # A sign-in that began on the website never gets the page.
+        assert callback(browser, website, error="access_denied").endswith("/login?google=failed")
+    client.cookies.set("fk_google_state", state, path="/api/v1/auth/google/")
+    assert callback(client, state, app="1", error="access_denied").endswith("/login?google=cancelled")
 
 
 def test_cancel_and_a_bad_answer(client: TestClient) -> None:

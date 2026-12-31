@@ -368,7 +368,8 @@ export interface paths {
         /**
          * Google Start
          * @description The "Continue with Google" button (a plain link) → 302 to Google's page. Sets the fk_google_state cookie that
-         *     ties Google's answer to this browser. 429 too_many_codes past 60 starts per IP per hour.
+         *     ties Google's answer to this browser. `app=1`: the Android app, which opens Google's page in the phone's browser
+         *     (B232). 429 too_many_codes past 60 starts per IP per hour.
          */
         get: operations["google_start_api_v1_auth_google_start_get"];
         put?: never;
@@ -388,9 +389,10 @@ export interface paths {
         };
         /**
          * Google Callback
-         * @description Google sends the browser here. Always a 302 to the website: /login?google=failed|cancelled|unavailable|use_email,
-         *     or /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is
-         *     SameSite=Strict).
+         * @description Google sends the browser here. A 302 to the website: /login?google=failed|cancelled|unavailable|use_email, or
+         *     /login/google?ticket=… (the session cookies are set there by a same-site POST, because the refresh cookie is
+         *     SameSite=Strict). When the sign-in began in the Android app, the phone's browser gets a small page instead that
+         *     opens the app with the same answer; the app then comes here itself with `app=1` (B232).
          */
         get: operations["google_callback_api_v1_auth_google_callback_get"];
         put?: never;
@@ -5577,6 +5579,7 @@ export interface operations {
                 lang?: components["schemas"]["Lang"];
                 next?: string | null;
                 invite?: string | null;
+                app?: number;
             };
             header?: never;
             path?: never;
@@ -5608,6 +5611,7 @@ export interface operations {
                 code?: string | null;
                 state?: string | null;
                 error?: string | null;
+                app?: number;
             };
             header?: never;
             path?: never;

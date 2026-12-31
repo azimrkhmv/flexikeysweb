@@ -1,5 +1,6 @@
 package org.flexikeys.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
@@ -49,6 +50,20 @@ public class MainActivity extends BridgeActivity {
         web.setWebChromeClient(new WindowClient(getBridge()));
         keepClearOfBars();
         handleBack();
+        if (savedInstanceState == null) openGoogleAnswer(getIntent()); // Android had closed the app meanwhile
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openGoogleAnswer(intent);
+    }
+
+    /** Back from Google's page in the browser tab (GoogleLogin). */
+    private void openGoogleAnswer(Intent intent) {
+        if (getBridge() == null) return;
+        String url = GoogleLogin.answer(intent, getBridge().getServerUrl());
+        if (url != null) getBridge().getWebView().loadUrl(url);
     }
 
     /** The web view writes a new sign-in to the phone only every half minute. A parent who signs in and closes the app at
