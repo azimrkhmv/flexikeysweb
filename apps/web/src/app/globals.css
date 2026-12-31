@@ -630,10 +630,16 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
 /* Over the page's own sky (z-index -1 too, but earlier in the page) and under its words: put it last. */
 .fk-snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .fk-dusk { isolation: isolate; }
-.fk-snow i { position: absolute; top: 0; border-radius: 50%; background: rgba(var(--shine), 0.92); box-shadow: 0 1px 3px rgba(var(--shadow), 0.2); animation: fk-snow linear infinite; }
-@keyframes fk-snow { from { transform: translate3d(0, -4vh, 0); } to { transform: translate3d(var(--drift), 104vh, 0); } }
-.fk-snow[data-still] i { animation: none; transform: translateY(var(--rest)); }
-@media (prefers-reduced-motion: reduce) { .fk-snow i { animation: none; transform: translateY(var(--rest)); } }
+.fk-snow i { position: absolute; top: 0; animation: fk-snow linear infinite; }
+.fk-snow svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgba(var(--shine), 0.95); stroke-width: 2.1; stroke-linecap: round; animation: fk-snow-turn linear infinite, fk-snow-sway ease-in-out infinite alternate; }
+/* A soft edge under the white, so a flake is seen on a pale sky too. */
+.fk-snow-edge { stroke: rgba(var(--shadow), 0.16); stroke-width: 3.4; }
+@keyframes fk-snow { from { transform: translate3d(0, -40px, 0); } to { transform: translate3d(var(--drift), calc(100vh + 40px), 0); } }
+@keyframes fk-snow-turn { to { rotate: var(--turn); } }
+@keyframes fk-snow-sway { from { translate: -9px 0; } to { translate: 9px 0; } }
+.fk-snow[data-still] :is(i, svg) { animation: none; }
+.fk-snow[data-still] i { transform: translateY(var(--rest)); }
+@media (prefers-reduced-motion: reduce) { .fk-snow :is(i, svg) { animation: none; } .fk-snow i { transform: translateY(var(--rest)); } }
 @media (max-width: 640px) { .fk-snow i:nth-child(even) { display: none; } }
 /* Room for the hat: under the edge of the window, and under the star on the landing page. */
 [data-season="winter"] .fk-logo-cloud { transform: translateY(5px) scale(0.9); }

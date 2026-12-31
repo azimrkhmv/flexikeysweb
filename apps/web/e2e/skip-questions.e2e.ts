@@ -126,3 +126,12 @@ for (const lang of ["en", "ru", "uz"] as const)
       if (width === 1263) await shot("home-1263");
     }
   });
+
+test("every way to a new child leads to the questions that can be skipped, also through the sign-in (B263)", { tag: "@desktop" }, async ({ page }) => {
+  await start(page);
+  await page.goto("/parent/levels");
+  await expect(page.locator("main a[href^='/parent/children/new']")).toHaveAttribute("href", "/parent/children/new?quick=1");
+  await page.evaluate(() => localStorage.clear()); // signed out
+  await page.goto(QUICK);
+  await expect(page).toHaveURL(`/login?next=${encodeURIComponent(QUICK)}`);
+});

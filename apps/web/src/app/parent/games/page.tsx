@@ -8,7 +8,9 @@ import { Cloudy } from "@/components/Cloudy";
 import { AreaIsle } from "@/components/Island";
 import { Needs } from "@/components/Waiting";
 import { CLOUDY_KINDS, SKILL_GAMES } from "@/content/skillGames";
+import { QUICK_START } from "@/features/parent/FirstScreen";
 import { planGames } from "@/features/parent/games";
+import { questionsHref } from "@/features/parent/NoDay";
 import { ProLock } from "@/features/parent/ProLock";
 import { AREA_ICON } from "@/features/play/SkillGames";
 import { KIND_EMOJI } from "@/features/play/WorldMap";
@@ -162,7 +164,7 @@ function ChildGames({ kids }: { kids: Child[] }) {
       <Card className="flex flex-col items-center gap-4 py-10 text-center">
         <Gamepad2 className="size-10 text-muted" aria-hidden />
         <p className="max-w-md text-muted">{t("parent.games.noChild")}</p>
-        <LinkButton href="/parent/children/new">
+        <LinkButton href={QUICK_START}>
           <Plus className="size-4" aria-hidden /> {t("parent.home.addChild")}
         </LinkButton>
       </Card>
@@ -206,7 +208,7 @@ function PlanGames({ child }: { child: Child }) {
       <Card className="flex flex-col items-center gap-4 py-10 text-center">
         <Gamepad2 className="size-10 text-muted" aria-hidden />
         <p className="max-w-md text-muted">{t("parent.games.noPlan", { name: child.name })}</p>
-        <LinkButton href={`/parent/children/new?child=${child.id}`}>{round ? t("intake.continue") : t("plan.start")}</LinkButton>
+        <LinkButton href={questionsHref(db, child.id)}>{round ? t("intake.continue") : t("plan.start")}</LinkButton>
       </Card>
     );
 

@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { useTitleIsle } from "@/components/islandsLook";
 import { Avatar, Card, LinkButton, PageHeader } from "@/components/ui";
 import { Needs } from "@/components/Waiting";
+import { QUICK_START } from "@/features/parent/FirstScreen";
 import { LevelBoard } from "@/features/parent/LevelBoard";
 import { ProLock } from "@/features/parent/ProLock";
 import { sel, useDb } from "@/lib/api";
@@ -26,7 +27,7 @@ export default function Page() {
       {!child ? (
         <Card className="flex flex-col items-center gap-4 py-10 text-center">
           <p className="max-w-md text-muted">{t("levels.noChild")}</p>
-          <LinkButton href="/parent/children/new">
+          <LinkButton href={QUICK_START}>
             <Plus className="size-4" aria-hidden /> {t("parent.home.addChild")}
           </LinkButton>
         </Card>

@@ -9,7 +9,7 @@ import { LEVEL_BY_ID } from "@/content/levels";
 import { age, learns } from "@/features/parent/lib";
 import { fmtDate } from "@/lib/format";
 import { Helpers } from "@/features/parent/Helpers";
-import { FirstScreen } from "@/features/parent/FirstScreen";
+import { FirstScreen, QUICK_START } from "@/features/parent/FirstScreen";
 import { Today } from "@/features/parent/Today";
 import { LockNote } from "@/features/pro/shared";
 import { MAX_CHILDREN, sel, useDb } from "@/lib/api";
@@ -31,7 +31,7 @@ export default function Week() {
   const actions = kids.length > 0 && (
     <>
       {kids.length < MAX_CHILDREN && (
-        <LinkButton href="/parent/children/new" variant="soft">
+        <LinkButton href={QUICK_START} variant="soft">
           <Plus className="size-4" aria-hidden /> {t("parent.home.addChild")}
         </LinkButton>
       )}

@@ -29,6 +29,7 @@ test("on the parent's home page; still when movement is off; no snow on the chil
   await expect(hats(page).first()).toBeVisible();
   const flake = page.locator(".fk-snow i").first();
   await expect(flake).toHaveCSS("animation-name", "none");
+  await expect(flake.locator("svg")).toHaveCSS("animation-name", "none");
   await open(page, "2026-12-31", "/play");
   await expect(hats(page).first()).toBeVisible();
   await expect(page.locator(".fk-snow")).toHaveCount(0);

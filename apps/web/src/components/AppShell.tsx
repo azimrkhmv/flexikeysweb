@@ -45,7 +45,8 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
 
   useEffect(() => {
     if (!mounted || sel.loading(db)) return; // live mode: wait for the server before deciding
-    if (redirect) router.replace(redirect);
+    // With what follows the "?": without "quick=1" the sign-in led to the long questions, which have no skip (B263).
+    if (redirect) router.replace(gateRedirect(me, roles, path + window.location.search, childMode) ?? redirect);
   });
 
   // Live mode: the spinner covers the first load only. A page on screen stays mounted while more data loads behind

@@ -8,6 +8,7 @@ import { useIslands } from "@/components/islandsLook";
 import { Mascot } from "@/components/Mascot";
 import { Avatar, buttonClass, LinkButton, useAction } from "@/components/ui";
 import { PageSpinner } from "@/components/Waiting";
+import { QUICK_START } from "@/features/parent/FirstScreen";
 import { ChildMode, PLANNED_KEY, type PlannedGame } from "@/features/play/ChildMode";
 import { localDate } from "@/lib/api/schema";
 import { Target } from "@/features/play/Target";
@@ -91,7 +92,7 @@ function PlayPage() {
                 )}
               </div>
             )}
-            {!kids.length && <LinkButton href="/parent/children/new">{t("play.who.add")}</LinkButton>}
+            {!kids.length && <LinkButton href={QUICK_START}>{t("play.who.add")}</LinkButton>}
           </>
         ) : (
           <>
