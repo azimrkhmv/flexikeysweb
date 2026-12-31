@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { HomeLink } from "@/components/HomeLink";
+import { useFills } from "@/components/Island";
 import { Mascot } from "@/components/Mascot";
 import { Button, Checkbox, useAction } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -49,6 +50,29 @@ const SPOTS = [
 ] as const;
 const DWELL_TRY_MS = 1000; // the hold used while trying hold-to-choose
 const BALL_MM = 40;
+
+const PANELS = [0, 120, 240].map((from) => {
+  const rim = (deg: number, r = 50) => `${(50 + r * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(50 + r * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
+  return `M42 34Q${rim(from - 22, 30)} ${rim(from)}A50 50 0 0 1 ${rim(from + 60)}Q${rim(from + 38, 30)} 42 34Z`;
+});
+/** The ball to touch: a beach ball (B265; it was a flat pale circle). No green, which is what a held ball turns, and no
+ *  red (product rule 7). `plain`: one strong colour, for a child who sees better without patterns (vision mode). */
+function BeachBall({ plain }: { plain: boolean }) {
+  const [f, defs] = useFills(["milk", "blue", "gold", "violet"]);
+  return (
+    <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+      {defs}
+      <circle cx="50" cy="50" r="50" fill={f(plain ? "gold" : "milk")} />
+      {!plain && (
+        <>
+          {PANELS.map((d, i) => <path key={d} d={d} fill={f((["blue", "gold", "violet"] as const)[i])} />)}
+          <circle cx="42" cy="34" r="7" fill={f("milk")} />
+          <ellipse cx="28" cy="22" rx="11" ry="6" transform="rotate(-38 28 22)" fill="rgba(var(--shine), 0.6)" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /** `inDay` (B233): part of "Start the day": one button at the end, then on to the games. */
 export function PlayCheck({ child, inDay = false }: { child: Child; inDay?: boolean }) {
@@ -196,13 +220,14 @@ export function PlayCheck({ child, inDay = false }: { child: Child; inDay?: bool
           data-ball=""
           role="img"
           aria-label={t("check.ball")}
-          className="absolute grid place-items-center rounded-full bg-hill1 shadow-soft"
+          className="absolute grid place-items-center rounded-full shadow-soft"
           style={{ left: `${x}%`, top: `${y}%`, width: mmToPx(mm), height: mmToPx(mm), transform: "translate(-50%, -50%)" }}
         >
+          <BeachBall plain={!!child.support?.cvi} />
           {hold && (
             <span
               aria-hidden
-              className="block size-full rounded-full bg-accent"
+              className="relative block size-full rounded-full bg-(--pic-leaf2) opacity-85"
               style={{ transform: `scale(${holding ? 1 : 0})`, transition: holding ? `transform ${DWELL_TRY_MS}ms linear` : "none" }}
             />
           )}

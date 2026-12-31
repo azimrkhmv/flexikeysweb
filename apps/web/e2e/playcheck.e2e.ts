@@ -61,6 +61,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a child who touches easily: touch, the smallest buttons, their own hold time", async ({ page }) => {
   const started = Date.now();
+  await expect(ball(page).locator("svg path")).toHaveCount(3); // a drawn ball, not a plain circle (B265)
   await rest(page);
   for (let i = 0; i < 5; i++) await tapBall(page); // input mode
   for (let i = 0; i < 6; i++) await tapBall(page); // the balls shrink to 12 mm, every one reached
