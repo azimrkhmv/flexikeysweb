@@ -62,5 +62,5 @@ function WithChild() {
   if (set === null) return lost ? <BlockError onRetry={() => setLost(false)} /> : <PageSpinner />;
   const at = params.get("at"); // B128: "health" opens the health questions
   if (set === "p41") return <IntakeWizard childId={child} at={at} />;
-  return quick ? <QuickStart childId={child} version={set} /> : <QuestionnaireWizard childId={child} version={set} at={at} />;
+  return quick ? <QuickStart childId={child} version={set} skip={params.get("skip") === "1"} /> : <QuestionnaireWizard childId={child} version={set} at={at} />;
 }

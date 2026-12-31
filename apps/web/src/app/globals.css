@@ -302,7 +302,7 @@ h1, h2, h3 {
   .fk-first h2 { font-size: clamp(2rem, min(2.8vw, 6.1dvh), 3.25rem); }
   .fk-first li { font-size: clamp(1rem, 1.35vw, 1.25rem); }
   .fk-first ol { gap: clamp(6px, 1.7dvh, 14px); margin-top: clamp(14px, 3.6dvh, 28px); }
-  .fk-first a { margin-top: clamp(16px, 4dvh, 32px); }
+  .fk-first-go { margin-top: clamp(16px, 4dvh, 32px); }
   .fk-first .fk-vista { height: min(370px, 100dvh - 250px); }
 }
 /* Numbered chips on it. */
@@ -890,13 +890,15 @@ a.fk-tile:focus-visible { outline: 2px solid var(--accentText); outline-offset: 
   .fk-first p { margin-top: 8px; line-height: 1.4; }
   .fk-first li { font-size: 1.0625rem; line-height: 1.35; }
   .fk-first ol { gap: 8px; margin-top: 14px; }
-  .fk-first a { margin-top: 16px; }
+  .fk-first-go { margin-top: 16px; }
 }
 /* It ends where the feedback tab begins, as the button in a child's card does, and holds on above the menu too (B257). */
-@media screen and (max-width: 1023px) { .fk-first a { position: sticky; bottom: calc(77px + max(10px, env(safe-area-inset-bottom))); } }
-@media screen and (max-width: 639px) { .fk-first a { width: calc(100% - 20px); } }
-@media screen and (max-width: 1023px) and (max-height: 600px) { .fk-first ol { gap: 3px; margin-top: 8px; } .fk-first a { margin-top: 10px; } }
+@media screen and (max-width: 1023px) { .fk-first-go { position: sticky; bottom: calc(77px + max(10px, env(safe-area-inset-bottom))); } }
+@media screen and (max-width: 639px) { .fk-first-go { width: calc(100% - 20px); } }
+@media screen and (max-width: 1023px) and (max-height: 600px) { .fk-first ol { gap: 3px; margin-top: 8px; } .fk-first-go { margin-top: 10px; } }
 @media screen and (max-width: 560px) and (min-height: 501px) and (max-height: 600px) { .fk-first p { display: none; } } /* the steps say it */
+/* Low windows: the steps pass behind the button and the skip (B264), so the skip has a ground of its own. */
+@media screen and (max-width: 1023px) and (max-height: 700px) { .fk-first-go a + a { padding-inline: 16px; border-radius: 999px; background: rgba(var(--shine), 0.96); } }
 /* Half of a phone's screen: Cloudy, the words that matter and the button. */
 @media screen and (max-width: 767px) and (max-height: 500px) {
   .fk-first ol, .fk-main:has(.fk-isle[data-go]) .fk-top-text p { display: none; }

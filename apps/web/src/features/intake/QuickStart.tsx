@@ -21,7 +21,8 @@ import { PrivacyLink } from "@/components/PrivacyLink";
 // screen, the six Quick check rows as one screen, with short dashes for progress and Back and Next. After the last
 // one the first plan is built from these answers and marked quick; the round stays open for the full questionnaire.
 
-export function QuickStart({ childId: initialChild, version }: { childId?: string; version: string }) {
+/** `skip`: the parent pressed "Skip the questions" before the first one (B264), so the page of the basics opens. */
+export function QuickStart({ childId: initialChild, version, skip: skipFirst = false }: { childId?: string; version: string; skip?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [uiLang] = useLang();
@@ -39,7 +40,7 @@ export function QuickStart({ childId: initialChild, version }: { childId?: strin
   const finish = useFinish();
   const plan = finish.plan;
   const [marked, setMarked] = useState(false);
-  const [skipping, setSkipping] = useState(false); // B260
+  const [skipping, setSkipping] = useState(skipFirst && !initialChild); // B260
   const act = useAction(async (fn: () => Promise<unknown>) => fn());
 
   const screens = quickScreens(answers, health);

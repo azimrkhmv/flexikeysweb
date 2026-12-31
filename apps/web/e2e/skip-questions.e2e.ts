@@ -135,3 +135,23 @@ test("every way to a new child leads to the questions that can be skipped, also 
   await page.goto(QUICK);
   await expect(page).toHaveURL(`/login?next=${encodeURIComponent(QUICK)}`);
 });
+
+test("the skip stands beside the start button, before the first question (B264)", { tag: "@desktop" }, async ({ page }) => {
+  test.setTimeout(60_000);
+  await start(page);
+  const skip = page.getByRole("link", { name: "Skip the questions" });
+  for (const path of ["/parent", "/parent/week"]) {
+    await page.goto(path);
+    for (const [width, height] of [[1263, 580], [360, 640], [320, 640], [493, 537]]) {
+      await page.setViewportSize({ width, height });
+      await expect(skip).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("link", { name: "Start, 2 minutes" })).toBeInViewport({ ratio: 1 });
+    }
+    await expectNoA11yIssues(page, `the first screen, ${path}`);
+  }
+  await expect(skip).toHaveAttribute("href", "/parent/children/new?quick=1&skip=1");
+  await page.goto(`${QUICK}&skip=1`);
+  await expect(page.getByRole("heading", { name: "Just the basics" })).toBeVisible();
+  await page.getByRole("button", { name: "Answer the questions" }).click();
+  await expect(page.getByText(/^Question 1 of/)).toBeVisible();
+});

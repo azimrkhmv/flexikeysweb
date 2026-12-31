@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment } from "react";
 import { useIslands } from "@/components/islandsLook";
 import { Vista } from "@/components/Scenery";
@@ -36,9 +37,15 @@ export function FirstScreen() {
             </li>
           ))}
         </ol>
-        <LinkButton href={QUICK_START} size="lg" className="mt-7 w-full sm:w-auto">
-          {t("first.start")}
-        </LinkButton>
+        {/* B264: the skip of B260 is seen before the first question too, quieter than the button. */}
+        <div className="fk-first-go mt-7 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-5">
+          <LinkButton href={QUICK_START} size="lg" className="w-full sm:w-auto">
+            {t("first.start")}
+          </LinkButton>
+          <Link href={`${QUICK_START}&skip=1`} className="inline-flex min-h-11 items-center self-center px-1 font-bold text-primary underline underline-offset-4">
+            {t("quick.skip")}
+          </Link>
+        </div>
       </div>
       {!islands && <Vista />}
     </section>
