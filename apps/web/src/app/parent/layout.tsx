@@ -6,6 +6,7 @@ import { Ellipsis, House } from "lucide-react";
 import { AppShell, RequireRole, type NavItem } from "@/components/AppShell";
 import { Ground, PageFx } from "@/components/Scenery";
 import { SkyScene } from "@/components/SkyScene";
+import { Snow } from "@/components/Snow";
 import { CloudyRoam, CloudySwitch } from "@/features/parent/CloudyRoam";
 import { DayFrame } from "@/features/parent/GuidedDay";
 import { useMoreNav } from "@/features/parent/nav";
@@ -28,6 +29,7 @@ export default function ParentLayout({ children }: { children: ReactNode }) {
         <>
           <PageFx />
           {children}
+          <Snow />
         </>
       )}
     </AppShell>

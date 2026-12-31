@@ -130,10 +130,12 @@ describe("a child's look", () => {
 });
 
 describe("the landing page (B116), sign-up and log-in (B137)", () => {
-  const paint = async (pathname: string) => {
+  const paint = async (pathname: string, day = "2026-09-29") => {
+    vi.useFakeTimers({ now: new Date(`${day}T10:00:00`), toFake: ["Date"] });
     const { APPEARANCE_SCRIPT } = await import("./appearanceScript");
     vi.stubGlobal("location", { pathname });
     new Function(APPEARANCE_SCRIPT)();
+    vi.useRealTimers();
     return { ...html.dataset };
   };
   it("are always Cloud Islands, light, Soft, whatever was saved", async () => {
@@ -146,6 +148,12 @@ describe("the landing page (B116), sign-up and log-in (B137)", () => {
     vi.stubGlobal("navigator", { userAgent: "Chrome/143 Mobile Safari/537.36 FlexiKeysApp/1.0.0" });
     expect((await paint("/parent")).app).toBe("1");
     vi.unstubAllGlobals();
+  });
+  it("the winter hat and the snow come and go by the date (B262)", async () => {
+    for (const [day, season] of [["2026-12-14", undefined], ["2026-12-15", "winter"], ["2026-12-31", "winter"], ["2027-01-14", "winter"], ["2027-01-15", undefined]] as const) {
+      delete html.dataset.season;
+      expect((await paint("/parent", day)).season, day).toBe(season);
+    }
   });
   it("the script moves a look saved on an old default too, and keeps one chosen after", async () => {
     store.set("fk-look", JSON.stringify({ scheme: "warm", mode: "light", style: "soft" }));

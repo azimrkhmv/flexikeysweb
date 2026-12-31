@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { WINTER_HAT } from "@/content/pictureColors";
 
 // Cloudy as a soft round cloud (B173, option F "Buddy"): every puff is a ball with its light at the top left, one big
 // light belly lies over them (so no seam crosses the face), then one shade for the whole body.
@@ -57,9 +58,9 @@ const PAWS: Record<Hands, Pair> = {
 /**
  * `tint`: the colour a child bought in the shop, in place of his shade. `form`: the animal he has turned into, drawn
  * in the same soft way (`AnimalBody` and `AnimalHead` below) with the same face, so he is always the same Cloudy. `hands`: without them
- * they are up when he is glad.
+ * they are up when he is glad. `bare`: no winter hat, because he wears one from the shop.
  */
-export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true, tint, width, height, className = "", style }: { face?: SoftFace; form?: CloudyForm; hands?: Hands; shadow?: boolean; tint?: string; width?: number | string; height?: number | string; className?: string; style?: CSSProperties }) {
+export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true, bare, tint, width, height, className = "", style }: { face?: SoftFace; form?: CloudyForm; hands?: Hands; shadow?: boolean; bare?: boolean; tint?: string; width?: number | string; height?: number | string; className?: string; style?: CSSProperties }) {
   const { id, url } = useIds();
   const glad = face === "glad";
   const cloud = form === "cloud";
@@ -124,6 +125,7 @@ export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true
       {/* A curious animal leans his head (globals.css). The face never turns alone: then his eyes stand crooked (B249). */}
       <g className={cloud ? undefined : "fk-him-head"}>
         {!cloud && <AnimalHead form={form} url={url} />}
+        {!bare && <WinterHat form={form} id={id} url={url} />}
         <g transform={`translate(141 ${cloud ? 148 : ANIMAL_FACE[form]}) scale(${cloud ? 1.2 : 1.08}) translate(-141 -151)`}>
           <ellipse cx="82" cy="163" rx="20" ry="14" fill={url("cheek")} />
           <ellipse cx="200" cy="163" rx="20" ry="14" fill={url("cheek")} />
@@ -161,6 +163,30 @@ export function CloudySoft({ face = "calm", form = "cloud", hands, shadow = true
     </svg>
   );
 }
+
+/** His winter hat (B262): every Cloudy has it, and globals.css shows it only while `data-season` is "winter". It sits a
+ *  little to the side and its tip falls over. */
+function WinterHat({ form, id, url }: { form: CloudyForm; id: (k: string) => string; url: (k: string) => string }) {
+  const [x, y, size] = HAT_AT[form];
+  return (
+    <g className="fk-winter-hat" transform={`translate(${x} ${y}) rotate(9) scale(${size})`}>
+      <radialGradient id={id("hat")} cx=".5" cy=".5" r=".7" fx=".3" fy=".3">
+        <stop offset="0" stopColor={WINTER_HAT.light} />
+        <stop offset=".55" stopColor={WINTER_HAT.red} />
+        <stop offset="1" stopColor={WINTER_HAT.dark} />
+      </radialGradient>
+      <path d="M-46 0C-42 -40 -20 -76 14 -78C44 -80 66 -58 70 -32C72 -20 58 -18 54 -28C50 -40 42 -46 34 -44C42 -30 46 -14 46 0Z" fill={url("hat")} />
+      <path d="M34 -44C26 -42 18 -36 14 -28" fill="none" stroke={WINTER_HAT.dark} strokeWidth="4" strokeLinecap="round" opacity=".55" />
+      <circle cx="63" cy="-20" r="14" fill={url("puff")} />
+      <rect x="-56" y="-14" width="112" height="27" rx="13.5" fill={url("puff")} />
+      <rect x="-48" y="-11" width="88" height="11" rx="5.5" fill={COLOURS.lit} opacity=".7" />
+    </g>
+  );
+}
+/** The middle of its brim on each head, and its size: between an animal's ears it is smaller. */
+const HAT_AT: Record<CloudyForm, readonly [x: number, y: number, size: number]> = {
+  cloud: [150, 34, 0.88], bunny: [141, 72, 0.6], cat: [143, 56, 0.72], fox: [143, 58, 0.72], bear: [143, 54, 0.76], tiger: [143, 54, 0.76],
+};
 
 type Animals = Exclude<CloudyForm, "cloud">;
 /** How low the face sits on each animal. */

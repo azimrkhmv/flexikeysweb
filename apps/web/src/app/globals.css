@@ -623,6 +623,24 @@ circle.fk-stone-next { fill: var(--pic-gold2); }
    are the scheme's `--ink` or `--glow`. Speed rule: `backdrop-filter` only on the one main panel (.fk-panel), never on
    cards or the header. Sharp: no blur at all, solid white cards with a 1 px outline. */
 
+/* The winter holidays (B262): `data-season` by the date (lib/appearanceScript.ts); Cloudy's hat (CloudySoft.tsx), snow (Snow.tsx). */
+:root:not([data-season="winter"]) :is(.fk-winter-hat, .fk-snow) { display: none; }
+/* Not in a game: a hat that sticks out would give away where Cloudy hides, and the level would be wrong. */
+.fk-play .fk-winter-hat { display: none; }
+/* Over the page's own sky (z-index -1 too, but earlier in the page) and under its words: put it last. */
+.fk-snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.fk-dusk { isolation: isolate; }
+.fk-snow i { position: absolute; top: 0; border-radius: 50%; background: rgba(var(--shine), 0.92); box-shadow: 0 1px 3px rgba(var(--shadow), 0.2); animation: fk-snow linear infinite; }
+@keyframes fk-snow { from { transform: translate3d(0, -4vh, 0); } to { transform: translate3d(var(--drift), 104vh, 0); } }
+.fk-snow[data-still] i { animation: none; transform: translateY(var(--rest)); }
+@media (prefers-reduced-motion: reduce) { .fk-snow i { animation: none; transform: translateY(var(--rest)); } }
+@media (max-width: 640px) { .fk-snow i:nth-child(even) { display: none; } }
+/* Room for the hat: under the edge of the window, and under the star on the landing page. */
+[data-season="winter"] .fk-logo-cloud { transform: translateY(5px) scale(0.9); }
+[data-season="winter"] .fk-hero-deal span:nth-child(2) { translate: 0 -14px; scale: 0.86; }
+@media (max-width: 1023px) { [data-season="winter"] .fk-hero-in { padding-top: 18px; } }
+[data-season="winter"] .fk-hero-him { scale: 0.94; transform-origin: 50% 100%; }
+
 /* The sky scene (components/SkyScene.tsx). */
 .fk-scene, .fk-panel, .fk-scene-bed, .fk-scene-valley { display: none; }
 :is([data-scheme="sky_soft"], [data-scheme="valley_soft"])[data-mode="light"] .fk-scene {

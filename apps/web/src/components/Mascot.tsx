@@ -48,7 +48,7 @@ export function Mascot({
       <ActLayer act={act} back />
       <div className={`h-full w-full ${float && act === "idle" ? "fk-float" : ""}`}>
         <div className="fk-him">
-          <CloudySoft face={face} form={form} hands={HANDS_OF[act]} shadow={false} tint={tint} width="100%" height="100%" />
+          <CloudySoft face={face} form={form} hands={HANDS_OF[act]} shadow={false} bare={!!hat} tint={tint} width="100%" height="100%" />
           {hat && (
             <span className="absolute left-1/2 top-0 leading-none" style={{ fontSize: size === "fill" ? "21cqw" : size * 0.21, transform: "translate(-50%, -18%)" }} aria-hidden>
               {hat}

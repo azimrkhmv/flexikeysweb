@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import "@/messages/public";
 import { SkyScene } from "@/components/SkyScene";
+import { Snow } from "@/components/Snow";
 import { Footer, Header } from "@/features/marketing/chrome";
 import { RouteLangProvider } from "@/lib/i18n";
 import { isLang, LANGS } from "@/lib/translate";
@@ -21,6 +22,7 @@ export default async function MarketingLayout({ children, params }: LayoutProps<
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <Snow />
       </div>
     </RouteLangProvider>
   );

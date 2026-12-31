@@ -19,3 +19,6 @@ export const TELEGRAM_BUTTON = { background: "#2AABEE", color: "#FFFFFF" } as co
 
 /** A QR code for a therapist to scan: always dark on white, the only way every phone camera reads it. */
 export const QR_CODE = { dark: "#27406b", light: "#ffffff" } as const;
+
+/** Cloudy's hat in the winter holidays (B262): red in every scheme; its fur is in his own colours. */
+export const WINTER_HAT = { light: "#f0655f", red: "#d8383c", dark: "#a8232f" } as const;
