@@ -205,6 +205,8 @@ function install() {
     for (const el of document.body.querySelectorAll<HTMLElement | SVGElement>("*")) {
       // `p:has(+ main)`: the line for grown-ups above the game on /demo/games ("Remembers … for 4 seconds").
       if (/^(?:script|style|template|noscript|defs)$/i.test(el.tagName) || el.matches("p:has(+ main)") || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      // Chrome calls the parts of a hidden drawing visible (Cloudy's winter hat out of season, B262): what is not drawn has no box.
+      if (el instanceof SVGElement && !el.getClientRects().length) continue;
       const own = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("");
       if (own.trim() && el.tagName !== "OPTION") text(own);
       const label = el.getAttribute("aria-label");
