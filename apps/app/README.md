@@ -48,4 +48,7 @@ signed with another one. Never publish the debug build.
 2. When it is in the store: `APP_LATEST_VERSION` in the server's `.env.prod` ("a newer version is ready", can wait).
 3. Only when old versions no longer work: `APP_MIN_VERSION` ("please update", nothing else opens).
 
+The winter icon (B267): `ic_launcher.xml` and `styles.xml` name `ic_winter_*` from December to the middle of January. After
+that, name `ic_launcher_background` and `ic_launcher_foreground` there again and make a new version.
+
 The key that signs the store version never goes into git (task B215).

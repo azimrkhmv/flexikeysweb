@@ -34,6 +34,7 @@ with the small fixes of 23 Dec (`B221` to `B225`, `B227`, `B228`), and flexikeys
 3. `B229`: a small thing found on 23 Dec; `B234`: the file behind
    "Download the app"; `B252`: a therapist's page that scrolls by itself; `B253`: a language chosen too early;
    `B255`: the games on a phone held sideways
+4. `B268`, from 15 January 2027: the app's normal icon again, app 1.1.2 (`apps/app/README.md`, "The winter icon")
 
 **Open, but not planned yet** (section 5 has the text): `A5.6`, `A13.4`, `A13.5`, `A13.6`, `B12`, `B64`, `B65`, `B71`, `B77`,
 `B78`, `B98`, `B123`, `B124`, `B125`, `B131`, `B132`, `B141`, `B187`, `B196`, `F1` to `F4`, `V3`, `V4`, `V6`. Some of them look
