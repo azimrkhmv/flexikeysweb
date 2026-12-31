@@ -125,3 +125,46 @@ for (const access of ["touch", "dwell", "scan", "keyboard"] as const)
     }
     await expect(page.getByRole("heading", { name: "Well done!" })).toBeVisible();
   });
+
+// B266: "Big or small?" must be true on the screen: the shape shown and the shapes to pick are drawn to one scale.
+for (const [width, height] of [[360, 640], [1263, 580]])
+  test(`Opposite Day: big looks big and small looks small, ${width} x ${height} (B266)`, { tag: "@desktop" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await setup(page);
+    await page.setViewportSize({ width, height });
+    const wide = async (at: ReturnType<Page["locator"]>) => (await at.locator("svg g > *").first().boundingBox())!.width;
+    const seen = { small: 0, big: 0 };
+    for (const step of [3, 4, 5, 6, 7, 8, 9]) {
+      await page.goto(`/demo/games?game=opposite&step=${step}`);
+      for (let round = 0; round < 4; round++) {
+        const cards = page.locator(".fk-room [data-fk-target]");
+        const go = page.getByRole("button", { name: round < 3 ? "Next" : "Done", exact: true });
+        await expect(cards.first()).toBeVisible();
+        await page.waitForTimeout(700); // the cards have come in
+        const n = await cards.count();
+        if (await page.getByRole("heading", { name: "Big or small? Find the opposite!" }).count()) {
+          const shown = await wide(page.locator(".fk-think"));
+          let answers = 0;
+          for (let k = 0; k < n; k++) {
+            const label = (await cards.nth(k).getAttribute("aria-label")) ?? "";
+            if (!/, (small|big)$/.test(label)) continue; // an arrow
+            const ratio = (await wide(cards.nth(k))) / shown;
+            if (ratio > 0.75 && ratio < 1.33) continue; // as big as the one shown (another shape is a little wider)
+            answers++;
+            const small = label.endsWith("small");
+            seen[small ? "small" : "big"]++;
+            expect(small ? ratio : 1 / ratio, `step ${step}, round ${round}: ${label}`).toBeLessThan(0.7);
+          }
+          expect(answers, `step ${step}, round ${round}`).toBe(1);
+        }
+        for (let k = 0; k < n && !(await go.count()); k++) {
+          if (await cards.nth(k).isDisabled()) continue; // after misses the hint turns the wrong cards off
+          await cards.nth(k).click();
+          await page.waitForTimeout(500);
+        }
+        await go.click();
+      }
+    }
+    expect(seen.small).toBeGreaterThan(0);
+    expect(seen.big).toBeGreaterThan(0);
+  });

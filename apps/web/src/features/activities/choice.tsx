@@ -164,13 +164,13 @@ function Word({ text, size, wide }: { text: string; size: number; wide: number }
 }
 
 /** The picture a question is about, in Cloudy's thought bubble: it looks different from the cards to press. */
-export function PromptCard({ id }: { id: string }) {
+export function PromptCard({ id, art }: { id: string; art?: (size: number) => ReactNode }) {
   const ctx = usePlay();
   const { w, h } = useRoom();
   const s = Math.round(Math.max(76, Math.min(w, h, sizeFor(ctx, 210))));
   return (
     <div className="fk-show fk-think grid place-items-center" style={{ width: s, height: s, borderRadius: s * 0.26 }}>
-      <ItemArt id={id} size={Math.round(s * 0.76)} />
+      {art ? art(Math.round(s * 0.76)) : <ItemArt id={id} size={Math.round(s * 0.76)} />}
     </div>
   );
 }

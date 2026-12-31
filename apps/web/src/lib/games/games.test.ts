@@ -9,7 +9,8 @@ import type { Lang } from "@/lib/i18n";
 import { LAYOUTS } from "@/lib/keys";
 import { GENERATORS, makeRounds, type Generator, type SkillKind } from "./index";
 import { afterMoves, cloudPlaces, cloudRows, GROW_CELLS } from "./cloudy";
-import { OPPOSITE_PICTURES } from "./flexibility";
+import { OPPOSITE_PICTURES, oppositeKind } from "./flexibility";
+import { parseGlyph } from "./glyph";
 import { holds, lineText } from "./math";
 import { categoryOf, lookOf, PIC_WORDS, PICTURES } from "./pools";
 import { daySeed, rngOf, yesNo } from "./rng";
@@ -207,6 +208,18 @@ describe("fair rounds", () => {
     const pics = OPPOSITE_PICTURES.flat();
     for (const r of rounds<{ prompt: string; answer: string; options: string[] }>("opposite"))
       if (pics.includes(r.prompt)) for (const o of r.options) if (o !== r.answer) expect(categoryOf(o), `${r.prompt}: ${o}`).not.toBe("nature");
+  });
+  it("opposite: a wrong shape is as big and as light as the one shown, never in between (B266)", () => {
+    const seen = new Set<string>();
+    for (const r of rounds<{ prompt: string; answer: string; options: string[] }>("opposite")) {
+      const kind = oppositeKind(r.prompt);
+      if (kind) seen.add(kind);
+      if (kind !== "size" && kind !== "shade") continue;
+      const p = parseGlyph(r.prompt);
+      const wrong = r.options.filter((o) => o !== r.answer && o.startsWith("g:") && !o.startsWith("g:arrow")).map(parseGlyph);
+      for (const o of wrong) expect([o.size, o.shade], JSON.stringify(r)).toEqual([p.size, p.shade]);
+    }
+    expect([...seen].sort()).toEqual(["arrow", "shade", "size"]);
   });
 });
 

@@ -1,12 +1,12 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { ItemArt, itemLabel } from "@/components/ItemArt";
 import { ringStyle, SORT_BY_COLOUR_FRAME } from "@/content/taskColors";
 import { VOCAB } from "@/content/vocab";
 import { usePlay } from "@/features/play/context";
-import { colorWord, parseCard, sortBox, type CardRule, type SortRule } from "@/lib/games/flexibility";
+import { colorWord, oppositeKind, parseCard, sortBox, type CardRule, type SortRule } from "@/lib/games/flexibility";
 import { ChoiceEngine, PromptCard, type ChoiceSpec } from "./choice";
 import { HowTo, useActT, useHowTo } from "./kit";
 import { bestGrid, useRoom, type Box } from "./room";
@@ -113,10 +113,31 @@ export function OppositePlayer({ rounds, onDone }: PlayerProps<"opposite">) {
           prompt: t("act.skill.opposite.ink"),
           stage: <InkWord word={colorWord(r.prompt, ctx.learnLang)} ink={VOCAB[r.ink].color!} ring={`word-${r.ink.replace(/^c_/, "")}`} />,
         };
-      return { answer: r.answer, options: r.options, prompt: t("act.skill.opposite"), stage: <PromptCard id={r.prompt} /> };
+      const kind = oppositeKind(r.prompt); // size, shade or arrow: the question says which opposite (B266)
+      return { answer: r.answer, options: r.options, prompt: t(kind ? `act.skill.opposite.${kind}` : "act.skill.opposite"), ...(kind
+        ? { stage: <PromptCard id={r.prompt} art={(px) => <ScaledArt id={r.prompt} place="shown" px={px} />} />, art: (id: string, px: number) => <ScaledArt id={id} place="cards" px={Math.round(px * 0.74)} /> }
+        : { stage: <PromptCard id={r.prompt} /> }) };
     }),
   );
-  return <ChoiceEngine rounds={specs} onDone={onDone} />;
+  const [px, setPx] = useState<Px>({});
+  const scale = useMemo(() => ({ px, setPx }), [px]);
+  return (
+    <OneScale value={scale}>
+      <ChoiceEngine rounds={specs} onDone={onDone} />
+    </OneScale>
+  );
+}
+
+/**
+ * The shape shown and the shapes to pick are drawn to one scale, the smaller of their two places: big is always bigger
+ * than small. The bubble is larger than the cards, so on a phone a small heart in it was as big as a big one below (B266).
+ */
+type Px = { shown?: number; cards?: number };
+const OneScale = createContext<{ px: Px; setPx: (next: (was: Px) => Px) => void }>({ px: {}, setPx: () => {} });
+function ScaledArt({ id, place, px }: { id: string; place: keyof Px; px: number }) {
+  const { px: all, setPx } = useContext(OneScale);
+  useLayoutEffect(() => setPx((was) => (was[place] === px ? was : { ...was, [place]: px })), [place, px, setPx]);
+  return <ItemArt id={id} size={Math.min(px, all.shown ?? px, all.cards ?? px)} />;
 }
 
 /** A colour word written in another colour (a thin outline keeps light inks readable). */

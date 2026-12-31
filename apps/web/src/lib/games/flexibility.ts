@@ -85,6 +85,12 @@ export interface OppositeRound {
   options: string[];
 }
 type Family = "arrow" | "size" | "shade";
+/** What the opposite is about, so the question can say it (B266): none for a picture (sun and moon). */
+export function oppositeKind(id: string): Family | undefined {
+  if (!id.startsWith("g:")) return undefined;
+  const g = parseGlyph(id);
+  return g.shape === "arrow" ? "arrow" : g.shade === 0 ? "size" : "shade";
+}
 /** The opposite of a picture or a drawn shape; undefined when it has none. */
 export function oppositeOf(id: string): string | undefined {
   const pair = OPPOSITE_PICTURES.find((p) => p.includes(id));
@@ -102,13 +108,13 @@ function glyphPrompt(rng: () => number, family: Family) {
   if (family === "size") return glyphId(glyph({ shape: one(rng, BASIC), color, size: one(rng, [0, 2] as const) }));
   return glyphId(glyph({ shape: one(rng, BASIC), color, shade: one(rng, [1, 2] as const) }));
 }
-/** A near miss: the same kind of shape, but not the opposite (an arrow another way, the middle size, …). */
+/** A near miss: an arrow another way; or the same shape in another colour, or another shape in the same colour, as big and
+ *  as light as the one shown. So only the answer is small (or dark): nothing in between, because a middle red circle
+ *  beside a light star could be taken for its opposite (B266). */
 function nearMiss(rng: () => number, prompt: string): string {
   const g = parseGlyph(prompt);
   if (g.shape === "arrow") return glyphId({ ...g, rot: g.rot + one(rng, [0, 90, 270]) });
-  const other = { shape: one(rng, BASIC), color: one(rng, GLYPH_COLORS) as GlyphColor };
-  if (g.shade === 0) return glyphId(glyph({ ...(rng() < 0.5 ? { shape: g.shape, color: g.color as GlyphColor } : other), size: one(rng, [1, g.size] as const) }));
-  return glyphId(glyph({ ...(rng() < 0.5 ? { shape: g.shape, color: g.color as GlyphColor } : other), shade: one(rng, [0, g.shade] as const) }));
+  return glyphId(rng() < 0.5 ? { ...g, color: one(rng, GLYPH_COLORS) as GlyphColor } : { ...g, shape: one(rng, BASIC) });
 }
 export const opposite: Generator<OppositeSettings, OppositeRound> = {
   rounds: 4,
@@ -127,7 +133,7 @@ export const opposite: Generator<OppositeSettings, OppositeRound> = {
       const wrong = new Set<string>();
       const bad = (x: string) => [prompt, answer].map(lookOf).includes(lookOf(x)) || [...wrong].some((w) => lookOf(w) === lookOf(x)) || lookOf(oppositeOf(prompt) ?? "") === lookOf(x);
       for (let k = 0; k < 200 && wrong.size < n - 1; k++) {
-        const anyGlyph = () => glyphPrompt(rng, one(rng, ["arrow", "size", "shade"] as const));
+        const anyGlyph = () => (prompt.startsWith("g:arrow") || rng() < 0.3 ? glyphPrompt(rng, one(rng, prompt.startsWith("g:arrow") ? (["arrow", "size", "shade"] as const) : (["arrow"] as const))) : nearMiss(rng, prompt));
         const x = usePicture ? one(rng, NOT_OPPOSITE) : mode === "close" ? nearMiss(rng, prompt) : mode === "glyphs" || rng() < 0.5 ? anyGlyph() : one(rng, PICTURES);
         // A wrong option is never the opposite of the picture (an arrow the other way in another colour would be).
         if (!bad(x) && !(x.startsWith("g:") && prompt.startsWith("g:") && isOppositeKind(prompt, x))) wrong.add(x);
